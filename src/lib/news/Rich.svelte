@@ -1,5 +1,5 @@
 <script>
-	import { tokenize, withoutDoubleArticle } from './markup.js';
+	import { tokenize, withoutDoubleArticle, modernFor } from './markup.js';
 
 	/** @type {{ text: string, lexicon: Map<string, any>, modern?: boolean }} */
 	let { text, lexicon, modern = false } = $props();
@@ -18,14 +18,14 @@
 				return { type: 'text', text: t.text ?? t.id };
 			}
 			const local = withoutDoubleArticle(before, t.text ?? entry.name);
-			const modernName = withoutDoubleArticle(before, entry.modern);
+			const modernName = withoutDoubleArticle(before, modernFor(entry, t.text));
 			before += local;
 			return { ...t, local, modernName, entry };
 		});
 	});
 </script>
 
-{#each tokens as t, i (i)}{#if t.type === 'text'}{t.text}{:else if t.type === 'em'}<em>{t.text}</em>{:else if modern}<span class="name modern" title={t.local}>{t.modernName}</span>{:else}<span class="name" tabindex="0" role="note" aria-label="{t.local}: {t.entry.modern}" data-modern={t.entry.modern}>{t.local}</span>{/if}{/each}
+{#each tokens as t, i (i)}{#if t.type === 'text'}{t.text}{:else if t.type === 'em'}<em>{t.text}</em>{:else if modern}<span class="name modern" title={t.local}>{t.modernName}</span>{:else}<span class="name" tabindex="0" role="note" aria-label="{t.local}: {t.modernName}" data-modern={t.modernName}>{t.local}</span>{/if}{/each}
 
 <style>
 	.name {

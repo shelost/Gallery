@@ -255,7 +255,7 @@
 	}
 
 	.paper > :not(:global(dialog)) {
-		max-width: 1240px;
+		max-width: 960px;
 		margin-left: auto;
 		margin-right: auto;
 	}
@@ -334,21 +334,26 @@
 		z-index: 10;
 		display: flex;
 		align-items: center;
+		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: 10px 20px;
-		padding: 10px 0;
+		gap: 8px 20px;
+		padding: 10px 0 8px;
 		background: var(--paper);
 		border-bottom: 1px solid var(--rule);
 	}
 
+	/* The sections get their own row under the masthead's controls, spread across the page. */
 	.sections {
+		order: 2;
+		width: 100%;
 		display: flex;
-		gap: 4px 18px;
+		justify-content: space-between;
+		gap: 4px 12px;
 		overflow-x: auto;
 		scrollbar-width: none;
 		min-width: 0;
-		font: 600 12.5px/1.6 var(--display);
-		letter-spacing: 0.1em;
+		font: 600 12px/1.6 var(--display);
+		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		white-space: nowrap;
 	}
@@ -365,8 +370,9 @@
 	.controls {
 		display: flex;
 		align-items: center;
+		justify-content: space-between;
+		width: 100%;
 		gap: 8px;
-		flex: none;
 	}
 
 	.modes {
@@ -535,13 +541,8 @@
 			grid-column: span min(var(--span), 2);
 		}
 
-		.toolbar {
-			flex-wrap: wrap;
-		}
-
 		.sections {
-			order: 2;
-			width: 100%;
+			justify-content: flex-start;
 		}
 	}
 

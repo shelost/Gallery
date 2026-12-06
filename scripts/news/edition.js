@@ -8,6 +8,8 @@
 //   6. save the edition and add any new coinages to the lexicon.
 //
 // Usage: npm run news [-- --date 2026-12-05] [-- --stories 15] [-- --briefs 14] [-- --force]
+//        npm run news -- --revise   send the day's cached draft back through the copy desk
+//                                    under the current style book and lexicon, then save it again
 
 import { readFile, writeFile, mkdir, access } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -37,7 +39,9 @@ const count = Number(arg('stories', 15));
 const briefCount = Number(arg('briefs', 14));
 const out = join(EDITIONS, `${date}.json`);
 
-if (!process.argv.includes('--force')) {
+const revise = process.argv.includes('--revise');
+
+if (!process.argv.includes('--force') && !revise) {
 	try {
 		await access(out);
 		console.log(`Edition ${date} already exists. Pass --force to make it again.`);
@@ -53,50 +57,64 @@ const save = (name, data) => writeFile(join(CACHE, date, name), JSON.stringify(d
 
 console.log(`Novarum Romanorum, ${date} (${MODEL})`);
 
-console.log('Gathering headlines…');
-const items = await fetchAll();
-const groups = cluster(items);
-const pool = shortlist(groups);
-console.log(`  ${items.length} headlines, ${groups.length} stories, ${pool.length} on the shortlist`);
-await save('pool.json', pool);
+/** @type {any[]} */ let chosen;
+/** @type {any[]} */ let briefs;
+/** @type {any} */ let draft;
 
-console.log('Choosing the stories…');
-const picks = await generate({ system, prompt: selectPrompt(pool, count, briefCount), schema: SELECT_SCHEMA, effort: 'medium', label: 'editor' });
-const used = new Set();
-const resolve = (list, limit) =>
-	list
-		.map((p) => ({ ...p, groups: p.groups.filter((g) => pool[g] && !used.has(g)) }))
-		.filter((p) => p.groups.length && p.groups.every((g) => used.add(g)))
-		.map((p) => ({ ...p, items: p.groups.flatMap((g) => pool[g].items) }))
-		.slice(0, limit);
-const chosen = resolve(picks.stories, count);
-const briefs = resolve(picks.briefs, briefCount);
-for (const p of chosen) console.log(`  [${p.section}] ${p.angle}`);
-for (const p of briefs) console.log(`  brief [${p.section}] ${p.angle}`);
+if (revise) {
+	const cached = (name) => readFile(join(CACHE, date, name), 'utf8').then(JSON.parse);
+	({ chosen, briefs } = await cached('chosen.json'));
+	draft = await cached('draft.json');
+	// Coinages from the first pass are in the lexicon already.
+	draft.new_entries = (draft.new_entries ?? []).filter((e) => !known.has(e.id));
+	console.log(`Revising the ${date} draft against the current style book…`);
+} else {
+	console.log('Gathering headlines…');
+	const items = await fetchAll();
+	const groups = cluster(items);
+	const pool = shortlist(groups);
+	console.log(`  ${items.length} headlines, ${groups.length} stories, ${pool.length} on the shortlist`);
+	await save('pool.json', pool);
 
-console.log('Reading the sources…');
-await Promise.all(
-	chosen.map(async (story) => {
-		story.texts = [];
-		for (const item of readableFirst(story.items)) {
-			if (story.texts.length >= 2) break;
-			const text = await articleText(item.link);
-			if (text.length > 400) story.texts.push({ outlet: item.outlet, text });
-		}
-	})
-);
-console.log(`  full text for ${chosen.filter((s) => s.texts.length).length} of ${chosen.length} stories`);
-await save('chosen.json', { chosen, briefs });
+	console.log('Choosing the stories…');
+	const picks = await generate({ system, prompt: selectPrompt(pool, count, briefCount), schema: SELECT_SCHEMA, effort: 'medium', label: 'editor' });
+	const used = new Set();
+	const resolve = (list, limit) =>
+		list
+			.map((p) => ({ ...p, groups: p.groups.filter((g) => pool[g] && !used.has(g)) }))
+			.filter((p) => p.groups.length && p.groups.every((g) => used.add(g)))
+			.map((p) => ({ ...p, items: p.groups.flatMap((g) => pool[g].items) }))
+			.slice(0, limit);
+	chosen = resolve(picks.stories, count);
+	briefs = resolve(picks.briefs, briefCount);
+	for (const p of chosen) console.log(`  [${p.section}] ${p.angle}`);
+	for (const p of briefs) console.log(`  brief [${p.section}] ${p.angle}`);
 
-console.log('Writing the edition…');
-let draft = await generate({ system, prompt: writePrompt(chosen, briefs), schema: WRITE_SCHEMA, effort: 'high', label: 'writer' });
-await save('draft.json', draft);
+	console.log('Reading the sources…');
+	await Promise.all(
+		chosen.map(async (story) => {
+			story.texts = [];
+			for (const item of readableFirst(story.items)) {
+				if (story.texts.length >= 2) break;
+				const text = await articleText(item.link);
+				if (text.length > 400) story.texts.push({ outlet: item.outlet, text });
+			}
+		})
+	);
+	console.log(`  full text for ${chosen.filter((s) => s.texts.length).length} of ${chosen.length} stories`);
+	await save('chosen.json', { chosen, briefs });
+
+	console.log('Writing the edition…');
+	draft = await generate({ system, prompt: writePrompt(chosen, briefs), schema: WRITE_SCHEMA, effort: 'high', label: 'writer' });
+	await save('draft.json', draft);
+}
 
 let issues = check(draft, known);
 if (issues.length) {
 	console.log(`  the copy desk found ${issues.length} problems; sending it back`);
 	for (const i of issues) console.log(`    ${i}`);
 	draft = await generate({ system, prompt: repairPrompt(draft, issues), schema: WRITE_SCHEMA, effort: 'medium', label: 'copy desk' });
+	await save('draft.json', draft);
 	issues = check(draft, known);
 	for (const i of issues) console.log(`  still: ${i}`);
 }
@@ -145,6 +163,14 @@ const edition = {
 		.filter(Boolean),
 	coined
 };
+
+// A revision keeps the record of what the first pass coined.
+if (revise) {
+	try {
+		const before = JSON.parse(await readFile(out, 'utf8'));
+		edition.coined = [...new Set([...(before.coined ?? []), ...coined])];
+	} catch {}
+}
 
 console.log('Finding pictures…');
 const feedImages = new Map(chosen.flatMap((s) => s.items).map((it) => [it.link, it.image]));

@@ -51,6 +51,8 @@ People and titles
 - East Asian surnames are translated by meaning into a Latin family name, and the given name is Latinized: Lee or Li (李, plum) is Prūnus, Kim (金, gold) is Aurēlius, Huang (黃, yellow) is Flavus, Wang (王, king) is Rēgulus, Park (朴, plain) is Simplex, Choi (崔, lofty) is Celsus, Takaichi (高市, high market) is Altiforia. So Lee Jae-myung is Prūnus Iaemyungus and Kim Jong Un is Aurēlius Iongunus. Xi Jinping is known only by his era name, the Huaxing Emperor.
 - A Western person gets a Latinized first name (John is Iōhannēs, James Iacōbus, Mark Mārcus, Peter Petrus, Jeff Galfridus, Charles Carolus, Michael Michaēl) and a family name from the surname's meaning where it has one (Cook is Coquus, Swift Vēlōx, Newsom Novodomus) or its sound where it does not (Hegseth is Hegsethus).
 
+Ranks and callings: people are named by the period calling that does the same work, from the lexicon's "calling" entries, always in markup so the reader can hover for the modern word. A businesswoman is a [[merchant-woman]], a businessman a [[merchant]], an investor a [[investor|partner]], a startup a [[startup|young house]], an economist a [[economist|reckoner]], a lawyer an [[lawyer|advocate]], a prosecutor an [[prosecutor|accuser]], a scientist a [[scientist|natural philosopher]], a doctor a [[doctor|physician]], a spokesman a [[spokesperson|herald]], a spy an [[spy|agēns in rēbus]], a pilot a [[pilot|helmsman]]. Military ranks follow the army of Maurice's Strategikon, by the size of the command, not the sound of the word: a private is a [[legionary]], a sergeant a [[sergeant|decānus]], a lieutenant an [[lieutenant|optiō]], a captain a [[captain|centurion]], a major a [[major|vicārius]], a colonel or lieutenant colonel a [[colonel|tribune]] (who commanded a bandon of three to five hundred), a brigadier a [[brigadier|moirarch]], a major general a [[major-general|merarch]], a lieutenant general a [[lieutenant-general|dux]], a full general a [[general|magister mīlitum]], an admiral a [[admiral|drungārius]]. Use the plural form for plurals ("[[colonel|tribunes]]"). A rank before a name works like a title: "the [[colonel|tribune]] Ahmad Khan". Generic words that are already period English stay as they are: soldier, sailor, guard, officer, judge's court, farmer, miner, priest, envoy.
+
 Things: render a modern thing through its function. An executive order is an imperial novella; a pardon the Emperor's indulgence; a congressional hearing an inquiry before the Senate; a lawsuit a suit before the praetor; a press conference an audience; a social media post a proclamation on the Agora; an interview "told a chronicler"; a poll the murmur of the demes; a chief executive the master of a great house; a company a great house; a plane an aerial dromōn; a car a wagon; electricity the amber-force; the internet the Cursus Pūblicus. Keep a modern noun only where no period word would be clear (hostage, ceasefire, percent).
 
 Latin spelling: mark long vowels with macrons in Latin words and Latin forms of names where the quantity is certain (Rōma, Sērica, Īdūs, Nōnae, Iōhannēs, Aurēlius, Prūnus, rēx, Monēta, Argentāriī), exactly as the lexicon spells them. Leave macrons off when unsure, and never put them on English words or on non-Latin names (Yamato, Silla, Goguryeo).
@@ -70,6 +72,7 @@ Every localized name, title or term in headlines, deks and bodies is written in 
 When a story needs a name the lexicon does not have, coin one by the conventions above and add it to new_entries:
 - A realm becomes the seventh-century people or kingdom that held that ground, or failing that, the one that played the same role towards Rome.
 - An office becomes the real late-antique office with the same function (a finance minister is a count of the largesses, a foreign minister a logothete, a general a *magister militum* or stratēgos). Prefer a real Byzantine, Sasanian, Tang, Silla or Frankish title to an invented one.
+- A calling or rank (kind "calling") becomes the period calling that did the same work, named in plain English where English has the word (merchant, physician, helmsman) and in Latin or Greek where it does not (tribune, drungārius).
 - A company gets a Latin or Greek pun on its name (Nvidia is Invidia, envy) or a description of its trade in period terms.
 - A technology becomes the closest period marvel, the way chips are Greek fire and AI the automata.
 Each new entry needs: a kebab-case id not already in use, kind, the modern name (written so it can stand in a sentence in place of the localized name: "chips", "the Pentagon", "Mike Waltz"), match (the modern spellings that appear in news copy), the name, any alternative forms, a Greek form if apt (else ""), and a one-sentence gloss for the reader. Coin sparingly. A person who appears once and has no role to play can usually be described by office rather than named.
@@ -194,7 +197,7 @@ const ENTRY = {
 	type: 'object',
 	properties: {
 		id: { type: 'string' },
-		kind: { type: 'string', enum: ['realm', 'person', 'place', 'institution', 'office', 'company', 'thing', 'concept'] },
+		kind: { type: 'string', enum: ['realm', 'person', 'place', 'institution', 'office', 'calling', 'company', 'thing', 'concept'] },
 		modern: { type: 'string' },
 		match: { type: 'array', items: { type: 'string' } },
 		name: { type: 'string' },
@@ -233,5 +236,5 @@ Here is the edition as you wrote it:
 
 ${JSON.stringify(draft, null, 1)}
 
-Return the whole edition again with these problems fixed and nothing else changed. A bare modern name becomes the lexicon's [[id]] markup; an unknown id becomes a known one or gets a new_entries item; a display text that is not a form of its entry is replaced by one that is; a modern year is shifted by 1400; a modern unit is converted by the style book's factors. If a flagged item is in fact correct (a number that is not a year, a unit inside a quotation), leave it.`;
+Return the whole edition again with these problems fixed and nothing else changed. A bare modern name becomes the lexicon's [[id]] markup; an unknown id becomes a known one or gets a new_entries item; a display text that is not a form of its entry is replaced by one that is; a modern year is shifted by 1400; a modern unit is converted by the style book's factors; a bare modern calling or rank becomes the lexicon's calling in markup, in the plural form where the text is plural. If a flagged item is in fact correct (a number that is not a year, a unit inside a quotation), leave it.`;
 }

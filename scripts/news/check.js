@@ -34,6 +34,18 @@ export function check(draft, lexicon) {
 		}
 	}
 
+	// Callings and offices with plain lowercase names ("colonel", "businesswoman", "judge"):
+	// these must be localized too, except inside a quotation, which stays as spoken.
+	const callings = [];
+	for (const e of known.values()) {
+		if (e.kind !== 'calling' && e.kind !== 'office') continue;
+		for (const term of e.match ?? []) {
+			if (/^[a-z][a-z' -]+$/.test(term)) callings.push({ term, re: new RegExp(`(^|[^\\w-])${escape(term)}(?![\\w-])`), id: e.id });
+		}
+	}
+	// Longer terms first, so "lieutenant colonel" is reported rather than "colonel".
+	callings.sort((a, b) => b.term.length - a.term.length);
+
 	const pieces = [
 		...draft.stories.map((story, n) => ({ label: `story ${story.story ?? n}`, fields: [['headline', story.headline], ['dek', story.dek], ...story.body.map((p, i) => [`paragraph ${i + 1}`, p])] })),
 		...(draft.briefs ?? []).map((b, n) => ({ label: `brief ${b.brief ?? n}`, fields: [['headline', b.headline]] }))
@@ -59,11 +71,23 @@ export function check(draft, lexicon) {
 				// A modern name that is also part of a lexicon name (Gaza, Syria) is fine.
 				if (w.re.test(bare) && !localNames.includes(w.term)) issues.push(`${label}, ${where}: modern name "${w.term}" appears bare; use [[${w.id}]]`);
 			}
+			let unquoted = unquote(bare);
+			for (const c of callings) {
+				if (c.re.test(unquoted)) {
+					issues.push(`${label}, ${where}: the modern calling "${c.term}" appears bare; use [[${c.id}]] or its plural form`);
+					unquoted = unquoted.replace(new RegExp(c.re.source, 'g'), '$1');
+				}
+			}
 			for (const m of bare.matchAll(YEAR)) issues.push(`${label}, ${where}: "${m[0]}" looks like an unshifted modern year (subtract 1400)`);
 			for (const m of bare.matchAll(UNIT)) issues.push(`${label}, ${where}: "${m[0].trim()}" is a modern unit; convert it by the style book`);
 		}
 	}
 	return [...new Set(issues)];
+}
+
+/** Text with its quotations removed: double-quoted speech, and single-quoted phrases. @param {string} s */
+function unquote(s) {
+	return s.replace(/["“][^"”]*["”]/g, ' ').replace(/(^|[\s(])['‘][^'’]+['’](?=[\s,.;:!?)]|$)/g, '$1 ');
 }
 
 /** Does the display text share a word with the entry's name or forms? */

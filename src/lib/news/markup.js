@@ -44,13 +44,26 @@ export function idsIn(source) {
  * @param {Map<string, { name: string, modern: string }>} lexicon
  * @param {'local' | 'modern'} mode
  */
+/** Fold case and long vowels, so "Tribūnī" and "tribuni" compare equal. @param {string} s */
+const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/**
+ * The modern name to show for a localized one, plural when the display text is the
+ * entry's plural ("[[colonel|tribunes]]" reads "colonels").
+ * @param {any} entry @param {string | undefined} display
+ */
+export function modernFor(entry, display) {
+	if (display && entry.plural && entry.modernPlural && fold(display).replace(/^the /, '') === fold(entry.plural).replace(/^the /, '')) return entry.modernPlural;
+	return entry.modern;
+}
+
 export function plain(source, lexicon, mode = 'local') {
 	let out = '';
 	for (const t of tokenize(source)) {
 		if (t.type !== 'name') out += t.text;
 		else {
 			const entry = lexicon.get(t.id);
-			out += !entry ? (t.text ?? t.id) : withoutDoubleArticle(out, mode === 'modern' ? entry.modern : (t.text ?? entry.name));
+			out += !entry ? (t.text ?? t.id) : withoutDoubleArticle(out, mode === 'modern' ? modernFor(entry, t.text) : (t.text ?? entry.name));
 		}
 	}
 	return out;
