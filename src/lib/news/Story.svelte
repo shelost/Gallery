@@ -94,8 +94,8 @@
 		flex-wrap: wrap;
 		gap: 0 10px;
 		align-items: baseline;
-		margin-bottom: 6px;
-		font: 600 11.5px/1.3 var(--display);
+		margin-bottom: 5px;
+		font: 600 10.5px/1.3 var(--display);
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
 	}
@@ -120,18 +120,18 @@
 		letter-spacing: -0.005em;
 		text-wrap: balance;
 		margin: 0;
-		font-size: 25px;
+		font-size: 22px;
 		line-height: 1.1;
 	}
 
 	.story:not(.lead) :global(h3) {
-		font-size: calc(22px + var(--cols) * 4px);
+		font-size: calc(19px + var(--cols) * 3px);
 	}
 
 	.story.lead :global(h2) {
-		font-size: clamp(32px, 4.6vw, 58px);
-		line-height: 1.02;
-		max-width: 28ch;
+		font-size: clamp(28px, 3.9vw, 44px);
+		line-height: 1.04;
+		max-width: 30ch;
 	}
 
 	.story :global(:is(h2, h3) a) {
@@ -145,7 +145,7 @@
 	}
 
 	.story .dek {
-		margin: 10px 0 14px;
+		margin: 8px 0 12px;
 		font-style: italic;
 		line-height: 1.35;
 		color: var(--ink-soft);
@@ -153,16 +153,16 @@
 	}
 
 	.story.lead .dek {
-		font-size: clamp(19px, 1.9vw, 23px);
-		max-width: 60ch;
+		font-size: clamp(17px, 1.7vw, 19.5px);
+		max-width: 62ch;
 	}
 
 	.story .body {
-		font-size: 17px;
+		font-size: 16px;
 	}
 
 	.story.lead .body {
-		font-size: 18px;
+		font-size: 16.5px;
 	}
 
 	.story .body p {
@@ -173,7 +173,7 @@
 
 	.story .cols {
 		columns: var(--cols) 17em;
-		column-gap: 32px;
+		column-gap: 28px;
 		column-rule: 1px solid color-mix(in srgb, var(--rule) 22%, transparent);
 	}
 
@@ -183,14 +183,14 @@
 
 	.story .first::first-letter {
 		float: left;
-		font: 700 4.1em/0.82 var(--display);
+		font: 700 3.6em/0.82 var(--display);
 		margin: 0.06em 0.08em 0 0;
 		color: var(--porphyry);
 	}
 
 	.story .sources {
-		margin-top: 10px;
-		font: 500 12.5px/1.45 'Inter', system-ui, sans-serif;
+		margin-top: 8px;
+		font: 500 12px/1.45 'Inter', system-ui, sans-serif;
 		color: var(--ink-soft);
 	}
 
@@ -210,7 +210,7 @@
 	/* The picture, printed like an engraving until the originals are shown */
 
 	.story .picture {
-		margin: 0 0 14px;
+		margin: 0 0 12px;
 	}
 
 	.story .picture a {
@@ -238,8 +238,9 @@
 	}
 
 	.story.lead .picture img {
-		aspect-ratio: 16 / 9;
-		max-height: 560px;
+		/* A wide strip, so the lead's text starts within the first screen */
+		aspect-ratio: 2 / 1;
+		max-height: 380px;
 	}
 
 	.story .picture figcaption {
@@ -258,7 +259,7 @@
 		padding: 0;
 		display: grid;
 		gap: 12px;
-		font: 400 14.5px/1.45 'Inter', system-ui, sans-serif;
+		font: 400 14px/1.45 'Inter', system-ui, sans-serif;
 	}
 
 	.story.lead .originals {
@@ -299,7 +300,35 @@
 		}
 
 		.story:not(.lead) :global(h3) {
-			font-size: 24px;
+			font-size: 21px;
+		}
+
+		.story.lead :global(h2) {
+			font-size: 28px;
+			line-height: 1.06;
+		}
+
+		.story.lead .dek {
+			font-size: 17px;
+		}
+
+		.story .body,
+		.story.lead .body {
+			font-size: 16px;
+		}
+
+		.story.lead .picture img {
+			aspect-ratio: 3 / 2;
+		}
+
+		/* A full-bleed picture on phones */
+		.story .picture {
+			margin-left: -14px;
+			margin-right: -14px;
+		}
+
+		.story .picture figcaption {
+			padding: 0 14px;
 		}
 	}
 </style>

@@ -38,8 +38,10 @@
 		outline: none;
 	}
 
+	/* Laid out only while shown, so a hidden tooltip near the edge never widens the page. */
 	.name::after {
 		content: attr(data-modern);
+		display: none;
 		position: absolute;
 		left: 50%;
 		bottom: calc(100% + 6px);
@@ -52,19 +54,42 @@
 		letter-spacing: 0;
 		text-transform: none;
 		font-style: normal;
-		white-space: nowrap;
+		width: max-content;
+		max-width: min(70vw, 280px);
+		white-space: normal;
+		text-align: center;
 		pointer-events: none;
-		opacity: 0;
-		transition:
-			opacity 0.12s ease,
-			transform 0.12s ease;
 		z-index: 5;
 	}
 
 	.name:hover::after,
 	.name:focus-visible::after {
-		opacity: 1;
-		transform: translate(-50%, 0);
+		display: block;
+		animation: rise 0.12s ease forwards;
+	}
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translate(-50%, 4px);
+		}
+		to {
+			opacity: 1;
+			transform: translate(-50%, 0);
+		}
+	}
+
+	/* On touch screens a tap focuses the name, which shows its modern name. */
+	@media (hover: none) {
+		.name {
+			cursor: pointer;
+			-webkit-tap-highlight-color: transparent;
+		}
+
+		.name:focus::after {
+			display: block;
+			animation: rise 0.12s ease forwards;
+		}
 	}
 
 	.modern {

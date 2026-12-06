@@ -122,9 +122,9 @@
 				<span>{when.day}</span>
 				<span>{when.ad}</span>
 				<span>{when.indiction}</span>
-				<span class="g">{when.mundi}</span>
-				<span>{when.reign}</span>
-				<span class="han" lang="zh-Hant">{when.tang}</span>
+				<span class="g extra">{when.mundi}</span>
+				<span class="extra">{when.reign}</span>
+				<span class="han extra" lang="zh-Hant">{when.tang}</span>
 			</div>
 		{/if}
 	</header>
@@ -227,9 +227,9 @@
 		background: var(--paper);
 		color: var(--ink);
 		font-family: var(--serif);
-		font-size: 18px;
+		font-size: 16.5px;
 		line-height: 1.45;
-		padding: 28px clamp(16px, 4vw, 56px) 64px;
+		padding: 18px clamp(14px, 4vw, 48px) 56px;
 		box-sizing: border-box;
 		font-feature-settings: 'onum' 1, 'liga' 1;
 	}
@@ -267,6 +267,7 @@
 	/* Masthead */
 
 	.mast {
+		container-type: inline-size;
 		text-align: center;
 		border-bottom: 3px double var(--rule);
 		padding-bottom: 10px;
@@ -276,19 +277,21 @@
 		display: flex;
 		justify-content: space-between;
 		gap: 12px;
-		font: 500 12px/1.2 var(--display);
+		font: 500 10.5px/1.2 var(--display);
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
 		color: var(--ink-soft);
 		border-bottom: 1px solid var(--rule);
-		padding-bottom: 8px;
+		padding-bottom: 6px;
 	}
 
 	.paper h1 {
-		margin: 18px 0 2px;
-		font: 700 clamp(40px, 8.4vw, 112px) / 0.95 var(--display);
-		letter-spacing: 0.04em;
+		/* One line at every width: sized to the masthead, not the window. */
+		margin: 12px 0 0;
+		font: 700 clamp(22px, 6.2cqi, 64px) / 1 var(--display);
+		letter-spacing: 0.03em;
 		text-transform: uppercase;
+		white-space: nowrap;
 	}
 
 	.paper h1 a {
@@ -296,8 +299,8 @@
 	}
 
 	.greek {
-		margin: 6px 0 14px;
-		font: italic 400 clamp(16px, 2vw, 22px) / 1 var(--serif);
+		margin: 4px 0 10px;
+		font: italic 400 clamp(14px, 1.7vw, 18px) / 1 var(--serif);
 		letter-spacing: 0.08em;
 		color: var(--porphyry);
 	}
@@ -308,21 +311,21 @@
 		justify-content: center;
 		gap: 2px 0;
 		border-top: 1px solid var(--rule);
-		padding-top: 8px;
-		font: 500 13px/1.5 var(--display);
-		letter-spacing: 0.06em;
+		padding-top: 6px;
+		font: 500 11.5px/1.5 var(--display);
+		letter-spacing: 0.05em;
 	}
 
 	.dateline span + span::before {
 		content: '·';
-		margin: 0 10px;
+		margin: 0 8px;
 		color: var(--porphyry);
 	}
 
 	.dateline .g,
 	.dateline .han {
 		font-family: var(--serif);
-		font-size: 15px;
+		font-size: 13.5px;
 		letter-spacing: 0.02em;
 	}
 
@@ -336,8 +339,8 @@
 		align-items: center;
 		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: 8px 20px;
-		padding: 10px 0 8px;
+		gap: 6px 20px;
+		padding: 8px 0 6px;
 		background: var(--paper);
 		border-bottom: 1px solid var(--rule);
 	}
@@ -348,12 +351,11 @@
 		width: 100%;
 		display: flex;
 		justify-content: space-between;
-		gap: 4px 12px;
-		overflow-x: auto;
-		scrollbar-width: none;
+		flex-wrap: wrap;
+		gap: 0 12px;
 		min-width: 0;
-		font: 600 12px/1.6 var(--display);
-		letter-spacing: 0.06em;
+		font: 600 11px/1.6 var(--display);
+		letter-spacing: 0.05em;
 		text-transform: uppercase;
 		white-space: nowrap;
 	}
@@ -386,13 +388,13 @@
 	.paper .modes button,
 	.paper .index-button {
 		margin: 0;
-		padding: 6px 12px 7px;
+		padding: 5px 11px 6px;
 		border: none;
 		border-radius: 999px;
 		box-shadow: none;
 		background: transparent;
 		color: var(--ink);
-		font: 600 11.5px/1 var(--display);
+		font: 600 10.5px/1 var(--display);
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		cursor: pointer;
@@ -413,19 +415,19 @@
 
 	.paper .index-button {
 		border: 1px solid var(--rule);
-		padding: 8px 14px 9px;
+		padding: 6px 12px 7px;
 	}
 
 	.paper .mode-note {
-		margin: 12px auto 0;
-		font-size: 16px;
+		margin: 10px auto 0;
+		font-size: 15px;
 		font-style: italic;
 		color: var(--porphyry);
 	}
 
 	.paper .motto {
-		margin: 14px auto 0;
-		font-size: 17px;
+		margin: 10px auto 0;
+		font-size: 15.5px;
 	}
 
 	.motto em {
@@ -444,13 +446,13 @@
 	/* The front page and the sections */
 
 	.front {
-		padding: 22px 0 24px;
+		padding: 14px 0 18px;
 		border-bottom: 3px double var(--rule);
 		scroll-margin-top: 60px;
 	}
 
 	.section {
-		padding: 26px 0 8px;
+		padding: 20px 0 4px;
 		border-bottom: 3px double var(--rule);
 		scroll-margin-top: 60px;
 	}
@@ -460,16 +462,16 @@
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: 4px 14px;
-		margin: 0 0 16px;
-		padding-bottom: 8px;
+		margin: 0 0 14px;
+		padding-bottom: 6px;
 		border-bottom: 1px solid var(--rule);
-		font: 700 clamp(24px, 2.6vw, 32px) / 1 var(--display);
+		font: 700 clamp(19px, 2vw, 24px) / 1 var(--display);
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
 	}
 
 	.paper .section-head span {
-		font: italic 400 17px/1 var(--serif);
+		font: italic 400 15.5px/1 var(--serif);
 		letter-spacing: 0;
 		text-transform: none;
 		color: var(--ink-soft);
@@ -478,21 +480,21 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 0 36px;
+		gap: 0 30px;
 	}
 
 	.cell {
 		grid-column: span var(--span);
 		min-width: 0;
-		padding-bottom: 22px;
+		padding-bottom: 18px;
 	}
 
 	/* Foot of the page */
 
 	.colophon {
-		padding-top: 22px;
+		padding-top: 20px;
 		color: var(--ink-soft);
-		font-size: 15.5px;
+		font-size: 14.5px;
 	}
 
 	.paper .colophon h2 {
@@ -546,22 +548,93 @@
 		}
 	}
 
+	/* Phones: a compact masthead, one sticky row of controls, and sections that scroll sideways */
+
 	@media (max-width: 680px) {
 		.paper {
-			font-size: 17px;
-			padding-top: 16px;
+			font-size: 16px;
+			padding: 10px 14px 40px;
+		}
+
+		.ears {
+			font-size: 9.5px;
+			letter-spacing: 0.1em;
+			padding-bottom: 5px;
 		}
 
 		.ears .city {
 			display: none;
 		}
 
+		.paper h1 {
+			margin-top: 9px;
+			font-size: 6.4cqi;
+		}
+
+		.greek {
+			margin: 3px 0 7px;
+		}
+
 		.dateline {
-			font-size: 11.5px;
+			font-size: 10px;
+			letter-spacing: 0.03em;
+			padding-top: 5px;
 		}
 
 		.dateline span + span::before {
-			margin: 0 6px;
+			margin: 0 5px;
+		}
+
+		.dateline .extra {
+			display: none;
+		}
+
+		.toolbar {
+			gap: 6px 10px;
+			padding: 6px 0 4px;
+		}
+
+		.paper .modes button {
+			padding: 5px 8px 6px;
+			font-size: 10px;
+			letter-spacing: 0.06em;
+		}
+
+		.paper .index-button {
+			padding: 5px 10px 6px;
+			font-size: 10px;
+			letter-spacing: 0.06em;
+		}
+
+		/* The sections run past the edge, fading out, and scroll with a swipe. */
+		.sections {
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			scrollbar-width: none;
+			justify-content: flex-start;
+			gap: 0 16px;
+			margin: 0 -14px;
+			padding: 0 14px 2px;
+			width: calc(100% + 28px);
+			font-size: 10.5px;
+			mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 28px), transparent);
+		}
+
+		.sections a {
+			padding: 4px 0;
+		}
+
+		.paper .mode-note,
+		.paper .motto {
+			font-size: 14.5px;
+		}
+
+		.front {
+			padding-top: 12px;
+		}
+
+		.section {
+			padding-top: 16px;
 		}
 
 		.grid {
@@ -570,11 +643,23 @@
 
 		.cell {
 			grid-column: auto;
+			padding-bottom: 14px;
 		}
 
-		.controls {
-			width: 100%;
-			justify-content: space-between;
+		.cell + .cell {
+			padding-top: 14px;
+			border-top: 1px solid color-mix(in srgb, var(--rule) 25%, transparent);
+		}
+
+		.colophon {
+			font-size: 14px;
+		}
+	}
+
+	@media (max-width: 380px) {
+		.paper .modes button {
+			padding: 5px 6px 6px;
+			letter-spacing: 0.03em;
 		}
 	}
 </style>

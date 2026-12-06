@@ -30,7 +30,7 @@
 
 	.brevia h4 {
 		margin: 0 0 8px;
-		font: 700 13px/1 var(--display);
+		font: 700 12px/1 var(--display);
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
 		color: var(--porphyry);
@@ -59,7 +59,7 @@
 		break-inside: avoid;
 		padding: 9px 0 10px;
 		border-top: 1px solid color-mix(in srgb, var(--rule) 20%, transparent);
-		font-size: 16.5px;
+		font-size: 15.5px;
 		line-height: 1.3;
 		font-weight: 600;
 		text-wrap: pretty;

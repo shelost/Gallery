@@ -229,6 +229,43 @@
 		text-underline-offset: 2px;
 	}
 
+	/* On phones the index fills the screen, one column. */
+	@media (max-width: 680px) {
+		dialog {
+			width: 100vw;
+			max-width: 100vw;
+			height: 100dvh;
+			max-height: 100dvh;
+			margin: 0;
+			border: none;
+			border-radius: 0;
+		}
+
+		.panel {
+			height: 100dvh;
+			max-height: 100dvh;
+		}
+
+		header {
+			padding: 14px 16px 8px;
+		}
+
+		.controls {
+			padding: 10px 16px;
+		}
+
+		input {
+			flex-basis: 100%;
+			max-width: none;
+			font-size: 16px;
+		}
+
+		dialog dl {
+			columns: 1;
+			padding: 14px 16px 28px;
+		}
+	}
+
 	dialog .none {
 		font-style: italic;
 		color: var(--ink-soft);
