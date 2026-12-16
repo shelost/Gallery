@@ -266,7 +266,79 @@ function detextAfter() {
   const f = $("#dt-frame");
   if (!f) return;
   const fit = () => { try { const d = f.contentDocument; if (d?.body) f.style.height = `${d.documentElement.scrollHeight}px`; } catch {} };
-  f.addEventListener("load", () => { fit(); new ResizeObserver(fit).observe(f.contentDocument.documentElement); });
+  f.addEventListener("load", () => {
+    fit();
+    new ResizeObserver(fit).observe(f.contentDocument.documentElement);
+    // The frame is as tall as its page, so its own dialog centres in the frame, not the window:
+    // a pair opens in the page's dialog instead, over the whole window.
+    f.contentDocument.addEventListener("click", (e) => {
+      const btn = e.target.closest?.(".pair");
+      if (!btn) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      dtOpen(f, btn);
+    }, true);
+  });
+}
+
+/* A text-removal pair, original and cleaned side by side, over the whole window. */
+const dt = { el: null, pairs: [], i: 0 };
+function dtPairs(f) {
+  const big = (src) => src.replace(/_([oc])_s(\.\w+)$/, "_$1$2");
+  return [...f.contentDocument.querySelectorAll(".pair")].map((b) => {
+    const [o, c] = b.querySelectorAll("img");
+    return { o: big(o.src), c: big(c.src), label: b.getAttribute("aria-label") || "" };
+  });
+}
+function dtEl() {
+  if (dt.el) return dt.el;
+  const el = document.createElement("dialog");
+  el.className = "dt-zoom";
+  el.setAttribute("aria-label", "Original and cleaned, large");
+  el.innerHTML = `<div class="dt-pair"><figure><img alt="Original"><figcaption>Original</figcaption></figure><figure><img alt="Cleaned"><figcaption>Cleaned</figcaption></figure></div>
+    <p class="dt-bar"></p><button class="dt-b dt-p" type="button" aria-label="Previous">‹</button><button class="dt-b dt-n" type="button" aria-label="Next">›</button><button class="dt-b dt-x" type="button" aria-label="Close">×</button>`;
+  el.addEventListener("click", (e) => {
+    if (e.target.closest(".dt-p")) return dtShow(dt.i - 1);
+    if (e.target.closest(".dt-n")) return dtShow(dt.i + 1);
+    if (e.target.closest(".dt-x") || !e.target.closest("img")) dtClose();
+  });
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") dtShow(dt.i - 1);
+    if (e.key === "ArrowRight") dtShow(dt.i + 1);
+    if (e.key === "Escape") { e.preventDefault(); dtClose(); }
+  });
+  document.body.appendChild(el);
+  return (dt.el = el);
+}
+function dtShow(i) {
+  dt.i = (i + dt.pairs.length) % dt.pairs.length;
+  const p = dt.pairs[dt.i], [o, c] = dt.el.querySelectorAll("img");
+  o.src = p.o; c.src = p.c;
+  dt.el.querySelector(".dt-bar").textContent = `${p.label}  ·  ${dt.i + 1} / ${dt.pairs.length}`;
+}
+function dtOpen(f, btn) {
+  const el = dtEl();
+  dt.pairs = dtPairs(f);
+  dtShow([...f.contentDocument.querySelectorAll(".pair")].indexOf(btn));
+  el.showModal();
+  document.documentElement.style.overflow = "hidden";
+  // Grow out of the clicked pair: its place in the frame, plus the frame's place in the window.
+  const frame = f.getBoundingClientRect(), r = btn.getBoundingClientRect(), pair = el.querySelector(".dt-pair");
+  const to = pair.getBoundingClientRect(), s = Math.max(r.width / to.width, r.height / to.height);
+  const dx = frame.left + r.left + r.width / 2 - (to.left + to.width / 2), dy = frame.top + r.top + r.height / 2 - (to.top + to.height / 2);
+  gsap.fromTo(el, { "--dt-a": 0 }, { "--dt-a": 1, duration: T(0.35), ease: "power2.out" });
+  gsap.fromTo(pair, { x: dx, y: dy, scale: s, opacity: 0.4 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: T(0.5), ease: "expo.out" });
+  gsap.fromTo(el.querySelectorAll(".dt-b, .dt-bar"), { opacity: 0 }, { opacity: 1, duration: T(0.3), delay: T(0.15) });
+}
+function dtClose() {
+  const el = dt.el;
+  if (!el?.open) return;
+  gsap.to(el, { "--dt-a": 0, duration: T(0.25) });
+  gsap.to(el.querySelectorAll(".dt-pair, .dt-b, .dt-bar"), { opacity: 0, duration: T(0.25), onComplete: () => {
+    el.close();
+    gsap.set(el.querySelectorAll(".dt-pair, .dt-b, .dt-bar"), { clearProps: "all" });
+    document.documentElement.style.overflow = "";
+  } });
 }
 
 /* Reels that read like carousels: each reel as the frames where its on-screen text changes. */
