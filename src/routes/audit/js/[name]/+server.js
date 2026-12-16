@@ -1,9 +1,10 @@
 import { allowed } from '$lib/server/audit.js';
 
-const scripts = import.meta.glob('/src/lib/audit/js/*.js', { query: '?raw', import: 'default', eager: true });
+const files = import.meta.glob('/src/lib/audit/js/*.{js,css}', { query: '?raw', import: 'default', eager: true });
+const TYPES = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
 
 export function GET({ params, cookies }) {
-	const body = scripts[`/src/lib/audit/js/${params.name}`];
+	const body = files[`/src/lib/audit/js/${params.name}`];
 	if (!allowed(cookies) || !body) return new Response('Not found', { status: 404 });
-	return new Response(body, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'private, no-cache' } });
+	return new Response(body, { headers: { 'content-type': TYPES[params.name.split('.').pop()], 'cache-control': 'private, no-cache' } });
 }
