@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Audit</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #111; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 80px; }
+  nav { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 36px; font-size: 14px; }
+  nav a { color: #888; text-decoration: none; padding-bottom: 4px; }
+  nav a.on { color: #111; border-bottom: 1.5px solid #111; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 15px; font-weight: 600; margin: 44px 0 14px; }
+  .sub { color: #666; margin: 0 0 6px; max-width: 760px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 14px 0 0; color: #333; }
+  .facts b { font-weight: 500; color: #888; margin-right: 6px; }
+  .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; border: 1px solid #ddd; vertical-align: -1px; margin-right: 3px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 22px 0; border-top: 1px solid #eee; }
+  .pair:first-of-type { border-top: 0; }
+  .col { min-width: 0; }
+  .col h3 { font-size: 12px; font-weight: 500; color: #888; margin: 0 0 8px; }
+  .strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .strip img { height: 260px; width: auto; border-radius: 4px; cursor: zoom-in; flex: none; background: #f4f4f4; }
+  .strip.sm img { height: 150px; }
+  .title { margin: 0 0 8px; font-weight: 500; }
+  .prompt { margin: 10px 0 0; }
+  .prompt q { font-weight: 500; }
+  .caps { margin: 6px 0 0; padding-left: 18px; color: #333; }
+  .caps li { margin: 1px 0; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: #888; font-size: 13px; }
+  pre { white-space: pre-wrap; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #fafafa; border: 1px solid #eee; border-radius: 6px; padding: 12px; margin: 8px 0 0; max-height: 420px; overflow: auto; }
+  .note { color: #888; font-size: 13px; margin-top: 6px; }
+  .reads { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+  .reads img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 4px; cursor: zoom-in; background: #f4f4f4; }
+  .reads p { margin: 6px 0 0; font-size: 13px; color: #333; }
+  .empty { color: #888; padding: 40px 0; }
+  #lb { position: fixed; inset: 0; background: rgba(255,255,255,.96); display: none; align-items: center; justify-content: center; cursor: zoom-out; z-index: 10; }
+  #lb img { max-width: 92vw; max-height: 92vh; }
+  .steps { padding-left: 18px; max-width: 820px; }
+  .steps li { margin: 0 0 8px; }
+  .spec { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 24px; padding: 26px 0; border-top: 1px solid #eee; align-items: start; }
+  .spec figure { margin: 0; display: grid; gap: 10px; align-content: start; }
+  .spec .frame { border-radius: 6px; overflow: hidden; background: #f3f3f3; }
+  .spec .frame img { width: 100%; display: block; cursor: zoom-in; }
+  .spec .frame { container-type: inline-size; }
+  /* Sizes are a share of the whole slide, so the container is the frame, not the padded slide. */
+  .spec .frame .slide { border-radius: 0; container-type: normal; }
+  .spec .pill.mode { display: inline-block; font-size: 12px; border-radius: 999px; padding: 3px 10px; background: #f4f4f4; color: #333; margin-bottom: 2px; }
+  .slide { container-type: inline-size; aspect-ratio: 4 / 5; border-radius: 4px; background: #e9e6e1 center / cover; display: flex; align-items: center; justify-content: center; padding: 8%; }
+  .slide span { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .controls { display: flex; gap: 16px; flex-wrap: wrap; align-items: end; margin: 22px 0 8px; position: sticky; top: 0; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); padding: 12px 0; z-index: 2; }
+  .controls label { display: grid; gap: 4px; font-size: 12px; color: #888; }
+  .controls select { font: inherit; font-size: 14px; color: #111; border: 1px solid #e4e4e4; border-radius: 8px; padding: 7px 30px 7px 10px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center; appearance: none; min-width: 180px; }
+  .os { margin: 34px 0 0; }
+  .os h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
+  .logo { width: 16px; height: 16px; flex: none; opacity: .85; }
+  .devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px; }
+  .device figcaption { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-weight: 500; }
+  .device figcaption small { color: #999; font-weight: 400; margin-left: auto; font-size: 12px; }
+  .device figure { margin: 0; }
+  .device .shot { border: 1px solid #eee; border-radius: 8px; overflow: hidden; background: #fafafa; aspect-ratio: var(--ar); }
+  .device .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; cursor: zoom-in; }
+  .device .missing { display: grid; place-items: center; height: 100%; color: #aaa; font-size: 13px; }
+  .ok { color: #1a7f37; }
+  .detext .pair { border-top: 0; padding: 8px 0; }
+  .detext img { width: 100%; aspect-ratio: 9/16; object-fit: cover; border-radius: 6px; display: block; background: #f4f4f4; cursor: zoom-in; }
+  .detext figure { margin: 0; }
+  .detext figcaption { font-size: 12px; color: #666; margin-top: 6px; }
+  .detext h2 span { font-weight: 400; color: #999; font-size: 12px; }
+  @media (max-width: 760px) { .pair, .spec { grid-template-columns: 1fr; } }
+
+  /* John: Examples, Styles, Generations */
+  .head { display: flex; align-items: center; gap: 14px; }
+  .head .av { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
+  .jump { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 22px; padding: 14px 0 12px; margin: 22px 0 0; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+  .jump a { color: #888; text-decoration: none; }
+  .jump a:hover { color: #111; }
+  .jump .sp { margin-left: auto; display: flex; gap: 14px; }
+  section.part { scroll-margin-top: 56px; }
+  section.part > h2:first-child { font-size: 22px; letter-spacing: -0.015em; margin: 60px 0 6px; }
+  .who { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .who img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: #f2f2f2; }
+  .who small { color: #999; font-weight: 400; font-size: 12px; }
+  .who.stanley img { border-radius: 6px; background: #efedff; padding: 2px; }
+  .post { padding: 26px 0; border-top: 1px solid #eee; }
+  .post:first-of-type { border-top: 0; }
+  .post-h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
+  .post-h .meta { color: #999; font-size: 12px; text-decoration: none; }
+  .post-h a.ig { margin-left: auto; color: #888; font-size: 12px; text-decoration: none; }
+  .rail-wrap { position: relative; }
+  .rail { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 12px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .rail > * { scroll-snap-align: start; flex: none; }
+  .nudge { position: absolute; top: calc(50% - 22px); z-index: 4; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #e6e6e6; background: rgba(255,255,255,.95); box-shadow: 0 2px 10px rgba(0,0,0,.08); cursor: pointer; display: grid; place-items: center; opacity: 0; transition: opacity .2s; color: #333; font-size: 18px; line-height: 1; }
+  .rail-wrap:hover .nudge { opacity: 1; }
+  .nudge.l { left: -16px; } .nudge.r { right: -16px; }
+  .sl { position: relative; width: 268px; aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; background: #f3f3f3; flex: none; }
+  .sl > img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+  .sl .n { position: absolute; left: 6px; bottom: 6px; font-size: 10px; color: #fff; background: rgba(0,0,0,.45); border-radius: 4px; padding: 1px 5px; z-index: 1; }
+  .capt { margin: 12px 0 0; max-width: 720px; white-space: pre-wrap; color: #222; font-size: 13.5px; line-height: 1.55; }
+  .capt.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .more { border: 0; background: none; padding: 0; color: #888; font: inherit; font-size: 12px; cursor: pointer; margin-top: 4px; }
+  .ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .ov .g { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .75s cubic-bezier(.22,1,.36,1) var(--d, 0s); fill: none; vector-effect: non-scaling-stroke; }
+  .ov .t { opacity: 0; transform: translateY(6px); transition: opacity .35s ease var(--d, 0s), transform .45s cubic-bezier(.22,1,.36,1) var(--d, 0s); transform-box: fill-box; }
+  .ov .veil { opacity: 0; transition: opacity .4s ease; }
+  .analysis .ov .g { stroke-dashoffset: 0; }
+  .analysis .ov .t { opacity: 1; transform: none; }
+  .analysis .ov .veil { opacity: 1; }
+  .ov .lbl { font: 600 30px/1 Inter, system-ui, sans-serif; }
+  @media (prefers-reduced-motion: reduce) { .ov .g, .ov .t, .ov .veil { transition: none; } }
+  .switch { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; font-size: 13px; color: #111; user-select: none; }
+  .switch input { appearance: none; width: 34px; height: 20px; border-radius: 10px; background: #ddd; position: relative; margin: 0; cursor: pointer; transition: background .2s; }
+  .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .22s cubic-bezier(.22,1,.36,1); }
+  .switch input:checked { background: #111; }
+  .switch input:checked::after { transform: translateX(14px); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: #666; }
+  .legend i { display: inline-block; width: 14px; height: 2.5px; border-radius: 2px; vertical-align: 3px; margin-right: 6px; }
+  .motifs { columns: 2 320px; column-gap: 40px; padding: 0; margin: 14px 0 0; list-style: none; }
+  .motifs li { break-inside: avoid; margin: 0 0 14px; color: #333; }
+  .motifs b { display: block; font-weight: 600; margin-bottom: 2px; color: #111; }
+  .chips { display: flex; gap: 22px; flex-wrap: wrap; margin: 12px 0 0; }
+  .chip { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .chip span { width: 28px; height: 28px; border-radius: 7px; border: 1px solid #e6e6e6; }
+  table.type { border-collapse: collapse; width: 100%; margin: 14px 0 0; font-size: 13px; }
+  table.type th { text-align: left; font-weight: 500; color: #888; padding: 8px 14px 8px 0; border-bottom: 1px solid #eee; white-space: nowrap; }
+  table.type td { padding: 10px 14px 10px 0; border-bottom: 1px solid #f3f3f3; vertical-align: top; }
+  table.type td small { color: #999; display: block; font-size: 11px; margin-top: 2px; }
+  .roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin: 16px 0 0; }
+  .bars { display: grid; gap: 7px; max-width: 520px; margin: 12px 0 0; font-size: 13px; }
+  .bars div { display: grid; grid-template-columns: 150px 1fr 36px; align-items: center; gap: 10px; }
+  .bars span { height: 6px; border-radius: 3px; background: #111; }
+  .bars small { color: #999; text-align: right; }
+  .fitter { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; margin: 6px 0 0; align-items: start; }
+  .stage canvas { width: 100%; max-width: 640px; height: auto; display: block; border-radius: 6px; background: #f3f3f3; }
+  .thumbs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 3px 10px; margin: 14px 0 8px; scrollbar-width: thin; }
+  .thumbs img { height: 76px; border-radius: 4px; cursor: pointer; opacity: .5; transition: opacity .15s; flex: none; }
+  .thumbs img.on, .thumbs img:hover { opacity: 1; }
+  .thumbs img.on { outline: 2px solid #111; outline-offset: 1px; }
+  .knobs { display: grid; gap: 14px; position: sticky; top: 64px; }
+  .knobs label { display: grid; grid-template-columns: 1fr auto; gap: 5px; font-size: 12px; color: #888; }
+  .knobs label b { color: #111; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .knobs label > select, .knobs label > input { grid-column: 1 / -1; }
+  .knobs select { font: inherit; font-size: 13px; border: 1px solid #e4e4e4; border-radius: 8px; padding: 6px 8px; background: #fff; color: #111; }
+  .knobs input[type=range] { width: 100%; accent-color: #111; }
+  .seg { display: flex; border: 1px solid #e4e4e4; border-radius: 8px; overflow: hidden; }
+  .seg button { flex: 1; border: 0; background: #fff; font: inherit; font-size: 12px; padding: 7px 0; cursor: pointer; color: #666; transition: background .15s, color .15s; }
+  .seg button.on { background: #111; color: #fff; }
+  .score { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .reset { border: 1px solid #e4e4e4; background: #fff; border-radius: 8px; padding: 8px; font: inherit; font-size: 12px; cursor: pointer; }
+  .par { display: grid; grid-auto-flow: column; grid-template-rows: auto auto auto; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 12px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .par > * { scroll-snap-align: start; }
+  .par .lane { position: sticky; left: 0; z-index: 3; background: #fff; box-shadow: 12px 0 14px -10px rgba(0,0,0,.12); width: 128px; display: flex; align-items: center; padding-right: 14px; }
+  .par .lane .who { white-space: normal; flex-wrap: wrap; }
+  .words { width: 268px; font-size: 12px; color: #333; line-height: 1.45; }
+  .words p { margin: 0 0 8px; white-space: pre-wrap; }
+  .words small { color: #aaa; display: block; font-size: 10.5px; }
+  @media (max-width: 860px) { .fitter { grid-template-columns: 1fr; } .knobs { position: static; } }
+</style>
+</head>
+<body>
+<main><nav id="nav"></nav><div id="view"></div></main>
+<div id="lb"><img alt=""></div>
+<script src="/audit/js/audit-motion.js"></script>
+<script src="/audit/js/audit-gens.js"></script>
+<script src="/audit/js/audit-reels.js"></script>
+<script src="/audit/js/audit-library.js"></script>
+<script>
+const F = "/audit/files/";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// John's slides and our redraws are kept as PNG for measuring and served as JPEG copies to keep the page quick.
+const src = (p) => (/^(https?:|\/)/.test(p) ? p : F + p.replace(/\.png$/, ".jpg"));
+const img = (p, alt = "") => `<img loading="lazy" src="${esc(src(p))}" alt="${esc(alt)}" onclick="zoom(this)">`;
+const strip = (list, sm) => `<div class="strip${sm ? " sm" : ""}">${(list || []).map((p) => img(typeof p === "string" ? p : p.src, p.note)).join("")}</div>`;
+const sw = (c) => (c ? `<span class="sw" style="background:${esc(c)}"></span>${esc(c)}` : "");
+const fact = (k, v) => (v ? `<span><b>${k}</b>${v}</span>` : "");
+function zoom(el) { const lb = document.getElementById("lb"); lb.firstChild.src = el.src; lb.classList.add("show"); }
+
+async function get(path) {
+  try { const r = await fetch(F + path, { cache: "no-store" }); return r.ok ? await r.text() : null; } catch { return null; }
+}
+
+/* John Hu: Examples (his carousels, with an analysis overlay), Styles (measured by fitting real fonts
+   over his slides) and Generations (his slides next to Assembly's, same words, same photos). */
+const EXF = (f) => `jayhoovy/examples/${f}`;
+const AVATAR = { john: "jayhoovy/examples/avatar.png", stanley: "jayhoovy/examples/stanley.svg" };
+const who = (k, note) => `<span class="who ${k}"><img src="${esc(src(AVATAR[k]))}" alt="">${k === "john" ? "John Hu" : "Stanley"}${note ? ` <small>${esc(note)}</small>` : ""}</span>`;
+const ROLE = {
+  "heading-box": { name: "Heading", c: "#ff5f1f" },
+  "body-box": { name: "Body", c: "#6355ff" },
+  "body-plain": { name: "Body, no box", c: "#10a39b" },
+  "heading-plain": { name: "Heading, no box", c: "#e0368a" },
+};
+const roleOf = (l) => l.role || (l.boxed ? "body-box" : "body-plain");
+const geo = (l) => l.ocr || l.ink;
+const rail = (inner, cls = "rail") => `<div class="rail-wrap"><button class="nudge l" type="button" aria-label="Back" onclick="this.parentNode.querySelector('.${cls}').scrollBy({left:-620,behavior:'smooth'})">‹</button><div class="${cls}">${inner}</div><button class="nudge r" type="button" aria-label="Forward" onclick="this.parentNode.querySelector('.${cls}').scrollBy({left:620,behavior:'smooth'})">›</button></div>`;
+const median = (xs) => { const a = xs.filter((x) => x != null).sort((p, q) => p - q); const m = a.length >> 1; return a.length ? (a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2) : null; };
+const postTitle = (p) => (p.caption || "").split(/\n|(?<=[.!?])\s/)[0].slice(0, 90);
+const dateOf = (iso) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
+
+/* Lines that belong together: same role, next to each other. */
+function blocksOf(lines) {
+  const out = [];
+  for (const l of lines) {
+    const b = out[out.length - 1];
+    const prev = b?.lines[b.lines.length - 1];
+    if (b && roleOf(prev) === roleOf(l) && geo(l).y - (geo(prev).y + geo(prev).h) < geo(l).h * 1.1) b.lines.push(l);
+    else out.push({ role: roleOf(l), lines: [l] });
+  }
+  return out;
+}
+
+/* The analysis drawn over one slide: each block's frame, its baselines, the leading, the centre axis. */
+function overlay(file) {
+  const f = state.analysis?.fits?.[file];
+  if (!f?.lines?.length) return "";
+  const R = (1000 * f.h) / f.w;
+  let k = 0;
+  const d = () => `style="--d:${Math.min(0.9, 0.05 + k++ * 0.045).toFixed(2)}s"`;
+  const parts = [`<rect class="veil" x="0" y="0" width="1000" height="${R}" fill="rgba(0,0,0,.22)"/>`, `<line class="g" pathLength="1" x1="500" y1="0" x2="500" y2="${R}" stroke="rgba(255,255,255,.75)" stroke-width="1" ${d()}/>`];
+  const taken = [], blocks = blocksOf(f.lines);
+  // Frames first so a later block's label can see an earlier block's box.
+  for (const b of blocks) {
+    const boxes = b.lines.map((l) => l.box || geo(l));
+    taken.push({ x: Math.min(...boxes.map((r) => r.x)) * 1000, y: Math.min(...boxes.map((r) => r.y)) * R, w: (Math.max(...boxes.map((r) => r.x + r.w)) - Math.min(...boxes.map((r) => r.x))) * 1000, h: (Math.max(...boxes.map((r) => r.y + r.h)) - Math.min(...boxes.map((r) => r.y))) * R });
+  }
+  for (const b of blocks) {
+    const c = ROLE[b.role]?.c || "#6355ff";
+    const boxes = b.lines.map((l) => l.box || geo(l));
+    const x0 = Math.min(...boxes.map((r) => r.x)) * 1000 - 8, x1 = Math.max(...boxes.map((r) => r.x + r.w)) * 1000 + 8;
+    const y0 = Math.min(...boxes.map((r) => r.y)) * R - 8, y1 = Math.max(...boxes.map((r) => r.y + r.h)) * R + 8;
+    parts.push(`<rect class="g" pathLength="1" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="10" stroke="${c}" stroke-width="2.5" ${d()}/>`);
+    for (const l of b.lines) {
+      const g = geo(l);
+      parts.push(`<line class="g" pathLength="1" x1="${g.x * 1000}" x2="${(g.x + g.w) * 1000}" y1="${l.baseline * R}" y2="${l.baseline * R}" stroke="${c}" stroke-width="1.5" opacity=".9" ${d()}/>`);
+    }
+    const px = median(b.lines.map((l) => l.sizePx1080));
+    const label = `${ROLE[b.role]?.name || "Text"} · ${Math.round(px)}px`;
+    // One label a block, above its frame, or below it, or left out where it would sit on another.
+    const w = label.length * 19 + 30, hh = 48;
+    const lx = Math.min(Math.max(8, (x0 + x1) / 2 - w / 2), 992 - w);
+    const hit = (y) => y < 4 || y + hh > R - 4 || taken.some((t) => lx < t.x + t.w && lx + w > t.x && y < t.y + t.h + 6 && y + hh + 6 > t.y);
+    const ly = [y0 - hh - 6, y1 + 6].find((y) => !hit(y));
+    if (ly != null) {
+      taken.push({ x: lx, y: ly, w, h: hh });
+      parts.push(`<g class="t" ${d()}><rect x="${lx}" y="${ly}" width="${w}" height="${hh}" rx="${hh / 2}" fill="${c}"/><text class="lbl" x="${lx + w / 2}" y="${ly + 33}" fill="#fff" text-anchor="middle" style="font-size:32px">${esc(label)}</text></g>`);
+    }
+    // Leading: a bracket between the first two baselines, with the line height it measures.
+    if (b.lines.length > 1) {
+      const lh = b.lines[1].lineHeight || median(b.lines.map((l) => l.lineHeight));
+      const ya = b.lines[0].baseline * R, yb = b.lines[1].baseline * R;
+      const right = x1 + 70 < 1000;
+      const bx = right ? x1 + 18 : x0 - 18;
+      parts.push(`<path class="g" pathLength="1" d="M${bx - 8} ${ya}H${bx}V${yb}H${bx - 8}" transform="${right ? "" : `translate(${2 * bx} 0) scale(-1 1)`}" stroke="${c}" stroke-width="2" ${d()}/>`);
+      if (lh) parts.push(`<g class="t" ${d()}><text class="lbl" x="${right ? bx + 10 : bx - 10}" y="${(ya + yb) / 2 + 10}" fill="#fff" text-anchor="${right ? "start" : "end"}" style="font-size:28px;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:6px">${lh.toFixed(2)}</text></g>`);
+    }
+  }
+  return `<svg class="ov" viewBox="0 0 1000 ${R}" preserveAspectRatio="none" aria-hidden="true">${parts.join("")}</svg>`;
+}
+const slide = (path, n, ovFile) => `<div class="sl">${img(path)}${ovFile ? overlay(ovFile) : ""}${n ? `<span class="n">${n}</span>` : ""}</div>`;
+function setOverlay(on) {
+  state.overlay = on;
+  document.getElementById("ex")?.classList.toggle("analysis", on);
+}
+
+function examples(A) {
+  const posts = Object.entries(A.posts).sort((a, b) => (b[1].date || "").localeCompare(a[1].date || ""));
+  const legend = Object.entries(ROLE).filter(([k]) => A.roles?.[k]).map(([, r]) => `<span><i style="background:${r.c}"></i>${r.name}</span>`).join("") + `<span><i style="background:#bbb"></i>Centre axis</span><span>Bracket: line height</span>`;
+  return `<section class="part" id="examples"><h2>Examples</h2>
+    <p class="sub">His ${posts.length} most recent text carousels, every slide as posted, with the caption he wrote. Turn on the analysis to see each slide's parts, their measured size, the baselines and the line height.</p>
+    <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:16px"><label class="switch"><input type="checkbox" ${state.overlay ? "checked" : ""} onchange="setOverlay(this.checked)">Show analysis</label><div class="legend" style="margin:0">${legend}</div></div>
+    <div id="ex" class="${state.overlay ? "analysis" : ""}">${posts.map(([id, p]) => `<div class="post">
+      <div class="post-h">${who("john", "@jayhoovy")}<span class="meta">${esc(dateOf(p.date))} · ${p.slides.length} slides${p.videoSlides ? ` (+${p.videoSlides} video)` : ""}</span><a class="ig" href="https://www.instagram.com/jayhoovy/p/${esc(id)}/" target="_blank" rel="noreferrer">Open on Instagram ↗</a></div>
+      ${rail(p.slides.map((f, i) => slide(EXF(f), i + 1, f)).join(""))}
+      <p class="capt clamp">${esc(p.caption)}</p><button class="more" type="button" onclick="const c=this.previousElementSibling;c.classList.toggle('clamp');this.textContent=c.classList.contains('clamp')?'More':'Less'">More</button>
+    </div>`).join("")}</div></section>`;
+}
+
+/* Styles */
+const FIT_FACES = ["TikTok Sans", "Inter", "Figtree", "Plus Jakarta Sans", "Montserrat", "Poppins", "DM Sans"];
+const fmtQ = (q, u = "", dp = 2) => (q ? `${(+q[1]).toFixed(dp)}${u}<small>${(+q[0]).toFixed(dp)} to ${(+q[2]).toFixed(dp)}</small>` : "—");
+function roleCss(r) {
+  const top = r.faces?.[0]?.[0] || "TikTok Sans 500";
+  const ws = (r.faces || []).filter(([f]) => f.startsWith("TikTok Sans")).map(([f]) => +f.split(" ").pop());
+  const w = ws.length > 1 && Math.max(...ws) - Math.min(...ws) === 100 ? (Math.max(...ws) + Math.min(...ws)) / 2 : +top.split(" ").pop();
+  return {
+    "font-family": `"TikTok Sans", sans-serif`,
+    "font-weight": w,
+    "font-size": `${(r.sizeW[1] * 100).toFixed(2)}cqw`,
+    "line-height": r.lineHeight ? r.lineHeight[1].toFixed(2) : null,
+    "letter-spacing": `${r.track[1].toFixed(3)}em`,
+    color: r.color,
+    "background-color": r.box?.color || null,
+    padding: r.box ? "var(--pad)" : null,
+    "border-radius": r.box ? `${r.box.radius}em` : null,
+    "text-shadow": r.shadow != null && r.shadow > 0 ? "0 1px 6px rgba(0,0,0,.35)" : null,
+    "text-align": "center",
+    "box-decoration-break": r.box ? "clone" : null,
+  };
+}
+function styles(A, d) {
+  const R = A.roles || {};
+  const rows = Object.entries(R).map(([k, r]) => `<tr><td><b style="color:${ROLE[k]?.c}">●</b> ${ROLE[k]?.name || k}<small>${r.n} lines fitted</small></td>
+    <td>${esc(r.faces.map(([f, n]) => `${f} (${n})`).slice(0, 2).join(", "))}<small>overlap ${r.score}</small></td>
+    <td>${(r.sizePx[1]).toFixed(1)}px<small>${(r.sizeW[1] * 100).toFixed(1)}% of width · ${r.sizePx[0]} to ${r.sizePx[2]}</small></td>
+    <td>${fmtQ(r.lineHeight)}</td><td>${fmtQ(r.track, "em", 3)}</td>
+    <td>${r.box ? `${sw(r.box.color)}<small>ink to edge ${r.box.padX}em × ${r.box.padY}em · radius ${r.box.radius}em</small>` : r.shadow != null ? `none<small>${r.shadow > 0 ? "soft shadow" : "no shadow"} over the photo</small>` : "—"}</td>
+    <td>${sw(r.color)}</td></tr>`).join("");
+  const css = Object.entries(R).map(([k, r]) => {
+    const rules = roleCss(r);
+    return `<div><p class="title" style="margin:0"><b style="color:${ROLE[k]?.c}">●</b> ${ROLE[k]?.name || k}</p><pre data-role="${esc(k)}">.${k} {\n${esc(css2(rules, r))}\n}</pre></div>`;
+  }).join("");
+  const total = A.faceWins.reduce((n, [, c]) => n + c, 0);
+  const bars = A.faceWins.map(([f, n]) => `<div><b style="font-weight:500">${esc(f)}</b><span style="width:${(100 * n) / A.faceWins[0][1]}%;${f === "TikTok Sans" ? "" : "background:#ccc"}"></span><small>${n}</small></div>`).join("");
+  const t = d?.look?.textStyle || {}, s = d?.look?.style || {}, hb = R["heading-box"], bb = R["body-box"];
+  return `<section class="part" id="styles"><h2>Styles</h2>
+    <p class="sub">What makes a slide his: the motifs, the colours, and the exact type, measured by setting real fonts over his slides, not by asking a model.</p>
+    <h2>Motifs</h2>
+    <ul class="motifs">
+      <li><b>His own life, full-bleed</b>Every slide is a real photo: him, his mom, baby pictures, stages, the office. No designed backgrounds, no graphics, no stickers.</li>
+      <li><b>Words in white boxes</b>Near-black type on white rounded boxes that hug each line (TikTok's text background), centred on the slide's middle axis. The student loans carousel sets its body in white straight on the photo instead.</li>
+      <li><b>A before and after on the cover</b>"$150k in student loans at 26 / $40M Entrepreneur at 31 / Here's what changed." "I grew up poor with a single immigrant mom / Now I'm the first millionaire in my family."</li>
+      <li><b>Numbered lessons</b>"1. I realized no one was coming to save me": a numbered heading box at the top, then two or three short paragraphs, placed in the photo's open space (sky, wall, floor), clear of faces.</li>
+      <li><b>Short paragraphs, one beat a slide</b>Two to four lines a paragraph, five to eight words a line. The 18-slide origin story moves one beat per slide.</li>
+      <li><b>Capitals for the stress</b>ONLY, NO ONE, NEVER, YEARS, FEAR, WIN: one or two words a slide, never a whole line.</li>
+      <li><b>Ends on a dare</b>"Persist. Nothing is impossible." "Bad news: your dream life won't be handed to you. But good news: it's within your control."</li>
+      <li><b>The caption picks up the story</b>One strong opening line, then short paragraphs that say what the slides don't.</li>
+    </ul>
+    <h2>Colours</h2>
+    <div class="chips">${[["Box", R["body-box"]?.box?.color], ["Type in boxes", R["body-box"]?.color], ["Type on photo", R["body-plain"]?.color], ["Heading type", R["heading-box"]?.color]].filter(([, c]) => c).map(([n, c]) => `<div class="chip"><span style="background:${esc(c)}"></span>${n}<small style="color:#999">${esc(c)}</small></div>`).join("")}</div>
+    <p class="note">Measured as the average colour of each line's ink and of its box. The rest of every slide is his photo.</p>
+    <h2>Type, measured</h2>
+    <p class="note">From ${A.counts.fitted} of the ${A.counts.lines} lines on his slides: the lines where a real font set over the slide overlapped his ink by 0.7 or more. Middle value, with the middle half of the lines below it. Sizes are at Instagram's 1080px width.</p>
+    <table class="type"><tr><th>Role</th><th>Face (lines it won)</th><th>Size</th><th>Line height</th><th>Letter spacing</th><th>Box</th><th>Colour</th></tr>${rows}</table>
+    <h2>As CSS</h2>
+    <p class="note">The font is TikTok Sans, TikTok's own open font, so this is his real face. Box padding is worked out from the measured ink-to-edge distance and the font's own metrics, so the box lands where his does.</p>
+    <div class="roles">${css}</div>
+    <div class="slide" id="jspec" style="max-width:360px;margin-top:18px;background-image:url('${esc(src("jayhoovy/exact/plates/Dgv1UqUkQmY_07.jpg"))}');flex-direction:column;justify-content:flex-start;gap:4cqw;padding:8% 6%"></div>
+    <p class="note">Drawn live in this page with the CSS above, over his photo with his words painted out (his slide: "4. Be hyper-obsessed").</p>
+    <h2>Which font: fitted, not guessed</h2>
+    <p class="sub">Each line's words (read off the slide by Apple's text recognition) were typed in ${FIT_FACES.length} fonts at 4 weights. Each try is scaled until its ink is as tall as his, its letter spacing opened or closed until it is as wide, then laid over his line; the best overlap wins. TikTok Sans won ${A.faceWins[0][1]} of ${total} lines; Figtree, the closest look-alike, mostly on lines where the two were within a hair.</p>
+    <div class="bars">${bars}</div>
+    <h2>Fit it yourself</h2>
+    <p class="sub">His slide with the same words typed over it in a real font. Change the face, weight, size, letter spacing or line height and watch the overlap; that is how the numbers above were found.</p>
+    ${fitterHtml(A)}
+    <h2>Assembly's saved look against the fit</h2>
+    <table class="type"><tr><th></th><th>Saved look (sandbox)</th><th>Fitted on his slides</th></tr>
+      <tr><td>Face</td><td>${esc(`${t.font?.family || t.fontFamily} ${t.font?.weight || ""}`)}</td><td>TikTok Sans ${bb ? esc(roleCss(bb)["font-weight"]) : ""}</td></tr>
+      <tr><td>Heading size</td><td>${s.size ? `${(s.size * 100).toFixed(1)}% · ${(s.size * 1080).toFixed(0)}px` : "—"}</td><td>${hb ? `${(hb.sizeW[1] * 100).toFixed(1)}% · ${hb.sizePx[1].toFixed(0)}px` : "—"}</td></tr>
+      <tr><td>Body size</td><td>${t.size ? `${(t.size * 100).toFixed(1)}% · ${(t.size * 1080).toFixed(0)}px` : "—"}</td><td>${bb ? `${(bb.sizeW[1] * 100).toFixed(1)}% · ${bb.sizePx[1].toFixed(0)}px` : "—"}</td></tr>
+      <tr><td>Line height</td><td>${t.lineHeight ?? "—"}</td><td>${bb?.lineHeight ? bb.lineHeight[1].toFixed(2) : "—"}</td></tr>
+      <tr><td>Letter spacing</td><td>${t.letterSpacing ?? "—"}em</td><td>${bb ? bb.track[1].toFixed(3) : "—"}em</td></tr>
+      <tr><td>Box corner</td><td>${t.boxRadius ?? "—"}em</td><td>${bb?.box ? bb.box.radius : "—"}em</td></tr>
+    </table></section>`;
+}
+function css2(rules, r) {
+  return Object.entries(rules).filter(([, v]) => v != null && v !== "").map(([k, v]) => `  ${k}: ${k === "padding" ? `${r.box.padY}em ${r.box.padX}em` : v};`).join("\n");
+}
+/* CSS padding is measured from the font's content box, his from the ink: take the difference, once the font is in. */
+async function fixPadding() {
+  const R = state.analysis?.roles || {};
+  const spec = document.getElementById("jspec");
+  for (const [k, r] of Object.entries(R)) {
+    if (!r.box) continue;
+    const rules = roleCss(r);
+    await document.fonts.load(`${rules["font-weight"]} 100px "TikTok Sans"`);
+    const g = document.createElement("canvas").getContext("2d");
+    g.font = `${rules["font-weight"]} 100px "TikTok Sans"`;
+    const m = g.measureText("Hdgy");
+    const content = (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 100;
+    const ink = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / 100;
+    const padY = Math.max(0, r.box.padY - (content - ink) / 2);
+    const padX = Math.max(0, r.box.padX - 0.03);
+    r.cssPad = `${padY.toFixed(2)}em ${padX.toFixed(2)}em`;
+    const pre = document.querySelector(`pre[data-role="${k}"]`);
+    if (pre) pre.textContent = pre.textContent.replace(/padding: [^;]+;/, `padding: ${r.cssPad};`);
+  }
+  if (spec) {
+    const inline = (k) => { const r = R[k]; if (!r) return ""; return Object.entries(roleCss(r)).filter(([, v]) => v != null).map(([p, v]) => `${p}:${p === "padding" ? r.cssPad : v}`).join(";"); };
+    spec.innerHTML = `<div style="text-align:center"><span style="${esc(inline("heading-box"))}">4. Be hyper-obsessed</span></div><div style="text-align:center;line-height:0"><span style="${esc(inline("body-box"))}">If you study all the greats (Kobe, Steve Jobs,<br>Oprah), you realize that they're all beyond<br>obsessive about their craft.</span></div>`;
+  }
+}
+
+/* The font fitter */
+function fitterHtml(A) {
+  const files = Object.entries(A.posts).flatMap(([, p]) => p.slides).filter((f) => A.fits[f]?.lines?.length);
+  state.fit ??= { file: files.includes("Dg83tllkS6-_03.jpg") ? "Dg83tllkS6-_03.jpg" : files[0], role: "body", mode: "tint", alpha: 0.7 };
+  const knob = (id, label, min, max, step) => `<label>${label}<b id="v-${id}"></b><input type="range" id="k-${id}" min="${min}" max="${max}" step="${step}" oninput="fitSet('${id}', +this.value)"></label>`;
+  return `<div class="thumbs">${files.map((f) => `<img src="${esc(src(EXF(f)))}" data-f="${esc(f)}" class="${f === state.fit.file ? "on" : ""}" onclick="fitPick('${esc(f)}')" alt="">`).join("")}</div>
+    <div class="fitter"><div class="stage"><canvas id="fitc"></canvas></div>
+    <div class="knobs">
+      <div><span class="note" style="margin:0">Overlap with his ink, 1 is exact</span><div class="score" id="fit-score">…</div></div>
+      <div class="seg" id="fit-role"><button type="button" onclick="fitRole('heading')">Heading</button><button type="button" onclick="fitRole('body')">Body</button></div>
+      <label>Font<select id="k-face" onchange="fitSet('face', this.value)">${FIT_FACES.map((f) => `<option>${esc(f)}</option>`).join("")}</select></label>
+      ${knob("weight", "Weight", 300, 800, 10)}${knob("size", "Size (px at 1080)", 20, 80, 0.5)}${knob("track", "Letter spacing (em)", -0.08, 0.04, 0.002)}${knob("lh", "Line height", 1.1, 1.8, 0.005)}
+      <div class="seg" id="fit-mode"><button type="button" onclick="fitMode('tint')">Tint</button><button type="button" onclick="fitMode('outline')">Outline</button><button type="button" onclick="fitMode('off')">His only</button></div>
+      ${knob("alpha", "Overlay strength", 0.1, 1, 0.05)}
+      <button class="reset" type="button" onclick="fitPick(state.fit.file)">Back to the fitted values</button>
+    </div></div>`;
+}
+const fitKey = (l) => roleOf(l).split("-")[0];
+function fitDefaults(file) {
+  const lines = state.analysis.fits[file].lines;
+  const out = {};
+  for (const key of ["heading", "body"]) {
+    const ls = lines.filter((l) => fitKey(l) === key);
+    if (!ls.length) continue;
+    const good = ls.filter((l) => l.score >= 0.7);
+    const use = good.length ? good : ls;
+    const faces = {};
+    for (const l of use) faces[l.face] = (faces[l.face] || 0) + 1;
+    out[key] = {
+      face: good.length ? Object.entries(faces).sort((a, b) => b[1] - a[1])[0][0] : "TikTok Sans",
+      weight: median(use.map((l) => l.weight)) || 500,
+      size: median(use.map((l) => l.sizePx1080)),
+      track: median(use.map((l) => l.track)) ?? -0.02,
+      lh: median(ls.map((l) => l.lineHeight)) || 1.43,
+    };
+  }
+  return out;
+}
+const fitImg = {};
+async function fitPick(file) {
+  const F = state.fit;
+  F.file = file;
+  F.p = fitDefaults(file);
+  if (!F.p[F.role]) F.role = Object.keys(F.p)[0];
+  document.querySelectorAll(".thumbs img").forEach((el) => el.classList.toggle("on", el.dataset.f === file));
+  if (!fitImg[file]) {
+    const im = new Image();
+    im.src = src(EXF(file));
+    await im.decode();
+    const c = new OffscreenCanvas(im.naturalWidth, im.naturalHeight);
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(im, 0, 0);
+    fitImg[file] = { im, px: g.getImageData(0, 0, c.width, c.height).data, W: c.width, H: c.height };
+  }
+  fitUi();
+  fitDraw();
+}
+function fitUi() {
+  const F = state.fit, p = F.p[F.role];
+  document.querySelectorAll("#fit-role button").forEach((b) => { b.classList.toggle("on", b.textContent.toLowerCase() === F.role); b.disabled = !F.p[b.textContent.toLowerCase()]; b.style.opacity = b.disabled ? 0.35 : 1; });
+  document.querySelectorAll("#fit-mode button").forEach((b, i) => b.classList.toggle("on", ["tint", "outline", "off"][i] === F.mode));
+  const set = (id, v, txt) => { const k = document.getElementById(`k-${id}`); if (k) k.value = v; const o = document.getElementById(`v-${id}`); if (o) o.textContent = txt; };
+  document.getElementById("k-face").value = p.face;
+  set("weight", p.weight, p.weight);
+  set("size", p.size, `${(+p.size).toFixed(1)}px`);
+  set("track", p.track, `${(+p.track).toFixed(3)}em`);
+  set("lh", p.lh, (+p.lh).toFixed(3));
+  set("alpha", F.alpha, `${Math.round(F.alpha * 100)}%`);
+}
+function fitSet(k, v) { const F = state.fit; if (k === "alpha") F.alpha = v; else F.p[F.role][k] = v; fitUi(); fitDraw(); }
+function fitRole(r) { if (state.fit.p[r]) { state.fit.role = r; fitUi(); } }
+function fitMode(m) { state.fit.mode = m; fitUi(); fitDraw(); }
+let fitQueued = false;
+function fitDraw() {
+  if (fitQueued) return;
+  fitQueued = true;
+  requestAnimationFrame(async () => {
+    fitQueued = false;
+    const F = state.fit, S = fitImg[F.file], cv = document.getElementById("fitc");
+    if (!S || !cv) return;
+    for (const p of Object.values(F.p)) await document.fonts.load(`${p.weight} 40px "${p.face}"`).catch(() => {});
+    cv.width = S.W; cv.height = S.H;
+    const g = cv.getContext("2d");
+    g.drawImage(S.im, 0, 0);
+    const lines = state.analysis.fits[F.file].lines;
+    const placed = [];
+    for (const b of blocksOf(lines)) {
+      const p = F.p[fitKey(b.lines[0])];
+      const size = (p.size * S.W) / 1080;
+      // Centre each typed line's ink on his line's ink (the OCR box where the fit was poor).
+      b.lines.forEach((l, i) => { const r = l.score >= 0.6 ? l.ink : geo(l); placed.push({ l, p, size, x: (r.x + r.w / 2) * S.W, y: b.lines[0].baseline * S.H + i * p.lh * size }); });
+    }
+    const font = (q) => `${q.p.weight} ${q.size}px "${q.p.face}"`;
+    const inkX = (ctx, q) => { ctx.textAlign = "left"; const m = ctx.measureText(q.l.text); return q.x - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2; };
+    if (F.mode !== "off") {
+      for (const q of placed) {
+        g.font = font(q); g.letterSpacing = `${q.p.track * q.size}px`;
+        const x = inkX(g, q);
+        if (F.mode === "tint") { g.fillStyle = `rgba(255,0,110,${F.alpha})`; g.fillText(q.l.text, x, q.y); }
+        else { g.strokeStyle = `rgba(255,0,110,${Math.max(0.4, F.alpha)})`; g.lineWidth = Math.max(1, q.size / 40); g.strokeText(q.l.text, x, q.y); }
+      }
+    }
+    // Overlap: his ink (dark in a box, bright on the photo) against the typed text, pixel for pixel.
+    const lum = (i) => 0.2126 * S.px[i] + 0.7152 * S.px[i + 1] + 0.0722 * S.px[i + 2];
+    let sum = 0, n = 0;
+    for (const q of placed) {
+      if (fitKey(q.l) !== F.role) continue;
+      const o = geo(q.l), pad = o.h * S.H * 0.3;
+      const x0 = Math.max(0, Math.floor(o.x * S.W - pad)), y0 = Math.max(0, Math.floor(o.y * S.H - pad));
+      const w = Math.min(S.W - x0, Math.ceil(o.w * S.W + 2 * pad)), h = Math.min(S.H - y0, Math.ceil(o.h * S.H + 2 * pad));
+      const c = new OffscreenCanvas(w, h), cg = c.getContext("2d", { willReadFrequently: true });
+      cg.font = font(q); cg.letterSpacing = `${q.p.track * q.size}px`; cg.fillStyle = "#000";
+      cg.fillText(q.l.text, inkX(cg, q) - x0, q.y - y0);
+      const a = cg.getImageData(0, 0, w, h).data;
+      let both = 0, either = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = ((y0 + y) * S.W + x0 + x) * 4, L = lum(i);
+        const his = q.l.boxed ? L < 120 : L > 222 && Math.max(S.px[i], S.px[i + 1], S.px[i + 2]) - Math.min(S.px[i], S.px[i + 1], S.px[i + 2]) < 40;
+        const ours = a[(y * w + x) * 4 + 3] > 110;
+        if (his && ours) both++; if (his || ours) either++;
+      }
+      if (either) { sum += both / either; n++; }
+    }
+    const el = document.getElementById("fit-score");
+    if (el) el.textContent = n ? (sum / n).toFixed(2) : "—";
+  });
+}
+
+/* Generations */
+function generations(A, d) {
+  const posts = Object.entries(A.posts).sort((a, b) => (b[1].date || "").localeCompare(a[1].date || ""));
+  const exact = posts.map(([id, p]) => {
+    const rows = A.exact?.[id] || [];
+    const lanes = `<div class="lane">${who("john", "his slide")}</div><div class="lane">${who("stanley", "Assembly")}</div><div class="lane"><span class="who"><small style="font-size:12px;color:#888">Words on his slide</small></span></div>`;
+    const cols = rows.map((r, i) => `${slide(r.his, i + 1)}${r.ours ? slide(r.ours, i + 1) : `<div class="sl" style="display:grid;place-items:center;color:#aaa;font-size:12px">No words read</div>`}<div class="words">${r.blocks.map((b) => `<p><small>${esc(b.role)}</small>${esc(b.text)}</p>`).join("")}</div>`).join("");
+    return `<div class="post"><div class="post-h"><b style="font-weight:500">${esc(postTitle(p))}</b><span class="meta">${esc(dateOf(p.date))} · ${rows.length} slides</span></div>${rail(lanes + cols, "par")}</div>`;
+  }).join("");
+  const prompt = (d?.generated || []).map((g, i) => {
+    const r = d.real[i];
+    // His whole carousel as captured for Examples, where we have it.
+    const full = r && A.posts[r.post];
+    const his = full ? full.slides.map(EXF) : r?.slides || [];
+    return `<div class="post">
+      ${r ? `<div class="post-h">${who("john", "his carousel")}<a class="meta" style="color:inherit" href="https://www.instagram.com/jayhoovy/p/${esc(r.post)}/" target="_blank" rel="noreferrer">${esc(r.title)}</a><span class="meta">${esc(full ? dateOf(full.date) : r.date)}</span></div>${rail(his.map((x, k) => slide(x, k + 1)).join(""))}${full ? `<p class="capt clamp">${esc(full.caption)}</p><button class="more" type="button" onclick="const c=this.previousElementSibling;c.classList.toggle('clamp');this.textContent=c.classList.contains('clamp')?'More':'Less'">More</button>` : ""}` : ""}
+      <div class="post-h" style="margin-top:14px">${who("stanley", `Assembly, ${g.slides.length} slides in ${g.seconds}s`)}<span class="meta">Prompt: “${esc(g.prompt)}”</span></div>
+      ${rail(g.slides.map((x, k) => slide(x, k + 1)).join(""))}
+      <details><summary>Captions Stanley wrote</summary><ol class="caps">${g.captions.map((c) => `<li>${esc(c)}</li>`).join("")}</ol></details>
+      <details><summary>Instructions Assembly sent with the prompt</summary><pre>${esc(g.context)}</pre></details></div>`;
+  }).join("");
+  return `<section class="part" id="generations"><h2>Generations</h2>
+    <p class="sub">Exact side by sides: every slide of his, and under it Assembly's renderer drawing the same words (read off his slide) in the same places, at the sizes measured on that slide, in his look, over his photo with his text painted out. Scroll sideways; the rows move together.</p>
+    ${exact}
+    <h2>What still differs</h2>
+    <ul class="caps">
+      <li>Lists: his bullets are left-aligned under a centred heading; Assembly centres every line.</li>
+      <li>One size a block: when a paragraph's lines differ in size on his slide, Assembly draws them all at one size.</li>
+      <li>His slides carry Instagram's page dots at the bottom; that is the capture, not his design.</li>
+      <li>The painted-out patches under our text are softer than his photo; on his real account Assembly uses the clean photo from his library.</li>
+    </ul>
+    <h2>From a prompt</h2>
+    <p class="sub">The other way round: a prompt typed on Home, through Assembly's real chat pipeline on the sandbox (a copy of his account), with the photos it chose and his look. Next to his own carousel on the same subject.</p>
+    ${prompt}</section>`;
+}
+
+function john(d, A) {
+  if (!A) return `<h1>John Hu</h1><p class="empty">Loading…</p>`;
+  return `<div class="head"><img class="av" src="${esc(src(AVATAR.john))}" alt=""><div><h1>John Hu</h1><p class="sub" style="margin:0"><a href="https://www.instagram.com/jayhoovy/" target="_blank" rel="noreferrer" style="color:inherit">@jayhoovy</a> · founder of Stan · text carousels over his own photos</p></div></div>
+    <div class="jump"><a href="#examples" onclick="event.preventDefault();document.getElementById('examples').scrollIntoView({behavior:'smooth'})">Examples</a><a href="#styles" onclick="event.preventDefault();document.getElementById('styles').scrollIntoView({behavior:'smooth'})">Styles</a><a href="#generations" onclick="event.preventDefault();document.getElementById('generations').scrollIntoView({behavior:'smooth'})">Generations</a><span class="sp">${who("john", "his")} &nbsp; ${who("stanley", "generated")}</span></div>
+    ${examples(A)}${styles(A, d)}${generations(A, d)}`;
+}
+let fontsLinked = false;
+function afterJohn() {
+  if (!fontsLinked) {
+    fontsLinked = true;
+    for (const f of FIT_FACES) {
+      const l = document.createElement("link");
+      l.rel = "stylesheet";
+      l.href = `https://fonts.googleapis.com/css2?family=${f.replace(/ /g, "+")}:wght@${f === "Poppins" ? "300;400;500;600;700;800" : f === "TikTok Sans" ? "300..900" : f === "Plus Jakarta Sans" ? "200..800" : f === "Figtree" ? "300..900" : "100..900"}&display=swap`;
+      document.head.appendChild(l);
+    }
+  }
+  fixPadding();
+  if (document.getElementById("fitc") && state.fit) fitPick(state.fit.file);
+}
+
+/* Fonts: how we read them, and what we found, as CSS */
+const PX = (n, u = "em") => (n == null || n === "" ? null : `${+n}${u}`);
+function css(s) {
+  return Object.entries(s).filter(([, v]) => v != null && v !== "").map(([k, v]) => `  ${k}: ${v};`).join("\n");
+}
+/* A creator's text is in one of three modes, as the look stores it: a stroke round the letters
+   (TikTok's Classic), a box behind them, or plain. */
+const MODES = { outline: "Stroke", rectangle: "Background box", transparent: "Plain" };
+function modeRules(mode, { color, edge, padY, padX, radius, stroke }) {
+  if (mode === "outline") return { color, "-webkit-text-stroke": `${stroke ?? 0.08}em ${edge || "#000"}`, "paint-order": "stroke fill" };
+  if (mode === "rectangle") return { color, "background-color": edge, padding: padY != null ? `${padY}em ${padX}em` : null, "border-radius": PX(radius), "box-decoration-break": "clone" };
+  return { color };
+}
+function chip(handle, name, note) {
+  const av = handle === "jayhoovy" ? `<img src="${esc(src(AVATAR.john))}" alt="">` : `<span class="av-sm">${esc((name || handle).replace(/^@/, "")[0].toUpperCase())}</span>`;
+  return `<span class="who">${av}${esc(name)} <small>${esc(note)}</small></span>`;
+}
+function specimen({ handle, name, real, text, rules, bg, note, mode }) {
+  const family = /font-family:\s*"([^"]+)"/.exec(css(rules))?.[1];
+  if (family && !document.querySelector(`link[data-f="${family}"]`)) {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.dataset.f = family;
+    const w = rules["font-weight"] || 400;
+    l.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, "+")}:ital,wght@0,${w};1,${w}&display=swap`;
+    document.head.appendChild(l);
+  }
+  const inline = Object.entries(rules).filter(([, v]) => v != null && v !== "").map(([k, v]) => `${k}:${v}`).join(";");
+  return `<div class="spec">
+    <figure>${chip(handle, name, "real post")}<div class="frame">${real ? img(real) : ""}</div></figure>
+    <figure>${who("stanley", "ours, drawn live with this CSS")}<div class="frame"><div class="slide" style="${bg ? `background-image:url('${esc(src(bg))}')` : ""}"><span style="${esc(inline)}">${esc(text)}</span></div></div>${note ? `<p class="note">${esc(note)}</p>` : ""}</figure>
+    <div><span class="pill mode">Text mode: ${esc(MODES[mode] || "Plain")}</span><pre>.caption {\n${esc(css(rules))}\n}</pre></div></div>`;
+}
+/* Ours takes the shape of their slide, so the two sit at one size. */
+function fontsAfter(v) {
+  for (const spec of v.querySelectorAll(".spec")) {
+    const im = spec.querySelector(".frame img");
+    const slide = spec.querySelector(".slide");
+    if (!im || !slide) continue;
+    const fit = () => im.naturalWidth && (slide.style.aspectRatio = `${im.naturalWidth} / ${im.naturalHeight}`);
+    im.complete ? fit() : im.addEventListener("load", fit, { once: true });
+  }
+}
+function fonts(john, accts) {
+  const t = john?.look?.textStyle || {};
+  const jMode = t.backdropStyle || "rectangle";
+  const jr = {
+    "font-family": `"TikTok Sans", sans-serif`,
+    "font-weight": t.font?.weight ?? 600,
+    "font-size": t.size ? `${(t.size * 100).toFixed(1)}cqw` : null,
+    "line-height": t.lineHeight,
+    "letter-spacing": PX(t.letterSpacing),
+    ...modeRules(jMode, { color: t.color, edge: t.outlineColor, padY: t.boxPadY, padX: t.boxPadX, radius: t.boxRadius }),
+    "text-align": t.textAlign,
+  };
+  const examples = [
+    john && specimen({ handle: "jayhoovy", name: "John Hu", mode: jMode, real: "jayhoovy/real/Dg83tllkS6-_2.jpg", text: "I realized no one was coming to save me", rules: jr, bg: john.photos?.[0], note: "Measured on 4 carousels; checked against his slide within 1%" }),
+    ...accts.filter((a) => a.evaluation?.font?.family).map((a) => {
+      const e = a.evaluation;
+      const ty = e.type || {};
+      const b = e.box || {};
+      const ls = a.look?.style || {};
+      const mode = ls.backdropStyle || (b.style === "outline" ? "outline" : b.style && !/none|transparent|plain/i.test(b.style) ? "rectangle" : "transparent");
+      return specimen({
+        handle: a.handle,
+        name: `@${a.handle}`,
+        mode,
+        real: a.comparisons?.[0]?.real || a.posts?.[0]?.images?.[0]?.src || a.posts?.[0]?.images?.[0],
+        bg: a.comparisons?.[0]?.ours?.replace(/_ours\.(png|jpg)$/, "_plate.jpg"),
+        text: e.sample || "Your first sale is closer than you think",
+        rules: {
+          "font-family": `"${e.font.family}", ${e.font.generic || (/serif|playfair|lora|crimson|literata|fraunces|garamond/i.test(e.font.family) ? "serif" : "sans-serif")}`,
+          "font-weight": e.font.weight,
+          "font-style": e.font.italic ? "italic" : null,
+          "font-size": ty.sizePct != null ? `${ty.sizePct}cqw` : null,
+          "line-height": ty.lineHeight,
+          "letter-spacing": PX(ty.letterSpacingEm),
+          "text-transform": /upper/i.test(ty.case || "") ? "uppercase" : /lower/i.test(ty.case || "") ? "lowercase" : null,
+          // The stroke is drawn under the fill (paint-order), so half of it shows: twice their width.
+          ...modeRules(mode, { color: b.textColor || ls.color || e.colors?.[0], edge: mode === "rectangle" ? b.color || ls.outlineColor : b.color || ls.outlineColor, padY: b.padYEm, padX: b.padXEm, radius: b.radiusEm, stroke: b.outlineEm ? +(b.outlineEm * 2).toFixed(3) : null }),
+          "text-align": ty.align,
+        },
+        note: e.font.confidence ? `Font confidence: ${e.font.confidence}` : "",
+      });
+    }),
+  ].filter(Boolean).join("");
+  const waiting = ["ranastudies_", "bakingforbusiness", "sugar.sparrow"].filter((h) => !accts.some((a) => a.handle === h && a.evaluation?.font?.family));
+  return `<h1>Fonts</h1>
+    <p class="sub">Creators set their slides in the editor's own fonts (Instagram's Classic, TikTok's text), so the job is to name that face and measure exactly how they set it: size, line height, letter spacing, weight and the box behind the words.</p>
+    <h2>How we read a creator's font</h2>
+    <ol class="steps">
+      <li><b>Collect.</b> Their public posts, opened signed out in a browser; each carousel slide is screenshotted at 2×. No Instagram API.</li>
+      <li><b>Read with vision.</b> GPT-5.4 (via OpenRouter; Assembly's own look reader, <code>src/assembly-look/read.ts</code>) says where the text is, what each line says, the face from the editor's font list, the colours and the box. It only describes; it never gives numbers.</li>
+      <li><b>Measure from pixels.</b> <code>src/assembly-look/measure.ts</code> finds each line of ink. The x-height gives the font size, the distance between baselines the line height, each line's width against the face's own advance widths the letter spacing, the stroke width the weight, and the box edges the padding and corners. Anything that doesn't hold together is left unmeasured, never guessed.</li>
+      <li><b>Confirm the face.</b> Candidate fonts are drawn in a real browser with the same words and compared to their slide line by line (x-height, line width, box edges).</li>
+      <li><b>Load the font.</b> Google Fonts CSS (<code>fonts.googleapis.com/css2</code>), the same sheet Assembly links. TikTok Sans is TikTok's own open font, so John's slides use the real face, not a look-alike.</li>
+      <li><b>Check by drawing.</b> Assembly's renderer draws their words over their photo with the measured look, next to their real slide.</li>
+    </ol>
+    <h2>Fonts we identified, as CSS</h2>
+    <p class="note">Their real post on the left, ours on the right at the same size, drawn live in this page from the CSS beside it. Sizes are a share of slide width (<code>cqw</code>), so the CSS works at any size. The text mode is the look's: a stroke round the letters, a box behind them, or plain.</p>
+    ${examples}
+    ${waiting.length ? `<p class="note">${waiting.map((h) => `@${h}`).join(", ")}: the study hasn't written their measurements yet; they appear here when it does.</p>` : ""}`;
+}
+
+/* An account the study read: manifest.json */
+function account(a) {
+  const e = a.evaluation || {};
+  const ty = e.type || {};
+  const b = e.box || {};
+  const font = e.font?.family ? `${e.font.family}${e.font.weight ? ` ${e.font.weight}` : ""}${e.font.confidence ? ` (${e.font.confidence})` : ""}` : "";
+  const facts = `<div class="facts">${fact("Font", esc(font))}${fact("Size", ty.sizePct != null ? `${esc(ty.sizePct)}% of width` : "")}${fact("Line height", esc(ty.lineHeight))}${fact("Tracking", esc(ty.letterSpacingEm))}${fact("Case", esc(ty.case))}${fact("Box", b.style ? `${esc(b.style)} ${sw(b.color)}` : "")}${fact("Colours", (e.colors || []).slice(0, 4).map(sw).join(" "))}</div>`;
+  const cmp = (a.comparisons || []).map((c) => `<div class="pair"><div class="col"><h3>Theirs</h3>${strip([c.real])}</div><div class="col"><h3>Ours</h3>${strip([c.ours])}${c.note || c.notes ? `<p class="note">${esc(c.note || c.notes)}</p>` : ""}</div></div>`).join("");
+  const posts = a.posts || [];
+  const gen = a.generated || [];
+  const rows = Array.from({ length: Math.max(gen.length, posts.length ? 1 : 0) }, (_, i) => {
+    const p = posts[i];
+    const g = gen[i];
+    return `<div class="pair">
+      <div class="col"><h3>Their carousel</h3>${p ? `<p class="title"><a href="${esc(p.url)}" target="_blank" rel="noreferrer" style="color:inherit">${esc(p.topic || p.id)}</a>${p.date ? ` · ${esc(p.date)}` : ""}</p>${strip(p.images)}` : ""}</div>
+      <div class="col"><h3>Ours${g?.aspect ? ` · ${esc(g.aspect)}` : ""}</h3>${g ? `<p class="title">${esc(g.title)}</p>${strip(g.images || g.slides)}
+        ${g.pipeline ? `<p class="note">${esc(g.pipeline)}</p>` : ""}
+        ${g.prompt ? `<details><summary>Prompt used</summary><pre>${esc(g.prompt)}</pre></details>` : ""}
+        ${g.captions?.length ? `<details><summary>Captions</summary><ol class="caps">${g.captions.map((c) => `<li>${esc(c)}</li>`).join("")}</ol></details>` : ""}
+        ${g.notes ? `<p class="note">${esc(g.notes)}</p>` : ""}` : `<p class="note">Not generated yet.</p>`}</div></div>`;
+  }).join("");
+  const more = posts.slice(Math.max(1, gen.length)).map((p) => `<div style="margin:0 0 14px"><p class="title">${esc(p.topic || p.id)}</p>${strip(p.images, true)}</div>`).join("");
+  return `<h1><a href="${esc(a.url || `https://www.instagram.com/${a.handle}/`)}" target="_blank" rel="noreferrer" style="color:inherit;text-decoration:none">@${esc(a.handle)}</a></h1>${a.summary ? `<p class="sub">${esc(a.summary)}</p>` : ""}${facts}
+    ${a.studied ? "" : `<p class="note">The study is still running: their font measurements and carousels we write in their voice appear here when it finishes.</p>`}
+    ${cmp ? `<h2>Same slide, theirs and ours</h2><p class="note">Ours: their words over their photo (text painted out), drawn by Assembly's renderer with the look we measured.</p>${cmp}` : ""}
+    <h2>Their carousels and ours</h2>${rows || `<p class="empty">Nothing yet.</p>`}
+    ${more ? `<h2>More of theirs</h2>${more}` : ""}
+    ${(a.gaps || []).length ? `<h2>What we can't match yet</h2><ul class="caps">${a.gaps.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}`;
+}
+
+/* Stanley's own read of John's recent posts (stanley-read/data.json) */
+function stanleyRead(r) {
+  if (!r?.posts?.length) return "";
+  const said = (f) => {
+    const t = f?.title || {};
+    return [t.face && `${t.face}${t.bold ? " bold" : ""}`, t.backdrop && t.backdrop !== "none" && `${t.backdrop} box`, t.align, ...(f?.habits || []).slice(0, 1)].filter(Boolean).join(" · ");
+  };
+  return `<h2>What Stanley read from his last ${r.posts.length} posts</h2><div class="reads">${r.posts.map((p) => `<div>${p.images?.[0] ? img(p.images[0]) : ""}<p>${esc(said(p.finding))}</p></div>`).join("")}</div>`;
+}
+
+/* Device test: the CI browser matrix (browsers/data.json + one pack of screenshots per browser) */
+// Marks from simple-icons, v12: the last major that still has Windows and Edge. It has no Chromium mark, so Chromium uses Chrome's.
+const ICON = (n) => `<img class="logo" alt="" src="https://cdn.jsdelivr.net/npm/simple-icons@12/icons/${n}.svg">`;
+const OS = { windows: ["Windows", "windows"], macos: ["macOS", "apple"], linux: ["Linux", "linux"] };
+const BROWSER = { chrome: "googlechrome", msedge: "microsoftedge", firefox: "firefoxbrowser", webkit: "safari", chromium: "googlechrome" };
+const BROWSER_NAME = { webkit: "Safari (WebKit)" };
+const device = { scenario: "home", size: "1440x900", packs: {} };
+async function pack(id) {
+  device.packs[id] ??= fetch(`${F}browsers/packs/${id}.json`).then((r) => r.json()).catch(() => ({}));
+  return device.packs[id];
+}
+function deviceView(d) {
+  if (!d) return `<h1>Device test</h1><p class="empty">The screenshot list didn't load.</p>`;
+  const scenarios = [...new Map(d.shots.map((s) => [s.scenario, s.title])).entries()];
+  const failed = d.runs.reduce((n, r) => n + (r.failures?.length || 0) + (r.launchError ? 1 : 0), 0);
+  const size = d.sizes.find((s) => s.id === device.size) || d.sizes[0];
+  const groups = Object.keys(OS).map((os) => {
+    const runs = d.runs.filter((r) => r.os === os);
+    if (!runs.length) return "";
+    return `<section class="os"><h2>${ICON(OS[os][1])}${OS[os][0]}</h2><div class="devices">${runs.map((r) => {
+      const shot = d.shots.find((s) => s.run === r.id && s.size === size.id && s.scenario === device.scenario);
+      const flagged = shot && (shot.issues?.length || shot.errors?.length);
+      return `<div class="device"><figure><figcaption>${ICON(BROWSER[r.browser] || "googlechrome")}${esc(BROWSER_NAME[r.browser] || r.label)}<small>${esc(r.version)}</small></figcaption>
+        <div class="shot" style="--ar:${size.width} / ${size.height}">${shot ? `<img data-run="${esc(r.id)}" data-src="${esc(shot.src)}" alt="${esc(`${r.label} on ${OS[os][0]}`)}" onclick="zoom(this)">` : `<div class="missing">No screenshot at this size</div>`}</div>
+        ${flagged ? `<p class="note">${esc([...(shot.issues || []), ...(shot.errors || [])].join(" · "))}</p>` : ""}</figure></div>`;
+    }).join("")}</div></section>`;
+  }).join("");
+  return `<h1>Device test</h1>
+    <p class="sub">Home and the carousel editor in ${d.runs.length} browsers on Windows, macOS and Linux, at ${d.sizes.length} screen sizes: ${d.shots.length.toLocaleString()} screenshots from GitHub's own machines, driven by real clicks, drags, scrolls and keys. ${failed ? `${failed} checks failed.` : `<span class="ok">Nothing failed.</span>`}</p>
+    <div class="controls">
+      <label>Screen<select onchange="device.scenario=this.value;draw()">${scenarios.map(([id, t]) => `<option value="${esc(id)}"${id === device.scenario ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+      <label>Size<select onchange="device.size=this.value;draw()">${d.sizes.map((s) => `<option value="${esc(s.id)}"${s.id === size.id ? " selected" : ""}>${s.width} × ${s.height} · ${esc(s.note)}</option>`).join("")}</select></label>
+    </div>${groups}`;
+}
+async function fillShots() {
+  for (const el of document.querySelectorAll("img[data-run]")) {
+    const p = await pack(el.dataset.run);
+    const b64 = p[el.dataset.src];
+    if (b64 && el.isConnected) el.src = `data:image/jpeg;base64,${b64}`;
+  }
+}
+
+let detextHtml = null;
+function detextView() {
+  if (detextHtml == null) {
+    detextHtml = "";
+    get("detext/index.html").then((t) => {
+      const body = (t || "").replace(/^[\s\S]*?<\/style>/, "");
+      detextHtml = `<div class="detext">${body.replace(/<h1>/, "<h1>").replace(/<section>/g, '<section class="post">')}</div>`;
+      if (state.tab === "detext") draw();
+    });
+  }
+  return detextHtml || `<h1>Text removal</h1><p class="empty">Loading…</p>`;
+}
+const state = { tab: location.hash.slice(1) || "jayhoovy" };
+let seen = "";
+async function load() {
+  const [j, m, r, an, ...c] = await Promise.all([get("jayhoovy/data.json"), get("manifest.json"), get("stanley-read/data.json"), get("jayhoovy/analysis.json"), ...HANDLES.map((h) => get(`${h}/collected.json`))]);
+  const key = [j, m, r, an, ...c].join("|");
+  if (key === seen) return;
+  seen = key;
+  state.john = j ? JSON.parse(j) : null;
+  state.manifest = m ? JSON.parse(m) : null;
+  state.read = r ? JSON.parse(r) : null;
+  state.analysis = an ? JSON.parse(an) : null;
+  state.collected = c.map((x) => (x ? JSON.parse(x) : null)).filter(Boolean);
+  state.devices ??= await get("browsers/data.json").then((t) => (t ? JSON.parse(t) : null));
+  draw();
+}
+const HANDLES = ["ranastudies_", "bakingforbusiness", "sugar.sparrow"];
+/* What the study has on disk, overlaid by what it wrote to manifest.json once it's done. */
+function accounts() {
+  const done = state.manifest?.accounts || [];
+  const handles = [...new Set([...HANDLES, ...done.map((a) => a.handle)])];
+  return handles.map((h) => {
+    const m = done.find((a) => a.handle === h) || {};
+    const c = state.collected.find((a) => a.handle === h) || {};
+    return { ...c, ...m, handle: h, posts: m.posts?.length ? m.posts : c.posts, comparisons: m.comparisons?.length ? m.comparisons : c.comparisons, studied: !!m.handle };
+  });
+}
+function draw() {
+  const accts = accounts();
+  const tabs = [
+    ...(state.john ? [["jayhoovy", "John Hu"]] : []),
+    ...accts.map((a) => [a.handle, `@${a.handle}`]),
+    ["comparison", "Comparison"],
+    ...REELS.map((h) => [h, `@${h}`]),
+    ["fonts", "Fonts"],
+    ["devices", "Device test"],
+    ["detext", "Text removal"],
+  ];
+  if (!tabs.some(([id]) => id === state.tab)) state.tab = tabs[0][0];
+  document.getElementById("nav").innerHTML = tabs.map(([id, label]) => `<a href="#${id}" class="${id === state.tab ? "on" : ""}">${esc(label)}</a>`).join("");
+  const v = document.getElementById("view");
+  if (state.tab === "devices") {
+    v.innerHTML = deviceView(state.devices);
+    fillShots();
+  }
+  else if (state.tab === "jayhoovy") {
+    v.innerHTML = john(state.john, state.analysis) + stanleyRead(state.read) + (self.auditLibrary?.("jayhoovy") ?? "");
+    afterJohn();
+  }
+  else if (state.tab === "comparison") v.innerHTML = window.comparisonView?.() ?? "";
+  else if (state.tab === "detext") v.innerHTML = detextView();
+  else if (state.tab === "fonts") v.innerHTML = fonts(state.john, accts);
+  else {
+    const a = accts.find((x) => x.handle === state.tab);
+    v.innerHTML = a ? account(a) + (self.auditLibrary?.(a.handle) ?? "") : `<h1>@${esc(state.tab)}</h1><p class="empty">Nothing collected yet.</p>`;
+  }
+  afterDraw(state.tab, v);
+}
+/* What the page's other scripts add to a tab: reels, the generation queue, motion. */
+async function afterDraw(tab, v) {
+  if (tab === "fonts") fontsAfter(v);
+  await reelsMount(tab, v);
+  if (state.tab !== tab) return;
+  genMount(tab, v);
+  motionAfterDraw(tab, v);
+}
+addEventListener("hashchange", () => { state.tab = location.hash.slice(1); draw(); scrollTo(0, 0); });
+load();
+</script>
+<script type="module" src="/audit/js/audit-compare.js"></script>
+</body>
+</html>

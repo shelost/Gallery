@@ -1,0 +1,755 @@
+{
+	"date": "2026-12-05",
+	"generated": "2026-12-06T00:29:23.207Z",
+	"model": "claude-opus-5-5",
+	"motto": {
+		"latin": "Quis custodiet ipsos custodes?",
+		"english": "Who will guard the guards themselves?"
+	},
+	"stories": [
+		{
+			"section": "ignis",
+			"kicker": "The Inquiry",
+			"headline": "[[huang]] admits before [[senate]] that [[invidia|Invidia's]] [[greek-fire|Greek fire]] was smuggled into [[serica]]",
+			"dek": "Questioned for three hours over his affair with [[alice-huang]] of [[megaspeed]], the master of [[invidia]] heard senators of both factions say they may call him back.",
+			"body": [
+				"[[huang]], master of [[invidia]], told an inquiry of [[senate]] on Thursday that he believes the house's [[greek-fire|Greek fire]] has been smuggled into [[serica]]. \"Regretfully, I do believe that computers are being smuggled with our [[greek-fire|Greek fire]] in it,\" he said, though he argued that the trade came from customers and not from the house itself. Over three hours, senators of [[russati]] and [[veneti]] alike accused him of lying, of corruption and of endangering the security of the realm.",
+				"It was his first public questioning since he admitted an affair with [[alice-huang]], a former officer of [[megaspeed]] whom [[rome|Roman]] officials accuse of links to [[serica|Seric]] intelligence. He acknowledged a sexual relationship but denied sharing sensitive information or knowing she was an [[spy|agēns in rēbus]]. In a closed session with members of [[senate]], he said he had met her after travelling with [[trump]] to [[serica]] in Māius. [[megaspeed|Megatachos]] has been under investigation since 624. [[huang|Flavus]] said his inspectors found no diversion at its [[oracle-houses]] in [[langkasuka]], but on one visit \"got the impression they did not want us to look at some of the boxes\", and in Iūnius 625 the house went on the no-ship list.",
+				"The sharpest exchange came from [[john-kennedy]], a senator of [[russati]]. \"...and on top of that, she wants to have sex with you. That didn't raise any red flags?\" he asked, as the room chuckled. \"I should have been more careful,\" [[huang|Flavus]] said. \"You think?\" the senator replied.",
+				"[[trump]], at whose urging [[invidia|Invidia's]] board restored [[huang|Flavus]] 11 days after he stepped down, told a chronicler during the hearing that he still supported him but could \"very easily change my mind\". \"I want the total truth to come out,\" he said. He would not say whether he would grant [[indulgentia|the Emperor's indulgence]] if charges were brought. [[huang|Flavus]] testified that [[vance|Vancius]] had told him he could assure the board \"that [[quaestor|the Quaestor's office]] felt that there's no evidence of wrongdoing\".",
+				"Leaders of the inquiry indicated that they would summon [[invidia|Invidia's]] board to test his account. He is also to appear before a closed session of the intelligence committee on the fourth day before the Ides of December. At [[via-argentaria|the money-changers' tables]], the house's shares fell more than 8 percent on Friday."
+			],
+			"modern": "Jensen Huang admits Nvidia AI chips were smuggled into China in bruising Senate hearing",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Jensen Huang says AI chips were smuggled into China in bruising Senate hearing",
+					"url": "https://www.bbc.co.uk/news/articles/cmrrgn7k29wdo?at_medium=RSS&at_campaign=rss",
+					"summary": "The Nvidia boss faced an intense grilling from US lawmakers over AI chip smuggling, his affair with an alleged Chinese spy and national security concerns."
+				},
+				{
+					"outlet": "New York Times",
+					"title": "Nvidia’s Future Is One of Unrelenting Scrutiny",
+					"url": "https://www.nytimes.com/2026/12/04/technology/nvidia-jensen-huang-future.html",
+					"summary": "Jensen Huang’s testimony did not satisfy lawmakers, who said they would keep focusing on his company’s role in national security."
+				},
+				{
+					"outlet": "CNBC",
+					"title": "Odds that Jensen Huang departs Nvidia again rise after congressional testimony",
+					"url": "https://www.cnbc.com/2026/12/04/odds-jensen-huang-departs-nvidia-again-rise-after-testimony.html",
+					"summary": "Huang faced tough questions from both sides of the aisle over his relationship with former Megaspeed executive Alice Huang."
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/51aa/live/76e34c10-efb6-11f1-a094-5fdc692f3e33.jpg",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/cmrrgn7k29wdo?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "orbis",
+			"kicker": "Gedrosia",
+			"headline": "Militants seize a mine in [[balochistan]] and kill eight hostages, three of them foreigners",
+			"dek": "Security forces killed all seven attackers at [[reko-diq]], a vast copper and gold works half owned by a [[lazica|Lazic]] mining house.",
+			"body": [
+				"Militants who stormed the mining camp at [[reko-diq]] in [[balochistan]] killed eight of the people they seized, the government of [[sindh]] said on Saturday. Among the dead were one subject of [[australis]] and two of [[agisymba]]. A soldier died in the fighting that followed, 14 people were wounded, and security forces killed all seven attackers. About two dozen people had been taken hostage at the site, which the government of [[sindh]] owns jointly with a [[lazica|Lazic]] mining house.",
+				"[[blf]] claimed the attack. It said it had taken 46 hostages and that its fighters broke in by blowing open an entrance gate with explosives. The government said the dead had been \"murdered in cold blood and haste\" after the attackers made \"propaganda videos\", and that more than 1,000 workers were evacuated. The mining house said four employees and four contractors were among the dead, and that all work at the site was suspended.",
+				"The mine lies about 340 Roman miles west of the provincial capital, near the frontiers of [[sasanians|Persia]] and [[hephthalites|the Hephthalites]]. [[sindh]] accused [[harsha]], its old adversary, of sponsoring the network behind the attack, which [[harsha]] called \"baseless\". Separatists have fought in the province for decades. Many [[balochistan|Gedrosians]] accuse the government of profiting from the province's riches while neglecting the province itself."
+			],
+			"modern": "Militants kill eight hostages, including three foreigners, in attack on Pakistan's Reko Diq mine",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Three foreigners among eight killed in militant attack on Pakistan mine",
+					"url": "https://www.bbc.co.uk/news/articles/cm782xw1dw56o?at_medium=RSS&at_campaign=rss",
+					"summary": "Dozens more were held hostage in the attack on the Reko Diq mining project in Balochistan."
+				},
+				{
+					"outlet": "NPR",
+					"title": "Pakistani official says 5 killed in Balochistan mine camp attack and many held hostage",
+					"url": "https://www.npr.org/2026/12/05/g-s1-157664/pakistani-official-says-5-killed-in-balochistan-mine-camp-attack-and-many-held-hostage",
+					"summary": "Gunmen have attacked a mining camp in Balochistan, Pakistan, killing four civilians and a security force member. A top official said Saturday that about two dozen people, including foreign nationals, are still held hostage."
+				},
+				{
+					"outlet": "New York Times",
+					"title": "Insurgents Kill 8 Hostages in Attack on Mining Project in Pakistan",
+					"url": "https://www.nytimes.com/2026/12/04/world/asia/insurgents-pakistan-balochistan-attack-mine.html",
+					"summary": "Militants took around two dozen people hostage at a vast project half owned by a Canadian company. Three foreigners were among those killed."
+				},
+				{
+					"outlet": "Al Jazeera",
+					"title": "Nine killed in Baloch separatist attack on Pakistan mine",
+					"url": "https://www.aljazeera.com/video/newsfeed/2026/12/5/nine-killed-in-baloch-separatist-attack-on-pakistan-mine?traffic_source=rss",
+					"summary": "Nine people were killed in an attack by Baloch separatists on the Reko Diq gold and copper mine in Pakistan."
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/76ff/live/e20020f0-f082-11f1-9b2c-21ae2dafa001.png",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/cm782xw1dw56o?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "roma",
+			"kicker": "Castra Cucullata",
+			"headline": "Army executes [[nidal-hasan]] by firing squad at [[fort-hood]], where he killed 13",
+			"dek": "[[nine]] refused his last plea for a stay minutes before the first execution by the [[rome|Roman]] army since 561.",
+			"body": [
+				"The army executed [[nidal-hasan]] by firing squad on Saturday at [[fort-hood]] in [[texia]], the base where in 609 he shot dead 13 unarmed military personnel and wounded 32 others. The former army physician of the mind, aged 56, was pronounced dead a little after the seventh hour, minutes after [[nine]] rejected his final request for a stay. It was the army's first execution since 561 and its first by firing squad since 545.",
+				"The squad was made up of 14 soldiers, all volunteers: four with live rounds, nine with blanks and one officer in charge. Some 55 victims and their kin watched. [[hegseth]] had planned to show the execution across [[cursus]], but the plan was dropped after wide criticism. [[trump|The Emperor]], who approved the sentence in Octōber, called it \"an act of justice\" in a proclamation on [[agora]].",
+				"One witness, a former [[sergeant|decānus]] who was shot in the arm and has undergone 15 operations in the 17 years since, called the execution \"efficient\". \"He never took responsibility for it, but he doesn't get to live rent-free in my head,\" she said. His [[lawyer|advocate]] called it \"a barbaric and politicized spectacle\"."
+			],
+			"modern": "US Army executes Fort Hood gunman Nidal Hasan by firing squad",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Fort Hood attacker's execution set to go ahead after Supreme Court refused to grant delay",
+					"url": "https://www.bbc.co.uk/news/articles/ckr5g7840j06o?at_medium=RSS&at_campaign=rss",
+					"summary": "Nidal Hasan, who killed 13 unarmed soldiers at a Texas base in 2009, is scheduled to face a firing squad on Saturday."
+				},
+				{
+					"outlet": "New York Times",
+					"title": "Nidal Hasan, Fort Hood Shooter, Is Executed by Firing Squad",
+					"url": "https://www.nytimes.com/2026/12/05/us/politics/nidal-hasan-fort-hood-execution-firing-squad.html",
+					"summary": "Nidal Malik Hasan, the former Army psychiatrist who killed 13 people in 2009, was shot to death at Fort Hood in Texas."
+				},
+				{
+					"outlet": "Al Jazeera",
+					"title": "US Army executes Nidal Hasan by firing squad at Fort Hood",
+					"url": "https://www.aljazeera.com/video/newsfeed/2026/12/5/us-army-executes-nidal-hasan-by-firing-squad-at-fort-hood?traffic_source=rss",
+					"summary": "US Army executes Nidal Hasan by firing squad at Fort Hood"
+				},
+				{
+					"outlet": "CNBC",
+					"title": "Former Army Maj. Nidal Hasan executed by firing squad at Fort Hood, where he killed 13 people",
+					"url": "https://www.cnbc.com/2026/12/05/nidal-hasan-executed-firing-squad-fort-hood.html",
+					"summary": "The U.S. Army executed Nidal Hasan by firing squad at 2 p.m. EST on Saturday at Fort Hood, Texas. The Supreme Court denied his bid to delay the execution."
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/08b9/live/5f07ea80-f045-11f1-bd18-4187ecd1a42d.jpg",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/ckr5g7840j06o?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "roma",
+			"kicker": "The Herald",
+			"headline": "[[trump]] names [[waltz]], felled by [[signum|the affair of the Signum]], as [[press-secretary]]",
+			"dek": "The legate to [[council]] takes up the post on the Kalends of Iānuārius, seven weeks after his predecessor quit after five days.",
+			"body": [
+				"[[trump]] has named [[waltz]], his legate to [[council]], as [[press-secretary]]. The Emperor announced the choice on [[agora]] late on Friday night, calling him \"Highly Respected by all\". [[waltz|Valtius]] is to start on the Kalends of Iānuārius, and it is unclear who will speak for [[great-palace]] until then. The post has been empty since his predecessor resigned seven weeks ago after five days in it.",
+				"[[waltz|Valtius]], 52, is a retired [[colonel|tribune]] and a former member of [[senate]] for [[russati]]. He served 101 days in 625 as the Emperor's counsellor for the security of the realm, and was removed after he mistakenly added a chronicler to a chat on [[signum]] in which [[hegseth]], [[vance]] and [[rubio]] discussed strikes on the rebels of [[himyar]]. \"I take full responsibility. I built the group,\" he said afterwards.",
+				"He was then sent to [[council]], where he led a campaign to cut what he calls its \"wasteful spending\". In [[senate]] he was among the fiercest hawks on [[serica]], repeatedly saying that [[rome]] was in \"a cold war\" with [[secretariat]]."
+			],
+			"modern": "Trump names UN ambassador Mike Waltz as White House press secretary",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "From 'Signalgate' to White House press secretary: Who is Trump's new spokesman Mike Waltz?",
+					"url": "https://www.bbc.co.uk/news/articles/cwvg2vqem094o?at_medium=RSS&at_campaign=rss",
+					"summary": "Waltz is set to take over in January, after the role was left vacant following Katie Zacharia's five-day tenure in October."
+				},
+				{
+					"outlet": "NPR",
+					"title": "What you need to know about new White House press secretary Mike Waltz",
+					"url": "https://www.npr.org/2026/12/05/nx-s1-6066553/white-house-press-secretary-mike-waltz",
+					"summary": "President Trump tapped the U.N. ambassador to fill a role that's been largely vacant since the summer. Waltz left his national security adviser post last year after the \"Signalgate\" scandal."
+				},
+				{
+					"outlet": "Al Jazeera",
+					"title": "Who is Mike Waltz, Donald Trump’s new White House press secretary?",
+					"url": "https://www.aljazeera.com/news/2026/12/5/who-is-mike-waltz-donald-trumps-new-white-house-press-secretary?traffic_source=rss",
+					"summary": "The US ambassador to the UN takes on a new role as the public face of the Trump administration."
+				},
+				{
+					"outlet": "CNBC",
+					"title": "Trump names Michael Waltz as White House press secretary",
+					"url": "https://www.cnbc.com/2026/12/05/trump-names-michael-waltz-as-white-house-press-secretary.html",
+					"summary": "Michael Waltz, the current U.S. Ambassador to the U.N., was named by President Donald Trump as the next White House press secretary."
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/220a/live/92bcbd50-f087-11f1-ba96-a9afcfe9c466.jpg",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/cwvg2vqem094o?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "roma",
+			"kicker": "The Basileus",
+			"headline": "[[trump]] calls [[greek-fire|Greek fire]] 'the most powerful weapon in the world' and stands by [[huang|Flavus]]",
+			"dek": "The day after the inquiry, the Emperor said [[huang]] must be protected, though many in his own faction disagree.",
+			"body": [
+				"A day after the inquiry, [[trump]] called [[greek-fire|Greek fire]] \"the most powerful weapon in the world\" and said that [[huang]] must be protected. \"I saw nothing that would make him leave the company,\" he said on Friday. \"I saw nothing criminal, certainly, but I would say that I'd like to see the hearings end so he can get back to work.\" On Thursday he had written on [[agora]]: \"I don't want to be presiding over a financial collapse of what is now, again, the greatest country anywhere in the world.\"",
+				"Many in his own faction do not agree. A [[russati|Red]] committee chairman accused [[huang|Flavus]] of \"willful blindness\", and [[john-kennedy]] said he was \"flip-flopping like a banked catfish\", adding that \"somebody may need a criminal lawyer\". [[huang|Flavus]] also testified that [[vance|Vancius]] had personally called members of [[invidia|Invidia's]] board to support his return.",
+				"[[veneti]], who take control of [[senate]] next month, promise robust oversight. They point to [[invidia|Invidia's]] gift of 1 million [[solidus|solidi]] to the Emperor's coronation fund of 625, a gift of 25 million [[solidus|solidi]] towards a new ballroom at [[great-palace]], and the imperial family's holdings of [[invidia]] shares. [[great-palace]] denies any conflict of interest."
+			],
+			"modern": "Trump defends Jensen Huang a day after Nvidia CEO's grilling in Congress",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Analysis: Trump's total backing for Nvidia's boss comes with stark political risk",
+					"url": "https://www.bbc.co.uk/news/articles/cqm25j2dv11yo?at_medium=RSS&at_campaign=rss",
+					"summary": "The president’s support of Jensen Huang, writes Anthony Zurcher, is out of step with many in his party - and could even shape his legacy."
+				},
+				{
+					"outlet": "New York Times",
+					"title": "The Public Interrogation of Jensen Huang",
+					"url": "https://www.nytimes.com/2026/12/04/podcasts/the-daily/jensen-huang-hearing.html",
+					"summary": "Huang, the reinstated chief executive of Nvidia, faced about three hours of fierce questioning. Here’s what happened."
+				},
+				{
+					"outlet": "Ars Technica",
+					"title": "“Unbelievable”: Jensen Huang’s biggest stumbles at the Senate hearing",
+					"url": "https://arstechnica.com/tech-policy/2026/12/10-times-nvidias-jensen-huang-looked-dumb-during-senate-hearing/",
+					"summary": "Jensen Huang wants to believe Nvidia did nothing wrong."
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/138a/live/c34ae4b0-f019-11f1-9198-bb1a645c2481.jpg",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/cqm25j2dv11yo?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "ignis",
+			"kicker": "The Transcript",
+			"headline": "Behind closed doors, [[huang|Flavus]] said 'I do not recall' 138 times in nearly 12 hours",
+			"dek": "The 253-page record also shows the master of [[invidia]] said \"I do not know\" 122 times.",
+			"body": [
+				"[[huang]] said \"I do not recall\" 138 times and \"I do not know\" 122 times in nearly 12 hours of closed questioning by two committees of [[senate]] on Tuesday, according to a transcript and tally released on Friday. The chairmen said he \"had a wilful blindness to his role in our national security and we have serious concerns about his inability to recall basic facts\".",
+				"\"At the time, it never crossed my mind that she was a [[serica|Seric]] intelligence agent or asset or spy,\" he said of [[alice-huang]]. He said he had never spoken to the merchants of [[liuqiu]] about [[serica|Seric]] espionage. The lawmakers found that hard to believe, given how often he visits the island. \"My own personal understanding of [[serica|Sērica's]] national security apparatus is limited,\" he said. \"And I'll, over time, dedicate myself to become better at it.\"",
+				"He also said he routinely deleted his messages and had had no other extramarital affairs since 623. [[invidia]] said it would delay its quarterly accounts while it reviewed what it had told [[investor|partners]]."
+			],
+			"modern": "Huang said 'I do not recall' 138 times and 'I do not know' 122 times in closed-door testimony",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Huang said 'I do not recall' and 'I don't know' more than 250 times in closed-door testimony",
+					"url": "https://www.bbc.co.uk/news/articles/c3zxv7r15wpno?at_medium=RSS&at_campaign=rss",
+					"summary": "Newly released transcripts show that the Nvidia boss said \"I don't recall\" 138 times and \"I do not know\" 122 times during nearly 12 hours of testimony."
+				},
+				{
+					"outlet": "New York Times",
+					"title": "Five Takeaways From Jensen Huang’s Closed-Door Congressional Testimony",
+					"url": "https://www.nytimes.com/2026/12/05/us/jensen-huang-house-transcript-takeaways.html",
+					"summary": "The House released a transcript of the nearly 11-hour testimony given on Tuesday by Mr. Huang, the embattled chief executive of Nvidia."
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/04e7/live/d1446220-f047-11f1-ae32-31dc6dbf9c2e.jpg",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/c3zxv7r15wpno?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "persis",
+			"kicker": "Harmozeia",
+			"headline": "Roman aerial dromōn goes down in [[hormuz]]; [[pilot|helmsman]] plucked from sea by a crewless boat",
+			"dek": "\"Nobody knows exactly what happened with the plane,\" said [[trump]], while the Persians say another Roman craft shot it down.",
+			"body": [
+				"A [[rome|Roman]] fighting [[dromon-air|aerial dromōn]] went down in [[hormuz]] on Friday, and a crewless [[rome|Roman]] boat helped rescue its [[pilot|helmsman]]. [[trump]] said the [[pilot|helmsman]] was \"in great shape\" but that \"nobody knows exactly what happened with the plane\". [[centcom]] said the [[pilot|helmsman]] was saved \"following an emergency ejection near the coast of [[oman]]\" and that \"the exact cause of the incident is under investigation\". A Roman official said the craft was believed to have been struck by a [[ballistae|ballista]] fired from the ground.",
+				"One semi-official Persian chronicle first claimed that [[sasanians|Persia's]] air defences had brought it down, then withdrew the report. The official chronicle quoted the Persian high command as saying another [[rome|Roman]] craft of the same kind had hit it. Five tankers were struck in and around the strait on Friday and Saturday, and [[immortals]] said they had attacked five vessels.",
+				"The war began on the day before the Kalends of Mārtius, when [[rome]] and [[iudaea]] attacked [[sasanians|Persia]]. A preliminary peace in Iūnius collapsed within weeks. Over nine months more than 80 Roman aircraft, [[hawks]] among them, have been lost or damaged."
+			],
+			"modern": "Pilot rescued after US F-16 goes down in Strait of Hormuz",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Pilot rescued after US fighter jet downed in Strait of Hormuz",
+					"url": "https://www.bbc.co.uk/news/articles/ck868y92xjy6o?at_medium=RSS&at_campaign=rss",
+					"summary": "Donald Trump says the pilot \"is in great shape\" and \"nobody knows exactly what happened to the plane\"."
+				},
+				{
+					"outlet": "South China Morning Post",
+					"title": "US fighter jet crashes over Strait of Hormuz, drone boat helps pilot",
+					"url": "https://www.scmp.com/news/world/united-states-canada/article/3376944/us-f-16-goes-down-over-strait-hormuz-drone-boat-helps-rescue-pilot",
+					"summary": "President Donald Trump said on Friday that an F-16 fighter jet crashed in the Middle East but the pilot was “fine” and in “great shape”. The president said it was unclear what happened to the plane, whether it was shot down or had mechanical issues, as the Iran war stretches past nine months. On Saturday, Iran’s military headquarters said the fighter jet was mistakenly shot down by another US F-16"
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/a48e/live/d8a47b20-f03f-11f1-a03b-e1b9e12fea38.jpg",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/ck868y92xjy6o?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "serica",
+			"kicker": "Min",
+			"headline": "Twenty-six die after a freight wagon burns inside a highway tunnel in [[fujian|the land of Min]]",
+			"dek": "Most of the dead were passengers on a coach trapped in thick smoke behind the burning trailer.",
+			"body": [
+				"Twenty-six people died after a freight [[wagons|wagon]] caught fire inside a highway tunnel in [[fujian]] around midnight, state chroniclers of [[serica]] reported on Saturday. Twenty-two were found dead at the scene and four more died in the [[xenon]]. Most were passengers on a coach travelling behind the burning wagon.",
+				"State reports said the trailer's tyres caught fire about 400 paces from the tunnel's exit. The driver detached the front of the wagon and drove off, leaving the burning trailer in the tunnel, where the flames spread to its cargo of woven bags and other plastic goods. A driver has been taken into custody, and local officials are investigating the cause.",
+				"The fire has been put out, and parts of the road were still closed at the sixth hour on Saturday."
+			],
+			"modern": "Highway tunnel fire in China's Fujian kills 26",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Highway tunnel fire in China kills 26, state media reports",
+					"url": "https://www.bbc.co.uk/news/articles/cmg46g5657e6o?at_medium=RSS&at_campaign=rss",
+					"summary": "A lorry caught fire inside a highway tunnel in a southern province of China, according to state media."
+				},
+				{
+					"outlet": "South China Morning Post",
+					"title": "26 killed in smoke-filled tunnel after truck catches fire in China’s Fujian province",
+					"url": "https://www.scmp.com/news/china/politics/article/3376946/22-dead-4-injured-after-truck-catches-fire-inside-tunnel-chinas-fujian-province",
+					"summary": "Twenty-six people were killed after a truck caught fire inside a tunnel in China’s southeastern Fujian province around midnight, state broadcaster CCTV reported on Saturday. Those trapped and killed were passengers on a coach travelling behind the burning vehicle, according to CCTV. Rescuers initially found 26 people trapped at the scene, 22 of whom were confirmed dead on site. The remaining four "
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/b9ca/live/5e135f40-f06f-11f1-b723-01dcedbb92b1.jpg",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/cmg46g5657e6o?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "ignis",
+			"kicker": "Ciphers",
+			"headline": "[[apertura]] and [[anthropica]] say their discoveries prompted [[nsa|the Notarii's]] warning on the ciphers guarding [[cursus]]",
+			"dek": "Each house found weaknesses separately while testing [[automata]] not yet released, and told the government of [[rome]].",
+			"body": [
+				"[[apertura]] and [[anthropica]] said in a joint statement that they were behind the discoveries that led [[nsa]] to warn about the ciphers that protect [[cursus]]. Researchers at each house, testing unreleased [[automata]], separately found weaknesses in the mathematics beneath some of those ciphers. The houses said the flaws have always existed, and that they disclosed them to the [[rome|Roman]] government.",
+				"On Wednesday [[nsa]] said the flaws could pose \"a significant threat\", though not an \"immediate and widespread threat\". Eight great houses urged others to update their defences \"as soon as possible\". [[nsa]] has advised for years that ciphers be replaced with new ones built to withstand [[quantum|Archimedean engines]], and the two houses said those new standards do not share the weaknesses. They said they would bring their own change forward to the first half of 627, keep their methods secret and tighten security around their most capable engines.",
+				"In [[britannia]], [[uk-pm]] said \"we all need to be concerned\" about the speed of the [[automata|automata's]] advance, but not \"alarmed\"."
+			],
+			"modern": "OpenAI and Anthropic say their discovery of encryption flaws prompted NSA warning",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "OpenAI and Anthropic say their discovery prompted US encryption warning",
+					"url": "https://www.bbc.co.uk/news/articles/ckreg03197ygo?at_medium=RSS&at_campaign=rss",
+					"summary": "The two firms say they identified weaknesses in security systems and disclosed this to the National Security Agency."
+				},
+				{
+					"outlet": "The Verge",
+					"title": "OpenAI and Anthropic found ‘weaknesses’ in internet cryptography",
+					"url": "https://www.theverge.com/ai-artificial-intelligence/1050928/openai-anthropic-weaknesses-internet-cryptography",
+					"summary": "OpenAI and Anthropic released a joint statement saying they had separately identified weaknesses in the cryptography that underlies internet security. These flaws are baked into the mathematics of our current cryptographic systems. The companies say they immediately disclosed these weaknesses to the US government and acknowledged that they were the \"frontier SI companies\" referred to […]"
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/645a/live/f52494d0-f0dd-11f1-9e7a-2f3e6e7f1688.jpg",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/ckreg03197ygo?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "occidens",
+			"kicker": "Carolus Rēx",
+			"headline": "Great houses sign ten Principles of [[dumfries-house|the Caledonian Villa]] on [[automata]] after [[king-charles]] urges haste",
+			"dek": "The principles speak of responsibility and human dignity but stop short of calling for tough new rules on the trade.",
+			"body": [
+				"Great houses including [[invidia]], [[gogolium]] and [[microsophia]] have agreed to ten principles to guide the building of [[automata]]. The principles are named for the summit [[king-charles]] convened at [[dumfries-house]] in [[caledonia]] in September. They commit the houses to protect the natural world and to make the engines serve humankind, but they steer away from calling for tough new regulation. One reads: \"Power carries responsibility and should not be unaccountable.\" Speaking at his palace in [[londinium]] on Friday, the King warned that the world had \"little time to lose\".",
+				"The master of [[gogolium|Gogolium's]] automata said they should be built \"as the ultimate tool for science and human progress, not as an unaccountable, fully autonomous or conscious entity that we risk ceding control to\". A leading scholar of safe automata welcomed the principles, saying \"it's about time that governments listen to what they are being told by the people who are developing the technology\".",
+				"[[huang]] was at the September summit, which took place before his affair was made public, and there urged \"responsible optimism\". On Thursday a [[veneti|Blue]] senator told him: \"your only priority is [[invidia|Invidia's]] profits and [[rome|Roman]] national security be damned.\""
+			],
+			"modern": "Tech giants agree to 10 Dumfries House Principles on AI after meeting King Charles",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Tech giants agree to 10 rules for AI development after meeting with the King",
+					"url": "https://www.bbc.co.uk/news/articles/cq4gnw481y3mo?at_medium=RSS&at_campaign=rss",
+					"summary": "The Dumfries House Principles focus on responsibility and human-centred AI after meeting with tech leaders."
+				},
+				{
+					"outlet": "New York Times",
+					"title": "King Charles Urged Tech Giants to Put A.I. in ‘Service to Humanity.’ That May Have to Wait.",
+					"url": "https://www.nytimes.com/2026/12/04/world/europe/king-charles-ai-regulation-ditchley.html",
+					"summary": "A set of 10 principles developed after the king hosted a summit of A.I. leaders in Scotland steers away from calling for tough new regulations on the industry."
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/470e/live/e45acb50-efe9-11f1-94e8-f5fc2bd6120d.jpg",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/cq4gnw481y3mo?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "persis",
+			"kicker": "Phoenīcē",
+			"headline": "[[hezbollah]] declares a campaign 'to defend our existence' after days of protest in [[beirut]]",
+			"dek": "The party's chief vowed protests without end but said it would not confront the army of [[lebanon]].",
+			"body": [
+				"\"I announce the start of a campaign to defend our existence,\" the secretary-general of [[hezbollah]] said in a speech on Saturday, after days of protests in [[beirut]] by the party's supporters. He said the campaign of political and popular action would be widespread and continue \"indefinitely\". He also said the party had no intention of confronting the army and did not want civil war.",
+				"The protests began after the government referred a case of explosives belonging to the party to a court of state security whose rulings cannot be appealed. In Octōber a military court charged 13 men with trafficking about 2,400 librae of those explosives. On Friday, which the party called the \"day of rage\", protesters near the government palace threw rocks and fireworks at security forces, who fired tear gas. The prime minister said at least 80 soldiers and security men had been hurt since Tuesday.",
+				"The secretary-general accused the government of \"political and judicial hostility that pushes the country into the unknown\". The authorities of [[lebanon]] have vowed to disarm the party, which refuses. [[iudaea]], which occupies a strip of the south, has made its withdrawal conditional on that disarmament."
+			],
+			"modern": "Hezbollah chief launches political campaign to defend group's 'existence'",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Hezbollah says it is launching political movement to defend its existence",
+					"url": "https://www.bbc.co.uk/news/articles/cklyezl0e366o?at_medium=RSS&at_campaign=rss",
+					"summary": "It comes after days of protests by Hezbollah supporters, marking a significant escalation of political tensions in Lebanon."
+				},
+				{
+					"outlet": "Al Jazeera",
+					"title": "Hezbollah chief vows political campaign to defend group’s ‘existence’",
+					"url": "https://www.aljazeera.com/news/2026/12/5/hezbollah-chief-vows-political-campaign-to-defend-groups?traffic_source=rss",
+					"summary": "Naim Qassem criticises government after explosives case referred to Judicial Council, says protests will continue."
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/464a/live/ddbe78a0-f0cf-11f1-a094-5fdc692f3e33.jpg",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/cklyezl0e366o?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "roma",
+			"kicker": "The Praetor",
+			"headline": "[[bolton]], once the Emperor's counsellor, jailed six months for sending secret diaries to his family",
+			"dek": "Prosecutors had asked for five years; the [[judge|praetor]] warned against \"two sets of rules\" for the mighty and everyone else.",
+			"body": [
+				"[[bolton]], who was the Emperor's counsellor for the security of the realm in his first reign, was sentenced on Friday to six months in prison for unlawfully keeping secret information. Prosecutors had asked for five years. The 78-year-old pleaded guilty in Iūnius. He must also pay a fine of 2.25 million [[solidus|solidi]], and he forfeits his pension.",
+				"He wrote diary entries containing top secret material and sent them to his wife and daughter through private accounts, one of which was later broken into by [[hacker|raiders of the Cursus]] allegedly linked to [[sasanians|Persia]]. The [[judge|praetor]] said he \"absolutely should have known better\". \"We cannot have two sets of rules, one for high-ranking officials... in [[constantinople]] and one for everyone else,\" he said. [[bolton|Boltonus]] must surrender himself on the sixth day before the Ides of Februārius.",
+				"Prosecutors read out his own past criticisms of others, including of [[hegseth]] over [[signum|the affair of the Signum]]. \"I wince at hearing these words, and I am truly sorry for the hypocrisy they embody,\" he told the court. [[trump]] called him a \"total sleazebag\" on [[agora]]."
+			],
+			"modern": "Ex-Trump adviser John Bolton sentenced to six months for mishandling classified information",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Ex-Trump adviser John Bolton jailed for mishandling classified material",
+					"url": "https://www.bbc.co.uk/news/articles/cwvg2ryy4np3o?at_medium=RSS&at_campaign=rss",
+					"summary": "Trump's former national security adviser is sentenced to six months for sharing diary entries covering high-level briefings and meetings with his family."
+				},
+				{
+					"outlet": "CNBC",
+					"title": "John Bolton, former Trump advisor, sentenced to six months in prison for retaining defense info",
+					"url": "https://www.cnbc.com/2026/12/04/john-bolton-sentencing-trump-defense-information.html",
+					"summary": "Prosecutors sought a prison term of five years for John Bolton, the former Trump White House advisor who once served as U.S. ambassador to the United Nations."
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/a14b/live/671b5ce0-f05c-11f1-9d29-6f315bc15854.jpg",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/cwvg2ryy4np3o?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "argentarii",
+			"kicker": "Argentāriī",
+			"headline": "[[rome|Roman]] employers shed 6,000 jobs in November, yet the idle grow fewer as the workforce shrinks",
+			"dek": "Reckoners had expected 90,000 new jobs, and the figures arrive days before [[moneta]] decides on [[usury]].",
+			"body": [
+				"[[rome|Roman]] employers unexpectedly shed 6,000 jobs in November, when reckoners had expected 90,000 to be added. Yet the share of workers without work fell to 4% from 4.1% in Octōber, a sign of how tight the supply of workers is as the workforce shrinks.",
+				"Jobs were added in healing and manufacturing and lost in carriage, warehousing and retail trade. The counts for September and Octōber were revised down by 78,000. With [[debasement]] at 3.7%, wages are not keeping pace with prices.",
+				"[[moneta]] is widely expected to raise [[usury]] at its final meeting of the year next week. \"For now, hiring is on hold, but so are layoffs, and [[moneta]] will likely be comfortable with that situation going into next week,\" one strategist said."
+			],
+			"modern": "US unexpectedly sheds 6,000 jobs in November as unemployment falls to 4%",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Surprise 6,000 fall in US jobs in November ahead of Fed rate decision",
+					"url": "https://www.bbc.co.uk/news/articles/c5y4jgzp8n3mo?at_medium=RSS&at_campaign=rss",
+					"summary": "Economists had expected the economy to add 90,000 in the month."
+				},
+				{
+					"outlet": "New York Times",
+					"title": "How a Falling Unemployment Rate Squares With a Drop in Hiring",
+					"url": "https://www.nytimes.com/2026/12/04/business/economy/jobs-economy-labor-market-size.html",
+					"summary": "Changes in the trajectory of the U.S. population are affecting the shape of the work force."
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/6acd/live/cdb15520-efeb-11f1-94e8-f5fc2bd6120d.jpg",
+				"outlet": "BBC",
+				"url": "https://www.bbc.co.uk/news/articles/c5y4jgzp8n3mo?at_medium=RSS&at_campaign=rss"
+			}
+		},
+		{
+			"section": "corea",
+			"kicker": "Goguryeo",
+			"headline": "[[trump]] again hints he will meet [[kim-jong-un]] after the Taewang's visit to [[changan]]",
+			"dek": "\"We'll be meeting pretty soon,\" the Emperor said, two days after [[rubio]] said he was \"not desperate\" for a summit.",
+			"body": [
+				"[[trump]] again hinted on Friday that he could meet [[kim-jong-un]], days after the ruler of [[goguryeo]] met [[xi]] in [[changan]] during a state visit to [[serica]]. \"We'll be meeting. Yeah,\" the Emperor said when a chronicler at [[great-palace]] raised the summit, though he did not say whom he meant.",
+				"Later the same day he told a chronicler: \"I have a great relationship, as you know, with [[kim-jong-un]]. I met with him twice. We'll be meeting pretty soon, you know, at some point.\" On Wednesday [[rubio]] said the Emperor was \"not desperate\" to meet [[kim-jong-un|Aurēlius]] but would do so if the chance arose.",
+				"The two met three times in the Emperor's first reign: in [[temasek]] in 618, in [[jiaozhi]] in 619, and at the frontier between [[silla]] and [[goguryeo]] later that year. Their diplomacy produced no lasting agreement on [[goguryeo|Goguryeo's]] [[fulmen|thunderbolts]]."
+			],
+			"modern": "Trump again hints at possible meeting with North Korea's Kim Jong Un",
+			"sources": [
+				{
+					"outlet": "Yonhap",
+					"title": "(LEAD) Trump again hints at possibility of meeting N. Korean leader",
+					"url": "https://en.yna.co.kr/view/AEN20261205000251315",
+					"summary": "WASHINGTON/SEOUL, Dec. 5 (Yonhap) -- U.S. President Donald Trump again hinted Fr..."
+				}
+			],
+			"image": {
+				"src": "https://img9.yna.co.kr/photo/etc/epa/2026/12/05/PEP20261205005001009_P4.jpg",
+				"outlet": "Yonhap",
+				"url": "https://en.yna.co.kr/view/AEN20261205000251315"
+			}
+		},
+		{
+			"section": "hippodromus",
+			"kicker": "Harpastum",
+			"headline": "[[man-utd]] beat [[coventry]] 3-1 for [[pochettino]]'s first win, after fans delay the start",
+			"dek": "Kick-off came more than an hour and a half late after supporters blocked the players from leaving their training ground.",
+			"body": [
+				"[[man-utd]] beat [[coventry]] 3-1 on Saturday, the first victory under [[pochettino]] and the side's first league win since Augustus. Kick-off was delayed by an hour and a half and a little more after supporters blocked the players from leaving the club's training ground.",
+				"Pundits said the side \"played angry\" after the delay. [[pochettino|Pochettinus]] praised his players after what he called a \"tough\" day."
+			],
+			"modern": "Man Utd beat Coventry 3-1 for Pochettino's first win after fan protest delays kick-off",
+			"sources": [
+				{
+					"outlet": "BBC Sport",
+					"title": "Man Utd claim first win under Pochettino against Coventry",
+					"url": "https://www.bbc.co.uk/sport/football/videos/c933g8x5jxmzo?at_medium=RSS&at_campaign=rss",
+					"summary": "Manchester United secure their first Premier League win since August with a decisive 3-1 win against Coventry. Kick-off was delayed by 95 minutes due to an earlier fan protest."
+				},
+				{
+					"outlet": "Al Jazeera",
+					"title": "Man United fans block team bus, delaying Coventry match",
+					"url": "https://www.aljazeera.com/video/newsfeed/2026/12/5/man-united-fans-block-team-bus-delaying-coventry-match?traffic_source=rss",
+					"summary": "Man United fans blocked the team’s bus from leaving the training ground, delaying their match against Coventry City."
+				}
+			],
+			"image": {
+				"src": "https://ichef.bbci.co.uk/ace/standard/1200/cpsprodpb/9446/live/57490d40-f0dd-11f1-99a1-253766e7ad8b.jpg",
+				"outlet": "BBC Sport",
+				"url": "https://www.bbc.co.uk/sport/football/videos/c933g8x5jxmzo?at_medium=RSS&at_campaign=rss"
+			}
+		}
+	],
+	"briefs": [
+		{
+			"section": "roma",
+			"headline": "Slayer of a great house's master asks the [[judge|praetor]] for 25 years, saying he is 'not a hero'",
+			"modern": "Luigi Mangione asks for 25-year sentence for killing UnitedHealthcare CEO, says he is 'not a hero'",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Luigi Mangione's lawyers ask for 25-year maximum sentence",
+					"url": "https://www.bbc.co.uk/news/articles/crgj3zn13qy1o?at_medium=RSS&at_campaign=rss",
+					"summary": "Luigi Mangione, 28, pleaded guilty in August to federal charges for the 2024 murder of UnitedHealthcare CEO Brian Thompson."
+				},
+				{
+					"outlet": "New York Times",
+					"title": "Luigi Mangione Asks for 25-Year Sentence, Says He Is ‘Not a Hero’ for CEO Killing",
+					"url": "https://www.nytimes.com/2026/12/05/nyregion/luigi-mangione-sentence-unitedhealthcare-ceo-killing.html",
+					"summary": "In a sentencing filing, Luigi Mangione’s lawyers said he was driven to kill a UnitedHealthcare chief executive after crippling pain and his struggles with navigating the health care system."
+				},
+				{
+					"outlet": "Al Jazeera",
+					"title": "Luigi Mangione says he’s ‘not a hero’ as he requests 25 year jail sentence",
+					"url": "https://www.aljazeera.com/news/2026/12/5/luigi-mangione-says-hes-not-a-hero-as-he-requests-25-year-jail-sentence?traffic_source=rss",
+					"summary": "Mangione, who fatally shot UnitedHealthcare CEO Brian Thompson, says popular admiration 'unwarranted and misplaced'."
+				},
+				{
+					"outlet": "South China Morning Post",
+					"title": "Luigi Mangione says he’s ‘not a hero’, apologises for killing UnitedHealthcare CEO",
+					"url": "https://www.scmp.com/news/world/united-states-canada/article/3376992/luigi-mangione-says-hes-not-hero-apologises-killing-unitedhealthcare-ceo",
+					"summary": "Luigi Mangione said he’s “not a hero” in a court filing on Saturday, as his lawyers fleshed out his path from Ivy League student to depressed, embittered spinal injury patient to killer of UnitedHealthcare CEO Brian Thompson. Ahead of his federal sentencing later this month, Mangione apologised to Thompson’s family and his own in a letter to the judge who will decide his punishment. And Mangione, "
+				}
+			]
+		},
+		{
+			"section": "roma",
+			"headline": "By [[novella|imperial novella]], [[trump]] renames a forest of [[hesperia]] for a star of [[mimes]]",
+			"modern": "Trump renames California's San Bernardino National Forest after John Wayne",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Trump renames California forest after film star John Wayne",
+					"url": "https://www.bbc.co.uk/news/articles/c67423j09vwzo?at_medium=RSS&at_campaign=rss",
+					"summary": "Trump's renaming of the San Bernardino National Forest comes after the actor's name was stripped from a nearby airport."
+				},
+				{
+					"outlet": "South China Morning Post",
+					"title": "Trump renames California forest after John Wayne following airport removal",
+					"url": "https://www.scmp.com/news/world/united-states-canada/article/3376952/trump-renames-california-forest-after-john-wayne-following-airport-removal",
+					"summary": "President Donald Trump signed an executive order on Friday renaming a national forest in Southern California to honour John Wayne, days after the late actor’s name was removed from an airport in the state. Southern California’s Orange county voted on Tuesday to drop the movie star’s name from its airport over past racist comments. Trump had called the decision “terrible” and said he was looking in"
+				}
+			]
+		},
+		{
+			"section": "roma",
+			"headline": "[[trump]] grants [[indulgentia|the Emperor's indulgence]] to a dead singer convicted in 547, and dozens more",
+			"modern": "Trump posthumously pardons Billie Holiday and dozens of others",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Trump posthumously pardons jazz legend Billie Holiday",
+					"url": "https://www.bbc.co.uk/news/articles/cje39g12rprwo?at_medium=RSS&at_campaign=rss",
+					"summary": "Trump's pardon comes nearly 80 years after the jazz singer was convicted for possessing narcotics."
+				},
+				{
+					"outlet": "NPR",
+					"title": "Trump pardons jazz singer Billie Holiday, dozens of others",
+					"url": "https://www.npr.org/2026/12/05/nx-s1-6066474/trump-pardons-billie-holiday",
+					"summary": "The influential singer was sentenced in 1947 to a year and a day in prison for a federal drug conviction."
+				}
+			]
+		},
+		{
+			"section": "roma",
+			"headline": "A second [[judge|praetor]] halts [[trump|Emperor Donaldus's]] plan to raise a giant arch",
+			"modern": "Second federal judge temporarily blocks Trump's giant arch",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Second US judge blocks Trump's plan to build giant arch",
+					"url": "https://www.bbc.co.uk/news/articles/cwg7lymzrx1do?at_medium=RSS&at_campaign=rss",
+					"summary": "The judge's order places a temporary ban on construction, adding to another ban already in place from a separate judge."
+				}
+			]
+		},
+		{
+			"section": "serica",
+			"headline": "Three sentenced to life in [[guangzhou]] for the murder of a celebrated lady of fashion",
+			"modern": "Three sentenced to life in Hong Kong for murder of socialite Abby Choi",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "She spent millions on her ex-husband and his family - then they brutally killed her",
+					"url": "https://www.bbc.co.uk/news/articles/cw987pe0mj3go?at_medium=RSS&at_campaign=rss",
+					"summary": "The murder of Abby Choi is one of the most notorious murder cases to ever shake Hong Kong."
+				},
+				{
+					"outlet": "South China Morning Post",
+					"title": "‘Justice finally served’: Abby Choi’s close friend hails murderers’ life sentences",
+					"url": "https://www.scmp.com/news/hong-kong/law-and-crime/article/3376977/justice-finally-served-abby-chois-close-friend-hails-sentences-murderers",
+					"summary": "A close friend of Hong Kong socialite Abby Choi Tin-fung has said she is relieved to see justice finally served for the model’s murder, adding that she hopes the convicted trio “enjoy” their time in prison for their crime. Joey Wong, who was a close confidante of Choi for 10 years, also told the South China Morning Post that she hoped her friend’s four children would lead meaningful lives and alwa"
+				}
+			]
+		},
+		{
+			"section": "scythia",
+			"headline": "Five killed in an accident at a [[huns|Hunnic]] [[atomic-hearth|sun-hearth]] research works",
+			"modern": "Five killed in accident at Russian nuclear research centre in Sarov",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "What we know about deadly accident at Russian nuclear centre",
+					"url": "https://www.bbc.co.uk/news/videos/cqkgmkv87g0vo?at_medium=RSS&at_campaign=rss",
+					"summary": "Five people have been killed in an accident at a nuclear research facility in the central Russian town of Sarov, local emergency officials have said."
+				}
+			]
+		},
+		{
+			"section": "corea",
+			"headline": "[[silla]] to reopen free trade talks with a league of [[terra-brasilis]], [[argentea]] and their neighbours",
+			"modern": "South Korea and Mercosur to resume free trade talks",
+			"sources": [
+				{
+					"outlet": "Yonhap",
+					"title": "(LEAD) S. Korea, Mercosur to resume FTA talks",
+					"url": "https://en.yna.co.kr/view/AEN20261205000751320",
+					"summary": "SEOUL, Dec. 5 (Yonhap) -- South Korea's trade ministry said Saturday free trade ..."
+				}
+			]
+		},
+		{
+			"section": "orbis",
+			"headline": "[[acclamation]] closes in [[gambia]] as its ruler seeks a third term",
+			"modern": "Polls close in The Gambia as Adama Barrow seeks third term",
+			"sources": [
+				{
+					"outlet": "Al Jazeera",
+					"title": "Polls close in The Gambia as Adama Barrow seeks third term",
+					"url": "https://www.aljazeera.com/news/2026/12/5/polls-close-in-the-gambia-as-adama-barrow-seeks-third-term?traffic_source=rss",
+					"summary": "Economic hardship and stalled democratic reforms weigh on voters."
+				},
+				{
+					"outlet": "South China Morning Post",
+					"title": "Gambians vote for president, incumbent Barrow seeks 3rd term",
+					"url": "https://www.scmp.com/news/world/africa/article/3376986/gambians-vote-president-incumbent-barrow-seeks-3rd-term",
+					"summary": "Gambians began voting on Saturday, dropping marbles into metal drums to choose a president. Incumbent Adama Barrow is favoured to win a third term despite stalled democratic reforms and a lack of jobs that has pushed young Gambians to risk dangerous sea crossings to Europe. Barrow came to power in 2017 after defeating long-time leader Yahya Jammeh, whose 22-year rule was marked by widespread human"
+				}
+			]
+		},
+		{
+			"section": "argentarii",
+			"headline": "[[invidia|Invidia's]] shares tumble and [[via-argentaria]] slide on fears over [[automata]]",
+			"modern": "Nvidia shares tumble and US markets slide on AI concerns",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Nvidia shares tumble and US markets slide on ongoing AI concerns",
+					"url": "https://www.bbc.co.uk/news/articles/cqgm340l8x41o?at_medium=RSS&at_campaign=rss",
+					"summary": "Several key issues in the tech and AI were weighing on investors, driving down key AI shares and broader US markets."
+				}
+			]
+		},
+		{
+			"section": "argentarii",
+			"headline": "Five exchanges of [[via-argentaria]] to keep their tables open all night from Sunday",
+			"modern": "Five US stock exchanges, including Nasdaq, to launch round-the-clock trading",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Wall Street to launch all-night share trading",
+					"url": "https://www.bbc.co.uk/news/articles/c94gnlype6g8o?at_medium=RSS&at_campaign=rss",
+					"summary": "Round the clock trading will kick off this Sunday for five US stock exchanges, including the tech-heavy Nasdaq."
+				}
+			]
+		},
+		{
+			"section": "ignis",
+			"headline": "[[invidia]] to miss deadline for quarterly accounts after finding 'material weaknesses' within the house",
+			"modern": "Nvidia to miss quarterly filing deadline after finding material weaknesses in controls",
+			"sources": [
+				{
+					"outlet": "New York Times",
+					"title": "Nvidia Lays Out Internal Failures in Communications and Controls",
+					"url": "https://www.nytimes.com/2026/12/04/technology/nvidia-quarterly-deadline.html",
+					"summary": "In a corporate filing, the chip maker said it would miss a deadline to file a quarterly report because it had identified a series of “material weaknesses” within the company."
+				}
+			]
+		},
+		{
+			"section": "ignis",
+			"headline": "[[trump]] tours the works of [[tsmc]] at [[phoenix]]",
+			"modern": "Trump visits TSMC chip plant in Phoenix",
+			"sources": [
+				{
+					"outlet": "New York Times",
+					"title": "Trump Visits TSMC Chip-Making Plant in Phoenix",
+					"url": "https://www.nytimes.com/2026/12/04/technology/taiwan-tsmc-ai-chips-arizona-trump.html",
+					"summary": "President Trump visited the Arizona manufacturing complex of Taiwan Semiconductor Manufacturing Company, the world’s leading producer of advanced chips, on Friday."
+				}
+			]
+		},
+		{
+			"section": "occidens",
+			"headline": "Assault on [[cursus]] forces [[hellas]] to shut its tax-gatherers' portal for a time",
+			"modern": "Greece temporarily takes tax website offline after cyber-attack",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "Greece tax site temporarily taken offline over cyber-attack",
+					"url": "https://www.bbc.co.uk/news/articles/c615ex72kw9ko?at_medium=RSS&at_campaign=rss",
+					"summary": "Greek authorities are investigating the extent and the origins of the hack, which targeted government systems."
+				}
+			]
+		},
+		{
+			"section": "occidens",
+			"headline": "Pension and child-support offices of [[britannia]] restored to [[cursus]] after an attack",
+			"modern": "UK state pension and child maintenance sites back online after cyber-attack",
+			"sources": [
+				{
+					"outlet": "BBC",
+					"title": "State pension and child maintenance sites back online after cyber-attack",
+					"url": "https://www.bbc.co.uk/news/articles/c64gnrgdxex7o?at_medium=RSS&at_campaign=rss",
+					"summary": "Millions were affected by services being pulled offline, with officials slowly restoring systems."
+				}
+			]
+		}
+	],
+	"coined": [
+		"john-kennedy",
+		"reko-diq",
+		"blf",
+		"hezbollah",
+		"beirut",
+		"bolton",
+		"gambia",
+		"phoenix"
+	]
+}

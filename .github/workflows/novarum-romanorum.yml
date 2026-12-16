@@ -1,0 +1,46 @@
+# Prints the day's edition of the Novarum Romanorum (/news) every morning and commits it,
+# which triggers the Vercel deploy. Needs an ANTHROPIC_API_KEY repository secret.
+name: Novarum Romanorum
+
+on:
+  schedule:
+    - cron: '30 11 * * *' # 06:30 in New York (07:30 in summer)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novarum-romanorum
+  cancel-in-progress: false
+
+jobs:
+  edition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: America/New_York
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - run: npm run news
+
+      - name: Commit the edition
+        run: |
+          git config user.name "Novarum Romanorum"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src/lib/news
+          if git diff --cached --quiet; then
+            echo "Nothing new to print."
+          else
+            git commit -m "Novarum Romanorum: edition of $(date +%F)"
+            git push
+          fi
