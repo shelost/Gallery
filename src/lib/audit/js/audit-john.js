@@ -405,6 +405,15 @@ function fitDraw() {
   });
 }
 
+/* The photo library a creator's generations were picked from (_gens/state.json libraries). */
+function genLibrary(h) {
+  const l = state.gens?.libraries?.[h];
+  if (!l?.photos) return "";
+  const n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  const from = l.cleaned ? `: ${n(l.cleaned, "photo")} from ${h === "jayhoovy" ? "his" : "their"} posts with the text removed${l.photos > l.cleaned ? `, and ${n(l.photos - l.cleaned, "other")}` : ""}` : "";
+  return `<p class="note">Picked from a library of ${n(l.photos, "photo")}${from}.</p>`;
+}
+
 /* Generations: carousels Assembly wrote from a prompt, through the real chat pipeline. */
 function generations(A, d) {
   const h = cur.h, gens = (state.gens?.jobs || []).filter((j) => j.handle === h && (!j.status || j.status === "done"));
@@ -427,7 +436,7 @@ function generations(A, d) {
     return `<article class="car" data-group><div class="car-k"><span>${esc(dateOf(p.date))} · ${rows.length} slides</span></div><h3 class="car-t sm">${esc(hookOf(A, p))}</h3><div class="par">${lanes}${cols}</div></article>`;
   }).join("");
   return `<h2 id="generations" data-toc>Generations</h2>
-    <p class="sub">New carousels typed into Assembly as prompts, the way ${h === "jayhoovy" ? "he" : "they"} would ask. Stanley wrote the words, picked the photos and set them in this look.</p>
+    <p class="sub">New carousels typed into Assembly as prompts, the way ${h === "jayhoovy" ? "he" : "they"} would ask. Stanley wrote the words, picked the photos and set them in this look.</p>${genLibrary(h)}
     ${fromPrompt}${queued}${fromPrompt || queued ? "" : `<p class="empty">None finished yet: the queue is still running on the sandbox.</p>`}
     ${exact ? `<h3 id="redraws" data-toc data-l2>Redraws of ${pos().toLowerCase()} slides</h3>
     <p class="note">A check on the renderer, not a generation: ${pos().toLowerCase()} own words drawn by Assembly at the measured sizes, over the photo with the text painted out.</p>
