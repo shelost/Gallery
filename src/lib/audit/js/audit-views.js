@@ -178,7 +178,7 @@ function specimen({ handle, name, real, text, rules, bgOrig, plate, mode }) {
   if (family) linkFont(family, `:ital,wght@0,${rules["font-weight"] || 400};1,${rules["font-weight"] || 400}`);
   const clean = state.clean?.[bgOrig];
   const bg = clean ? clean.src : plate;
-  const tag = clean ? `<span class="tag ok">Text removed, nothing invented</span>` : plate ? `<span class="tag warn">Text painted out (blurred): removing it cleanly would invent part of a face</span>` : "";
+  const tag = clean ? (clean.face ? `<span class="tag warn">Text removed: it sat over a face, so part of the face was redrawn by the model</span>` : `<span class="tag ok">Text removed, nothing invented</span>`) : plate ? `<span class="tag warn">Text painted out (blurred): removing it cleanly would invent part of a face</span>` : "";
   const inline = Object.entries(rules).filter(([, v]) => v != null && v !== "").map(([k, v]) => `${k}:${v}`).join(";");
   const cssText = Object.entries(rules).filter(([, v]) => v != null && v !== "").map(([k, v]) => `  ${k}: ${v};`).join("\n");
   return `<div class="spec" data-group>
