@@ -417,7 +417,8 @@ function genLibrary(h) {
 /* Generations: carousels Assembly wrote from a prompt, through the real chat pipeline. */
 function generations(A, d) {
   const h = cur.h, gens = (state.gens?.jobs || []).filter((j) => j.handle === h && (!j.status || j.status === "done"));
-  const fromPrompt = h !== "jayhoovy" ? "" : (d?.generated || []).map((g, i) => {
+  // John's first three runs came from the old pipeline; once new runs exist they replace them.
+  const fromPrompt = h !== "jayhoovy" || gens.length ? "" : (d?.generated || []).map((g, i) => {
     const r = d.real?.[i], full = r && A.posts[r.post];
     const his = full ? full.slides.map((f) => EXF(f)) : r?.slides || [];
     const actions = [
@@ -427,7 +428,7 @@ function generations(A, d) {
     ].join("");
     return carousel({ kicker: `${who("stanley", "Assembly")}<span>${g.slides.length} slides · ${g.seconds}s</span>`, actions, title: g.captions?.[0] || cap1(g.prompt), prompt: g.prompt, slides: g.slides.map((x, k) => slide(x, k + 1)).join("") });
   }).join("");
-  const queued = gens.map((j) => carousel({ kicker: `${who("stanley", "Assembly")}<span>${j.slides.length} slides · ${j.seconds}s</span>`, title: (j.texts || []).find(Boolean) || cap1(j.prompt), prompt: j.prompt, slides: j.slides.map((f, k) => slide(`${j.handle}/gens/${j.id}/${f}`, k + 1)).join("") })).join("");
+  const queued = gens.map((j) => carousel({ kicker: `${who("stanley", "Assembly")}<span>${j.slides.length} slides · ${j.seconds}s</span>`, actions: j.reply ? modalBtn("Stanley's reply", "What Stanley said", `<p>${esc(j.reply)}</p>`) : "", title: (j.texts || []).find(Boolean)?.split("\n")[0] || cap1(j.prompt), prompt: j.prompt, slides: j.slides.map((f, k) => slide(`${j.handle}/gens/${j.id}/${f}`, k + 1)).join("") })).join("");
   const exact = sortedPosts(A).map(([id, p]) => {
     const rows = A.exact?.[id] || [];
     if (!rows.length) return "";
