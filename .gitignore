@@ -25,3 +25,6 @@ packages/sveltebrush/dist
 
 # Novarum Romanorum working files
 scripts/news/.cache
+
+# Audit data: other creators’ posts, kept out of git and served from private Blob storage
+/audit-data

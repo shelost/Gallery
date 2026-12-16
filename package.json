@@ -30,6 +30,7 @@
 		"@threlte/gltf": "^3.0.0",
 		"@tsconfig/svelte": "^5.0.4",
 		"@types/three": "^0.174.0",
+		"@vercel/blob": "^2.9.0",
 		"mdsvex": "^0.12.3",
 		"node-gyp": "^11.1.0",
 		"patch-package": "^8.0.0",
