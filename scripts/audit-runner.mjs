@@ -52,20 +52,20 @@ async function heartbeat() {
 const node = (args) => new Promise((ok) => spawn('node', [...(token ? ['--env-file=.env.blob'] : []), ...args], { stdio: 'ignore' }).on('close', ok));
 const progress = (handle, status, note = '') => node(['scripts/audit-progress.mjs', handle, 'generate', status, note]);
 
-/* A frame of the editor while Stanley assembles the carousel, put where the page can show it. */
-async function showFrame(item, id, frame) {
-	const rel = `${item.handle}/gens/${id}/live-${frame}.jpg`;
-	const bytes = await readFile(join(AUDIT, rel));
+/* The carousel so far while Stanley assembles it (its live draft), put where the page can draw it. */
+async function showLive(item, id, n) {
+	const rel = `${item.handle}/gens/${id}/live.json`;
+	const body = await readFile(join(AUDIT, rel));
 	await mkdir(dirname(join(FILES, rel)), { recursive: true });
-	await writeFile(join(FILES, rel), bytes);
-	if (token) await put(`audit/${rel}`, bytes, { access: 'private', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'image/jpeg' });
-	Object.assign(item, { jobId: id, frame });
+	await writeFile(join(FILES, rel), body);
+	if (token) await put(`audit/${rel}`, body, { access: 'private', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+	Object.assign(item, { jobId: id, live: n });
 	await save(item);
 }
 
 /*
- * generate.ts prints START <handle>/gens/<id> when it begins, FRAME <handle>/gens/<id> <n> for each
- * live frame, and DONE <handle>/gens/<id> … or FAIL <handle>/gens/<id> <reason> at the end.
+ * generate.ts prints START <handle>/gens/<id> when it begins, LIVE <handle>/gens/<id> <n> each time
+ * the carousel's draft changes, and DONE <handle>/gens/<id> … or FAIL <handle>/gens/<id> <reason> at the end.
  */
 function generate(item) {
 	return new Promise((ok) => {
@@ -74,12 +74,11 @@ function generate(item) {
 		let showing = false;
 		child.stdout.on('data', (d) => {
 			out += d;
-			// Only the newest frame, and one at a time: a slow upload skips frames rather than queueing them.
-			const frames = [...String(d).matchAll(/^FRAME \S+\/gens\/(\S+) (\d+)$/gm)];
-			const last = frames.at(-1);
+			// Only the newest draft, and one at a time: a slow upload skips drafts rather than queueing them.
+			const last = [...String(d).matchAll(/^LIVE \S+\/gens\/(\S+) (\d+)$/gm)].at(-1);
 			if (!last || showing) return;
 			showing = true;
-			showFrame(item, last[1], Number(last[2])).catch(() => {}).finally(() => (showing = false));
+			showLive(item, last[1], Number(last[2])).catch(() => {}).finally(() => (showing = false));
 		});
 		child.stderr.on('data', (d) => (out += d));
 		child.on('close', () => {
@@ -101,12 +100,13 @@ async function take(item) {
 		await rm(to, { recursive: true, force: true });
 		await cp(from, to, { recursive: true });
 		const run = JSON.parse(await readFile(join(from, 'run.json'), 'utf8'));
+		const live = await readFile(join(from, 'carousel.json')).then(() => true, () => false);
 		const state = (await readLocal('_gens/state.json')) || { jobs: [], accounts: [], libraries: {} };
 		const now = new Date().toISOString();
-		state.jobs.unshift({ id: r.id, handle: item.handle, prompt: run.prompt || item.prompt, status: 'done', slides: run.slides, texts: run.texts || [], reply: run.reply || '', seconds: run.seconds, createdAt: now, endedAt: now, from: 'sandbox' });
+		state.jobs.unshift({ id: r.id, handle: item.handle, prompt: run.prompt || item.prompt, status: 'done', slides: run.slides, texts: run.texts || [], reply: run.reply || '', seconds: run.seconds, createdAt: now, endedAt: now, from: 'sandbox', carousel: live });
 		await writeLocal('_gens/state.json', state);
 		if (token) await node(['scripts/audit-upload.mjs', `${item.handle}/gens/${r.id}`, '_gens']);
-		Object.assign(item, { status: 'done', jobId: r.id, endedAt: now, frame: undefined });
+		Object.assign(item, { status: 'done', jobId: r.id, endedAt: now, live: undefined });
 		await progress(item.handle, 'done', `${run.slides.length} slides`);
 	} else {
 		Object.assign(item, { status: 'failed', error: r.error, endedAt: new Date().toISOString() });

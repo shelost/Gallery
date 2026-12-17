@@ -10,7 +10,7 @@ function creatorView(h, d) {
   return analysisPage(h, A, d);
 }
 function afterCreator() {
-  if (state.view === "analysis") afterDeep();
+  if (state.view === "analysis") { afterDeep(); summaryIn(); }
   if ($("#lay-part")) segMove($("#lay-part"), true);
   if ($("#lib-f")) segMove($("#lib-f"), true);
   if ($(".heat-g") && !afterCreator.seen?.has(cur.h)) {
@@ -60,13 +60,16 @@ function analysisPage(h, A, d) {
   const S = johnStats(A);
   return `${hero(h)}${trained(h, A)}
     <div class="prog" id="prog">${progressView(h)}</div>
-    <section class="blk"><h2 id="summary" data-toc>Summary</h2>${styleBento(h, A, S)}${study(h)}</section>
-    <section class="blk"><h2 id="detail" data-toc>Detailed analysis</h2>${styles(A, d)}</section>
-    ${layoutView(h)}
+    <section class="blk"><h2 id="summary" data-toc>Summary</h2>${styleBento(h, A, S)}</section>
     ${postsSection(h, A, true)}
-    ${notesView(h)}`;
+    <details class="more blk"><summary>Full analysis<small>How Assembly writes for them, every measurement, layouts and notes</small></summary>
+      ${quiet(`${study(h)}<h3>Detailed analysis</h3>${styles(A, d)}${layoutView(h)}${notesView(h)}`)}</details>`;
 }
+/* The long reading sits folded under the summary, out of the outline. */
+const quiet = (html) => html.replace(/ data-toc(?:-title="[^"]*")?/g, "");
 
+/* Whether a colour is light enough that it needs a dark tile behind it. */
+const light = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || "").trim()); if (!m) return false; const n = parseInt(m[1], 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 170; };
 /* The summary as a bento, each tile set in the creator's own type and colours. */
 function styleBento(h, A, S) {
   const me = P(h), R = A.roles || {}, { bb, hb, body, head } = familyOf(A);
@@ -82,7 +85,7 @@ function styleBento(h, A, S) {
   const bands = S.thirds.map((n) => n / Math.max(1, S.lines));
   return `<div class="sb">
     ${spec ? `<div class="sb-t sb-slide"><div class="slide" id="jspec" style="background-image:url('${esc(src(spec.bg))}');justify-content:${spec.blocks ? justifyOf(spec.blocks) : "flex-start"};gap:4cqw;padding:8% 6%"></div><p class="sb-cap">Drawn live with the measured type, over a slide with its words removed.</p></div>` : ""}
-    <div class="sb-t sb-lede" style="--fam:'${esc(body)}',${generic(body)}"><p><span style="${esc(ledeRole ? `${typeCss(ledeRole, 19, ".22em .45em")};line-height:2.05` : "")}">${esc(lede)}</span></p></div>
+    <div class="sb-t sb-lede${ledeRole && !ledeRole.box && light(roleCss(ledeRole).color) ? " dark" : ""}" style="--fam:'${esc(body)}',${generic(body)}"><p><span style="${esc(ledeRole ? `${typeCss(ledeRole, 19, ".22em .45em")};line-height:2.05` : "")}">${esc(lede)}</span></p></div>
     <div class="sb-t sb-font"><div class="aa" style="font-family:'${esc(head)}',${generic(head)};font-weight:${hb ? roleCss(hb)["font-weight"] : 600};letter-spacing:${(hb || bb)?.track[1] ?? 0}em">Aa</div>
       <b style="font-family:'${esc(body)}',${generic(body)}">${esc(wins[0]?.[0] || body)}</b><small>${bb ? `Body ${bb.sizePx[1].toFixed(0)}px` : ""}${hb ? ` · Heading ${hb.sizePx[1].toFixed(0)}px` : ""}</small></div>
     <div class="sb-t sb-col">${palette(A).slice(0, 4).map(([c, label]) => `<div><i style="background:${esc(c)}"></i><b>${esc(c)}</b><small>${esc(label)}</small></div>`).join("")}</div>
@@ -183,11 +186,11 @@ function sandboxPage(h, A) {
   return `<section class="wide sbx">
     <form class="mj-bar" id="mj-form" autocomplete="off">
       ${avatarImg(h)}
-      <input id="mj-in" name="prompt" maxlength="600" placeholder="What should ${esc(nameOf(h).split(" ")[0])} post about?" aria-label="Prompt">
+      <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should ${esc(nameOf(h).split(" ")[0])} post about?" aria-label="Prompt"></textarea>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
     <div class="mj-under">${ideas.map((p) => `<button type="button" class="idea" data-idea="${esc(p)}">${esc(cap1(p))}</button>`).join("")}<span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
-    <p class="mj-sum">${plural(jobs.length, "carousel")} written by Assembly in ${esc(nameOf(h))}'s style${avg ? ` · ${graded.length} graded, ${avg} average` : ""}. Grade each one; notes save as you type.</p>
+    <p class="mj-sum">${plural(jobs.length, "carousel")}${avg ? ` · ${avg} average grade` : ""}</p>
     <div id="mj-pending">${pendingRows(h)}</div>
     ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}">${esc(day)}</h3>${js.map((j) => genRow(j, !seen.has(j.id))).join("")}`).join("")}
     <h3 class="mj-day" id="older" data-toc>Earlier, on Instagram</h3>
@@ -195,60 +198,14 @@ function sandboxPage(h, A) {
     <div class="mj">${sortedPosts(A).map(([id, p]) => postRow(h, A, id, p, false)).join("")}</div>
   </section>`;
 }
-function genRow(j, fresh) {
-  const g = state.grades?.[gradeKey(j)] || {}, k = esc(gradeKey(j));
-  return `<article class="mj-row ${fresh ? "fresh" : ""}" data-group data-job="${esc(j.id)}">
-    <div class="mj-s rail">${j.slides.map((f, i) => slide(`${j.handle}/gens/${j.id}/${f}`, i + 1)).join("")}</div>
-    <aside class="mj-m">
-      <p class="mj-p">${esc(cap1(j.prompt))}</p>
-      <div class="chips"><span class="chip">${plural(j.slides.length, "slide")}</span>${j.seconds ? `<span class="chip">${j.seconds}s</span>` : ""}<span class="chip src stanley"><img src="${esc(src(AVATAR.stanley))}" alt="">Stanley</span></div>
-      <div class="grade" role="group" aria-label="Grade">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${g.grade >= n ? "on" : ""}" data-grade="${n}" data-key="${k}" aria-label="${n} of 5">${n}</button>`).join("")}</div>
-      <textarea class="gen-note" data-key="${k}" placeholder="What's off? Slide, words, photo, placement." rows="2">${esc(g.note || "")}</textarea>
-      <div class="mj-a">${j.texts?.length ? modalBtn("Text", "Slide text", `<ol>${j.texts.map((t) => `<li style="white-space:pre-line">${esc(t)}</li>`).join("")}</ol>`) : ""}${j.reply ? modalBtn("Stanley's reply", "What Stanley said", `<p>${esc(j.reply)}</p>`) : ""}</div>
-    </aside></article>`;
-}
-/* The editor as Stanley assembles it, from the runner; until the first frame, grey slides that shimmer. */
-const liveSrc = (q) => (q.frame ? `/audit/files/${encodeURIComponent(q.handle)}/gens/${encodeURIComponent(q.jobId)}/live-${q.frame}.jpg` : "");
-/* Asked for and not back yet, with where the request is. */
-function pendingRows(h) {
-  const mine = state.queue.filter((q) => q.handle === h && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
-  return mine.map((q) => {
-    const st = q.status === "running" ? `Writing · started ${ago(q.startedAt || q.at)}` : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : state.runner && Date.now() - Date.parse(state.runner.at) < 9e4 ? "Queued" : "Queued · waits for the sandbox to come online";
-    const live = liveSrc(q);
-    return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}"><div class="mj-s rail">${live ? `<figure class="live-f"><img src="${live}" alt="Stanley assembling the carousel"></figure>` : Array.from({ length: 7 }, () => `<figure class="sl ph"></figure>`).join("")}</div>
-      <aside class="mj-m"><p class="mj-p">${esc(cap1(q.prompt))}</p><div class="chips"><span class="chip st">${st}</span></div></aside></article>`;
-  }).join("");
-}
 function runnerLine() {
   const r = state.runner;
   if (!r) return `<i class="dot off"></i>Sandbox offline`;
   const fresh = Date.now() - Date.parse(r.at) < 9e4;
   return `<i class="dot ${fresh ? "" : "off"}"></i>${fresh ? (r.busy ? "Sandbox writing" : "Sandbox ready") : `Sandbox last seen ${ago(r.at)}`}`;
 }
-function sandboxPending() {
-  const box = $("#mj-pending");
-  if (!box) return;
-  const rows = $$("[data-q]", box);
-  const mine = state.queue.filter((q) => q.handle === cur.h && q.status !== "done");
-  /* Same requests in the same states: only swap in newer frames, each once it has loaded, so nothing flickers. */
-  if (rows.length === mine.length && mine.every((q) => rows.some((r) => r.dataset.q === q.id && r.dataset.st === q.status && !!$(".live-f", r) === !!q.frame))) {
-    for (const q of mine) {
-      const img = $(`[data-q="${CSS.escape(q.id)}"] .live-f img`, box);
-      const src = liveSrc(q);
-      if (!img || !src || img.getAttribute("src") === src) continue;
-      const next = new Image();
-      next.onload = () => img.setAttribute("src", src);
-      next.src = src;
-    }
-    $("#mj-runner") && ($("#mj-runner").innerHTML = runnerLine());
-    return;
-  }
-  const before = new Set(rows.map((x) => x.dataset.q));
-  box.innerHTML = pendingRows(cur.h);
-  $("#mj-runner") && ($("#mj-runner").innerHTML = runnerLine());
-  gsap.from($$("[data-q]", box).filter((x) => !before.has(x.dataset.q)), { opacity: 0, y: -10, duration: T(0.5), ease: "expo.out" });
-}
 function sandboxAfter() {
+  sandboxRowsAfter();
   const fresh = $$(".mj-row.fresh");
   for (const r of fresh) state.seenJobs[cur.h].add(r.dataset.job);
   if (fresh.length) gsap.from(fresh, { opacity: 0, y: -14, duration: T(0.7), ease: "expo.out", stagger: T(0.06), onComplete: () => fresh.forEach((r) => r.classList.remove("fresh")) });
@@ -274,11 +231,9 @@ document.addEventListener("submit", async (e) => {
   if (!prompt) return i.focus();
   const go = $(".mj-go");
   go.disabled = true;
-  const r = await fetch("/audit/queue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: cur.h, prompt }) }).then((x) => (x.ok ? x.json() : null), () => null);
+  const r = await ask(cur.h, prompt);
   go.disabled = false;
-  if (!r?.id) return gsap.fromTo("#mj-form", { x: -6 }, { x: 0, duration: T(0.4), ease: "elastic.out(1, .3)" });
+  if (!r) return gsap.fromTo("#mj-form", { x: -6 }, { x: 0, duration: T(0.4), ease: "elastic.out(1, .3)" });
   i.value = "";
-  state.queue = [r, ...state.queue];
-  sandboxPending();
-  liveBadge();
+  grow(i);
 });
