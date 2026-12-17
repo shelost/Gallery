@@ -11,15 +11,16 @@
 <link rel="stylesheet" href="/audit/js/audit.css">
 </head>
 <body>
-<div id="app">
-  <aside id="side">
-    <a class="brand" href="#jayhoovy"><b>Assembly audit</b><small>Matching a creator's style</small></a>
-    <nav id="nav"></nav>
-    <div class="toc-wrap"><p class="toc-h">On this page</p><ol id="toc"></ol><i id="toc-mark"></i></div>
-  </aside>
-  <main><div id="view"></div></main>
-</div>
-<div id="lb" aria-hidden="true"><div class="lb-bg"></div><img alt=""><button class="lb-x" type="button" aria-label="Close">×</button><button class="lb-p" type="button" aria-label="Previous">‹</button><button class="lb-n" type="button" aria-label="Next">›</button><p class="lb-c"></p></div>
+<header id="bar">
+  <a class="mark" href="#jayhoovy">Assembly audit</a>
+  <button id="who" type="button" aria-haspopup="true"></button>
+  <nav id="views" class="seg"></nav>
+  <span id="live" hidden></span>
+</header>
+<div id="picker"></div>
+<main><div id="view"></div></main>
+<aside id="outline" hidden></aside>
+<div id="lb" aria-hidden="true"><div class="lb-bg"></div><img alt=""><button class="lb-x" type="button" aria-label="Close">×</button><button class="lb-p" type="button" aria-label="Previous">‹</button><button class="lb-n" type="button" aria-label="Next">›</button><p class="lb-c"></p><a class="lb-d btn" download>Download</a></div>
 <div id="modal" aria-hidden="true"><div class="m-bg"></div><div class="m-card" role="dialog"><div class="m-h"><b></b><button type="button" aria-label="Close">×</button></div><div class="m-b"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
@@ -29,6 +30,7 @@
 <script src="/audit/js/audit-ui.js"></script>
 <script src="/audit/js/audit-john.js"></script>
 <script src="/audit/js/audit-deep.js"></script>
+<script src="/audit/js/audit-creator.js"></script>
 <script src="/audit/js/audit-views.js"></script>
 <script src="/audit/js/audit-app.js"></script>
 </body>

@@ -26,8 +26,8 @@ const only = process.argv.slice(2);
 const files = [];
 for await (const f of walk(ROOT)) {
 	const rel = relative(ROOT, f);
-	// Grades and progress are written live, on the site and by audit-progress.mjs: never overwrite them.
-	if (rel === '_grades.json' || rel === '_progress.json') continue;
+	// Grades, progress and the sandbox queue are written live, on the site and by the scripts: never overwrite them.
+	if (rel === '_grades.json' || rel === '_progress.json' || rel === '_runner.json' || rel.startsWith('_queue/')) continue;
 	if (only.length && !only.some((o) => rel === o || rel.startsWith(`${o}/`))) continue;
 	const { size, mtimeMs } = await stat(f);
 	if (seen[rel] !== `${size}:${mtimeMs}`) files.push([f, rel, `${size}:${mtimeMs}`]);

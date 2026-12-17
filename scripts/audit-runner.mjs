@@ -1,0 +1,104 @@
+// Runs the carousels asked for in the /audit Sandbox, on the machine that has the Stanley sandbox.
+// Run: SAHASRA_DIR=/path/to/sahasra node --env-file=.env.blob scripts/audit-runner.mjs
+// It takes queued requests one at a time from _queue/ (the Blob store when BLOB_READ_WRITE_TOKEN is set,
+// and the local audit-data/ too), runs scripts/assembly-audit/generate.ts in the sahasra checkout against
+// the sandbox on SANDBOX_PORT (default 8810), copies the carousel into audit-data/, adds it to
+// _gens/state.json, uploads both, and marks the request done. _runner.json says it is online.
+import { spawn } from 'node:child_process';
+import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { get, list, put } from '@vercel/blob';
+
+const SAHASRA = process.env.SAHASRA_DIR;
+if (!SAHASRA) throw new Error('Set SAHASRA_DIR to the sahasra checkout that runs the sandbox.');
+const AUDIT = process.env.AUDIT_DIR || join(SAHASRA, '.context/audit');
+const PORT = process.env.SANDBOX_PORT || '8810';
+const FILES = 'audit-data/files';
+const token = process.env.BLOB_READ_WRITE_TOKEN;
+
+const readLocal = (rel) => readFile(join(FILES, rel), 'utf8').then(JSON.parse, () => null);
+async function writeLocal(rel, value) {
+	await mkdir(dirname(join(FILES, rel)), { recursive: true });
+	await writeFile(join(FILES, rel), JSON.stringify(value, null, 1));
+}
+async function readBlob(rel) {
+	const got = await get(`audit/${rel}`, { access: 'private', token, useCache: false }).catch(() => null);
+	return got?.statusCode === 200 ? JSON.parse(await new Response(got.stream).text()) : null;
+}
+const writeBlob = (rel, value) => put(`audit/${rel}`, JSON.stringify(value, null, 1), { access: 'private', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+/* An item is written back to the store it came from. */
+const save = (item) => (item.from === 'blob' ? writeBlob(`_queue/${item.id}.json`, strip(item)) : writeLocal(`_queue/${item.id}.json`, strip(item)));
+const strip = ({ from, ...rest }) => rest;
+
+async function queued() {
+	const local = await readdir(join(FILES, '_queue')).catch(() => []);
+	const items = (await Promise.all(local.filter((n) => n.endsWith('.json')).map((n) => readLocal(`_queue/${n}`)))).filter(Boolean).map((i) => ({ ...i, from: 'local' }));
+	if (token) {
+		const { blobs } = await list({ prefix: 'audit/_queue/', token, limit: 1000 });
+		for (const b of blobs) {
+			const i = await readBlob(b.pathname.slice('audit/'.length));
+			if (i) items.push({ ...i, from: 'blob' });
+		}
+	}
+	return items.filter((i) => i.status === 'queued').sort((a, b) => a.at.localeCompare(b.at));
+}
+
+let busy = false;
+async function heartbeat() {
+	const r = { at: new Date().toISOString(), busy };
+	await writeLocal('_runner.json', r);
+	if (token) await writeBlob('_runner.json', r).catch(() => {});
+}
+const node = (args) => new Promise((ok) => spawn('node', [...(token ? ['--env-file=.env.blob'] : []), ...args], { stdio: 'ignore' }).on('close', ok));
+const progress = (handle, status, note = '') => node(['scripts/audit-progress.mjs', handle, 'generate', status, note]);
+
+/* generate.ts prints one line per run: DONE <handle>/gens/<id> … or FAIL <handle>/gens/<id> <reason>. */
+function generate(handle, prompt) {
+	return new Promise((ok) => {
+		const child = spawn('bun', ['scripts/assembly-audit/generate.ts', handle, prompt], { cwd: SAHASRA, env: { ...process.env, CONDUCTOR_PORT: PORT, AUDIT_DIR: AUDIT, PARALLEL: '1' } });
+		let out = '';
+		child.stdout.on('data', (d) => (out += d));
+		child.stderr.on('data', (d) => (out += d));
+		child.on('close', () => {
+			const done = out.match(/^DONE \S+\/gens\/(\S+)/m), fail = out.match(/^FAIL \S+\/gens\/\S+ (.*)$/m);
+			ok(done ? { id: done[1] } : { error: (fail?.[1] || out.trim().split('\n').pop() || 'no output').slice(0, 200) });
+		});
+	});
+}
+
+async function take(item) {
+	busy = true;
+	await heartbeat();
+	Object.assign(item, { status: 'running', startedAt: new Date().toISOString() });
+	await save(item);
+	await progress(item.handle, 'running', item.prompt.slice(0, 80));
+	const r = await generate(item.handle, item.prompt);
+	if (r.id) {
+		const from = join(AUDIT, item.handle, 'gens', r.id), to = join(FILES, item.handle, 'gens', r.id);
+		await cp(from, to, { recursive: true });
+		const run = JSON.parse(await readFile(join(from, 'run.json'), 'utf8'));
+		const state = (await readLocal('_gens/state.json')) || { jobs: [], accounts: [], libraries: {} };
+		const now = new Date().toISOString();
+		state.jobs.unshift({ id: r.id, handle: item.handle, prompt: run.prompt || item.prompt, status: 'done', slides: run.slides, texts: run.texts || [], reply: run.reply || '', seconds: run.seconds, createdAt: now, endedAt: now, from: 'sandbox' });
+		await writeLocal('_gens/state.json', state);
+		if (token) await node(['scripts/audit-upload.mjs', `${item.handle}/gens/${r.id}`, '_gens']);
+		Object.assign(item, { status: 'done', jobId: r.id, endedAt: now });
+		await progress(item.handle, 'done', `${run.slides.length} slides`);
+	} else {
+		Object.assign(item, { status: 'failed', error: r.error, endedAt: new Date().toISOString() });
+		await progress(item.handle, 'failed', r.error);
+	}
+	await save(item);
+	busy = false;
+	await heartbeat();
+	console.log(item.handle, item.status, item.jobId || item.error || '');
+}
+
+setInterval(() => heartbeat().catch(() => {}), 20000);
+await heartbeat();
+console.log('Waiting for sandbox requests…');
+for (;;) {
+	const [next] = await queued().catch((e) => (console.error(e.message), []));
+	if (next) await take(next).catch((e) => console.error(e));
+	else await new Promise((r) => setTimeout(r, 5000));
+}

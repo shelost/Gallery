@@ -1,9 +1,9 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, normalize, extname } from 'node:path';
 import { env } from '$env/dynamic/private';
 import { dev } from '$app/environment';
-import { get, put } from '@vercel/blob';
+import { get, list, put } from '@vercel/blob';
 
 /*
  * The /audit page is private: one shared password (AUDIT_PASSWORD, set in Vercel), kept as a
@@ -96,3 +96,30 @@ export const writeGrades = (grades) => writeStore('_grades.json', grades);
 
 /* Progress: each creator's pipeline steps as the local runs report them (scripts/audit-progress.mjs). */
 export const readProgress = () => readStore('_progress.json');
+
+/*
+ * The sandbox queue: one small file per carousel asked for on the page (_queue/<id>.json). The page only
+ * creates them; scripts/audit-runner.mjs, on the machine that runs the sandbox, takes them in turn and
+ * writes back their status, and keeps _runner.json fresh so the page can say whether it is online.
+ */
+const QUEUE = '_queue';
+export const readRunner = () => readStore('_runner.json');
+
+export async function readQueue() {
+	if (env.BLOB_READ_WRITE_TOKEN) {
+		const { blobs } = await list({ prefix: `audit/${QUEUE}/`, token: env.BLOB_READ_WRITE_TOKEN, limit: 1000 });
+		const items = await Promise.all(blobs.map((b) => readStore(b.pathname.slice('audit/'.length)).catch(() => null)));
+		return items.filter((i) => i?.id);
+	}
+	const dir = join(process.cwd(), 'audit-data/files', QUEUE);
+	const names = await readdir(dir).catch(() => []);
+	const items = await Promise.all(names.filter((n) => n.endsWith('.json')).map((n) => readStore(`${QUEUE}/${n}`)));
+	return items.filter((i) => i?.id);
+}
+
+export async function addToQueue(handle, prompt) {
+	const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+	const item = { id, handle, prompt, status: 'queued', at: new Date().toISOString() };
+	await writeStore(`${QUEUE}/${id}.json`, item);
+	return item;
+}
