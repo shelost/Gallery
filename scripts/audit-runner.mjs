@@ -71,7 +71,7 @@ async function showLive(item, id, n) {
 	}
 	await writeFile(join(FILES, rel), body);
 	if (token) await put(`audit/${rel}`, body, { access: 'private', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
-	Object.assign(item, { jobId: id, live: n });
+	Object.assign(item, { jobId: id, live: n, liveAt: item.liveAt ?? new Date().toISOString() });
 	await save(item);
 }
 

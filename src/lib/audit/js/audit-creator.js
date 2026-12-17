@@ -57,55 +57,53 @@ function hero(h, size = 72) {
 
 /* ---------- Analysis ---------- */
 function analysisPage(h, A, d) {
-  const S = johnStats(A);
+  if (!state.uses?.[h]) getJson(`${h}/uses.json`).then((u) => { if (u) { (state.uses ??= {})[h] = u; if (cur.h === h && state.view === "analysis" && $("#uses")) $("#uses").outerHTML = usesBento(h); } });
   return `${hero(h)}${trained(h, A)}
     <div class="prog" id="prog">${progressView(h)}</div>
-    <section class="blk"><h2 id="summary" data-toc>Summary</h2>${styleBento(h, A, S)}</section>
+    <section class="blk"><h2 id="style" data-toc>Style</h2>${terse(styles(A, d))}</section>
+    <section class="blk"><h2 id="uses-h" data-toc>What Assembly uses</h2>${usesBento(h)}</section>
     ${postsSection(h, A, true)}
-    <details class="more blk"><summary>Full analysis<small>How Assembly writes for them, every measurement, layouts and notes</small></summary>
-      ${quiet(`${study(h)}<h3>Detailed analysis</h3>${styles(A, d)}${layoutView(h)}${notesView(h)}`)}</details>`;
+    <details class="more blk"><summary>More<small>Layouts and notes</small></summary>
+      ${quiet(`${study(h)}${layoutView(h)}${notesView(h)}`)}</details>`;
 }
 /* The long reading sits folded under the summary, out of the outline. */
 const quiet = (html) => html.replace(/ data-toc(?:-title="[^"]*")?/g, "");
+/* The measurements without their explanations: numbers and pictures, no captions or sub-lines. */
+const terse = (html) => html
+  .replace(/<p class="note">[\s\S]*?<\/p>/g, "")
+  .replace(/(<p class="k">[^<]*)<span>[^<]*<\/span>/g, "$1")
+  .replace(/<p>(?:(?!<\/p>)[\s\S])*<\/p>/g, "")
+  .replace(/<h3 id="style"[^>]*>[\s\S]*?<\/h3>/, "");
 
-/* Whether a colour is light enough that it needs a dark tile behind it. */
-const light = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || "").trim()); if (!m) return false; const n = parseInt(m[1], 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 170; };
-/* The summary as a bento, each tile set in the creator's own type and colours. */
-function styleBento(h, A, S) {
-  const me = P(h), R = A.roles || {}, { bb, hb, body, head } = familyOf(A);
-  const [boxK, boxR] = Object.entries(R).filter(([, r]) => r.box).sort((a, b) => b[1].n - a[1].n)[0] || [];
-  const wins = A.faceWins || [], total = wins.reduce((n, [, c]) => n + c, 0);
-  const third = ["top", "middle", "bottom"][S.thirds.indexOf(Math.max(...S.thirds))];
-  const [mainK] = roleList(A)[0] || [];
-  const lede = me.lede || `${wins[0] ? `${wins[0][0]} on ${pct(wins[0][1], total)} of the lines that matched` : "Fonts not matched yet"}${wins[1] ? `, then ${wins[1][0]}` : ""}.${mainK ? ` Most of the text is ${roleName(mainK).toLowerCase()}, ${pct(S.centred, S.lines)} of it centred, most often in the ${third} third.` : ""}`;
-  const spec = specSlide(A);
+/* What the generator reads for them (generate.ts): the shape of a post, its notes, and the photos it may use with where words fit on each. */
+const ROOM = [["above and below", "Above and below"], ["top", "Top"], ["bottom", "Bottom"], ["anywhere", "Anywhere"], ["faces fill it", "No room"]];
+function usesBento(h) {
+  const u = state.uses?.[h], A = AN(), spec = specSlide(A), f = u?.format || state.studies?.[h]?.format;
   state.spec = spec;
-  const ledeRole = boxR || bb || hb;
-  const f = state.studies?.[h]?.format, rg = (x) => (x ? (x[0] === x[1] ? `${x[0]}` : `${x[0]}–${x[1]}`) : "—");
-  const bands = S.thirds.map((n) => n / Math.max(1, S.lines));
-  return `<div class="sb">
-    ${spec ? `<div class="sb-t sb-slide"><div class="slide" id="jspec" style="background-image:url('${esc(src(spec.bg))}');justify-content:${spec.blocks ? justifyOf(spec.blocks) : "flex-start"};gap:4cqw;padding:8% 6%"></div><p class="sb-cap">Drawn live with the measured type, over a slide with its words removed.</p></div>` : ""}
-    <div class="sb-t sb-lede${ledeRole && !ledeRole.box && light(roleCss(ledeRole).color) ? " dark" : ""}" style="--fam:'${esc(body)}',${generic(body)}"><p><span style="${esc(ledeRole ? `${typeCss(ledeRole, 19, ".22em .45em")};line-height:2.05` : "")}">${esc(lede)}</span></p></div>
-    <div class="sb-t sb-font"><div class="aa" style="font-family:'${esc(head)}',${generic(head)};font-weight:${hb ? roleCss(hb)["font-weight"] : 600};letter-spacing:${(hb || bb)?.track[1] ?? 0}em">Aa</div>
-      <b style="font-family:'${esc(body)}',${generic(body)}">${esc(wins[0]?.[0] || body)}</b><small>${bb ? `Body ${bb.sizePx[1].toFixed(0)}px` : ""}${hb ? ` · Heading ${hb.sizePx[1].toFixed(0)}px` : ""}</small></div>
+  const rg = (x) => (x ? (x[0] === x[1] ? `${x[0]}` : `${x[0]}–${x[1]}`) : "—");
+  const ph = u?.photos, room = ph ? ROOM.filter(([k]) => ph.room[k]) : [];
+  return `<div class="sb uses" id="uses">
+    ${spec ? `<div class="sb-t sb-slide"><div class="slide" id="jspec" style="background-image:url('${esc(src(spec.bg))}');justify-content:${spec.blocks ? justifyOf(spec.blocks) : "flex-start"};gap:4cqw;padding:8% 6%"></div></div>` : ""}
+    ${f ? `<div class="sb-t sb-fmt"><p class="k">A post</p><dl>
+      <dt>Slides</dt><dd>${rg(f.slides)}</dd>
+      <dt>Hook</dt><dd>${rg(f.cover?.hookWords)} words</dd>
+      ${f.headline ? `<dt>Headlines</dt><dd>${rg(f.headline.words)} words${f.headline.numbered ? ", numbered" : ""}</dd>` : ""}
+      <dt>Points</dt><dd>${rg(f.points?.count)} × ${rg(f.points?.words)} words, ${f.points?.boxed ? "boxed" : "plain"}</dd>
+      ${f.place ? `<dt>Words</dt><dd>${esc(f.place === "around" ? "around the faces" : f.place)}</dd>` : ""}
+      <dt>Close</dt><dd>${rg(f.close?.lines)} lines${f.close?.ask ? `, “${esc(f.close.ask)}”` : ""}</dd></dl></div>` : ""}
+    ${ph ? `<div class="sb-t sb-ph"><p class="k">Photos</p><div class="big">${ph.usable}<small>of ${ph.total}</small></div>
+      <div class="stack">${room.map(([k]) => `<i class="r-${k.replace(/\W+/g, "-")}" style="flex:${ph.room[k]}"></i>`).join("")}</div>
+      <div class="keys">${room.map(([k, l]) => `<span><i class="r-${k.replace(/\W+/g, "-")}"></i>${l} ${ph.room[k]}</span>`).join("")}</div></div>` : ""}
+    ${f?.notes?.length ? `<div class="sb-t sb-notes"><p class="k">Rules</p><ol>${f.notes.map((n) => `<li>${esc(n.split(/(?<=[.:])\s/)[0])}</li>`).join("")}</ol></div>` : ""}
     <div class="sb-t sb-col">${palette(A).slice(0, 4).map(([c, label]) => `<div><i style="background:${esc(c)}"></i><b>${esc(c)}</b><small>${esc(label)}</small></div>`).join("")}</div>
-    <div class="sb-t sb-num"><div><b>${bb?.lineHeight ? bb.lineHeight[1].toFixed(2) : "—"}</b><small>Line height</small></div><div><b>${bb ? bb.track[1].toFixed(3) : "—"}</b><small>Letter spacing, em</small></div><div><b>${S.wordsPerLine}</b><small>Words a line</small></div></div>
-    <div class="sb-t sb-place"><div class="mini-slide">${bands.map((v, i) => `<i style="--v:${v.toFixed(2)}" title="${["Top", "Middle", "Bottom"][i]} third: ${pct(S.thirds[i], S.lines)}"></i>`).join("")}</div>
-      <div><b>${pct(Math.max(...S.thirds), S.lines)}</b><small>of lines in the ${third} third, ${pct(S.centred, S.lines)} centred</small></div></div>
-    ${f ? `<div class="sb-t sb-fmt"><p class="k">The shape of a post</p><dl>
-      <dt>Slides</dt><dd>${rg(f.slides)}</dd><dt>Cover</dt><dd>${rg(f.cover?.hookWords)} word hook</dd>
-      <dt>Points</dt><dd>${rg(f.points?.count)} a slide, ${rg(f.points?.words)} words, ${f.points?.boxed ? "boxed" : "on the photo"}</dd>
-      <dt>Close</dt><dd>${rg(f.close?.lines)} line${f.close?.lines?.[1] === 1 ? "" : "s"}${f.close?.ask ? `, “${esc(f.close.ask)}”` : ""}</dd></dl></div>` : ""}
-    ${me.habits ? `<div class="sb-t sb-habits"><p class="k">Habits</p><ul>${me.habits.map(([b, x]) => `<li><b>${esc(b)}</b>${esc(x)}</li>`).join("")}</ul></div>` : ""}
   </div>`;
 }
-
 /* Their carousels in the sandbox's layout: slides across, the hook and facts beside them. measured: with the overlay switch. */
 function postsSection(h, A, measured) {
   const posts = sortedPosts(A), reels = isReels(A), what = reels ? "Reels" : "Carousels";
   const legend = Object.entries(ROLE).filter(([k]) => A.roles?.[k]).map(([, r]) => `<span><i style="background:${r.c}"></i>${r.name}</span>`).join("") + `<span><i style="background:#bbb"></i>Centre line</span><span><i class="face-k"></i>Face</span>`;
   return `<section class="wide"><div class="wide-h"><h3 id="posts" data-toc>${what} on Instagram <small class="count">${posts.length}</small></h3>
-      ${measured ? `<div class="bar-row"><label class="switch"><input type="checkbox" ${state.overlay ? "checked" : ""} onchange="setOverlay(this.checked)">Show what was measured</label><div class="legend">${legend}</div></div>` : ""}</div>
+      ${measured ? `<div class="bar-row"><label class="switch"><input type="checkbox" ${state.overlay ? "checked" : ""} onchange="setOverlay(this.checked)">Overlay</label><div class="legend">${legend}</div></div>` : ""}</div>
     <div id="ex" class="mj ${state.overlay && measured ? "analysis" : ""}">${posts.map(([id, p]) => postRow(h, A, id, p, measured)).join("")}</div></section>`;
 }
 function postRow(h, A, id, p, measured) {
@@ -184,9 +182,9 @@ function sandboxPage(h, A) {
   const ideas = (state.prompts?.[h] || []).filter((p) => !jobs.some((j) => j.prompt === p)).slice(0, 3);
   return `<section class="wide sbx">
     <form class="mj-bar" id="mj-form" autocomplete="off">
-      ${avatarImg(h)}
       <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should ${esc(nameOf(h).split(" ")[0])} post about?" aria-label="Prompt"></textarea>
-      <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="mj-foot">${avatarImg(h)}<span class="mj-for">${esc(nameOf(h))}</span><span class="sp"></span><kbd>↵</kbd>
+      <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
     <div class="mj-under">${ideas.map((p) => `<button type="button" class="idea" data-idea="${esc(p)}">${esc(cap1(p))}</button>`).join("")}<span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
     <p class="mj-sum">${plural(jobs.length, "carousel")}${avg ? ` · ${avg} average grade` : ""}</p>
