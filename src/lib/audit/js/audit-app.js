@@ -1,7 +1,7 @@
 /* /audit: loads the data, draws the sidebar and the picked tab, keeps the table of contents in step, and moves between tabs. */
-const HANDLES = ["ranastudies_", "bakingforbusiness", "sugar.sparrow"];
+const HANDLES = ["ranastudies_", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee"];
 const REELS = ["parth_jairam.exe"];
-const state = { tab: location.hash.slice(1) || "jayhoovy", overlay: false, libs: {}, deep: {}, avatars: { jayhoovy: true } };
+const state = { tab: location.hash.slice(1) || "jayhoovy", overlay: false, libs: {}, deep: {}, studies: {}, avatars: { jayhoovy: true } };
 
 async function load() {
   const [j, m, r, an, gens, clean, ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("stanley-read/data.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
@@ -16,6 +16,8 @@ async function load() {
     ...["jayhoovy", ...HANDLES, ...REELS].map((h) => getJson(`${h}/library/library.json`).then((l) => (state.libs[h] = l))),
     // Accounts studied as deeply as John: their analysis, and their avatar if it was saved.
     ...[...HANDLES, ...REELS].map((h) => getJson(`${h}/analysis.json`).then((a) => a?.posts && (state.deep[h] = a))),
+    // The close reading of each creator: what the numbers can't say about their voice, structure and placement.
+    ...["jayhoovy", ...HANDLES, ...REELS].map((h) => Promise.all([get(`${h}/study/style.md`), getJson(`${h}/study/format.json`)]).then(([md, format]) => md && (state.studies[h] = { md, format }))),
     ...[...HANDLES, ...REELS].map((h) => fetch(src(`${h}/examples/avatar.png`), { method: "HEAD" }).then((r) => (state.avatars[h] = r.ok), () => {})),
   ];
   await Promise.all(later);

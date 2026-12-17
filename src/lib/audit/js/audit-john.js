@@ -12,6 +12,12 @@ const PEOPLE = {
     lede: "Real photos from his life, with short lines of TikTok Sans in white boxes that hug each line. The type stays small so the photo carries the slide, and the story moves one beat at a time.",
     habits: [["His own photos, full-bleed", "Him, his mom, stages, the office. No graphics or designed backgrounds."], ["Before and after on the cover", "“$150k in student loans at 26 / $40M Entrepreneur at 31.”"], ["Numbered lessons", "A numbered heading at the top, two or three short paragraphs below, clear of faces."], ["One beat a slide", "The 15-slide origin story moves one step per slide."], ["Ends on a dare", "“Persist. Nothing is impossible.”"], ["The caption carries on", "A strong first line, then what the slides leave out."]],
   },
+  /* Creators added for the Fable round: known Stan users, and two investors who post about it. */
+  garyvee: { name: "Gary Vaynerchuk", pos: "His", bio: "Stan investor and partner (since Sep 2025)" },
+  steven: { name: "Steven Bartlett", pos: "His", bio: "Stan co-owner (since May 2025)" },
+  abigailpeugh: { name: "Abigail Peugh", pos: "Her", bio: "on Stan's homepage, $1M+ sold on Stan" },
+  chasingdain: { name: "Dain Luka", pos: "His", bio: "Stan case study, travel creator" },
+  "elly.walton": { name: "Elly Walton", pos: "Her", bio: "Stan case study" },
 };
 const P = (h = cur.h) => PEOPLE[h] || {};
 const nameOf = (h = cur.h) => P(h).name || `@${h}`;
@@ -248,7 +254,7 @@ function styleCard(A, S) {
   const wins = A.faceWins || [], total = wins.reduce((n, [, c]) => n + c, 0);
   const third = ["top", "middle", "bottom"][S.thirds.indexOf(Math.max(...S.thirds))];
   const [mainK] = Object.entries(R).sort((a, b) => b[1].n - a[1].n)[0] || [];
-  const lede = me.lede || `${wins[0] ? `${wins[0][0]} on ${pct(wins[0][1], total)} of the lines that matched` : "Fonts not matched yet"}${wins[1] ? `, then ${wins[1][0]}` : ""}. Most of the text is ${roleName(mainK).toLowerCase()}, ${pct(S.centred, S.lines)} of it centred, most often in the ${third} third.`;
+  const lede = me.lede || `${wins[0] ? `${wins[0][0]} on ${pct(wins[0][1], total)} of the lines that matched` : "Fonts not matched yet"}${wins[1] ? `, then ${wins[1][0]}` : ""}.${mainK ? ` Most of the text is ${roleName(mainK).toLowerCase()}, ${pct(S.centred, S.lines)} of it centred, most often in the ${third} third.` : ""}`;
   const spec = specSlide(A);
   state.spec = spec;
   return `<section class="card-style">
@@ -436,12 +442,33 @@ function generations(A, d) {
     const cols = rows.map((r, i) => `${slide(r.his, i + 1)}${r.ours ? slide(r.ours, i + 1) : `<figure class="sl blank">No text</figure>`}`).join("");
     return `<article class="car" data-group><div class="car-k"><span>${esc(dateOf(p.date))} · ${rows.length} slides</span></div><h3 class="car-t sm">${esc(hookOf(A, p))}</h3><div class="par">${lanes}${cols}</div></article>`;
   }).join("");
-  return `<h2 id="generations" data-toc>Generations</h2>
+  return `${study(h)}<h2 id="generations" data-toc>Generations</h2>
     <p class="sub">New carousels typed into Assembly as prompts, the way ${h === "jayhoovy" ? "he" : "they"} would ask. Stanley wrote the words, picked the photos and set them in this look.</p>${genLibrary(h)}
     ${fromPrompt}${queued}${fromPrompt || queued ? "" : `<p class="empty">None finished yet: the queue is still running on the sandbox.</p>`}
     ${exact ? `<h3 id="redraws" data-toc data-l2>Redraws of ${pos().toLowerCase()} slides</h3>
     <p class="note">A check on the renderer, not a generation: ${pos().toLowerCase()} own words drawn by Assembly at the measured sizes, over the photo with the text painted out.</p>
     ${exact}` : ""}`;
+}
+
+/* The studies are Markdown written by the model, so raw HTML in them is shown as text, never run. */
+const md = (text) => marked.parse(String(text).replace(/</g, "&lt;"));
+
+/* The format Stanley writes in for them, and the close reading it came from. */
+function study(h) {
+  const s = state.studies?.[h];
+  if (!s) return "";
+  const f = s.format, r = (x) => (x ? (x[0] === x[1] ? `${x[0]}` : `${x[0]}–${x[1]}`) : "—");
+  const shape = f ? `<dl class="fmt">
+      <dt>Slides</dt><dd>${r(f.slides)}</dd>
+      <dt>Cover</dt><dd>a ${r(f.cover?.hookWords)} word hook, then ${r(f.cover?.lines)} short line${f.cover?.lines?.[1] === 1 ? "" : "s"}</dd>
+      <dt>Headline</dt><dd>${f.headline ? `${r(f.headline.words)} words${f.headline.numbered ? ", numbered" : ""}` : "none"}</dd>
+      <dt>Points</dt><dd>${r(f.points?.count)} a slide, ${r(f.points?.words)} words each, ${f.points?.boxed ? "in a box" : "on the photo"}</dd>
+      <dt>Placement</dt><dd>${esc({ around: "headline at the top, points in the photo's empty areas", top: "together at the top", bottom: "together at the bottom", quiet: "together where the photo is quietest" }[f.place] || f.place)}</dd>
+      <dt>Close</dt><dd>${r(f.close?.lines)} line${f.close?.lines?.[1] === 1 ? "" : "s"}${f.close?.ask ? `, ending “${esc(f.close.ask)}”` : ""}</dd>
+    </dl>${f.notes?.length ? `<ul class="fmt-notes">${f.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}` : "";
+  return `<h2 id="study" data-toc>The format Stanley writes in</h2>
+    <p class="sub">A close reading of every slide, by the strongest model we have (Fable): voice, structure, type, colour and where the words sit. The format below is what Assembly was given for the generations that follow.</p>
+    ${shape}${modalBtn("Read the full study", `@${h}: the full study`, `<div class="md">${md(s.md)}</div>`)}`;
 }
 
 function stanleyRead(r) {
