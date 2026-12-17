@@ -615,3 +615,21 @@ details.more[open] > summary { margin-bottom: 20px; }
 .sl img { transition: transform .6s var(--ease), filter .3s, opacity .35s var(--ease); }
 @media (prefers-reduced-motion: reduce) { .sb-t, .sb-t:hover { transition: none; transform: none; } }
 .sb-lede.dark { background: radial-gradient(120% 140% at 0% 0%, #2a2550, #121218 60%) padding-box, linear-gradient(150deg, rgba(146,136,255,.5), rgba(255,255,255,.04) 45%) border-box; }
+
+/* ---------- Library: wide and still. The photos are the page: edge to edge, square-ish, nothing moving under the pointer. ---------- */
+main:has(#view[data-view="library"]) { padding: 24px 24px 100px; }
+#view[data-view="library"] > * { max-width: 1680px; }
+#view[data-view="library"] .banner { margin: -24px -24px 0 !important; height: 180px; gap: 2px; }
+#view[data-view="library"] .blk { margin-top: 28px; }
+#view[data-view="library"] h2::after { display: none; }
+#view[data-view="library"] .sb { gap: 6px; }
+#view[data-view="library"] .sb-t { border-radius: 6px; padding: 18px; transition: none; }
+#view[data-view="library"] .sb-t:hover { transform: none; box-shadow: none; }
+#view[data-view="library"] > .wide:not(.banner) { margin-top: 36px; padding: 0; max-width: 1680px; }
+#view[data-view="library"] .wide-h { max-width: none; margin: 0 0 12px; }
+#view[data-view="library"] .lib-grid.big { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 4px; margin-top: 12px; }
+#view[data-view="library"] .lib-grid.big .sl { border-radius: 3px; }
+#view[data-view="library"] .lib-grid.big figcaption { margin-top: 4px; }
+#view[data-view="library"] .sl img { transition: none; }
+#view[data-view="library"] .sl:hover img { transform: none; }
+@media (max-width: 700px) { main:has(#view[data-view="library"]) { padding: 16px 12px 80px; } #view[data-view="library"] .banner { margin: -16px -12px 0 !important; height: 130px; } }

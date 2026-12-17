@@ -161,7 +161,6 @@ function libRedraw() {
   $("#lib-f").replaceWith($("#lib-f", tmp));
   $("#lib-g").replaceWith($("#lib-g", tmp));
   segMove($("#lib-f"));
-  gsap.from("#lib-g figure", { opacity: 0, y: 10, duration: T(0.45), ease: "expo.out", stagger: T(0.008) });
 }
 
 /* ---------- Sandbox ---------- */

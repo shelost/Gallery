@@ -123,7 +123,7 @@ function segMove(seg, instant) {
 function reveal(root) {
   ScrollTrigger.getAll().forEach((t) => t.kill());
   if (RM) return;
-  ScrollTrigger.batch($$(".tile, .car, .fontcard, .spec, .card-style, .dev, .lib-grid figure", root), {
+  ScrollTrigger.batch($$(".tile, .car, .fontcard, .spec, .card-style, .dev", root), {
     start: "top 92%",
     once: true,
     onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.05, overwrite: true }),
