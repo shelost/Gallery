@@ -1,6 +1,8 @@
 // Uploads the /audit page's data (audit-data/files, gitignored) to the private Vercel Blob store.
-// Run: BLOB_READ_WRITE_TOKEN=… node scripts/audit-upload.mjs   (or after `vercel env pull`, with --env-file=.env.local)
-import { readdir, readFile } from 'node:fs/promises';
+// Run: BLOB_READ_WRITE_TOKEN=… node scripts/audit-upload.mjs [folder …]   (or after `vercel env pull`, with --env-file=.env.local)
+// Only files changed since the last upload go up (audit-data/.uploaded.json keeps their sizes and times);
+// name folders (e.g. jayhoovy _gens) to upload just those.
+import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { put } from '@vercel/blob';
@@ -18,17 +20,29 @@ async function* walk(dir) {
 	}
 }
 
+const SEEN = 'audit-data/.uploaded.json';
+const seen = JSON.parse(await readFile(SEEN, 'utf8').catch(() => '{}'));
+const only = process.argv.slice(2);
 const files = [];
-for await (const f of walk(ROOT)) files.push(f);
+for await (const f of walk(ROOT)) {
+	const rel = relative(ROOT, f);
+	// Grades and progress are written live, on the site and by audit-progress.mjs: never overwrite them.
+	if (rel === '_grades.json' || rel === '_progress.json') continue;
+	if (only.length && !only.some((o) => rel === o || rel.startsWith(`${o}/`))) continue;
+	const { size, mtimeMs } = await stat(f);
+	if (seen[rel] !== `${size}:${mtimeMs}`) files.push([f, rel, `${size}:${mtimeMs}`]);
+}
+console.log(files.length, 'changed files to upload');
 let done = 0;
 await Promise.all(
 	Array.from({ length: 8 }, async () => {
 		while (files.length) {
-			const f = files.pop();
-			const pathname = `audit/${relative(ROOT, f)}`;
-			await put(pathname, await readFile(f), { access: 'private', token, addRandomSuffix: false, allowOverwrite: true });
+			const [f, rel, mark] = files.pop();
+			await put(`audit/${rel}`, await readFile(f), { access: 'private', token, addRandomSuffix: false, allowOverwrite: true });
+			seen[rel] = mark;
 			if (++done % 50 === 0) console.log(done, 'uploaded');
 		}
 	})
 );
+await writeFile(SEEN, JSON.stringify(seen));
 console.log(done, 'files uploaded');
