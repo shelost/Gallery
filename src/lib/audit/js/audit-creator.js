@@ -207,12 +207,15 @@ function genRow(j, fresh) {
       <div class="mj-a">${j.texts?.length ? modalBtn("Text", "Slide text", `<ol>${j.texts.map((t) => `<li style="white-space:pre-line">${esc(t)}</li>`).join("")}</ol>`) : ""}${j.reply ? modalBtn("Stanley's reply", "What Stanley said", `<p>${esc(j.reply)}</p>`) : ""}</div>
     </aside></article>`;
 }
-/* Asked for and not back yet: grey slides that shimmer, with where the request is. */
+/* The editor as Stanley assembles it, from the runner; until the first frame, grey slides that shimmer. */
+const liveSrc = (q) => (q.frame ? `/audit/files/${encodeURIComponent(q.handle)}/gens/${encodeURIComponent(q.jobId)}/live-${q.frame}.jpg` : "");
+/* Asked for and not back yet, with where the request is. */
 function pendingRows(h) {
   const mine = state.queue.filter((q) => q.handle === h && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   return mine.map((q) => {
     const st = q.status === "running" ? `Writing · started ${ago(q.startedAt || q.at)}` : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : state.runner && Date.now() - Date.parse(state.runner.at) < 9e4 ? "Queued" : "Queued · waits for the sandbox to come online";
-    return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}"><div class="mj-s rail">${Array.from({ length: 7 }, () => `<figure class="sl ph"></figure>`).join("")}</div>
+    const live = liveSrc(q);
+    return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}"><div class="mj-s rail">${live ? `<figure class="live-f"><img src="${live}" alt="Stanley assembling the carousel"></figure>` : Array.from({ length: 7 }, () => `<figure class="sl ph"></figure>`).join("")}</div>
       <aside class="mj-m"><p class="mj-p">${esc(cap1(q.prompt))}</p><div class="chips"><span class="chip st">${st}</span></div></aside></article>`;
   }).join("");
 }
@@ -225,7 +228,22 @@ function runnerLine() {
 function sandboxPending() {
   const box = $("#mj-pending");
   if (!box) return;
-  const before = new Set($$("[data-q]", box).map((x) => x.dataset.q));
+  const rows = $$("[data-q]", box);
+  const mine = state.queue.filter((q) => q.handle === cur.h && q.status !== "done");
+  /* Same requests in the same states: only swap in newer frames, each once it has loaded, so nothing flickers. */
+  if (rows.length === mine.length && mine.every((q) => rows.some((r) => r.dataset.q === q.id && r.dataset.st === q.status && !!$(".live-f", r) === !!q.frame))) {
+    for (const q of mine) {
+      const img = $(`[data-q="${CSS.escape(q.id)}"] .live-f img`, box);
+      const src = liveSrc(q);
+      if (!img || !src || img.getAttribute("src") === src) continue;
+      const next = new Image();
+      next.onload = () => img.setAttribute("src", src);
+      next.src = src;
+    }
+    $("#mj-runner") && ($("#mj-runner").innerHTML = runnerLine());
+    return;
+  }
+  const before = new Set(rows.map((x) => x.dataset.q));
   box.innerHTML = pendingRows(cur.h);
   $("#mj-runner") && ($("#mj-runner").innerHTML = runnerLine());
   gsap.from($$("[data-q]", box).filter((x) => !before.has(x.dataset.q)), { opacity: 0, y: -10, duration: T(0.5), ease: "expo.out" });
