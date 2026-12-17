@@ -65,6 +65,8 @@ function pendingRows(h) {
   const mine = state.queue.filter((q) => q.handle === h && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   return mine.map((q) => {
     const st = q.status === "running" ? (q.live ? "Writing" : "Starting") : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : state.runner && Date.now() - Date.parse(state.runner.at) < 9e4 ? "Queued" : "Queued · the sandbox is offline";
+    // A failed request is one line with its reason, not a row of empty slides.
+    if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed"><p class="mj-fail"><b>${esc(cap1(q.prompt))}</b> ${st}</p></article>`;
     return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}"><div class="mj-s rail">${Array.from({ length: PH }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`).join("")}</div>
       <aside class="mj-m"><p class="mj-p">${esc(cap1(q.prompt))}</p><div class="mj-x"><span class="mj-st">${st}</span></div></aside></article>`;
   }).join("");

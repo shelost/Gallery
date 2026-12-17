@@ -52,11 +52,23 @@ async function heartbeat() {
 const node = (args) => new Promise((ok) => spawn('node', [...(token ? ['--env-file=.env.blob'] : []), ...args], { stdio: 'ignore' }).on('close', ok));
 const progress = (handle, status, note = '') => node(['scripts/audit-progress.mjs', handle, 'generate', status, note]);
 
+const shown = new Set();
 /* The carousel so far while Stanley assembles it (its live draft), put where the page can draw it. */
 async function showLive(item, id, n) {
 	const rel = `${item.handle}/gens/${id}/live.json`;
 	const body = await readFile(join(AUDIT, rel));
 	await mkdir(dirname(join(FILES, rel)), { recursive: true });
+	// The photos it has picked so far, saved beside it by generate.ts; each goes up once.
+	const photos = `${item.handle}/gens/${id}/photos`;
+	for (const name of await readdir(join(AUDIT, photos)).catch(() => [])) {
+		const p = `${photos}/${name}`;
+		if (shown.has(p)) continue;
+		const bytes = await readFile(join(AUDIT, p));
+		await mkdir(join(FILES, photos), { recursive: true });
+		await writeFile(join(FILES, p), bytes);
+		if (token) await put(`audit/${p}`, bytes, { access: 'private', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'image/jpeg' });
+		shown.add(p);
+	}
 	await writeFile(join(FILES, rel), body);
 	if (token) await put(`audit/${rel}`, body, { access: 'private', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
 	Object.assign(item, { jobId: id, live: n });
