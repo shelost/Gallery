@@ -50,7 +50,8 @@ async function heartbeat() {
 	await writeLocal('_runner.json', r);
 	if (token) await writeBlob('_runner.json', r).catch(() => {});
 }
-const node = (args) => new Promise((ok) => spawn('node', [...(token ? ['--env-file=.env.blob'] : []), ...args], { stdio: 'ignore' }).on('close', ok));
+// A helper that hangs (a dropped connection) is stopped after five minutes so the queue keeps moving.
+const node = (args) => new Promise((ok) => spawn('node', [...(token ? ['--env-file=.env.blob'] : []), ...args], { stdio: 'ignore', timeout: 300_000 }).on('close', ok));
 const progress = (handle, status, note = '') => node(['scripts/audit-progress.mjs', handle, 'generate', status, note]);
 
 const shown = new Set();
