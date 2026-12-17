@@ -1,0 +1,357 @@
+/* Sandbox carousels drawn from their live drafts by the Assembly editor's own renderer (audit-render.js,
+   bundled from sahasra's scripts/assembly-audit/render-entry.ts): a row fills in slide by slide while
+   Stanley writes it, the expanded view edits its words and photos, and the arrow saves its slides as PNGs.
+   Carousels from before drafts were kept show their screenshots and offer to run again. */
+const RENDER = () => (window.__auditRender ??= import("/audit/js/audit-render.js"));
+const drafts = {}; // "<handle>/<id>" -> the draft, once fetched
+const shots = new Map(); // a slide's draft + width -> Promise<object URL>
+const PH = 7; // grey slides a carousel starts with, the usual length
+
+function slideUrl(draft, i, width = 540) {
+  const key = `${width}|${draft.aspectRatio || ""}|${JSON.stringify(draft.slides[i])}`;
+  if (!shots.has(key)) {
+    shots.set(key, RENDER().then((r) => r.renderSlide(draft, i, width)).then((b) => URL.createObjectURL(b)));
+    if (shots.size > 500) {
+      const [k, v] = shots.entries().next().value;
+      shots.delete(k);
+      v.then((u) => setTimeout(() => URL.revokeObjectURL(u), 3e4), () => {});
+    }
+  }
+  return shots.get(key);
+}
+const jobKey = (j) => `${j.handle}/${j.id}`;
+async function draftOf(j) {
+  const k = jobKey(j);
+  if (!(k in drafts)) drafts[k] = j.carousel ? await getJson(`${j.handle}/gens/${j.id}/carousel.json`) : null;
+  return drafts[k];
+}
+
+/* Fill a rail with a draft's slides; while it is still being written, grey slides stand for the rest. */
+function fillRail(rail, draft, writing) {
+  const n = draft?.slides?.length || 0;
+  const want = writing ? Math.max(PH, n + 1) : n;
+  const figs = $$("figure", rail);
+  for (let i = figs.length; i < want; i++) rail.insertAdjacentHTML("beforeend", `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`);
+  $$("figure", rail).slice(want).forEach((f) => f.remove());
+  for (let i = 0; i < n; i++) {
+    const fig = $$("figure", rail)[i];
+    slideUrl(draft, i).then((u) => {
+      const img = $("img", fig);
+      if (img.getAttribute("src") === u) return;
+      img.onload = () => fig.classList.remove("ph");
+      img.src = u;
+    }, () => fig.classList.add("bad"));
+  }
+}
+
+/* ---------- Rows ---------- */
+const SB_ICON = {
+  open: `<svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  zip: `<svg viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  again: `<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+};
+const iconBtn = (act, icon, label) => `<button type="button" class="ib" data-act="${act}" aria-label="${label}" title="${label}">${SB_ICON[icon]}</button>`;
+function genRow(j, fresh) {
+  const g = state.grades?.[gradeKey(j)];
+  const shots = j.slides.map((f, i) => `<figure class="sl lv" data-i="${i}"><img loading="lazy" src="${esc(src(`${j.handle}/gens/${j.id}/${f}`))}" alt=""><span class="n">${i + 1}</span></figure>`).join("");
+  return `<article class="mj-row ${fresh ? "fresh" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}">
+    <div class="mj-s rail" data-act="open">${shots}</div>
+    <aside class="mj-m"><p class="mj-p">${esc(cap1(j.prompt))}</p>
+      <div class="mj-x">${g?.grade ? `<span class="mj-g">${g.grade}/5</span>` : ""}${j.carousel ? "" : `<span class="mj-baked" title="Made before drafts were kept: its slides are pictures">Pictures</span>`}<span class="sp"></span>${iconBtn("open", "open", "Open")}${iconBtn("zip", "zip", "Download slides as PNGs")}${iconBtn("again", "again", j.carousel ? "Run again" : "Run again as a live carousel")}</div>
+    </aside></article>`;
+}
+/* Asked for and not back yet: grey slides at once, then the carousel as Stanley writes it. */
+function pendingRows(h) {
+  const mine = state.queue.filter((q) => q.handle === h && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+  return mine.map((q) => {
+    const st = q.status === "running" ? (q.live ? "Writing" : "Starting") : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : state.runner && Date.now() - Date.parse(state.runner.at) < 9e4 ? "Queued" : "Queued · the sandbox is offline";
+    return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}"><div class="mj-s rail">${Array.from({ length: PH }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`).join("")}</div>
+      <aside class="mj-m"><p class="mj-p">${esc(cap1(q.prompt))}</p><div class="mj-x"><span class="mj-st">${st}</span></div></aside></article>`;
+  }).join("");
+}
+const liveSeen = {};
+function drawLive(q) {
+  const rail = $(`[data-q="${CSS.escape(q.id)}"] .rail`);
+  if (!rail || !q.live || liveSeen[q.id] === q.live) return;
+  liveSeen[q.id] = q.live;
+  getJson(`${q.handle}/gens/${q.jobId}/live.json`).then((d) => d?.slides && fillRail(rail, d, true));
+}
+function sandboxPending() {
+  const box = $("#mj-pending");
+  if (!box) return;
+  const mine = state.queue.filter((q) => q.handle === cur.h && q.status !== "done");
+  const rows = $$("[data-q]", box);
+  $("#mj-runner") && ($("#mj-runner").innerHTML = runnerLine());
+  if (!(rows.length === mine.length && mine.every((q) => rows.some((r) => r.dataset.q === q.id && r.dataset.st === q.status)))) {
+    const before = new Set(rows.map((x) => x.dataset.q));
+    box.innerHTML = pendingRows(cur.h);
+    for (const q of mine) delete liveSeen[q.id];
+    gsap.from($$("[data-q]", box).filter((x) => !before.has(x.dataset.q)), { opacity: 0, y: -10, duration: T(0.5), ease: "expo.out" });
+  }
+  for (const q of mine) {
+    const row = $(`[data-q="${CSS.escape(q.id)}"]`, box);
+    const st = $(".mj-st", row);
+    if (st && q.status === "running") st.textContent = q.live ? "Writing" : "Starting";
+    drawLive(q);
+  }
+}
+/* Rows with a draft redraw from it as they scroll into view, so edits show and nothing is a stale picture. */
+const rowSeen = new IntersectionObserver((es) => {
+  for (const e of es) {
+    if (!e.isIntersecting) continue;
+    rowSeen.unobserve(e.target);
+    const j = jobOf(e.target.dataset.h, e.target.dataset.job);
+    if (j?.carousel) draftOf(j).then((d) => d?.slides && fillRail($(".rail", e.target), d, false));
+  }
+}, { rootMargin: "400px" });
+function sandboxRowsAfter() {
+  for (const r of $$(".mj-row[data-job]")) rowSeen.observe(r);
+  for (const q of state.queue) if (q.handle === cur.h) drawLive(q);
+  const i = $("#mj-in");
+  if (i) grow(i);
+}
+const jobOf = (h, id) => (state.gens?.jobs || []).find((j) => j.handle === h && j.id === id);
+
+/* ---------- Prompt box: Enter (or ⌘/Ctrl+Enter) sends, Shift+Enter is a new line ---------- */
+const grow = (t) => { t.style.height = "auto"; t.style.height = `${Math.min(t.scrollHeight, 160)}px`; };
+document.addEventListener("input", (e) => e.target.id === "mj-in" && grow(e.target));
+document.addEventListener("keydown", (e) => {
+  if (e.target.id !== "mj-in" || e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+  e.preventDefault();
+  $("#mj-form").requestSubmit();
+});
+
+async function ask(h, prompt) {
+  const r = await fetch("/audit/queue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: h, prompt }) }).then((x) => (x.ok ? x.json() : null), () => null);
+  if (!r?.id) return null;
+  state.queue = [r, ...state.queue];
+  sandboxPending();
+  liveBadge();
+  return r;
+}
+
+/* ---------- PNG zip ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (b) => { let c = ~0; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+/* A zip with each file stored as is (PNGs don't compress further). */
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], dir = [];
+  let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.bytes), n = f.bytes.length;
+    const h = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [14, crc, 4], [18, n, 4], [22, n, 4], [26, name.length, 2]].forEach(([o, v, s]) => (s === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true)));
+    const c = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [16, crc, 4], [20, n, 4], [24, n, 4], [28, name.length, 2], [42, off, 4]].forEach(([o, v, s]) => (s === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true)));
+    parts.push(h, name, f.bytes);
+    dir.push(c, name);
+    off += 30 + name.length + n;
+  }
+  const size = dir.reduce((s, p) => s + p.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, size, 4], [16, off, 4]].forEach(([o, v, s]) => (s === 4 ? e.setUint32(o, v, true) : e.setUint16(o, v, true)));
+  return new Blob([...parts, ...dir, e], { type: "application/zip" });
+}
+async function jpgToPng(url) {
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+  const c = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight });
+  c.getContext("2d").drawImage(img, 0, 0);
+  return new Promise((ok) => c.toBlob(ok, "image/png"));
+}
+async function downloadZip(j, btn) {
+  btn?.classList.add("busy");
+  try {
+    const d = await draftOf(j);
+    const blobs = d?.slides ? await RENDER().then((r) => Promise.all(d.slides.map((_, i) => r.renderSlide(d, i, 1080)))) : await Promise.all(j.slides.map((f) => jpgToPng(src(`${j.handle}/gens/${j.id}/${f}`))));
+    const files = await Promise.all(blobs.map(async (b, i) => ({ name: `slide-${String(i + 1).padStart(2, "0")}.png`, bytes: new Uint8Array(await b.arrayBuffer()) })));
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(zip(files)), download: `${j.handle}-${j.id}.zip` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4e4);
+  } finally {
+    btn?.classList.remove("busy");
+  }
+}
+
+/* ---------- Expanded view: the carousel large, its grade and notes, and its words and photos to edit ---------- */
+const cx = { j: null, d: null, i: 0, item: null };
+function libraryPhotos(h) {
+  const lib = state.libs?.[h] || {};
+  return [...(lib.photos || []), ...(lib.converted || []), ...(lib.originals || []).filter((p) => !p.words)].map((p) => p.src);
+}
+async function openCx(j, at = 0) {
+  if (!state.libs?.[j.handle]) getJson(`${j.handle}/library/library.json`).then((l) => { if (l) { state.libs[j.handle] = l; cx.j === j && cxSide(); } });
+  const d = await draftOf(j);
+  Object.assign(cx, { j, d: d && structuredClone(d), i: Math.min(at, (d?.slides?.length || j.slides.length) - 1), item: null });
+  let el = $("#cx");
+  if (!el) {
+    document.body.insertAdjacentHTML("beforeend", `<div id="cx" role="dialog" aria-modal="true"><div class="cx-main"><div class="cx-stage"><img alt=""><div class="cx-sel"></div></div><div class="cx-strip"></div></div><aside class="cx-side"></aside><button type="button" class="cx-x" aria-label="Close">×</button></div>`);
+    el = $("#cx");
+  }
+  el.classList.add("on");
+  document.documentElement.style.overflow = "hidden";
+  cxDraw();
+  cxSide();
+  gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: T(0.22), ease: "power2.out" });
+  gsap.fromTo(".cx-stage", { scale: 0.97 }, { scale: 1, duration: T(0.35), ease: "expo.out" });
+}
+function closeCx() {
+  const el = $("#cx");
+  if (!el?.classList.contains("on")) return;
+  flushSave();
+  gsap.to(el, { opacity: 0, duration: T(0.16), ease: "power2.in", onComplete: () => { el.classList.remove("on"); document.documentElement.style.overflow = ""; } });
+  cx.j = null;
+}
+const cxCount = () => cx.d?.slides?.length || cx.j.slides.length;
+function cxDraw() {
+  const { j, d, i } = cx;
+  const img = $("#cx .cx-stage img");
+  if (d) slideUrl(d, i, 1080).then((u) => { if (cx.d === d && cx.i === i) img.src = u; });
+  else img.src = src(`${j.handle}/gens/${j.id}/${j.slides[i]}`);
+  const strip = $("#cx .cx-strip");
+  if ($$("figure", strip).length !== cxCount() || strip.dataset.job !== j.id) {
+    strip.dataset.job = j.id;
+    strip.innerHTML = Array.from({ length: cxCount() }, (_, k) => `<figure class="sl" data-cx="${k}"><img alt=""></figure>`).join("");
+  }
+  $$("figure", strip).forEach((f, k) => {
+    f.classList.toggle("on", k === i);
+    if (d) slideUrl(d, k).then((u) => ($("img", f).src = u));
+    else $("img", f).src = src(`${j.handle}/gens/${j.id}/${j.slides[k]}`);
+  });
+  cxSel();
+}
+/* The outline of the words being moved or edited. */
+async function cxSel() {
+  const sel = $("#cx .cx-sel");
+  if (!cx.d || !cx.item) return (sel.style.display = "none");
+  const b = (await RENDER()).textBoxes(cx.d, cx.i).find((x) => x.id === cx.item);
+  if (!b) return (sel.style.display = "none");
+  Object.assign(sel.style, { display: "block", left: `${(b.cx - b.w / 2) * 100}%`, top: `${(b.cy - b.h / 2) * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` });
+}
+function cxSide() {
+  const { j, d, i } = cx;
+  if (!j) return;
+  const g = state.grades?.[gradeKey(j)] || {}, k = esc(gradeKey(j));
+  const s = d?.slides?.[i];
+  const photos = libraryPhotos(j.handle);
+  $("#cx .cx-side").innerHTML = `<p class="cx-p">${esc(cap1(j.prompt))}</p>
+    <div class="cx-acts">${iconBtn("zip", "zip", "Download slides as PNGs")}<button type="button" class="pill" data-act="again">${j.carousel ? "Run again" : "Run again as a live carousel"}</button></div>
+    <div class="grade" role="group" aria-label="Grade">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${g.grade >= n ? "on" : ""}" data-grade="${n}" data-key="${k}" aria-label="${n} of 5">${n}</button>`).join("")}</div>
+    <textarea class="gen-note" data-key="${k}" placeholder="What's off? Slide, words, photo, placement." rows="2">${esc(g.note || "")}</textarea>
+    ${s ? `<h4>Slide ${i + 1}</h4>
+      ${(s.textItems || []).map((t) => `<textarea class="cx-t${t.id === cx.item ? " on" : ""}" data-item="${esc(t.id)}" rows="2">${esc(t.text)}</textarea>`).join("")}
+      <p class="cx-hint">Drag words on the slide to move them.</p>
+      ${photos.length ? `<h4>Photo</h4><div class="cx-ph">${photos.map((p) => `<button type="button" data-photo="${esc(p)}" class="${s.photoUri === src(p) ? "on" : ""}"><img loading="lazy" src="${esc(src(p))}" alt=""></button>`).join("")}</div>` : ""}
+      <p class="cx-saved" id="cx-saved"></p>`
+    : `<p class="cx-hint">This one was made before carousels kept their drafts, so its slides are pictures. Run it again to get one you can edit.</p>`}`;
+}
+let saveTimer = 0, savePending = null;
+function scheduleSave() {
+  const { j, d } = cx;
+  savePending = () => fetch("/audit/carousel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: j.handle, id: j.id, carousel: d }) })
+    .then((r) => { $("#cx-saved") && ($("#cx-saved").textContent = r.ok ? "Saved" : "Didn't save"); });
+  drafts[jobKey(j)] = d;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 700);
+  $("#cx-saved") && ($("#cx-saved").textContent = "Saving…");
+}
+function flushSave() {
+  clearTimeout(saveTimer);
+  const go = savePending;
+  savePending = null;
+  if (!go) return;
+  go();
+  const row = cx.j && $(`.mj-row[data-job="${CSS.escape(cx.j.id)}"] .rail`);
+  if (row && cx.d) fillRail(row, cx.d, false);
+}
+let redraw = 0;
+const cxRedraw = () => { cancelAnimationFrame(redraw); redraw = requestAnimationFrame(() => { cxDraw(); }); };
+
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  const act = t.closest("[data-act]");
+  const row = t.closest(".mj-row[data-job]");
+  if (act && (row || t.closest("#cx"))) {
+    const j = row ? jobOf(row.dataset.h, row.dataset.job) : cx.j;
+    if (!j) return;
+    const a = act.dataset.act;
+    if (a === "open") return openCx(j, Number(t.closest("[data-i]")?.dataset.i || 0));
+    if (a === "zip") return downloadZip(j, act);
+    if (a === "again") {
+      act.disabled = true;
+      return ask(j.handle, j.prompt).then((r) => { act.disabled = false; if (r) { closeCx(); $("#mj-pending")?.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" }); } });
+    }
+  }
+  if (!$("#cx.on")) return;
+  if (t.closest(".cx-x") || t.id === "cx") return closeCx();
+  const thumb = t.closest("[data-cx]");
+  if (thumb) { flushSave(); cx.i = Number(thumb.dataset.cx); cx.item = null; cxDraw(); cxSide(); return; }
+  const ph = t.closest("[data-photo]");
+  if (ph && cx.d) {
+    Object.assign(cx.d.slides[cx.i], { photoUri: src(ph.dataset.photo), mediaTransform: null, photoIsPlaceholder: false });
+    cxRedraw(); cxSide(); scheduleSave();
+  }
+});
+document.addEventListener("input", (e) => {
+  const t = e.target.closest?.(".cx-t");
+  if (!t || !cx.d) return;
+  const item = cx.d.slides[cx.i].textItems.find((x) => x.id === t.dataset.item);
+  if (!item) return;
+  item.text = t.value;
+  cx.item = item.id;
+  cxRedraw(); scheduleSave();
+});
+document.addEventListener("focusin", (e) => {
+  const t = e.target.closest?.(".cx-t");
+  if (t && cx.d) { cx.item = t.dataset.item; cxSel(); }
+});
+document.addEventListener("keydown", (e) => {
+  if (!$("#cx.on")) return;
+  if (e.key === "Escape") return closeCx();
+  if (e.target.closest("textarea, input")) return;
+  const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+  if (!step) return;
+  flushSave();
+  cx.i = (cx.i + step + cxCount()) % cxCount();
+  cx.item = null;
+  cxDraw(); cxSide();
+});
+/* Drag words on the big slide; the renderer redraws as they move. */
+document.addEventListener("pointerdown", async (e) => {
+  const stage = e.target.closest?.("#cx .cx-stage");
+  if (!stage || !cx.d) return;
+  const r = stage.getBoundingClientRect(), R = await RENDER();
+  const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  const hit = R.textBoxes(cx.d, cx.i).reverse().find((b) => Math.abs(fx - b.cx) <= b.w / 2 + 0.02 && Math.abs(fy - b.cy) <= b.h / 2 + 0.02);
+  if (!hit) { cx.item = null; cxSel(); return; }
+  const item = cx.d.slides[cx.i].textItems.find((x) => x.id === hit.id);
+  cx.item = item.id;
+  cxSide();
+  const start = { x: e.clientX, y: e.clientY, tx: item.transform.x, ty: item.transform.y };
+  const unit = R.SLIDE_WIDTH / r.width; // slide units per screen pixel
+  stage.setPointerCapture(e.pointerId);
+  const move = (m) => {
+    item.transform = { ...item.transform, x: Math.round(start.tx + (m.clientX - start.x) * unit), y: Math.round(start.ty + (m.clientY - start.y) * unit) };
+    cxRedraw();
+  };
+  const up = () => { stage.removeEventListener("pointermove", move); scheduleSave(); };
+  stage.addEventListener("pointermove", move);
+  stage.addEventListener("pointerup", up, { once: true });
+});
+
+/* ---------- Motion for the summary: tiles settle in, figures count up; the folded analysis lays out when opened ---------- */
+function summaryIn() {
+  const tiles = $$(".sb .sb-t");
+  if (!tiles.length || RM) return;
+  gsap.from(tiles, { opacity: 0, y: 16, scale: 0.985, duration: 0.7, ease: "expo.out", stagger: { each: 0.045, from: "start" }, clearProps: "opacity,transform" });
+  for (const b of $$(".sb-num b, .sb-place b")) {
+    const m = b.textContent.match(/^(-?\d+(?:\.\d+)?)(%?)$/);
+    if (!m) continue;
+    const to = Number(m[1]), dp = (m[1].split(".")[1] || "").length, o = { v: 0 };
+    gsap.to(o, { v: to, duration: 1.1, ease: "power3.out", delay: 0.15, onUpdate: () => (b.textContent = `${o.v.toFixed(dp)}${m[2]}`) });
+  }
+}
+document.addEventListener("toggle", (e) => {
+  const d = e.target;
+  if (!d.matches?.("details.more") || !d.open) return;
+  afterDeep();
+  gsap.from(d.children[1] ? [...d.children].slice(1) : [], { opacity: 0, y: 10, duration: T(0.5), ease: "expo.out", stagger: T(0.03) });
+}, true);

@@ -123,3 +123,17 @@ export async function addToQueue(handle, prompt) {
 	await writeStore(`${QUEUE}/${id}.json`, item);
 	return item;
 }
+
+/*
+ * A sandbox carousel's live draft (<handle>/gens/<id>/carousel.json): what the page draws and edits.
+ * The first edit keeps the draft as Stanley made it beside it, in carousel.made.json.
+ */
+export async function saveCarousel(handle, id, carousel) {
+	const dir = `${handle}/gens/${id}`;
+	const made = await readStore(`${dir}/carousel.made.json`);
+	if (!made.slides) {
+		const first = await readStore(`${dir}/carousel.json`);
+		if (first.slides) await writeStore(`${dir}/carousel.made.json`, first);
+	}
+	await writeStore(`${dir}/carousel.json`, carousel);
+}
