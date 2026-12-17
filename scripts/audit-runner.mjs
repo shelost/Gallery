@@ -40,7 +40,8 @@ async function queued() {
 			if (i) items.push({ ...i, from: 'blob' });
 		}
 	}
-	return items.filter((i) => i.status === 'queued').sort((a, b) => a.at.localeCompare(b.at));
+	// Someone waiting on the page goes before a batch re-run (`redo`), then oldest first.
+	return items.filter((i) => i.status === 'queued').sort((a, b) => !!a.redo - !!b.redo || a.at.localeCompare(b.at));
 }
 
 let busy = false;
