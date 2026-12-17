@@ -70,6 +70,11 @@ function overlay(file) {
   let k = 0;
   const d = () => `style="--d:${Math.min(0.9, 0.05 + k++ * 0.045).toFixed(2)}s"`;
   const parts = [`<rect class="veil" x="0" y="0" width="1000" height="${R}" fill="rgba(0,0,0,.22)"/>`, `<line class="g" pathLength="1" x1="500" y1="0" x2="500" y2="${R}" stroke="rgba(255,255,255,.75)" stroke-width="1" ${d()}/>`];
+  /* The faces the describe model found: words that keep clear of them are the point. */
+  for (const fc of state.faces?.[cur.h]?.[file.replace(/\.png$/, ".jpg")] || []) {
+    const x = fc.x * 1000, y = fc.y * R, w = fc.w * 1000, h = fc.h * R;
+    parts.push(`<rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" rx="14" ${d()}/>`, `<g class="t" ${d()}><text class="lbl" x="${x + 10}" y="${y + h - 14}" fill="#fff" style="font-size:24px;letter-spacing:.06em;paint-order:stroke;stroke:rgba(0,0,0,.5);stroke-width:5px">FACE</text></g>`);
+  }
   const taken = [], blocks = blocksOf(f.lines);
   for (const b of blocks) {
     const boxes = b.lines.map((l) => l.box || geo(l));
@@ -95,7 +100,7 @@ function overlay(file) {
       if (lh) parts.push(`<g class="t" ${d()}><text class="lbl" x="${right ? bx + 10 : bx - 10}" y="${(ya + yb) / 2 + 10}" fill="#fff" text-anchor="${right ? "start" : "end"}" style="font-size:28px;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:6px">${lh.toFixed(2)}</text></g>`);
     }
   }
-  return `<svg class="ov" viewBox="0 0 1000 ${R}" preserveAspectRatio="none" aria-hidden="true">${parts.join("")}</svg>`;
+  return `<svg class="ov" viewBox="0 0 1000 ${R}" preserveAspectRatio="none" aria-hidden="true">${parts.join("")}</svg><i class="scan" aria-hidden="true"></i>`;
 }
 function setOverlay(on) { state.overlay = on; $("#ex")?.classList.toggle("analysis", on); }
 const sortedPosts = (A) => Object.entries(A.posts).sort((a, b) => (b[1].date || "").localeCompare(a[1].date || ""));
@@ -104,8 +109,7 @@ function examples(A) {
   const posts = sortedPosts(A);
   const legend = Object.entries(ROLE).filter(([k]) => A.roles?.[k]).map(([, r]) => `<span><i style="background:${r.c}"></i>${r.name}</span>`).join("") + `<span><i style="background:#bbb"></i>Centre line</span>`;
   const reels = isReels(A), what = reels ? "reels" : "carousels";
-  return `<h2 id="examples" data-toc>${pos()} ${what}</h2>
-    <p class="sub">${pos()} ${posts.length} latest ${reels ? "reels, as key frames" : "text carousels, as posted"}. Turn on the overlay to see each text block, its size at 1080px and its line height.</p>
+  return `<h3 id="examples" data-toc data-l2 data-toc-title="${pos()} ${what}">${pos()} ${what} <small class="count">${posts.length}</small></h3>
     <div class="bar-row"><label class="switch"><input type="checkbox" ${state.overlay ? "checked" : ""} onchange="setOverlay(this.checked)">Overlay</label><div class="legend">${legend}</div></div>
     <div id="ex" class="${state.overlay ? "analysis" : ""}">${posts.map(([id, p]) => carousel({
       kicker: `${who(cur.h)}<span>${esc(dateOf(p.date))} · ${p.slides.length} ${reels ? "frames" : "slides"}</span>`,
@@ -177,8 +181,8 @@ function styles(A, d) {
   const bandH = S.thirds.map((n) => n / S.lines);
   const lhDemo = sampleLines(A, bk), boxDemo = boxK ? sampleLines(A, boxK) : [];
   const bfam = famOf(bb);
-  return `<h2 id="style" data-toc>${pos()} style, measured</h2>
-    <p class="sub">Read off ${pos().toLowerCase()} ${S.slides} slides: ${S.lines} lines of text. Fonts were set over each line and scored by how much of the ink they cover. ${S.fitted} lines matched closely (overlap 0.7 or more); the type numbers come from those.</p>
+  return `<h3 id="style" data-toc data-l2 data-toc-title="Type, measured">Type, measured <button class="btn" type="button" data-fit>Fit it yourself</button></h3>
+    <p class="note">${S.lines} lines on ${S.slides} slides; fonts scored by ink overlap, ${S.fitted} matched at 0.7 or better.</p>
     <div class="bento">
       <div class="tile s3 dark"><p class="k">Typeface <span>share of fitted lines</span></p>
         <div class="aa" style="font-family:'${esc(wins[0]?.[0] || bfam)}',${generic(wins[0]?.[0] || "")}">Aa</div><div class="big">${esc(wins[0]?.[0] || "—")}</div>
@@ -218,18 +222,7 @@ function styles(A, d) {
         <p>${S.boxed} of ${S.lines} lines sit in a box. The rest sit on the photo or a plain page.</p></div>
       ${me.habits ? `<div class="tile s6"><p class="k">Habits</p><ul class="motifs">${me.habits.map(([b, x]) => `<li><b>${esc(b)}</b>${esc(x)}</li>`).join("")}</ul></div>` : ""}
     </div>
-    <h3 id="fitter" data-toc data-l2>Fit it yourself</h3>
-    <p class="note">${pos()} slide with the same words typed over it. Change the font or its settings and watch the overlap score.</p>
-    ${fitterHtml(A)}
-    ${d?.look ? `<h3 id="saved" data-toc data-l2>Assembly's saved look against the measurement</h3>
-    <table class="t"><tr><th></th><th>Saved look</th><th>Measured</th></tr>
-      <tr><td>Face</td><td>${esc(`${t.font?.family || t.fontFamily || "—"} ${t.font?.weight || ""}`)}</td><td>${bb ? esc(`${bfam} ${roleCss(bb)["font-weight"]}`) : "—"}</td></tr>
-      <tr><td>Heading size</td><td>${s.size ? `${(s.size * 1080).toFixed(0)}px` : "—"}</td><td>${hb ? `${hb.sizePx[1].toFixed(0)}px` : "—"}</td></tr>
-      <tr><td>Body size</td><td>${t.size ? `${(t.size * 1080).toFixed(0)}px` : "—"}</td><td>${bb ? `${bb.sizePx[1].toFixed(0)}px` : "—"}</td></tr>
-      <tr><td>Line height</td><td>${t.lineHeight ?? "—"}</td><td>${bb?.lineHeight ? bb.lineHeight[1].toFixed(2) : "—"}</td></tr>
-      <tr><td>Letter spacing</td><td>${t.letterSpacing ?? "—"}em</td><td>${bb ? bb.track[1].toFixed(3) : "—"}em</td></tr>
-      <tr><td>Box corner</td><td>${t.boxRadius ?? "—"}em</td><td>${boxR ? boxR.box.radius : "—"}em</td></tr></table>` : ""}
-    ${styleCard(A, S)}`;
+  `;
 }
 
 /* The slide drawn live in the style card: a hand-picked one for John, otherwise the slide whose blocks cover the most roles. */
@@ -258,7 +251,7 @@ function styleCard(A, S) {
   const spec = specSlide(A);
   state.spec = spec;
   return `<section class="card-style">
-      <div><h2 id="the-style" data-toc>The @${esc(cur.h)} Style</h2>
+      <div><h2 id="the-style" data-toc data-l2>The @${esc(cur.h)} style</h2>
         <p class="lede">${esc(lede)}</p>
         <dl>
           <dt>Font</dt><dd>${wins[0] ? `${esc(wins[0][0])} · ${pct(wins[0][1], total)} of fitted lines` : "—"}</dd>
@@ -420,36 +413,6 @@ function genLibrary(h) {
   return `<p class="note">Picked from a library of ${n(l.photos, "photo")}${from}.</p>`;
 }
 
-/* Generations: carousels Assembly wrote from a prompt, through the real chat pipeline. */
-function generations(A, d) {
-  const h = cur.h, gens = (state.gens?.jobs || []).filter((j) => j.handle === h && (!j.status || j.status === "done"));
-  // John's first three runs came from the old pipeline; once new runs exist they replace them.
-  const fromPrompt = h !== "jayhoovy" || gens.length ? "" : (d?.generated || []).map((g, i) => {
-    const r = d.real?.[i], full = r && A.posts[r.post];
-    const his = full ? full.slides.map((f) => EXF(f)) : r?.slides || [];
-    const actions = [
-      g.captions?.length ? modalBtn("Slide text", "Slide text Stanley wrote", `<ol>${g.captions.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>`) : "",
-      g.context ? modalBtn("Instructions", "Instructions sent with the prompt", `<pre>${esc(g.context)}</pre>`) : "",
-      his.length ? modalBtn("His post on this", r?.title || "His carousel", `<div class="rail" data-group>${his.map((x, k) => slide(x, k + 1)).join("")}</div>`) : "",
-    ].join("");
-    return carousel({ kicker: `${who("stanley", "Assembly")}<span>${g.slides.length} slides · ${g.seconds}s</span>`, actions, title: g.captions?.[0] || cap1(g.prompt), prompt: g.prompt, slides: g.slides.map((x, k) => slide(x, k + 1)).join("") });
-  }).join("");
-  const queued = gens.map((j) => carousel({ kicker: `${who("stanley", "Assembly")}<span>${j.slides.length} slides · ${j.seconds}s</span>`, actions: j.reply ? modalBtn("Stanley's reply", "What Stanley said", `<p>${esc(j.reply)}</p>`) : "", title: (j.texts || []).find(Boolean)?.split("\n")[0] || cap1(j.prompt), prompt: j.prompt, slides: j.slides.map((f, k) => slide(`${j.handle}/gens/${j.id}/${f}`, k + 1)).join("") })).join("");
-  const exact = sortedPosts(A).map(([id, p]) => {
-    const rows = A.exact?.[id] || [];
-    if (!rows.length) return "";
-    const lanes = `<div class="lane">${who(h, "theirs")}</div><div class="lane">${who("stanley", "redraw")}</div>`;
-    const cols = rows.map((r, i) => `${slide(r.his, i + 1)}${r.ours ? slide(r.ours, i + 1) : `<figure class="sl blank">No text</figure>`}`).join("");
-    return `<article class="car" data-group><div class="car-k"><span>${esc(dateOf(p.date))} · ${rows.length} slides</span></div><h3 class="car-t sm">${esc(hookOf(A, p))}</h3><div class="par">${lanes}${cols}</div></article>`;
-  }).join("");
-  return `${study(h)}<h2 id="generations" data-toc>Generations</h2>
-    <p class="sub">New carousels typed into Assembly as prompts, the way ${h === "jayhoovy" ? "he" : "they"} would ask. Stanley wrote the words, picked the photos and set them in this look.</p>${genLibrary(h)}
-    ${fromPrompt}${queued}${fromPrompt || queued ? "" : `<p class="empty">None finished yet: the queue is still running on the sandbox.</p>`}
-    ${exact ? `<h3 id="redraws" data-toc data-l2>Redraws of ${pos().toLowerCase()} slides</h3>
-    <p class="note">A check on the renderer, not a generation: ${pos().toLowerCase()} own words drawn by Assembly at the measured sizes, over the photo with the text painted out.</p>
-    ${exact}` : ""}`;
-}
-
 /* The studies are Markdown written by the model, so raw HTML in them is shown as text, never run. */
 const md = (text) => marked.parse(String(text).replace(/</g, "&lt;"));
 
@@ -466,15 +429,14 @@ function study(h) {
       <dt>Placement</dt><dd>${esc({ around: "headline at the top, points in the photo's empty areas", top: "together at the top", bottom: "together at the bottom", quiet: "together where the photo is quietest" }[f.place] || f.place)}</dd>
       <dt>Close</dt><dd>${r(f.close?.lines)} line${f.close?.lines?.[1] === 1 ? "" : "s"}${f.close?.ask ? `, ending “${esc(f.close.ask)}”` : ""}</dd>
     </dl>${f.notes?.length ? `<ul class="fmt-notes">${f.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}` : "";
-  return `<h2 id="study" data-toc>The format Stanley writes in</h2>
-    <p class="sub">A close reading of every slide, by the strongest model we have (Fable): voice, structure, type, colour and where the words sit. The format below is what Assembly was given for the generations that follow.</p>
-    ${shape}${modalBtn("Read the full study", `@${h}: the full study`, `<div class="md">${md(s.md)}</div>`)}`;
+  return `<h3 id="format" data-toc data-l2>The format Assembly writes in</h3>
+    ${shape}`;
 }
 
 function stanleyRead(r) {
   if (!r?.posts?.length) return "";
   const said = (f) => { const t = f?.title || {}; return [t.face && `${t.face}${t.bold ? " bold" : ""}`, t.backdrop && t.backdrop !== "none" && `${t.backdrop} box`, t.align, ...(f?.habits || []).slice(0, 1)].filter(Boolean).join(" · "); };
-  return `<h2 id="read" data-toc>What Stanley reads from his posts</h2>
+  return `<h3 id="read" data-toc data-l2>What Stanley reads from his posts</h3>
     <div class="lib-grid" data-group>${r.posts.map((p) => `<figure>${p.images?.[0] ? slide(p.images[0]) : ""}<figcaption>${esc(said(p.finding))}</figcaption></figure>`).join("")}</div>`;
 }
 
@@ -487,7 +449,15 @@ function deepView(h, d) {
   const bio = me.bio || (d?.summary ? `${esc(d.summary.split(/(?<=[.;])\s/)[0])} ${modalBtn("More", `@${h}`, `<p>${esc(d.summary)}</p>`)}` : "");
   return `<div class="head">${state.avatars?.[h] ? `<img class="av" src="${esc(src(EXF("avatar.png", h)))}" alt="">` : avTxt(h)}<div><h1>${esc(nameOf(h))}</h1><p><a href="https://www.instagram.com/${esc(h)}/" target="_blank" rel="noreferrer">@${esc(h)}</a>${me.bio ? ` · ${esc(me.bio)}` : ""} · ${S.posts} ${reels ? "reels" : "carousels"}, ${S.slides} ${reels ? "frames" : "slides"} studied</p></div></div>
     ${!me.bio && bio ? `<p class="sub" style="margin-top:12px">${bio}</p>` : ""}
-    ${examples(A)}${styles(A, d)}${generations(A, d)}${h === "jayhoovy" ? stanleyRead(state.read) : ""}${library(h)}`;
+    <div class="prog" id="prog">${progressView(h)}</div>
+    ${sectionNav()}
+    ${secHead("analysis", "Analysis")}
+    ${examples(A)}${styles(A, d)}${layoutView(h)}${imagesView(h)}${h === "jayhoovy" ? stanleyRead(state.read) : ""}
+    ${secHead("summary", "Summary")}
+    ${styleCard(A, S)}${study(h)}
+    ${generatedView(h)}
+    ${libraryView(h)}
+    ${notesView(h)}`;
 }
 const john = (d) => deepView("jayhoovy", d);
 let fitFontsLinked = false;
@@ -502,6 +472,6 @@ function afterDeep() {
     }
   }
   fixPadding();
-  if ($("#fitc") && FIT()) fitPick(FIT().file);
+  afterSections();
 }
 const afterJohn = afterDeep;

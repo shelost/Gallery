@@ -13,7 +13,7 @@ const dateOf = (iso) => { if (!iso) return ""; const d = new Date(iso); return i
 const sw = (c) => (c ? `<span class="sw" style="background:${esc(c)}"></span>${esc(c)}` : "");
 const cap1 = (s) => String(s || "").replace(/^\s*(make a carousel( about)?:?\s*)/i, "").replace(/^./, (c) => c.toUpperCase());
 async function get(path) {
-  try { const r = await fetch(F + path); return r.ok ? await r.text() : null; } catch { return null; }
+  try { const r = await fetch(F + path, { cache: "no-cache" }); return r.ok ? await r.text() : null; } catch { return null; }
 }
 const getJson = (p) => get(p).then((t) => (t ? JSON.parse(t) : null));
 
@@ -79,8 +79,9 @@ function lbStep(d) {
 }
 
 /* Modal: a card that rises out of the button that opened it. */
-function modal(title, html, fromEl) {
+function modal(title, html, fromEl, cls = "") {
   const m = $("#modal");
+  $(".m-card", m).className = `m-card ${cls}`;
   $(".m-h b", m).textContent = title;
   $(".m-b", m).innerHTML = html;
   m.classList.add("on");

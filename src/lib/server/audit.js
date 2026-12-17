@@ -1,9 +1,9 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { join, normalize, extname } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join, normalize, extname } from 'node:path';
 import { env } from '$env/dynamic/private';
 import { dev } from '$app/environment';
-import { get } from '@vercel/blob';
+import { get, put } from '@vercel/blob';
 
 /*
  * The /audit page is private: one shared password (AUDIT_PASSWORD, set in Vercel), kept as a
@@ -43,21 +43,56 @@ const TYPES = {
 	'.webp': 'image/webp'
 };
 const HEADERS = { 'cache-control': 'private, max-age=3600', 'x-robots-tag': 'noindex, nofollow' };
+const FRESH = { 'cache-control': 'private, no-cache', 'x-robots-tag': 'noindex, nofollow' };
 
 /** One file of the audit's data, as a Response (404 if missing). */
 export async function file(path) {
 	const clean = normalize(path).replace(/^(\.\.(\/|$))+/, '');
 	if (!clean || clean.startsWith('/') || clean.includes('..')) return new Response('Not found', { status: 404 });
 	const type = TYPES[extname(clean).toLowerCase()] ?? 'application/octet-stream';
+	/* Data files change as the pipelines run, so they are always read fresh; images keep their hour. */
+	const headers = { ...(type.startsWith('application/json') || type.startsWith('text/') ? FRESH : HEADERS), 'content-type': type };
 	if (env.BLOB_READ_WRITE_TOKEN) {
-		const got = await get(`audit/${clean}`, { access: 'private', token: env.BLOB_READ_WRITE_TOKEN }).catch(() => null);
+		const got = await get(`audit/${clean}`, { access: 'private', token: env.BLOB_READ_WRITE_TOKEN, useCache: !headers['cache-control'].includes('no-cache') }).catch(() => null);
 		if (!got || got.statusCode !== 200) return new Response('Not found', { status: 404 });
-		return new Response(got.stream, { headers: { ...HEADERS, 'content-type': type } });
+		return new Response(got.stream, { headers });
 	}
 	try {
 		const body = await readFile(join(process.cwd(), 'audit-data/files', clean));
-		return new Response(body, { headers: { ...HEADERS, 'content-type': type } });
+		return new Response(body, { headers });
 	} catch {
 		return new Response('Not found', { status: 404 });
 	}
 }
+
+/* A small JSON object kept beside the data (Blob in production, audit-data/ locally). */
+async function readStore(name) {
+	if (env.BLOB_READ_WRITE_TOKEN) {
+		const got = await get(`audit/${name}`, { access: 'private', token: env.BLOB_READ_WRITE_TOKEN, useCache: false }).catch(() => null);
+		if (!got || got.statusCode !== 200) return {};
+		return JSON.parse(await new Response(got.stream).text());
+	}
+	try {
+		return JSON.parse(await readFile(join(process.cwd(), 'audit-data/files', name), 'utf8'));
+	} catch {
+		return {};
+	}
+}
+
+async function writeStore(name, value) {
+	const body = JSON.stringify(value, null, 1);
+	if (env.BLOB_READ_WRITE_TOKEN) {
+		await put(`audit/${name}`, body, { access: 'private', token: env.BLOB_READ_WRITE_TOKEN, addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+		return;
+	}
+	const path = join(process.cwd(), 'audit-data/files', name);
+	await mkdir(dirname(path), { recursive: true });
+	await writeFile(path, body);
+}
+
+/* Grades: what the reviewer thought of each generated carousel, keyed by "<handle>/<run id>". */
+export const readGrades = () => readStore('_grades.json');
+export const writeGrades = (grades) => writeStore('_grades.json', grades);
+
+/* Progress: each creator's pipeline steps as the local runs report them (scripts/audit-progress.mjs). */
+export const readProgress = () => readStore('_progress.json');
