@@ -3,13 +3,13 @@
 const HANDLES = ["ranastudies_", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee"];
 const REELS = ["parth_jairam.exe"];
 const CREATORS = ["jayhoovy", ...HANDLES, ...REELS];
-const VIEWS = [["analysis", "Analysis"], ["library", "Library"], ["sandbox", "Sandbox"]];
+const VIEWS = [["analysis", "Analysis"], ["library", "Resources"], ["sandbox", "Sandbox"]];
 const STUDIES = [["comparison", "Comparison"], ["fonts", "Fonts"], ["devices", "Device test"], ["detext", "Text removal"]];
 const route = () => {
   const [t, v] = decodeURIComponent(location.hash.slice(1)).split("/");
   return { tab: t || "jayhoovy", view: VIEWS.some(([id]) => id === v) ? v : "analysis" };
 };
-const state = { ...route(), overlay: false, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, queue: [], avatars: { jayhoovy: true } };
+const state = { ...route(), overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, queue: [], avatars: { jayhoovy: true } };
 
 async function load() {
   const [j, m, an, gens, clean, ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);

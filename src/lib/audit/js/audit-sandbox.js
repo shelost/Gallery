@@ -64,13 +64,32 @@ function genRow(j, fresh) {
 function pendingRows(h) {
   const mine = state.queue.filter((q) => q.handle === h && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   return mine.map((q) => {
-    const st = q.status === "running" ? (q.live ? "Writing" : "Starting") : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : state.runner && Date.now() - Date.parse(state.runner.at) < 9e4 ? "Queued" : "Queued · the sandbox is offline";
+    const st = q.status === "running" ? runningLine(q) : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : state.runner && Date.now() - Date.parse(state.runner.at) < 9e4 ? "Queued" : "Queued · the sandbox is offline";
     // A failed request is one line with its reason, not a row of empty slides.
     if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed"><p class="mj-fail"><b>${esc(cap1(q.prompt))}</b> ${st}</p></article>`;
     return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}"><div class="mj-s rail">${Array.from({ length: PH }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`).join("")}</div>
-      <aside class="mj-m"><p class="mj-p">${esc(cap1(q.prompt))}</p><div class="mj-x"><span class="mj-st">${st}</span></div></aside></article>`;
+      <aside class="mj-m"><p class="mj-p">${esc(cap1(q.prompt))}</p><div class="mj-x"><span class="mj-st">${st}</span></div>${q.status === "running" ? `<div class="mj-eta"><i style="--p:${etaPart(q).toFixed(3)}"></i></div>` : ""}</aside></article>`;
   }).join("");
 }
+/* How long a carousel takes, from the runs already done: the time until Stanley's first draft
+   (planning) and the whole run. Recent requests give both; older carousels give only the whole. */
+const midSecs = (xs) => median(xs.filter((x) => x > 0)) || 0;
+function typical() {
+  const done = state.queue.filter((q) => q.status === "done" && q.startedAt && q.endedAt);
+  const total = midSecs(done.map((q) => (Date.parse(q.endedAt) - Date.parse(q.startedAt)) / 1000)) || midSecs((state.gens?.jobs || []).map((j) => Number(j.seconds))) || 150;
+  const plan = midSecs(done.map((q) => (q.liveAt ? (Date.parse(q.liveAt) - Date.parse(q.startedAt)) / 1000 : 0))) || Math.round(total * 0.6);
+  return { total, plan };
+}
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const elapsed = (q) => Math.max(0, (Date.now() - Date.parse(q.startedAt || q.at)) / 1000);
+function runningLine(q) {
+  const { total, plan } = typical(), t = elapsed(q), left = Math.max(0, total - t);
+  const stage = q.live ? "Writing the slides" : `Planning, usually ~${clock(plan)}`;
+  return `${stage} · ${clock(t)}${left > 5 ? ` · about ${Math.ceil(left / 60)} min left` : " · finishing"}`;
+}
+const etaPart = (q) => Math.min(0.97, elapsed(q) / typical().total);
+setInterval(() => { if (state.view === "sandbox" && state.queue.some((q) => q.handle === cur?.h && q.status === "running")) sandboxPending(); }, 1000);
+
 const liveSeen = {};
 function drawLive(q) {
   const rail = $(`[data-q="${CSS.escape(q.id)}"] .rail`);
@@ -93,7 +112,9 @@ function sandboxPending() {
   for (const q of mine) {
     const row = $(`[data-q="${CSS.escape(q.id)}"]`, box);
     const st = $(".mj-st", row);
-    if (st && q.status === "running") st.textContent = q.live ? "Writing" : "Starting";
+    if (st && q.status === "running") st.textContent = runningLine(q);
+    const bar = $(".mj-eta i", row);
+    if (bar) bar.style.setProperty("--p", etaPart(q).toFixed(3));
     drawLive(q);
   }
 }
@@ -115,7 +136,15 @@ function sandboxRowsAfter() {
 const jobOf = (h, id) => (state.gens?.jobs || []).find((j) => j.handle === h && j.id === id);
 
 /* ---------- Prompt box: Enter (or ⌘/Ctrl+Enter) sends, Shift+Enter is a new line ---------- */
-const grow = (t) => { t.style.height = "auto"; t.style.height = `${Math.min(t.scrollHeight, 160)}px`; };
+/* Grows with what's typed, easing from its old height to the new one. */
+const grow = (t) => {
+  const from = t.offsetHeight;
+  t.style.height = "auto";
+  const to = Math.min(t.scrollHeight, 200);
+  t.style.height = `${from}px`;
+  void t.offsetHeight;
+  t.style.height = `${to}px`;
+};
 document.addEventListener("input", (e) => e.target.id === "mj-in" && grow(e.target));
 document.addEventListener("keydown", (e) => {
   if (e.target.id !== "mj-in" || e.key !== "Enter" || e.shiftKey || e.isComposing) return;
@@ -341,7 +370,7 @@ document.addEventListener("pointerdown", async (e) => {
 
 /* ---------- Motion for the summary: tiles settle in, figures count up; the folded analysis lays out when opened ---------- */
 function summaryIn() {
-  const tiles = $$(".sb .sb-t");
+  const tiles = $$(".sb .sb-t, .bento .tile");
   if (!tiles.length || RM) return;
   gsap.from(tiles, { opacity: 0, y: 16, scale: 0.985, duration: 0.7, ease: "expo.out", stagger: { each: 0.045, from: "start" }, clearProps: "opacity,transform" });
   for (const b of $$(".sb-num b, .sb-place b")) {
