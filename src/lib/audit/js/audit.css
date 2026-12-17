@@ -279,3 +279,17 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .dt-zoom .dt-b:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .dt-zoom .dt-x { top: 16px; right: 18px; } .dt-zoom .dt-p { left: 18px; top: calc(50% - 20px); } .dt-zoom .dt-n { right: 18px; top: calc(50% - 20px); }
 @media (max-width: 700px) { .dt-zoom .dt-pair { inset: 56px 12px 64px; gap: 6px; } .dt-zoom .dt-p, .dt-zoom .dt-n { top: auto; bottom: 12px; } }
+
+/* The style study: the format as a short list, and the full reading in a modal. */
+.fmt { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 14px 0 0; max-width: 640px; }
+.fmt dt { color: var(--ink3); }
+.fmt dd { margin: 0; }
+.fmt-notes { margin: 14px 0 10px; padding-left: 18px; max-width: 640px; }
+.fmt-notes li { margin: 4px 0; }
+.md { max-width: 680px; line-height: 1.55; }
+.md h1, .md h2, .md h3, .md h4 { margin: 22px 0 6px; font-size: 15px; letter-spacing: 0; }
+.md h1 { font-size: 17px; margin-top: 4px; }
+.md table { border-collapse: collapse; font-size: 12.5px; margin: 10px 0; display: block; overflow-x: auto; }
+.md th, .md td { border-bottom: 1px solid var(--line); padding: 5px 10px 5px 0; text-align: left; vertical-align: top; }
+.md ul, .md ol { padding-left: 18px; }
+.md code { font-size: .92em; background: var(--soft); padding: 0 4px; border-radius: 4px; }
