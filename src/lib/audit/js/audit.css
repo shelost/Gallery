@@ -507,6 +507,8 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .mj-day { font-size: 26px; margin-top: 44px; margin-bottom: 4px; }
 .mj-note { margin-top: 0; }
 .mj-row.pend .sl.ph { background: linear-gradient(100deg, #f1f1f3 30%, #e6e6ea 50%, #f1f1f3 70%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; cursor: default; }
+.mj-row.pend .live-f { margin: 0; flex: none; height: clamp(220px, 22vw, 340px); border-radius: 12px; overflow: hidden; background: #f1f1f3; box-shadow: 0 0 0 1px var(--line); }
+.mj-row.pend .live-f img { display: block; height: 100%; width: auto; }
 .mj-row.pend .chip.st { background: #ecebff; color: #4b3fe0; }
 .mj-row.pend.failed .chip.st { background: #fdeceb; color: var(--bad); }
 .mj-row.pend.failed .sl.ph { animation: none; }

@@ -171,5 +171,8 @@ async function refreshHandle(h) {
   if (style) state.studies[h] = { md: style, format };
   if (state.tab === h) draw(true, true);
 }
-setInterval(livePoll, 5000);
+/* Every 5 s; every 2 s while a carousel is being written, so its live frames keep up. */
+(function tick() {
+  livePoll().finally(() => setTimeout(tick, state.queue.some((q) => q.status === "running") ? 2000 : 5000));
+})();
 document.addEventListener("visibilitychange", () => livePoll());

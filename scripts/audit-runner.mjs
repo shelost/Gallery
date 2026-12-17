@@ -5,7 +5,7 @@
 // the sandbox on SANDBOX_PORT (default 8810), copies the carousel into audit-data/, adds it to
 // _gens/state.json, uploads both, and marks the request done. _runner.json says it is online.
 import { spawn } from 'node:child_process';
-import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { get, list, put } from '@vercel/blob';
 
@@ -52,12 +52,35 @@ async function heartbeat() {
 const node = (args) => new Promise((ok) => spawn('node', [...(token ? ['--env-file=.env.blob'] : []), ...args], { stdio: 'ignore' }).on('close', ok));
 const progress = (handle, status, note = '') => node(['scripts/audit-progress.mjs', handle, 'generate', status, note]);
 
-/* generate.ts prints one line per run: DONE <handle>/gens/<id> … or FAIL <handle>/gens/<id> <reason>. */
-function generate(handle, prompt) {
+/* A frame of the editor while Stanley assembles the carousel, put where the page can show it. */
+async function showFrame(item, id, frame) {
+	const rel = `${item.handle}/gens/${id}/live-${frame}.jpg`;
+	const bytes = await readFile(join(AUDIT, rel));
+	await mkdir(dirname(join(FILES, rel)), { recursive: true });
+	await writeFile(join(FILES, rel), bytes);
+	if (token) await put(`audit/${rel}`, bytes, { access: 'private', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'image/jpeg' });
+	Object.assign(item, { jobId: id, frame });
+	await save(item);
+}
+
+/*
+ * generate.ts prints START <handle>/gens/<id> when it begins, FRAME <handle>/gens/<id> <n> for each
+ * live frame, and DONE <handle>/gens/<id> … or FAIL <handle>/gens/<id> <reason> at the end.
+ */
+function generate(item) {
 	return new Promise((ok) => {
-		const child = spawn('bun', ['scripts/assembly-audit/generate.ts', handle, prompt], { cwd: SAHASRA, env: { ...process.env, CONDUCTOR_PORT: PORT, AUDIT_DIR: AUDIT, PARALLEL: '1' } });
+		const child = spawn('bun', ['scripts/assembly-audit/generate.ts', item.handle, item.prompt], { cwd: SAHASRA, env: { ...process.env, CONDUCTOR_PORT: PORT, AUDIT_DIR: AUDIT, PARALLEL: '1' } });
 		let out = '';
-		child.stdout.on('data', (d) => (out += d));
+		let showing = false;
+		child.stdout.on('data', (d) => {
+			out += d;
+			// Only the newest frame, and one at a time: a slow upload skips frames rather than queueing them.
+			const frames = [...String(d).matchAll(/^FRAME \S+\/gens\/(\S+) (\d+)$/gm)];
+			const last = frames.at(-1);
+			if (!last || showing) return;
+			showing = true;
+			showFrame(item, last[1], Number(last[2])).catch(() => {}).finally(() => (showing = false));
+		});
 		child.stderr.on('data', (d) => (out += d));
 		child.on('close', () => {
 			const done = out.match(/^DONE \S+\/gens\/(\S+)/m), fail = out.match(/^FAIL \S+\/gens\/\S+ (.*)$/m);
@@ -72,9 +95,10 @@ async function take(item) {
 	Object.assign(item, { status: 'running', startedAt: new Date().toISOString() });
 	await save(item);
 	await progress(item.handle, 'running', item.prompt.slice(0, 80));
-	const r = await generate(item.handle, item.prompt);
+	const r = await generate(item);
 	if (r.id) {
 		const from = join(AUDIT, item.handle, 'gens', r.id), to = join(FILES, item.handle, 'gens', r.id);
+		await rm(to, { recursive: true, force: true });
 		await cp(from, to, { recursive: true });
 		const run = JSON.parse(await readFile(join(from, 'run.json'), 'utf8'));
 		const state = (await readLocal('_gens/state.json')) || { jobs: [], accounts: [], libraries: {} };
@@ -82,7 +106,7 @@ async function take(item) {
 		state.jobs.unshift({ id: r.id, handle: item.handle, prompt: run.prompt || item.prompt, status: 'done', slides: run.slides, texts: run.texts || [], reply: run.reply || '', seconds: run.seconds, createdAt: now, endedAt: now, from: 'sandbox' });
 		await writeLocal('_gens/state.json', state);
 		if (token) await node(['scripts/audit-upload.mjs', `${item.handle}/gens/${r.id}`, '_gens']);
-		Object.assign(item, { status: 'done', jobId: r.id, endedAt: now });
+		Object.assign(item, { status: 'done', jobId: r.id, endedAt: now, frame: undefined });
 		await progress(item.handle, 'done', `${run.slides.length} slides`);
 	} else {
 		Object.assign(item, { status: 'failed', error: r.error, endedAt: new Date().toISOString() });
