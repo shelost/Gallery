@@ -7,21 +7,23 @@ const AVATAR = { john: "jayhoovy/examples/avatar.png", stanley: "jayhoovy/exampl
 /* What was written by hand about a creator; everyone else gets only what the numbers say. */
 const PEOPLE = {
   jayhoovy: {
-    name: "John Hu", pos: "His", bio: "founder of Stan", spec: "Dgv1UqUkQmY_07.jpg", fit: "Dg83tllkS6-_03.jpg",
-    capsNote: "One or two words, never a whole line.", tfNote: "TikTok's own open font, so his slides can use the real face, not a look-alike.",
-    lede: "Real photos from his life, with short lines of TikTok Sans in white boxes that hug each line. The type stays small so the photo carries the slide, and the story moves one beat at a time.",
-    habits: [["His own photos, full-bleed", "Him, his mom, stages, the office. No graphics or designed backgrounds."], ["Before and after on the cover", "“$150k in student loans at 26 / $40M Entrepreneur at 31.”"], ["Numbered lessons", "A numbered heading at the top, two or three short paragraphs below, clear of faces."], ["One beat a slide", "The 15-slide origin story moves one step per slide."], ["Ends on a dare", "“Persist. Nothing is impossible.”"], ["The caption carries on", "A strong first line, then what the slides leave out."]],
+    name: "John Hu", bio: "founder of Stan", spec: "Dgv1UqUkQmY_07.jpg", fit: "Dg83tllkS6-_03.jpg",
+    capsNote: "One or two words, never a whole line.", tfNote: "TikTok's own open font, so the slides can use the real face, not a look-alike.",
+    lede: "Real photos from John's life, with short lines of TikTok Sans in white boxes that hug each line. The type stays small so the photo carries the slide, and the story moves one beat at a time.",
+    habits: [["Real photos, full-bleed", "John's mom, stages, the office. No graphics or designed backgrounds."], ["Before and after on the cover", "“$150k in student loans at 26 / $40M Entrepreneur at 31.”"], ["Numbered lessons", "A numbered heading at the top, two or three short paragraphs below, clear of faces."], ["One beat a slide", "The 15-slide origin story moves one step per slide."], ["Ends on a dare", "“Persist. Nothing is impossible.”"], ["The caption carries on", "A strong first line, then what the slides leave out."]],
   },
-  /* Creators added for the Fable round: known Stan users, and two investors who post about it. */
-  garyvee: { name: "Gary Vaynerchuk", pos: "His", bio: "Stan investor and partner (since Sep 2025)" },
-  steven: { name: "Steven Bartlett", pos: "His", bio: "Stan co-owner (since May 2025)" },
-  abigailpeugh: { name: "Abigail Peugh", pos: "Her", bio: "on Stan's homepage, $1M+ sold on Stan" },
-  chasingdain: { name: "Dain Luka", pos: "His", bio: "Stan case study, travel creator" },
-  "elly.walton": { name: "Elly Walton", pos: "Her", bio: "Stan case study" },
+  garyvee: { name: "Gary Vaynerchuk", bio: "Stan investor and partner (since Sep 2025)" },
+  steven: { name: "Steven Bartlett", bio: "Stan co-owner (since May 2025)" },
+  abigailpeugh: { name: "Abigail Peugh", bio: "on Stan's homepage, $1M+ sold on Stan" },
+  chasingdain: { name: "Dain Luka", bio: "Stan case study, travel creator" },
+  "elly.walton": { name: "Elly Walton", bio: "Stan case study" },
+  "sugar.sparrow": { name: "Jess Lawson", bio: "Sugar Sparrow, UK home baker who coaches other bakers" },
+  bakingforbusiness: { name: "Amanda Schonberg", bio: "Baking for Business, bakery business mentor" },
+  ranastudies_: { name: "Rana Zaky", bio: "UC Berkeley student, study motivation, building @youlearn.ai" },
+  "parth_jairam.exe": { name: "Parth Jairam" },
 };
 const P = (h = cur.h) => PEOPLE[h] || {};
 const nameOf = (h = cur.h) => P(h).name || `@${h}`;
-const pos = (h = cur.h) => P(h).pos || "Their";
 const avOf = (h, size = 18) => (state.avatars?.[h] ? `<img src="${esc(src(EXF("avatar.png", h)))}" alt="">` : avTxt(h, size));
 const who = (k, note) => k === "stanley"
   ? `<span class="who stanley"><img src="${esc(src(AVATAR.stanley))}" alt="">Stanley${note ? ` <small>${esc(note)}</small>` : ""}</span>`
@@ -105,22 +107,7 @@ function overlay(file) {
 function setOverlay(on) { state.overlay = on; $("#ex")?.classList.toggle("analysis", on); }
 const sortedPosts = (A) => Object.entries(A.posts).sort((a, b) => (b[1].date || "").localeCompare(a[1].date || ""));
 
-function examples(A) {
-  const posts = sortedPosts(A);
-  const legend = Object.entries(ROLE).filter(([k]) => A.roles?.[k]).map(([, r]) => `<span><i style="background:${r.c}"></i>${r.name}</span>`).join("") + `<span><i style="background:#bbb"></i>Centre line</span>`;
-  const reels = isReels(A), what = reels ? "reels" : "carousels";
-  return `<h3 id="examples" data-toc data-l2 data-toc-title="${pos()} ${what}">${pos()} ${what} <small class="count">${posts.length}</small></h3>
-    <div class="bar-row"><label class="switch"><input type="checkbox" ${state.overlay ? "checked" : ""} onchange="setOverlay(this.checked)">Overlay</label><div class="legend">${legend}</div></div>
-    <div id="ex" class="${state.overlay ? "analysis" : ""}">${posts.map(([id, p]) => carousel({
-      kicker: `${who(cur.h)}<span>${esc(dateOf(p.date))} · ${p.slides.length} ${reels ? "frames" : "slides"}</span>`,
-      actions: `<a class="btn" href="https://www.instagram.com/p/${esc(id)}/" target="_blank" rel="noreferrer">Instagram ↗</a>`,
-      title: hookOf(A, p),
-      slides: p.slides.map((f, i) => slide(EXF(f), i + 1, overlay(f), /reel|clip|video/i.test(p.kind || "") ? "tall" : "")).join(""),
-      after: caption(p.caption),
-    })).join("")}</div>`;
-}
-
-/* Every number in the style section comes from analysis.json: the lines read off his slides and the fonts fitted over them. */
+/* Every number in the style section comes from analysis.json: the lines read off the slides and the fonts fitted over them. */
 function johnStats(A) {
   const posts = sortedPosts(A);
   const slides = posts.flatMap(([, p]) => p.slides);
@@ -181,7 +168,7 @@ function styles(A, d) {
   const bandH = S.thirds.map((n) => n / S.lines);
   const lhDemo = sampleLines(A, bk), boxDemo = boxK ? sampleLines(A, boxK) : [];
   const bfam = famOf(bb);
-  return `<h3 id="style" data-toc data-l2 data-toc-title="Type, measured">Type, measured <button class="btn" type="button" data-fit>Fit it yourself</button></h3>
+  return `<h3 id="style" data-toc data-toc-title="Type, measured">Type, measured <button class="btn" type="button" data-fit>Fit it yourself</button></h3>
     <p class="note">${S.lines} lines on ${S.slides} slides; fonts scored by ink overlap, ${S.fitted} matched at 0.7 or better.</p>
     <div class="bento">
       <div class="tile s3 dark"><p class="k">Typeface <span>share of fitted lines</span></p>
@@ -240,32 +227,6 @@ function specSlide(A) {
   return { bg: `${cur.h}/exact/plates/${best.file.replace(/\.(png|jpe?g)$/, ".jpg")}`, blocks: best.bs, file: best.file };
 }
 
-function styleCard(A, S) {
-  const R = A.roles || {}, me = P();
-  const [, bb] = topRole(R, "body") || [], [, hb] = topRole(R, "heading") || [];
-  const [boxK, boxR] = Object.entries(R).filter(([, r]) => r.box).sort((a, b) => b[1].n - a[1].n)[0] || [];
-  const wins = A.faceWins || [], total = wins.reduce((n, [, c]) => n + c, 0);
-  const third = ["top", "middle", "bottom"][S.thirds.indexOf(Math.max(...S.thirds))];
-  const [mainK] = Object.entries(R).sort((a, b) => b[1].n - a[1].n)[0] || [];
-  const lede = me.lede || `${wins[0] ? `${wins[0][0]} on ${pct(wins[0][1], total)} of the lines that matched` : "Fonts not matched yet"}${wins[1] ? `, then ${wins[1][0]}` : ""}.${mainK ? ` Most of the text is ${roleName(mainK).toLowerCase()}, ${pct(S.centred, S.lines)} of it centred, most often in the ${third} third.` : ""}`;
-  const spec = specSlide(A);
-  state.spec = spec;
-  return `<section class="card-style">
-      <div><h2 id="the-style" data-toc data-l2>The @${esc(cur.h)} style</h2>
-        <p class="lede">${esc(lede)}</p>
-        <dl>
-          <dt>Font</dt><dd>${wins[0] ? `${esc(wins[0][0])} · ${pct(wins[0][1], total)} of fitted lines` : "—"}</dd>
-          <dt>Body</dt><dd>${bb ? `${esc(famOf(bb))} · ${bb.sizePx[1].toFixed(0)}px at 1080${bb.lineHeight ? ` · line height ${bb.lineHeight[1].toFixed(2)}` : ""} · ${bb.track[1].toFixed(3)}em` : "—"}</dd>
-          <dt>Heading</dt><dd>${hb ? `${esc(famOf(hb))} · ${hb.sizePx[1].toFixed(0)}px` : "—"}</dd>
-          <dt>Box</dt><dd>${boxR ? `${sw(boxR.box.color)} · ${boxR.box.radius}em corners · ${esc(roleName(boxK).toLowerCase())}` : "None"}</dd>
-          <dt>Layout</dt><dd>${pct(S.centred, S.lines)} of lines centred · ${pct(Math.max(...S.thirds), S.lines)} in the ${third} third</dd>
-          <dt>Rhythm</dt><dd>${S.wordsPerLine} words a line · ${S.linesPerSlide} lines a slide · ${Math.min(...S.slidesPer)}–${Math.max(...S.slidesPer)} ${isReels(A) ? "frames" : "slides"}</dd>
-          <dt>Stress</dt><dd>Capitals on ${S.capsSlides} of ${S.slides} slides</dd>
-        </dl></div>
-      ${spec ? `<div class="slide" id="jspec" style="background-image:url('${esc(src(spec.bg))}');justify-content:${spec.blocks ? justifyOf(spec.blocks) : "flex-start"};gap:4cqw;padding:8% 6%"></div>` : ""}
-    </section>
-    ${spec ? `<p class="note">The slide is drawn live with the measured CSS over ${pos().toLowerCase()} photo, with ${pos().toLowerCase()} words removed from it first.</p>` : ""}`;
-}
 const justifyOf = (bs) => { const y = median(bs.flatMap((b) => b.lines.map((l) => geo(l).y))); return y < 0.38 ? "flex-start" : y > 0.62 ? "flex-end" : "center"; };
 
 /* CSS padding is measured from the font's content box, theirs from the ink: take the difference once the font is in. */
@@ -303,11 +264,11 @@ function fitterHtml(A) {
   return `<div class="thumbs">${files.map((f) => `<img src="${esc(src(EXF(f)))}" data-f="${esc(f)}" class="${f === Fi.file ? "on" : ""}" onclick="fitPick('${esc(f)}')" alt="">`).join("")}</div>
     <div class="fitter"><canvas id="fitc"></canvas>
     <div class="knobs">
-      <div><span class="note" style="margin:0">Overlap with ${pos().toLowerCase()} ink (1 = exact)</span><div class="score" id="fit-score">…</div></div>
+      <div><span class="note" style="margin:0">Overlap with the slide's own ink (1 = exact)</span><div class="score" id="fit-score">…</div></div>
       <div class="seg" id="fit-role"><button type="button" onclick="fitRole('heading')">Heading</button><button type="button" onclick="fitRole('body')">Body</button></div>
       <label>Font<select id="k-face" onchange="fitSet('face', this.value)">${FIT_FACES.map((f) => `<option>${esc(f)}</option>`).join("")}</select></label>
       ${knob("weight", "Weight", 300, 800, 10)}${knob("size", "Size (px at 1080)", 14, 120, 0.5)}${knob("track", "Letter spacing (em)", -0.08, 0.06, 0.002)}${knob("lh", "Line height", 0.8, 1.8, 0.005)}
-      <div class="seg" id="fit-mode"><button type="button" onclick="fitMode('tint')">Tint</button><button type="button" onclick="fitMode('outline')">Outline</button><button type="button" onclick="fitMode('off')">${pos()} only</button></div>
+      <div class="seg" id="fit-mode"><button type="button" onclick="fitMode('tint')">Tint</button><button type="button" onclick="fitMode('outline')">Outline</button><button type="button" onclick="fitMode('off')">Slide only</button></div>
       ${knob("alpha", "Overlay strength", 0.1, 1, 0.05)}
       <button class="btn" type="button" onclick="fitPick(FIT().file)">Reset to measured</button>
     </div></div>`;
@@ -404,62 +365,16 @@ function fitDraw() {
   });
 }
 
-/* The photo library a creator's generations were picked from (_gens/state.json libraries). */
-function genLibrary(h) {
-  const l = state.gens?.libraries?.[h];
-  if (!l?.photos) return "";
-  const n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
-  const from = l.cleaned ? `: ${n(l.cleaned, "photo")} from ${h === "jayhoovy" ? "his" : "their"} posts with the text removed${l.photos > l.cleaned ? `, and ${n(l.photos - l.cleaned, "other")}` : ""}` : "";
-  return `<p class="note">Picked from a library of ${n(l.photos, "photo")}${from}.</p>`;
-}
-
 /* The studies are Markdown written by the model, so raw HTML in them is shown as text, never run. */
 const md = (text) => marked.parse(String(text).replace(/</g, "&lt;"));
 
-/* The format Stanley writes in for them, and the close reading it came from. */
+/* The rules Assembly writes by for them, from the close reading. */
 function study(h) {
-  const s = state.studies?.[h];
-  if (!s) return "";
-  const f = s.format, r = (x) => (x ? (x[0] === x[1] ? `${x[0]}` : `${x[0]}–${x[1]}`) : "—");
-  const shape = f ? `<dl class="fmt">
-      <dt>Slides</dt><dd>${r(f.slides)}</dd>
-      <dt>Cover</dt><dd>a ${r(f.cover?.hookWords)} word hook, then ${r(f.cover?.lines)} short line${f.cover?.lines?.[1] === 1 ? "" : "s"}</dd>
-      <dt>Headline</dt><dd>${f.headline ? `${r(f.headline.words)} words${f.headline.numbered ? ", numbered" : ""}` : "none"}</dd>
-      <dt>Points</dt><dd>${r(f.points?.count)} a slide, ${r(f.points?.words)} words each, ${f.points?.boxed ? "in a box" : "on the photo"}</dd>
-      <dt>Placement</dt><dd>${esc({ around: "headline at the top, points in the photo's empty areas", top: "together at the top", bottom: "together at the bottom", quiet: "together where the photo is quietest" }[f.place] || f.place)}</dd>
-      <dt>Close</dt><dd>${r(f.close?.lines)} line${f.close?.lines?.[1] === 1 ? "" : "s"}${f.close?.ask ? `, ending “${esc(f.close.ask)}”` : ""}</dd>
-    </dl>${f.notes?.length ? `<ul class="fmt-notes">${f.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}` : "";
-  return `<h3 id="format" data-toc data-l2>The format Assembly writes in</h3>
-    ${shape}`;
+  const notes = state.studies?.[h]?.format?.notes;
+  if (!notes?.length) return "";
+  return `<h3 id="format" data-toc>How Assembly writes for ${esc(nameOf(h).split(" ")[0])}</h3><ul class="fmt-notes">${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`;
 }
 
-function stanleyRead(r) {
-  if (!r?.posts?.length) return "";
-  const said = (f) => { const t = f?.title || {}; return [t.face && `${t.face}${t.bold ? " bold" : ""}`, t.backdrop && t.backdrop !== "none" && `${t.backdrop} box`, t.align, ...(f?.habits || []).slice(0, 1)].filter(Boolean).join(" · "); };
-  return `<h3 id="read" data-toc data-l2>What Stanley reads from his posts</h3>
-    <div class="lib-grid" data-group>${r.posts.map((p) => `<figure>${p.images?.[0] ? slide(p.images[0]) : ""}<figcaption>${esc(said(p.finding))}</figcaption></figure>`).join("")}</div>`;
-}
-
-/* One creator's deep tab. d: what the study wrote about them (John's data.json, or the account's manifest entry). */
-function deepView(h, d) {
-  cur = { h };
-  const A = AN();
-  if (!A) return `<h1>${esc(nameOf(h))}</h1><p class="empty">Loading…</p>`;
-  const S = johnStats(A), me = P(h), reels = isReels(A);
-  const bio = me.bio || (d?.summary ? `${esc(d.summary.split(/(?<=[.;])\s/)[0])} ${modalBtn("More", `@${h}`, `<p>${esc(d.summary)}</p>`)}` : "");
-  return `<div class="head">${state.avatars?.[h] ? `<img class="av" src="${esc(src(EXF("avatar.png", h)))}" alt="">` : avTxt(h)}<div><h1>${esc(nameOf(h))}</h1><p><a href="https://www.instagram.com/${esc(h)}/" target="_blank" rel="noreferrer">@${esc(h)}</a>${me.bio ? ` · ${esc(me.bio)}` : ""} · ${S.posts} ${reels ? "reels" : "carousels"}, ${S.slides} ${reels ? "frames" : "slides"} studied</p></div></div>
-    ${!me.bio && bio ? `<p class="sub" style="margin-top:12px">${bio}</p>` : ""}
-    <div class="prog" id="prog">${progressView(h)}</div>
-    ${sectionNav()}
-    ${secHead("analysis", "Analysis")}
-    ${examples(A)}${styles(A, d)}${layoutView(h)}${imagesView(h)}${h === "jayhoovy" ? stanleyRead(state.read) : ""}
-    ${secHead("summary", "Summary")}
-    ${styleCard(A, S)}${study(h)}
-    ${generatedView(h)}
-    ${libraryView(h)}
-    ${notesView(h)}`;
-}
-const john = (d) => deepView("jayhoovy", d);
 let fitFontsLinked = false;
 function afterDeep() {
   if (!fitFontsLinked) {
@@ -472,6 +387,4 @@ function afterDeep() {
     }
   }
   fixPadding();
-  afterSections();
 }
-const afterJohn = afterDeep;

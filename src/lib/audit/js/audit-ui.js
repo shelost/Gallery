@@ -18,7 +18,11 @@ async function get(path) {
 const getJson = (p) => get(p).then((t) => (t ? JSON.parse(t) : null));
 
 /* One slide, zoomable. */
-const slide = (p, n, extra = "", cls = "") => `<figure class="sl ${cls}"><img loading="lazy" src="${esc(src(p))}" alt="" data-z>${extra}${n ? `<span class="n">${n}</span>` : ""}</figure>`;
+/* Every slide and photo can be saved: the arrow in its corner downloads the file under a readable name. */
+const DL_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const dlName = (p) => String(p).replace(/^\/?audit\/files\//, "").replace(/\//g, "-").replace(/\.png$/, ".jpg");
+const dl = (p) => `<a class="dl" href="${esc(src(p))}" download="${esc(dlName(p))}" aria-label="Download" title="Download">${DL_ICON}</a>`;
+const slide = (p, n, extra = "", cls = "") => `<figure class="sl ${cls}"><img loading="lazy" src="${esc(src(p))}" alt="" data-z>${extra}${n ? `<span class="n">${n}</span>` : ""}${dl(p)}</figure>`;
 /* A carousel: kicker line, the hook as a big title, then its slides (rail, or a grid via Flip). */
 function carousel({ kicker = "", title = "", prompt = "", slides = "", after = "", id = "", small = false, actions = "" }) {
   return `<article class="car" data-group ${id ? `id="${esc(id)}"` : ""}>
@@ -53,17 +57,21 @@ function lbOpen(imgEl) {
   lb.el.setAttribute("aria-hidden", "false");
   lbCount();
   gsap.fromTo(".lb-bg", { opacity: 0 }, { opacity: 1, duration: T(0.35) });
-  gsap.fromTo("#lb button, .lb-c", { opacity: 0 }, { opacity: 1, duration: T(0.3), delay: T(0.15) });
+  gsap.fromTo("#lb button, .lb-c, .lb-d", { opacity: 0 }, { opacity: 1, duration: T(0.3), delay: T(0.15) });
   imgEl.dataset.flipId = lb.img.dataset.flipId = "lb";
   const state = Flip.getState(imgEl, { props: "borderRadius" });
   Flip.from(state, { targets: lb.img, duration: T(0.6), ease: "expo.out", scale: true });
 }
-function lbCount() { $(".lb-c").textContent = lb.list.length > 1 ? `${lb.i + 1} / ${lb.list.length}` : ""; }
+function lbCount() {
+  $(".lb-c").textContent = lb.list.length > 1 ? `${lb.i + 1} / ${lb.list.length}` : "";
+  const a = $(".lb-d"), img = lb.list[lb.i];
+  if (a && img) { a.href = img.getAttribute("src"); a.download = dlName(img.getAttribute("src")); }
+}
 function lbClose() {
   if (!lb.el?.classList.contains("on")) return;
   const back = lb.list[lb.i];
   const done = () => { lb.el.classList.remove("on"); lb.el.setAttribute("aria-hidden", "true"); gsap.set(lb.img, { clearProps: "all" }); };
-  gsap.to(".lb-bg, #lb button, .lb-c", { opacity: 0, duration: T(0.3) });
+  gsap.to(".lb-bg, #lb button, .lb-c, .lb-d", { opacity: 0, duration: T(0.3) });
   const r = back?.getBoundingClientRect();
   if (back && r && r.bottom > 0 && r.top < innerHeight) Flip.fit(lb.img, back, { duration: T(0.45), ease: "expo.inOut", scale: true, onComplete: done });
   else gsap.to(lb.img, { opacity: 0, scale: 0.96, duration: T(0.25), onComplete: done });
@@ -106,7 +114,7 @@ const modalBtn = (label, title, html) => { const k = `m${modalN++}`; MODALS[k] =
 function segMove(seg, instant) {
   let bg = $(".seg-bg", seg);
   if (!bg) { bg = document.createElement("i"); bg.className = "seg-bg"; seg.prepend(bg); }
-  const on = $("button.on", seg);
+  const on = $(":scope > .on", seg);
   if (!on) return gsap.set(bg, { opacity: 0 });
   gsap.to(bg, { left: on.offsetLeft, width: on.offsetWidth, opacity: 1, duration: instant ? 0 : T(0.4), ease: "expo.out" });
 }
@@ -141,6 +149,7 @@ const ring = (v, label, color = "#16161a") => `<div class="ring"><svg viewBox="0
 document.addEventListener("click", (e) => {
   const t = e.target;
   if (t.matches("img[data-z]") && !t.closest("#lb")) return lbOpen(t);
+  if (t.closest(".lb-d")) return;
   if (t.closest("#lb")) { if (t.matches(".lb-p")) return lbStep(-1); if (t.matches(".lb-n")) return lbStep(1); return lbClose(); }
   if (t.matches("[data-layout]")) return toggleLayout(t);
   if (t.matches("[data-modal]")) { const m = MODALS[t.dataset.modal]; return m && modal(m.title, m.html, t); }
