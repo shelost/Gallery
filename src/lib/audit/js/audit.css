@@ -621,3 +621,21 @@ details.more[open] > summary { margin-bottom: 20px; }
 /* The panel scrolls; nothing in it is squeezed to fit the window. */
 .cx-side > *, .cx-side textarea { flex-shrink: 0; }
 .cx-side textarea { min-height: 38px; field-sizing: content; max-height: 200px; }
+
+/* ---------- Library: wide and still. The photos are the page: edge to edge, square-ish, nothing moving under the pointer. ---------- */
+main:has(#view[data-view="library"]) { padding: 24px 24px 100px; }
+#view[data-view="library"] > * { max-width: 1680px; }
+#view[data-view="library"] .banner { margin: -24px -24px 0 !important; height: 180px; gap: 2px; }
+#view[data-view="library"] .blk { margin-top: 28px; }
+#view[data-view="library"] h2::after { display: none; }
+#view[data-view="library"] .sb { gap: 6px; }
+#view[data-view="library"] .sb-t { border-radius: 6px; padding: 18px; transition: none; }
+#view[data-view="library"] .sb-t:hover { transform: none; box-shadow: none; }
+#view[data-view="library"] > .wide:not(.banner) { margin-top: 36px; padding: 0; max-width: 1680px; }
+#view[data-view="library"] .wide-h { max-width: none; margin: 0 0 12px; }
+#view[data-view="library"] .lib-grid.big { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 4px; margin-top: 12px; }
+#view[data-view="library"] .lib-grid.big .sl { border-radius: 3px; }
+#view[data-view="library"] .lib-grid.big figcaption { margin-top: 4px; }
+#view[data-view="library"] .sl img { transition: none; }
+#view[data-view="library"] .sl:hover img { transform: none; }
+@media (max-width: 700px) { main:has(#view[data-view="library"]) { padding: 16px 12px 80px; } #view[data-view="library"] .banner { margin: -16px -12px 0 !important; height: 130px; } }
