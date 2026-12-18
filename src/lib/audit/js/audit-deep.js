@@ -169,12 +169,13 @@ async function refreshHandle(h) {
   if (imagesMd) state.imagesMd[h] = imagesMd;
   if (faces) state.faces[h] = faces;
   if (lib) state.libs[h] = lib;
-  if (gens) state.gens = gens;
+  if (gens) { state.gens = gens; applyJobEdits(); }
   if (style) state.studies[h] = { md: style, format };
   if (state.tab === h) draw(true, true);
 }
 /* Every 5 s; every 2 s while a carousel is being written, so its live frames keep up. */
 (function tick() {
-  livePoll().finally(() => setTimeout(tick, state.queue.some((q) => q.status === "running") ? 2000 : 5000));
+  // state is declared by audit-app.js, which loads after this file: a poll that ends first must not stop the loop.
+  livePoll().finally(() => setTimeout(tick, typeof state !== "undefined" && state.queue.some((q) => q.status === "running") ? 2000 : 5000));
 })();
 document.addEventListener("visibilitychange", () => livePoll());
