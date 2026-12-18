@@ -20,9 +20,17 @@ function slideUrl(draft, i, width = 540) {
   return shots.get(key);
 }
 const jobKey = (j) => `${j.handle}/${j.id}`;
+/* A cloud carousel comes with its words not yet placed (nothing in the cloud can measure text): the
+   editor's own placement runs here, once its fonts are in, then it draws like any other. */
+async function placed(d) {
+  if (!d?.slides || !d.cloud || d.cloud.placed) return d;
+  const r = await RENDER();
+  const out = await r.settle(d, d.cloud.place, d.cloud.subjects || []);
+  return { ...out, cloud: { ...d.cloud, placed: true } };
+}
 async function draftOf(j) {
   const k = jobKey(j);
-  if (!(k in drafts)) drafts[k] = j.carousel ? await getJson(`${j.handle}/gens/${j.id}/carousel.json`) : null;
+  if (!(k in drafts)) drafts[k] = j.carousel ? await placed(await getJson(`${j.handle}/gens/${j.id}/carousel.json`)) : null;
   return drafts[k];
 }
 
@@ -70,7 +78,7 @@ const inScope = (q, h = scopeH()) => (h ? q.handle === h : q.status !== "failed"
 function pendingRows(h) {
   const mine = state.queue.filter((q) => inScope(q, h) && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   return mine.map((q) => {
-    const st = q.status === "running" ? runningLine(q) : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : state.runner && Date.now() - Date.parse(state.runner.at) < 9e4 ? "Queued" : "Queued · the sandbox is offline";
+    const st = q.status === "running" ? runningLine(q) : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : q.engine === "cloud" ? "Waiting for a free worker" : state.mac && Date.now() - Date.parse(state.mac.at) < 9e4 ? "Queued on the Mac" : "Queued · the Mac sandbox is offline";
     // A failed request is one line with its reason, not a row of empty slides.
     if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed"><p class="mj-fail">${h ? "" : `${esc(nameOf(q.handle))} · `}<b>${esc(cap1(q.prompt))}</b> ${st}</p></article>`;
     return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}"><div class="mj-s rail">${Array.from({ length: PH }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`).join("")}</div>
@@ -88,22 +96,57 @@ function typical() {
 }
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const elapsed = (q) => Math.max(0, (Date.now() - Date.parse(q.startedAt || q.at)) / 1000);
+/* What a request is doing now, in a few words. */
+function stageOf(q) {
+  if (q.status === "queued") return q.engine === "cloud" ? "Waiting for a worker" : "Queued on the Mac";
+  if (!q.live) return "Planning";
+  return q.slides ? `Writing slide ${q.slides + 1}` : "Writing the slides";
+}
 function runningLine(q) {
   const { total, plan } = typical(), t = elapsed(q), left = Math.max(0, total - t);
-  const stage = q.live ? "Writing the slides" : `Planning, usually ~${clock(plan)}`;
+  const stage = q.live ? stageOf(q) : `Planning, usually ~${clock(plan)}`;
   return `${stage} · ${clock(t)}${left > 5 ? ` · about ${Math.ceil(left / 60)} min left` : " · finishing"}`;
 }
-const etaPart = (q) => Math.min(0.97, elapsed(q) / typical().total);
-setInterval(() => { if ((state.tab === "jobs" || state.view === "sandbox") && state.queue.some((q) => inScope(q) && q.status === "running")) sandboxPending(); }, 1000);
+/* How far along: slides written out of the usual count once they are coming, else time against the usual run. */
+const etaPart = (q) => Math.min(0.97, Math.max(q.slides ? q.slides / PH : 0, elapsed(q) / typical().total));
+setInterval(() => { if ((state.tab === "jobs" || state.view === "sandbox") && state.queue.some((q) => inScope(q) && (q.status === "running" || q.status === "queued"))) sandboxPending(); }, 1000);
 
 const liveSeen = {};
 function drawLive(q) {
   const rail = $(`[data-q="${CSS.escape(q.id)}"] .rail`);
   if (!rail || !q.live || liveSeen[q.id] === q.live) return;
   liveSeen[q.id] = q.live;
-  getJson(`${q.handle}/gens/${q.jobId}/live.json`).then((d) => d?.slides && fillRail(rail, d, true));
+  getJson(`${q.handle}/gens/${q.jobId}/live.json`).then(placed).then((d) => d?.slides && fillRail(rail, d, true));
+}
+/* Jobs: every request not back yet, one line each, so a glance says what the workers are doing. */
+const waitLine = (q) => (q.status === "running" ? clock(elapsed(q)) : `waiting ${clock(elapsed(q))}`);
+function runningTable() {
+  const open = state.queue
+    .filter((q) => q.status === "running" || q.status === "queued")
+    .sort((a, b) => (a.status === b.status ? (a.at || "").localeCompare(b.at || "") : a.status === "running" ? -1 : 1));
+  if (!open.length) return "";
+  return `<table class="mj-tab"><thead><tr><th>Creator</th><th>Prompt</th><th>Stage</th><th>Progress</th><th class="t">Time</th></tr></thead><tbody>${open
+    .map((q) => `<tr data-run="${esc(q.id)}" class="${esc(q.status)}"><td>${whoTag(q.handle)}</td><td class="p">${esc(cap1(q.prompt))}</td><td class="st">${esc(stageOf(q))}${q.engine === "cloud" ? "" : '<span class="mac"> · Mac</span>'}</td><td class="pr"><span class="mj-eta"><i style="--p:${(q.status === "running" ? etaPart(q) : 0).toFixed(3)}"></i></span></td><td class="t">${waitLine(q)}</td></tr>`)
+    .join("")}</tbody></table>`;
+}
+function runningTick() {
+  const box = $("#mj-run");
+  if (!box) return;
+  const open = state.queue.filter((q) => q.status === "running" || q.status === "queued");
+  const rows = $$("tr[data-run]", box);
+  if (rows.length !== open.length || !open.every((q) => rows.some((r) => r.dataset.run === q.id && r.className === q.status))) {
+    box.innerHTML = runningTable();
+    return;
+  }
+  for (const q of open) {
+    const r = $(`tr[data-run="${CSS.escape(q.id)}"]`, box);
+    $(".st", r).innerHTML = `${esc(stageOf(q))}${q.engine === "cloud" ? "" : '<span class="mac"> · Mac</span>'}`;
+    $(".t", r).textContent = waitLine(q);
+    $(".pr i", r).style.setProperty("--p", (q.status === "running" ? etaPart(q) : 0).toFixed(3));
+  }
 }
 function sandboxPending() {
+  runningTick();
   const box = $("#mj-pending");
   if (!box) return;
   const mine = state.queue.filter((q) => inScope(q) && q.status !== "done");
@@ -159,8 +202,28 @@ document.addEventListener("keydown", (e) => {
   $("#mj-form").requestSubmit();
 });
 
+/* Why the cloud said no, in words. */
+const REFUSED = {
+  "daily-cap": "Today's spending cap is reached. It resets at midnight UTC.",
+  "visitor-busy": "You already have carousels being written. Try again when one finishes.",
+  "visitor-hourly": "That's the hourly limit for one visitor. Try again in a little while.",
+  "queue-full": "The queue is full right now. Try again in a minute.",
+  "no-profile": "This creator isn't set up in the cloud yet.",
+  offline: "The generator didn't answer. Try again in a minute.",
+};
+function refused(reason) {
+  const el = $("#mj-runner");
+  if (!el) return;
+  el.innerHTML = `<i class="dot warn"></i>${esc(REFUSED[reason] || REFUSED.offline)}`;
+  clearTimeout(refused.t);
+  refused.t = setTimeout(() => (el.innerHTML = runnerLine()), 8000);
+}
 async function ask(h, prompt) {
-  const r = await fetch("/audit/queue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: h, prompt }) }).then((x) => (x.ok ? x.json() : null), () => null);
+  const r = await fetch("/audit/queue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: h, prompt }) }).then(
+    async (x) => (x.ok ? x.json() : { refused: (await x.json().catch(() => ({}))).reason || "offline" }),
+    () => ({ refused: "offline" }),
+  );
+  if (r?.refused) refused(r.refused);
   if (!r?.id) return null;
   state.queue = [r, ...state.queue];
   sandboxPending();
@@ -419,6 +482,7 @@ function jobsView() {
     </form>
     <div class="mj-under"><span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
     <p class="mj-sum" id="mj-count">${jobsCount()}</p>
+    <div id="mj-run">${runningTable()}</div>
     <div id="mj-pending">${pendingRows(null)}</div>
     ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}">${esc(day)}</h3>${js.map((j) => genRow(j, false, true)).join("")}`).join("")}
   </section>`;

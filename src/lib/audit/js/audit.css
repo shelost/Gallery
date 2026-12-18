@@ -683,3 +683,18 @@ main:has(#view[data-view="library"]) { padding: 24px 24px 100px; }
 .mj-pick .av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
 .mj-pick select { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 550; color: var(--ink); padding: 4px 2px; cursor: pointer; outline: none; }
 .mj-pick select:focus-visible { box-shadow: 0 0 0 2px #6355ff55; border-radius: 6px; }
+
+/* Jobs: what is running right now, one line each (creator, prompt, stage, progress, time). */
+#mj-run { max-width: 900px; margin: 0 auto 18px; }
+.mj-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.mj-tab th { text-align: left; font-weight: 500; color: var(--ink3); font-size: 11px; padding: 0 12px 6px 0; }
+.mj-tab td { padding: 8px 12px 8px 0; border-top: 1px solid var(--line); vertical-align: middle; }
+.mj-tab td.p { color: var(--ink); max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mj-tab td.st { color: var(--acc); font-weight: 550; white-space: nowrap; }
+.mj-tab tr.queued td.st { color: var(--ink3); font-weight: 450; }
+.mj-tab td.pr { width: 120px; }
+.mj-tab td.pr .mj-eta { display: block; margin: 0; }
+.mj-tab .t { color: var(--ink3); white-space: nowrap; text-align: right; padding-right: 0; }
+.mj-tab td.st .mac { color: var(--ink3); font-weight: 450; }
+.mj-runner .dot.warn { background: #e0a100; }
+@media (max-width: 640px) { .mj-tab th:nth-child(2), .mj-tab td.p { display: none; } }

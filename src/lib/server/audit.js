@@ -52,18 +52,74 @@ export async function file(path) {
 	const type = TYPES[extname(clean).toLowerCase()] ?? 'application/octet-stream';
 	/* Data files change as the pipelines run, so they are always read fresh; images keep their hour. */
 	const headers = { ...(type.startsWith('application/json') || type.startsWith('text/') ? FRESH : HEADERS), 'content-type': type };
+	if (clean === '_gens/state.json' && cloudOn()) return withCloudGens(headers);
 	if (env.BLOB_READ_WRITE_TOKEN) {
 		const got = await get(`audit/${clean}`, { access: 'private', token: env.BLOB_READ_WRITE_TOKEN, useCache: !headers['cache-control'].includes('no-cache') }).catch(() => null);
-		if (!got || got.statusCode !== 200) return new Response('Not found', { status: 404 });
-		return new Response(got.stream, { headers });
+		if (got?.statusCode === 200) return new Response(got.stream, { headers });
+		return cloudFile(clean, headers);
 	}
 	try {
 		const body = await readFile(join(process.cwd(), 'audit-data/files', clean));
 		return new Response(body, { headers });
 	} catch {
-		return new Response('Not found', { status: 404 });
+		return cloudFile(clean, headers);
 	}
 }
+
+/*
+ * The cloud generator (sahasra packages/ovid-cloud, a Cloudflare Worker): it writes carousels with
+ * nobody's Mac on, several at once. This server is its only caller (AUDIT_WORKER_URL and
+ * AUDIT_WORKER_TOKEN, set in Vercel), so the page's password stays the only way in. Its runs live
+ * where the Mac's do (<handle>/gens/<id>/), in its own storage: a file Blob doesn't have is asked of it.
+ */
+const cloudOn = () => !!(env.AUDIT_WORKER_URL && env.AUDIT_WORKER_TOKEN);
+function cloud(path, init = {}) {
+	return fetch(`${env.AUDIT_WORKER_URL.replace(/\/$/, '')}${path}`, {
+		...init,
+		headers: { authorization: `Bearer ${env.AUDIT_WORKER_TOKEN}`, ...(init.headers ?? {}) },
+		signal: AbortSignal.timeout(8000)
+	});
+}
+
+async function cloudFile(clean, headers) {
+	if (!cloudOn()) return new Response('Not found', { status: 404 });
+	const res = await cloud(`/files/${clean.split('/').map(encodeURIComponent).join('/')}`).catch(() => null);
+	if (!res?.ok) return new Response('Not found', { status: 404 });
+	return new Response(res.body, { headers });
+}
+
+/* The finished carousels: the Mac's (_gens/state.json in Blob) and the cloud's, newest first. */
+async function withCloudGens(headers) {
+	const [mac, cloudJobs] = await Promise.all([
+		readStore('_gens/state.json').catch(() => ({})),
+		cloud('/gens').then((r) => (r.ok ? r.json() : { jobs: [] }), () => ({ jobs: [] }))
+	]);
+	const jobs = [...(mac.jobs ?? []), ...(cloudJobs.jobs ?? [])];
+	return new Response(JSON.stringify({ ...mac, jobs }), { headers });
+}
+
+/* What the cloud is doing: its requests, and today's spending against its cap. Null when it is off or down. */
+export async function readCloudQueue() {
+	if (!cloudOn()) return null;
+	return cloud('/jobs').then((r) => (r.ok ? r.json() : null), () => null);
+}
+
+/** A visitor as the cloud's limits see them: their address, hashed with a secret so it can't be read back. */
+export const visitorOf = (address) => createHmac('sha256', env.AUDIT_PASSWORD || 'local').update(`visitor:${address}`).digest('hex').slice(0, 24);
+
+/** Ask the cloud for a carousel: the queued item, or the reason it said no. */
+export async function addCloudJob(handle, prompt, visitor) {
+	const res = await cloud('/jobs', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json', 'x-ovid-visitor': visitor },
+		body: JSON.stringify({ handle, prompt })
+	}).catch(() => null);
+	if (!res) return { reason: 'offline' };
+	const body = await res.json().catch(() => ({}));
+	if (res.ok && body.item) return { item: body.item };
+	return { reason: body.reason ?? (res.status === 404 ? 'no-profile' : 'offline') };
+}
+export const cloudReady = cloudOn;
 
 /* A small JSON object kept beside the data (Blob in production, audit-data/ locally). */
 async function readStore(name) {
