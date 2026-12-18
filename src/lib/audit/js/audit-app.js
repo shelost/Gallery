@@ -44,7 +44,7 @@ const avatarImg = (h) => (state.avatars[h] ? `<img class="av" src="${esc(src(`${
 /* The top bar: who is open, and their three pages. */
 function drawBar() {
   const t = state.tab, creator = isCreator(t);
-  const label = creator ? nameOf(t) : STUDIES.find(([id]) => id === t)?.[1] || t;
+  const label = creator ? nameOf(t) : t === "jobs" ? "Jobs" : STUDIES.find(([id]) => id === t)?.[1] || t;
   $("#who").innerHTML = `${creator ? avatarImg(t) : `<span class="av av-study"></span>`}<span>${esc(label)}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
   const views = $("#views");
   views.hidden = !creator;
@@ -63,6 +63,7 @@ function pickerHtml() {
     return `<a href="#${esc(h)}/${state.view}" class="pk ${h === state.tab ? "on" : ""}" data-h="${esc(h)}">${avatarImg(h)}<span><b>${esc(nameOf(h))}</b><small>@${esc(h)}${n ? ` · ${n} posts` : ""}</small></span><i class="dot"></i></a>`;
   };
   return `<p class="pk-h">Creators</p><div class="pk-g">${CREATORS.map(card).join("")}</div>
+    <p class="pk-h">Sandbox</p><div class="pk-s"><a href="#jobs" class="${state.tab === "jobs" ? "on" : ""}">Jobs, every creator</a></div>
     <p class="pk-h">Studies</p><div class="pk-s">${STUDIES.map(([id, l]) => `<a href="#${id}" class="${id === state.tab ? "on" : ""}">${l}</a>`).join("")}</div>`;
 }
 function pickerOpen() {
@@ -87,6 +88,7 @@ addEventListener("keydown", (e) => e.key === "Escape" && pickerClose());
 function render() {
   const t = state.tab, accts = accounts();
   if (isCreator(t) && state.deep[t]) return creatorView(t, accts.find((x) => x.handle === t));
+  if (t === "jobs") return jobsView();
   if (t === "comparison") return comparisonView(state.comparison);
   if (t === "fonts") return fontsView(state.john, accts);
   if (t === "devices") return deviceView(state.devices);
@@ -126,6 +128,7 @@ function draw(first, quiet) {
 function after() {
   const v = $("#view");
   if (isCreator(state.tab) && state.deep[state.tab]) afterCreator();
+  if (state.tab === "jobs") jobsAfter();
   if (state.tab === "fonts") fontsAfter(v);
   if (state.tab === "devices") fillShots();
   if (state.tab === "detext") detextAfter();
