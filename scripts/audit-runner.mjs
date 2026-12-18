@@ -77,6 +77,14 @@ async function showLive(item, id, n) {
 	await save(item);
 }
 
+// Why a generator that crashed stopped: its `error: …` line, not the runtime's trailer ("Bun v1.4.4
+// (macOS arm64)") or a stack frame, which is all the last line holds after a crash.
+const crashReason = (out) => {
+	const lines = out.split('\n').map((l) => l.trim()).filter(Boolean);
+	const said = lines.findLast((l) => /^(error|\w*Error)\b:?/.test(l));
+	return said || lines.findLast((l) => !/^(Bun v|Node\.js v|at |\^|\d+ \|)/.test(l)) || 'no output';
+};
+
 /*
  * generate.ts prints START <handle>/gens/<id> when it begins, LIVE <handle>/gens/<id> <n> each time
  * the carousel's draft changes, and DONE <handle>/gens/<id> … or FAIL <handle>/gens/<id> <reason> at the end.
@@ -97,7 +105,7 @@ function generate(item) {
 		child.stderr.on('data', (d) => (out += d));
 		child.on('close', () => {
 			const done = out.match(/^DONE \S+\/gens\/(\S+)/m), fail = out.match(/^FAIL \S+\/gens\/\S+ (.*)$/m);
-			ok(done ? { id: done[1] } : { error: (fail?.[1] || out.trim().split('\n').pop() || 'no output').slice(0, 200) });
+			ok(done ? { id: done[1] } : { error: (fail?.[1] || crashReason(out)).slice(0, 200) });
 		});
 	});
 }
