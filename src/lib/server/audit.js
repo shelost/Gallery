@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, normalize, extname } from 'node:path';
 import { env } from '$env/dynamic/private';
 import { dev } from '$app/environment';
-import { get, list, put } from '@vercel/blob';
+import { BlobPreconditionFailedError, get, list, put } from '@vercel/blob';
 
 /*
  * The /audit page is private: one shared password (AUDIT_PASSWORD, set in Vercel), kept as a
@@ -145,6 +145,43 @@ async function writeStore(name, value) {
 	await mkdir(dirname(path), { recursive: true });
 	await writeFile(path, body);
 }
+
+/*
+ * Change a store in place: read it, let edit() change it, and write it back only if no one else wrote it
+ * meanwhile (the Blob ETag); if someone did, read again and redo the change. Returns what edit() returns.
+ */
+async function updateStore(name, edit) {
+	const token = env.BLOB_READ_WRITE_TOKEN;
+	if (!token) {
+		const value = await readStore(name);
+		const out = edit(value);
+		await writeStore(name, value);
+		return out;
+	}
+	for (let attempt = 0; attempt < 6; attempt++) {
+		const got = await get(`audit/${name}`, { access: 'private', token, useCache: false }).catch(() => null);
+		const exists = got?.statusCode === 200;
+		const value = exists ? JSON.parse(await new Response(got.stream).text()) : {};
+		const out = edit(value);
+		try {
+			// A store that isn't there yet is only created if it still isn't, so a racing first write is not lost either.
+			await put(`audit/${name}`, JSON.stringify(value, null, 1), { access: 'private', token, addRandomSuffix: false, contentType: 'application/json', ...(exists ? { ifMatch: got.blob.etag } : { allowOverwrite: false }) });
+			return out;
+		} catch (e) {
+			if (exists && !(e instanceof BlobPreconditionFailedError)) throw e;
+			await new Promise((ok) => setTimeout(ok, 40 * 2 ** attempt + Math.random() * 40));
+		}
+	}
+	throw new Error(`${name} kept changing under us`);
+}
+
+/*
+ * What the page changed about a finished sandbox carousel, keyed by "<handle>/<run id>": { status, feedback }.
+ * Kept apart from _gens/state.json because the runner rewrites that file whole from its own copy, which would
+ * undo any change made here; the page lays these over it. Removing only hides a job: no file is deleted.
+ */
+export const readJobEdits = () => readStore('_jobs.json');
+export const updateJobEdits = (edit) => updateStore('_jobs.json', edit);
 
 /* Grades: what the reviewer thought of each generated carousel, keyed by "<handle>/<run id>". */
 export const readGrades = () => readStore('_grades.json');
