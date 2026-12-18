@@ -228,7 +228,7 @@ document.addEventListener("submit", async (e) => {
   if (!prompt) return i.focus();
   const go = $(".mj-go");
   go.disabled = true;
-  const r = await ask(cur.h, prompt);
+  const r = await ask($("#mj-h")?.value || cur.h, prompt);
   go.disabled = false;
   if (!r) return gsap.fromTo("#mj-form", { x: -6 }, { x: 0, duration: T(0.4), ease: "elastic.out(1, .3)" });
   i.value = "";

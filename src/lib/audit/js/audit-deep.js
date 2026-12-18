@@ -126,8 +126,9 @@ function progressView(h) {
 function liveBadge() {
   const n = CREATORS.filter(running).length;
   const el = $("#live");
-  el.hidden = !n;
-  el.textContent = n ? `${n} running` : "";
+  el.classList.toggle("on", !!n);
+  el.classList.toggle("here", state.tab === "jobs");
+  el.textContent = n ? `${n} running` : "Jobs";
   for (const a of $$("#picker .pk")) a.classList.toggle("live", running(a.dataset.h));
 }
 
@@ -144,6 +145,7 @@ async function livePoll(first) {
   if (q) Object.assign(state, { queue: q.items || [], runner: q.runner || null });
   if (first) return;
   liveBadge();
+  if (state.tab === "jobs") return jobsPoll(prevQ);
   const h = cur?.h;
   if (!h || state.tab !== h) return;
   const box = $("#prog");

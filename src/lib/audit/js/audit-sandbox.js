@@ -51,24 +51,30 @@ const SB_ICON = {
   again: `<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 };
 const iconBtn = (act, icon, label) => `<button type="button" class="ib" data-act="${act}" aria-label="${label}" title="${label}">${SB_ICON[icon]}</button>`;
-function genRow(j, fresh) {
+function genRow(j, fresh, who) {
   const g = state.grades?.[gradeKey(j)];
   const shots = j.slides.map((f, i) => `<figure class="sl lv" data-i="${i}"><img loading="lazy" src="${esc(src(`${j.handle}/gens/${j.id}/${f}`))}" alt=""><span class="n">${i + 1}</span></figure>`).join("");
   return `<article class="mj-row ${fresh ? "fresh" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}">
     <div class="mj-s rail" data-act="open">${shots}</div>
-    <aside class="mj-m"><p class="mj-p">${esc(cap1(j.prompt))}</p>
+    <aside class="mj-m">${who ? whoTag(j.handle) : ""}<p class="mj-p">${esc(cap1(j.prompt))}</p>
       <div class="mj-x">${g?.grade ? `<span class="mj-g">${g.grade}/5</span>` : ""}${j.carousel ? "" : `<span class="mj-baked" title="Made before drafts were kept: its slides are pictures">Pictures</span>`}<span class="sp"></span>${iconBtn("open", "open", "Open")}${iconBtn("zip", "zip", "Download slides as PNGs")}${iconBtn("again", "again", j.carousel ? "Run again" : "Run again as a live carousel")}</div>
     </aside></article>`;
 }
+/* Whose carousel a row is, on the Jobs page where every creator's share one list. */
+const whoTag = (h) => `<a class="mj-who" href="#${esc(h)}/sandbox">${avatarImg(h)}<span>${esc(nameOf(h))}</span></a>`;
+/* The creator the sandbox rows are for: one on their Sandbox page, every creator (null) on Jobs. */
+const scopeH = () => (state.tab === "jobs" ? null : cur?.h);
+/* On Jobs a failed request stays for three hours, so one bad afternoon does not bury what is running. */
+const inScope = (q, h = scopeH()) => (h ? q.handle === h : q.status !== "failed" || Date.now() - Date.parse(q.endedAt || q.at) < 108e5);
 /* Asked for and not back yet: grey slides at once, then the carousel as Stanley writes it. */
 function pendingRows(h) {
-  const mine = state.queue.filter((q) => q.handle === h && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+  const mine = state.queue.filter((q) => inScope(q, h) && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   return mine.map((q) => {
     const st = q.status === "running" ? runningLine(q) : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : state.runner && Date.now() - Date.parse(state.runner.at) < 9e4 ? "Queued" : "Queued · the sandbox is offline";
     // A failed request is one line with its reason, not a row of empty slides.
-    if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed"><p class="mj-fail"><b>${esc(cap1(q.prompt))}</b> ${st}</p></article>`;
+    if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed"><p class="mj-fail">${h ? "" : `${esc(nameOf(q.handle))} · `}<b>${esc(cap1(q.prompt))}</b> ${st}</p></article>`;
     return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}"><div class="mj-s rail">${Array.from({ length: PH }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`).join("")}</div>
-      <aside class="mj-m"><p class="mj-p">${esc(cap1(q.prompt))}</p><div class="mj-x"><span class="mj-st">${st}</span></div>${q.status === "running" ? `<div class="mj-eta"><i style="--p:${etaPart(q).toFixed(3)}"></i></div>` : ""}</aside></article>`;
+      <aside class="mj-m">${h ? "" : whoTag(q.handle)}<p class="mj-p">${esc(cap1(q.prompt))}</p><div class="mj-x"><span class="mj-st">${st}</span></div>${q.status === "running" ? `<div class="mj-eta"><i style="--p:${etaPart(q).toFixed(3)}"></i></div>` : ""}</aside></article>`;
   }).join("");
 }
 /* How long a carousel takes, from the runs already done: the time until Stanley's first draft
@@ -88,7 +94,7 @@ function runningLine(q) {
   return `${stage} · ${clock(t)}${left > 5 ? ` · about ${Math.ceil(left / 60)} min left` : " · finishing"}`;
 }
 const etaPart = (q) => Math.min(0.97, elapsed(q) / typical().total);
-setInterval(() => { if (state.view === "sandbox" && state.queue.some((q) => q.handle === cur?.h && q.status === "running")) sandboxPending(); }, 1000);
+setInterval(() => { if ((state.tab === "jobs" || state.view === "sandbox") && state.queue.some((q) => inScope(q) && q.status === "running")) sandboxPending(); }, 1000);
 
 const liveSeen = {};
 function drawLive(q) {
@@ -100,12 +106,13 @@ function drawLive(q) {
 function sandboxPending() {
   const box = $("#mj-pending");
   if (!box) return;
-  const mine = state.queue.filter((q) => q.handle === cur.h && q.status !== "done");
+  const mine = state.queue.filter((q) => inScope(q) && q.status !== "done");
   const rows = $$("[data-q]", box);
   $("#mj-runner") && ($("#mj-runner").innerHTML = runnerLine());
   if (!(rows.length === mine.length && mine.every((q) => rows.some((r) => r.dataset.q === q.id && r.dataset.st === q.status)))) {
     const before = new Set(rows.map((x) => x.dataset.q));
-    box.innerHTML = pendingRows(cur.h);
+    box.innerHTML = pendingRows(scopeH());
+    $("#mj-count") && ($("#mj-count").textContent = jobsCount());
     for (const q of mine) delete liveSeen[q.id];
     gsap.from($$("[data-q]", box).filter((x) => !before.has(x.dataset.q)), { opacity: 0, y: -10, duration: T(0.5), ease: "expo.out" });
   }
@@ -129,7 +136,7 @@ const rowSeen = new IntersectionObserver((es) => {
 }, { rootMargin: "400px" });
 function sandboxRowsAfter() {
   for (const r of $$(".mj-row[data-job]")) rowSeen.observe(r);
-  for (const q of state.queue) if (q.handle === cur.h) drawLive(q);
+  for (const q of state.queue) if (inScope(q)) drawLive(q);
   const i = $("#mj-in");
   if (i) grow(i);
 }
@@ -386,3 +393,53 @@ document.addEventListener("toggle", (e) => {
   afterDeep();
   gsap.from(d.children[1] ? [...d.children].slice(1) : [], { opacity: 0, y: 10, duration: T(0.5), ease: "expo.out", stagger: T(0.03) });
 }, true);
+
+/* ---------- Jobs: every creator's sandbox carousels in one list, as on Midjourney ----------
+   One prompt bar with a creator picker; what is running or queued on top, filling in slide by slide
+   as Stanley writes it; then the newest finished carousels, each marked with whose it is. */
+const madeAt = (j) => (typeof j.createdAt === "number" ? j.createdAt : Date.parse(j.createdAt) || 0);
+const SANDBOX_CREATORS = () => CREATORS.filter((h) => !REELS.includes(h));
+function jobsCount() {
+  const run = state.queue.filter((q) => q.status === "running").length, wait = state.queue.filter((q) => q.status === "queued").length;
+  return [run && `${run} writing`, wait && `${wait} queued`].filter(Boolean).join(" · ") || "Nothing running";
+}
+function jobsView() {
+  const jobs = (state.gens?.jobs || []).filter((j) => !j.status || j.status === "done").sort((a, b) => madeAt(b) - madeAt(a)).slice(0, 60);
+  const groups = [];
+  for (const j of jobs) {
+    const day = DAY(j.createdAt);
+    (groups.at(-1)?.[0] === day ? groups.at(-1)[1] : groups[groups.push([day, []]) - 1][1]).push(j);
+  }
+  const pick = SANDBOX_CREATORS().includes(state.jobsFor) ? state.jobsFor : "jayhoovy";
+  return `<section class="wide sbx jobs">
+    <form class="mj-bar" id="mj-form" autocomplete="off">
+      <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should they post about?" aria-label="Prompt"></textarea>
+      <div class="mj-foot"><label class="mj-pick"><span class="mj-pick-av">${avatarImg(pick)}</span><select id="mj-h" aria-label="Creator">${SANDBOX_CREATORS().map((h) => `<option value="${esc(h)}" ${h === pick ? "selected" : ""}>${esc(nameOf(h))}</option>`).join("")}</select></label><span class="sp"></span><kbd>↵</kbd>
+      <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    </form>
+    <div class="mj-under"><span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
+    <p class="mj-sum" id="mj-count">${jobsCount()}</p>
+    <div id="mj-pending">${pendingRows(null)}</div>
+    ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}">${esc(day)}</h3>${js.map((j) => genRow(j, false, true)).join("")}`).join("")}
+  </section>`;
+}
+function jobsAfter() {
+  sandboxRowsAfter();
+}
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "mj-h") return;
+  state.jobsFor = e.target.value;
+  const av = $(".mj-pick-av");
+  if (av) av.innerHTML = avatarImg(state.jobsFor);
+});
+/* While Jobs is open: the queue keeps its rows live, and a carousel that finishes moves into the list. */
+async function jobsPoll(prevQ) {
+  const finished = state.queue.some((x) => x.status === "done" && prevQ.find((y) => y.id === x.id)?.status !== "done");
+  if (finished) {
+    const gens = await getJson("_gens/state.json");
+    if (gens) state.gens = gens;
+    if (state.tab === "jobs") draw(true, true);
+    return;
+  }
+  if (JSON.stringify(prevQ) !== JSON.stringify(state.queue)) sandboxPending();
+}

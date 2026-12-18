@@ -669,3 +669,17 @@ main:has(#view[data-view="library"]) { padding: 24px 24px 100px; }
 .sb-notes { grid-column: span 2; }
 .sb-notes ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--ink); }
 .sb-notes li::marker { color: var(--ink3); font-variant-numeric: tabular-nums; }
+
+/* Jobs: every creator's sandbox carousels in one list. */
+#live:not(.on) { color: var(--ink2); text-decoration: none; }
+#live:not(.on)::before { display: none; }
+#live { text-decoration: none; }
+#live.here { color: var(--ink); }
+.mj-who { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 550; color: var(--ink2); text-decoration: none; }
+.mj-who .av { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+.mj-who:hover { color: var(--ink); }
+.mj-pick { display: inline-flex; align-items: center; gap: 7px; }
+.mj-pick-av { display: inline-flex; }
+.mj-pick .av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
+.mj-pick select { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 550; color: var(--ink); padding: 4px 2px; cursor: pointer; outline: none; }
+.mj-pick select:focus-visible { box-shadow: 0 0 0 2px #6355ff55; border-radius: 6px; }
