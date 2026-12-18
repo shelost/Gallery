@@ -7,10 +7,20 @@ const drafts = {}; // "<handle>/<id>" -> the draft, once fetched
 const shots = new Map(); // a slide's draft + width -> Promise<object URL>
 const PH = 7; // grey slides a carousel starts with, the usual length
 
+/* Drawing a slide takes the main thread ~13 ms, so the list's slides are drawn one per idle moment rather
+   six at once: scrolling and animations keep their frames. The editor's large slide (1080) goes straight away. */
+let renderChain = Promise.resolve();
+const idle = () => new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 150 }) : setTimeout(ok, 16)));
+function renderSoon(draft, i, width) {
+  if (width >= 1080) return RENDER().then((r) => r.renderSlide(draft, i, width));
+  const job = renderChain.then(idle).then(() => RENDER()).then((r) => r.renderSlide(draft, i, width));
+  renderChain = job.catch(() => {});
+  return job;
+}
 function slideUrl(draft, i, width = 540) {
   const key = `${width}|${draft.aspectRatio || ""}|${JSON.stringify(draft.slides[i])}`;
   if (!shots.has(key)) {
-    shots.set(key, RENDER().then((r) => r.renderSlide(draft, i, width)).then((b) => URL.createObjectURL(b)));
+    shots.set(key, renderSoon(draft, i, width).then((b) => URL.createObjectURL(b)));
     if (shots.size > 500) {
       const [k, v] = shots.entries().next().value;
       shots.delete(k);
@@ -39,14 +49,17 @@ function fillRail(rail, draft, writing) {
   const n = draft?.slides?.length || 0;
   const want = writing ? Math.max(PH, n + 1) : n;
   const figs = $$("figure", rail);
-  for (let i = figs.length; i < want; i++) rail.insertAdjacentHTML("beforeend", `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`);
+  for (let i = figs.length; i < want; i++) {
+    rail.insertAdjacentHTML("beforeend", `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"><span class="n">${i + 1}</span></figure>`);
+    if (figs.length) slideAdded(rail.lastElementChild);
+  }
   $$("figure", rail).slice(want).forEach((f) => f.remove());
   for (let i = 0; i < n; i++) {
     const fig = $$("figure", rail)[i];
     slideUrl(draft, i).then((u) => {
       const img = $("img", fig);
       if (img.getAttribute("src") === u) return;
-      img.onload = () => fig.classList.remove("ph");
+      img.onload = () => { if (fig.classList.contains("ph")) slideArrived(fig); fig.classList.remove("ph"); };
       img.src = u;
     }, () => fig.classList.add("bad"));
   }
@@ -56,16 +69,19 @@ function fillRail(rail, draft, writing) {
 const SB_ICON = {
   open: `<svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   zip: `<svg viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  note: `<svg viewBox="0 0 16 16"><path d="M2.75 3.75a1 1 0 0 1 1-1h8.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7l-2.75 2.5v-2.5h-.5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
+  remove: `<svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.55 8.5h5.9l.55-8.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   again: `<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 };
 const iconBtn = (act, icon, label) => `<button type="button" class="ib" data-act="${act}" aria-label="${label}" title="${label}">${SB_ICON[icon]}</button>`;
 function genRow(j, fresh, who) {
   const g = state.grades?.[gradeKey(j)];
-  const shots = j.slides.map((f, i) => `<figure class="sl lv" data-i="${i}"><img loading="lazy" src="${esc(src(`${j.handle}/gens/${j.id}/${f}`))}" alt=""><span class="n">${i + 1}</span></figure>`).join("");
-  return `<article class="mj-row ${fresh ? "fresh" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}">
+  const shots = j.slides.map((f, i) => `<figure class="sl lv" data-i="${i}"><img loading="lazy" decoding="async" src="${esc(src(`${j.handle}/gens/${j.id}/${f}`))}" alt=""><span class="n">${i + 1}</span></figure>`).join("");
+  return `<article class="mj-row ${fresh ? "fresh" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-flip-id="${rowFid(j.handle, j.id)}">
     <div class="mj-s rail" data-act="open">${shots}</div>
     <aside class="mj-m">${who ? whoTag(j.handle) : ""}<p class="mj-p">${esc(cap1(j.prompt))}</p>
-      <div class="mj-x">${g?.grade ? `<span class="mj-g">${g.grade}/5</span>` : ""}${j.carousel ? "" : `<span class="mj-baked" title="Made before drafts were kept: its slides are pictures">Pictures</span>`}<span class="sp"></span>${iconBtn("open", "open", "Open")}${iconBtn("zip", "zip", "Download slides as PNGs")}${iconBtn("again", "again", j.carousel ? "Run again" : "Run again as a live carousel")}</div>
+      <div class="mj-x">${g?.grade ? `<span class="mj-g">${g.grade}/5</span>` : ""}${j.carousel ? "" : `<span class="mj-baked" title="Made before drafts were kept: its slides are pictures">Pictures</span>`}<span class="sp"></span>${iconBtn("feedback", "note", "Leave feedback").replace("<button", '<button aria-expanded="false"')}${iconBtn("open", "open", "Open")}${iconBtn("zip", "zip", "Download slides as PNGs")}${iconBtn("again", "again", j.carousel ? "Run again" : "Run again as a live carousel")}<i class="mj-x-sep"></i>${iconBtn("remove", "remove", "Remove from Jobs")}</div>
+      ${fbHtml()}${notesHtml(j)}
     </aside></article>`;
 }
 /* Whose carousel a row is, on the Jobs page where every creator's share one list. */
@@ -80,8 +96,8 @@ function pendingRows(h) {
   return mine.map((q) => {
     const st = q.status === "running" ? runningLine(q) : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : q.engine === "cloud" ? "Waiting for a free worker" : state.mac && Date.now() - Date.parse(state.mac.at) < 9e4 ? "Queued on the Mac" : "Queued · the Mac sandbox is offline";
     // A failed request is one line with its reason, not a row of empty slides.
-    if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed"><p class="mj-fail">${h ? "" : `${esc(nameOf(q.handle))} · `}<b>${esc(cap1(q.prompt))}</b> ${st}</p></article>`;
-    return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}"><div class="mj-s rail">${Array.from({ length: PH }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`).join("")}</div>
+    if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed" data-flip-id="${fid(`q-${q.id}`)}"><p class="mj-fail">${h ? "" : `${esc(nameOf(q.handle))} · `}<b>${esc(cap1(q.prompt))}</b> ${st}</p></article>`;
+    return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}" data-flip-id="${fid(`q-${q.id}`)}"><div class="mj-s rail">${Array.from({ length: PH }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`).join("")}</div>
       <aside class="mj-m">${h ? "" : whoTag(q.handle)}<p class="mj-p">${esc(cap1(q.prompt))}</p><div class="mj-x"><span class="mj-st">${st}</span></div>${q.status === "running" ? `<div class="mj-eta"><i style="--p:${etaPart(q).toFixed(3)}"></i></div>` : ""}</aside></article>`;
   }).join("");
 }
@@ -153,11 +169,11 @@ function sandboxPending() {
   const rows = $$("[data-q]", box);
   $("#mj-runner") && ($("#mj-runner").innerHTML = runnerLine());
   if (!(rows.length === mine.length && mine.every((q) => rows.some((r) => r.dataset.q === q.id && r.dataset.st === q.status)))) {
-    const before = new Set(rows.map((x) => x.dataset.q));
-    box.innerHTML = pendingRows(scopeH());
-    $("#mj-count") && ($("#mj-count").textContent = jobsCount());
+    flipAround(() => {
+      box.innerHTML = pendingRows(scopeH());
+      $("#mj-count") && ($("#mj-count").textContent = jobsCount());
+    });
     for (const q of mine) delete liveSeen[q.id];
-    gsap.from($$("[data-q]", box).filter((x) => !before.has(x.dataset.q)), { opacity: 0, y: -10, duration: T(0.5), ease: "expo.out" });
   }
   for (const q of mine) {
     const row = $(`[data-q="${CSS.escape(q.id)}"]`, box);
@@ -291,14 +307,14 @@ async function openCx(j, at = 0) {
   document.documentElement.style.overflow = "hidden";
   cxDraw();
   cxSide();
-  gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: T(0.22), ease: "power2.out" });
-  gsap.fromTo(".cx-stage", { scale: 0.97 }, { scale: 1, duration: T(0.35), ease: "expo.out" });
+  cxIn(el, cx.from);
 }
 function closeCx() {
   const el = $("#cx");
   if (!el?.classList.contains("on")) return;
   flushSave();
-  gsap.to(el, { opacity: 0, duration: T(0.16), ease: "power2.in", onComplete: () => { el.classList.remove("on"); document.documentElement.style.overflow = ""; } });
+  const back = cx.j && $(`.mj-row[data-job="${CSS.escape(cx.j.id)}"] figure[data-i="${cx.i}"]`);
+  cxOut(el, back || cx.from, () => { el.classList.remove("on"); document.documentElement.style.overflow = ""; });
   cx.j = null;
 }
 const cxCount = () => cx.d?.slides?.length || cx.j.slides.length;
@@ -374,7 +390,7 @@ document.addEventListener("click", (e) => {
     const j = row ? jobOf(row.dataset.h, row.dataset.job) : cx.j;
     if (!j) return;
     const a = act.dataset.act;
-    if (a === "open") return openCx(j, Number(t.closest("[data-i]")?.dataset.i || 0));
+    if (a === "open") { cx.from = t.closest("figure") || $(".rail figure", row); return openCx(j, Number(t.closest("[data-i]")?.dataset.i || 0)); }
     if (a === "zip") return downloadZip(j, act);
     if (a === "again") {
       act.disabled = true;
@@ -484,7 +500,7 @@ function jobsView() {
     <p class="mj-sum" id="mj-count">${jobsCount()}</p>
     <div id="mj-run">${runningTable()}</div>
     <div id="mj-pending">${pendingRows(null)}</div>
-    ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}">${esc(day)}</h3>${js.map((j) => genRow(j, false, true)).join("")}`).join("")}
+    ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}" data-flip-id="${fid(`d-${day}`)}">${esc(day)}</h3>${js.map((j) => genRow(j, false, true)).join("")}`).join("")}
   </section>`;
 }
 function jobsAfter() {
@@ -500,10 +516,15 @@ document.addEventListener("change", (e) => {
 async function jobsPoll(prevQ) {
   const finished = state.queue.some((x) => x.status === "done" && prevQ.find((y) => y.id === x.id)?.status !== "done");
   if (finished) {
-    const gens = await getJson("_gens/state.json");
-    if (gens) state.gens = gens;
-    if (state.tab === "jobs") draw(true, true);
-    return;
+    const [gens] = await Promise.all([getJson("_gens/state.json"), loadJobEdits()]);
+    if (gens) { state.gens = gens; applyJobEdits(); }
+    if (state.tab !== "jobs") return;
+    // The row that was filling in takes the finished carousel's id, so it glides into its place in the list.
+    for (const q of state.queue) {
+      const row = q.status === "done" && q.jobId && $(`[data-q="${CSS.escape(q.id)}"]`);
+      if (row) row.dataset.flipId = rowFid(q.handle, q.jobId);
+    }
+    return jobsRedraw();
   }
   if (JSON.stringify(prevQ) !== JSON.stringify(state.queue)) sandboxPending();
 }

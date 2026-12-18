@@ -9,11 +9,13 @@ const route = () => {
   const [t, v] = decodeURIComponent(location.hash.slice(1)).split("/");
   return { tab: t || "jayhoovy", view: VIEWS.some(([id]) => id === v) ? v : "analysis" };
 };
-const state = { ...route(), overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, queue: [], avatars: { jayhoovy: true } };
+const state = { ...route(), overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, jobEdits: {}, queue: [], avatars: { jayhoovy: true } };
 
 async function load() {
-  const [j, m, an, gens, clean, ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
+  // The page's own edits to jobs (removed, feedback) come with the first paint, so a removed job never flashes in.
+  const [j, m, an, gens, clean, , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), loadJobEdits(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
   Object.assign(state, { john: j, manifest: m, gens, clean: clean || {}, collected: c.filter(Boolean) });
+  applyJobEdits();
   state.deep.jayhoovy = an;
   try { draw(true); } catch (e) { console.error(e); }
   // The rest arrives behind the first paint.
@@ -111,13 +113,15 @@ function draw(first, quiet) {
   const v = $("#view");
   const y = scrollY;
   const swap = () => {
+    const restore = quiet ? keepInputs() : null;
     v.innerHTML = render();
-    v.dataset.view = isCreator(state.tab) ? state.view : "study";
+    v.dataset.view = isCreator(state.tab) ? state.view : state.tab === "jobs" ? "jobs" : "study";
     after();
-    if (quiet) { scrollTo(0, y); return; }
+    if (quiet) { restore(); scrollTo(0, y); return; }
     scrollTo(0, 0);
     if (first || RM) return gsap.set(v, { opacity: 1, y: 0 });
     gsap.set(v, { opacity: 1, y: 0 });
+    if (state.tab === "jobs") return jobsEnter(v);
     gsap.from(v.children, { opacity: 0, y: 12, duration: 0.55, ease: "expo.out", stagger: { each: 0.025, from: "start" }, clearProps: "opacity,transform" });
   };
   drawBar();

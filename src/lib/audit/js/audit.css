@@ -698,3 +698,57 @@ main:has(#view[data-view="library"]) { padding: 24px 24px 100px; }
 .mj-tab td.st .mac { color: var(--ink3); font-weight: 450; }
 .mj-runner .dot.warn { background: #e0a100; }
 @media (max-width: 640px) { .mj-tab th:nth-child(2), .mj-tab td.p { display: none; } }
+
+/* ---------- Jobs: the whole width. Rows run edge to edge with even gutters (wider on the right, for the outline). ---------- */
+main:has(#view[data-view="jobs"]) { padding: 28px clamp(48px, 3.2vw, 64px) 140px clamp(16px, 3.2vw, 64px); }
+#view[data-view="jobs"] > * { max-width: none; }
+#view[data-view="jobs"] .mj-row { grid-template-columns: minmax(0, 1fr) clamp(240px, 19vw, 340px); gap: clamp(14px, 1.6vw, 28px); padding: 10px 0; }
+#view[data-view="jobs"] .mj-s .sl { width: clamp(150px, 14.5vw, 300px); }
+#view[data-view="jobs"] .mj-day { max-width: none; margin-top: 30px; }
+@media (max-width: 900px) {
+  main:has(#view[data-view="jobs"]) { padding: 20px 16px 120px; }
+  #view[data-view="jobs"] .mj-row { grid-template-columns: 1fr; gap: 10px; }
+  #view[data-view="jobs"] .mj-s .sl { width: clamp(132px, 38vw, 220px); }
+}
+
+/* Row controls: feedback and the rest on the right, remove set apart after a hairline. */
+.mj-row .ib { transition: background .15s, color .15s, transform .15s var(--ease), opacity .2s; }
+.mj-x-sep { width: 1px; height: 14px; margin: 0 3px; background: var(--line); flex: none; }
+.ib.on { background: rgba(91,76,255,.1); color: var(--acc); }
+@media (hover: hover) { .mj-row .ib.on { opacity: 1; } }
+.ib[data-act="remove"]:hover { background: #fdeceb; color: var(--bad); }
+
+/* Feedback: a field that unfolds under the prompt; the notes stay on the card. */
+.mj-fb { overflow: hidden; }
+.mj-fb-in { display: block; width: 100%; min-height: 64px; max-height: 200px; field-sizing: content; resize: none; border: 0; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 13px; line-height: 1.45; color: var(--ink); background: var(--soft); outline: none; transition: background .2s, box-shadow .2s var(--ease); }
+.mj-fb-in:focus { background: #fff; box-shadow: 0 0 0 1px rgba(91,76,255,.45), 0 0 0 4px rgba(91,76,255,.08); }
+.mj-fb-in:focus-visible { outline: none; }
+.mj-fb-foot { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+.mj-fb-hint { flex: 1; font-size: 11px; color: var(--ink3); }
+.mj-fb-b { border: 0; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 550; background: none; color: var(--ink2); cursor: pointer; transition: background .15s, color .15s, transform .15s var(--ease); }
+.mj-fb-b:hover { background: var(--soft); color: var(--ink); }
+.mj-fb-b.go { background: var(--ink); color: #fff; }
+.mj-fb-b.go:hover { background: #2c2c33; color: #fff; }
+.mj-fb-b:active { transform: scale(.96); }
+.mj-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mj-notes:empty { display: none; }
+.mj-notes li { overflow: hidden; padding: 8px 8px 6px 12px; border-radius: 10px; background: var(--soft); box-shadow: inset 2px 0 0 rgba(91,76,255,.55); }
+.mj-notes p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; transition: color .3s; }
+.mj-notes li.saving p { color: var(--ink3); }
+.mj-note-m { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.mj-note-x { margin-left: auto; width: 22px; height: 22px; border: 0; border-radius: 6px; background: none; color: var(--ink3); display: grid; place-items: center; cursor: pointer; opacity: 0; transition: opacity .15s, background .15s, color .15s, transform .15s var(--ease); }
+.mj-note-x svg { width: 12px; height: 12px; }
+.mj-notes li:hover .mj-note-x, .mj-note-x:focus-visible { opacity: 1; }
+.mj-note-x:hover { background: rgba(0,0,0,.06); color: var(--ink); }
+.mj-note-x:active { transform: scale(.9); }
+@media (hover: none) { .mj-note-x { opacity: 1; } }
+
+/* Toast: one line at the bottom, with Undo. Centred with translate so GSAP's transform stays its own. */
+#toast { position: fixed; left: 50%; bottom: 24px; z-index: 80; display: none; align-items: center; gap: 14px; max-width: calc(100vw - 32px); translate: -50% 0; padding: 8px 8px 8px 16px; border-radius: 14px; background: rgba(22,22,26,.92); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); color: #fff; font-size: 13px; box-shadow: 0 18px 50px -16px rgba(20,20,40,.45), 0 0 0 .5px rgba(255,255,255,.08); }
+#toast.on { display: flex; }
+#toast span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#toast button { flex: none; border: 0; border-radius: 9px; padding: 5px 11px; background: rgba(255,255,255,.13); color: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background .15s, transform .15s var(--ease); }
+#toast button:hover { background: rgba(255,255,255,.22); }
+#toast button:active { transform: scale(.96); }
+#toast button[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .mj-fb-in, .mj-fb-b, .mj-note-x, #toast button, .mj-notes p { transition: none; } }
