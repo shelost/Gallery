@@ -137,3 +137,22 @@ export async function saveCarousel(handle, id, carousel) {
 	}
 	await writeStore(`${dir}/carousel.json`, carousel);
 }
+
+/*
+ * A photo added from someone's computer in a sandbox carousel's editor, kept beside the photos
+ * Stanley put on it (<handle>/gens/<id>/photos/), so the saved draft can point at it like the rest.
+ * Never overwrites: each one gets a new name. Returns its path under the audit's files.
+ */
+export async function savePhoto(handle, id, bytes, type) {
+	const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[type];
+	if (!ext) throw new Error('unsupported type');
+	const path = `${handle}/gens/${id}/photos/upload-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+	if (env.BLOB_READ_WRITE_TOKEN) {
+		await put(`audit/${path}`, bytes, { access: 'private', token: env.BLOB_READ_WRITE_TOKEN, addRandomSuffix: false, allowOverwrite: false, contentType: type });
+		return path;
+	}
+	const at = join(process.cwd(), 'audit-data/files', path);
+	await mkdir(dirname(at), { recursive: true });
+	await writeFile(at, bytes);
+	return path;
+}
