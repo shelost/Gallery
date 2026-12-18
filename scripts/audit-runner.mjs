@@ -92,6 +92,26 @@ const crashReason = (out) => {
  * generate.ts prints START <handle>/gens/<id> when it begins, LIVE <handle>/gens/<id> <n> each time
  * the carousel's draft changes, and DONE <handle>/gens/<id> … or FAIL <handle>/gens/<id> <reason> at the end.
  */
+/*
+ * What the team said on the Jobs page (_jobs.json: notes and Remove, keyed <handle>/<id>) becomes the
+ * creator's feedback.json before each run; generate.ts hands it to Stanley as rules and things to avoid.
+ * A job made on the Mac has its prompt and slide text beside it in run.json.
+ */
+async function writeFeedback(handle) {
+	const edits = (token ? await readBlob('_jobs.json') : await readLocal('_jobs.json')) || {};
+	const notes = [], removed = [];
+	for (const [key, edit] of Object.entries(edits)) {
+		const [h, id] = key.split('/');
+		if (h !== handle || !id) continue;
+		const run = await readFile(join(AUDIT, h, 'gens', id, 'run.json'), 'utf8').then(JSON.parse, () => ({}));
+		for (const f of edit.feedback ?? []) if (f?.text?.trim()) notes.push({ prompt: run.prompt, text: f.text.trim(), at: f.at });
+		if (edit.status === 'removed') removed.push({ prompt: run.prompt, texts: run.texts ?? [] });
+	}
+	const file = join(AUDIT, handle, 'feedback.json');
+	if (!notes.length && !removed.length) return rm(file, { force: true });
+	await writeFile(file, JSON.stringify({ notes, removed }, null, 1));
+}
+
 function generate(item) {
 	return new Promise((ok) => {
 		const child = spawn('bun', ['scripts/assembly-audit/generate.ts', item.handle, item.prompt], { cwd: SAHASRA, env: { ...process.env, CONDUCTOR_PORT: PORT, AUDIT_DIR: AUDIT, PARALLEL: '1' } });
@@ -122,6 +142,7 @@ async function take(item) {
 	Object.assign(item, { status: 'running', startedAt: new Date().toISOString() });
 	await save(item);
 	await progress(item.handle, 'running', item.prompt.slice(0, 80));
+	await writeFeedback(item.handle).catch((e) => console.log(item.handle, 'feedback not read:', e.message));
 	const r = await generate(item);
 	if (r.id) {
 		const from = join(AUDIT, item.handle, 'gens', r.id), to = join(FILES, item.handle, 'gens', r.id);
