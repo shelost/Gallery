@@ -529,7 +529,7 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 
 /* Sandbox: the prompt bar on top, the feed by day, their own carousels last. */
 .sbx { margin-top: 0; }
-.mj-bar { position: sticky; top: 68px; z-index: 20; display: flex; align-items: flex-end; gap: 10px; max-width: 760px; margin: 8px auto 0; padding: 8px 8px 8px 10px; border-radius: 999px; background: rgba(255,255,255,.9); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 12px 40px -14px rgba(20,20,40,.25), 0 0 0 1px rgba(0,0,0,.07); transition: box-shadow .2s; }
+.mj-bar { position: relative; z-index: 20; display: flex; align-items: flex-end; gap: 10px; max-width: 760px; margin: 8px auto 0; padding: 8px 8px 8px 10px; border-radius: 999px; background: rgba(255,255,255,.9); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 12px 40px -14px rgba(20,20,40,.25), 0 0 0 1px rgba(0,0,0,.07); transition: box-shadow .2s; }
 .mj-bar:focus-within { box-shadow: 0 16px 48px -14px rgba(20,20,40,.3), 0 0 0 1px rgba(0,0,0,.14); }
 .mj-bar .av { align-self: center; width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none; }
 .mj-bar textarea { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 16px; line-height: 1.4; letter-spacing: -.01em; padding: 8px 0; resize: none; max-height: 160px; }
