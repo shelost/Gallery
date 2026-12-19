@@ -1,9 +1,10 @@
 /* Which model each Engine step calls, on the old Mac path (sahasra) and the cloud engine (ovid-next).
    The constants live in those repos, not here, so this is the one place the Engine tab reads them from:
    update it when a step changes model. A step matches by its id in the engine document, or by its label.
-   `same` means both paths call the same model; `none` means the step measures and calls no model. */
+   `same` means both paths call the same model; `none` means the step measures and calls no model;
+   `cloudIdle` means the cloud model is built but no run calls it yet, so the map says so beside it. */
 const EG_MODELS = [
-  { ids: ["ocr"], labels: ["read words"], mac: "google/gemini-3.8-flash", cloud: "@cf/qwen/qwen3.8-27b", cloudNote: "Workers AI; built on ovid-next, no run calls it yet" },
+  { ids: ["ocr"], labels: ["read words"], mac: "google/gemini-3.8-flash", cloud: "@cf/qwen/qwen3.8-27b", cloudIdle: true, cloudNote: "Workers AI, on ovid-next as POST /ocr; no run calls it yet" },
   { ids: ["fit"], labels: ["match fonts"], none: "measured from pixels" },
   { ids: ["analyze"], labels: ["analyze"], none: "measured" },
   { ids: ["study"], labels: ["study"], same: "anthropic/claude-sonnet-5.5" },
