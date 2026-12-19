@@ -876,3 +876,11 @@ body:has(#view[data-view="changelog"]) { background: #fff; }
   #bar { gap: 8px; padding: 0 10px; }
 }
 #live small { margin-left: 6px; min-width: 18px; padding: 2px 6px; border-radius: 999px; background: #efedff; color: #4b3fe0; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+
+/* Changelog: slide strips scroll inside their column, never the page. Major releases carry a quiet mark. */
+.cl-body, .cl-ba, .cl-side { min-width: 0; }
+.cl-in { overflow-x: clip; }
+.cl-major { justify-self: start; font-size: 11px; font-weight: 600; color: #4b3fe0; }
+.cl-r.major .cl-body h2 { font-size: 30px; }
+.cl-ch { color: var(--ink); font-size: 14px; }
+@media (max-width: 760px) { .cl-r { grid-template-columns: minmax(0, 1fr); } }
