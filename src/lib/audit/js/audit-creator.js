@@ -155,7 +155,7 @@ function photoLibrary(h) {
 }
 function libRedraw() {
   const tmp = document.createElement("div");
-  tmp.innerHTML = photoLibrary(cur.h);
+  tmp.innerHTML = thumbify(photoLibrary(cur.h));
   $("#lib-f").replaceWith($("#lib-f", tmp));
   $("#lib-g").replaceWith($("#lib-g", tmp));
   segMove($("#lib-f"));

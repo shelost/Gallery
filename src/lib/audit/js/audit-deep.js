@@ -50,7 +50,7 @@ function layoutView(h) {
 function redrawLayout() {
   if (!$("#lay")) return;
   const tmp = document.createElement("div");
-  tmp.innerHTML = layoutView(cur.h);
+  tmp.innerHTML = thumbify(layoutView(cur.h));
   $("#lay-part").replaceWith($("#lay-part", tmp));
   $("#lay").replaceWith($("#lay", tmp));
   segMove($("#lay-part"), false);

@@ -14,9 +14,19 @@ let renderChain = Promise.resolve();
 const idle = () => new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 150 }) : setTimeout(ok, 16)));
 function renderSoon(draft, i, width) {
   if (width >= 1080) return RENDER().then((r) => r.renderSlide(draft, i, width));
-  const job = renderChain.then(idle).then(() => RENDER()).then((r) => r.renderSlide(draft, i, width));
+  const job = renderChain.then(idle).then(() => RENDER()).then((r) => r.renderSlide(smallPhotos(draft, i), i, width));
   renderChain = job.catch(() => {});
   return job;
+}
+/* A list slide is drawn 540 wide, so it is drawn from an 800px copy of its photo rather than the original
+   (often 1-2 MB). Only the address changes: the renderer keys faces and subjects by path, which stays the same. */
+const smallPhoto = (u) => (typeof u === "string" && THUMBABLE.test(u) ? `${u}?w=800` : u);
+function smallPhotos(draft, i) {
+  const sl = draft.slides[i];
+  if (!sl?.photoUri || !THUMBABLE.test(sl.photoUri)) return draft;
+  const slides = draft.slides.slice();
+  slides[i] = { ...sl, photoUri: smallPhoto(sl.photoUri) };
+  return { ...draft, slides };
 }
 function slideUrl(draft, i, width = 540) {
   const key = `${width}|${draft.aspectRatio || ""}|${JSON.stringify(draft.slides[i])}`;
@@ -61,6 +71,10 @@ function fillRail(rail, draft, writing) {
       const img = $("img", fig);
       if (img.getAttribute("src") === u) return;
       img.onload = () => { if (fig.classList.contains("ph")) slideArrived(fig); fig.classList.remove("ph"); };
+      // The drawn slide replaces the saved picture's thumbnails (srcset would win over src).
+      img.removeAttribute("srcset");
+      img.removeAttribute("sizes");
+      delete img.dataset.full;
       img.src = u;
     }, () => fig.classList.add("bad"));
   }
@@ -393,7 +407,7 @@ function cxDraw() {
   const strip = $("#cx .cx-strip");
   if ($$("figure", strip).length !== cxCount() || strip.dataset.job !== j.id) {
     strip.dataset.job = j.id;
-    strip.innerHTML = Array.from({ length: cxCount() }, (_, k) => `<figure class="sl" data-cx="${k}"><img alt="" src="${esc(src(`${j.handle}/gens/${j.id}/${j.slides[k]}`))}"></figure>`).join("");
+    strip.innerHTML = thumbify(Array.from({ length: cxCount() }, (_, k) => `<figure class="sl" data-cx="${k}"><img alt="" src="${esc(src(`${j.handle}/gens/${j.id}/${j.slides[k]}`))}"></figure>`).join(""));
   }
   $$("figure", strip).forEach((f, k) => f.classList.toggle("on", k === i));
 }
@@ -475,7 +489,7 @@ document.addEventListener("keydown", (e) => {
 function summaryIn() {
   const tiles = $$(".sb .sb-t, .bento .tile");
   if (!tiles.length || RM) return;
-  gsap.from(tiles, { opacity: 0, y: 16, scale: 0.985, duration: 0.7, ease: "expo.out", stagger: { each: 0.045, from: "start" }, clearProps: "opacity,transform" });
+  gsap.from(tiles, { opacity: 0, y: 12, scale: 0.985, duration: 0.5, ease: "expo.out", stagger: { each: 0.045, from: "start" }, clearProps: "opacity,transform" });
   for (const b of $$(".sb-num b, .sb-place b")) {
     const m = b.textContent.match(/^(-?\d+(?:\.\d+)?)(%?)$/);
     if (!m) continue;
@@ -525,11 +539,11 @@ function jobsAfter() {
   // A picture seen before is shown at once on a redraw; only a first arrival fades up.
   for (const img of $$('.mj-row[data-job] .mj-s img')) if (img.complete || jobsSeen.has(img.currentSrc || img.src)) img.classList.add("in");
 }
-/* Slides fade up as their pictures arrive, instead of popping into the grey. */
+/* Slides fade up as their pictures arrive, instead of popping into the grey; so does every thumbnail on the page. */
 const jobsSeen = new Set();
 const jobsShown = (e) => {
   const img = e.target;
-  if (!(img instanceof HTMLImageElement) || !img.closest('.mj-row[data-job] .mj-s')) return;
+  if (!(img instanceof HTMLImageElement) || !(img.dataset.full || img.closest('.mj-row[data-job] .mj-s'))) return;
   jobsSeen.add(img.currentSrc || img.src);
   img.classList.add("in");
 };
@@ -539,7 +553,7 @@ document.addEventListener("change", (e) => {
   if (e.target.id !== "mj-h") return;
   state.jobsFor = e.target.value;
   const av = $(".mj-pick-av");
-  if (av) av.innerHTML = avatarImg(state.jobsFor);
+  if (av) av.innerHTML = thumbify(avatarImg(state.jobsFor));
 });
 /* While Jobs is open: the queue keeps its rows live, and a carousel that finishes moves into the list. */
 async function jobsPoll(prevQ) {

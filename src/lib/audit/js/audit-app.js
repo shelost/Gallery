@@ -12,6 +12,8 @@ const route = () => {
 const state = { ...route(), overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, jobEdits: {}, queue: [], avatars: { jayhoovy: true } };
 
 async function load() {
+  // Carousels on Jobs and the Sandbox are drawn by the renderer: fetch it while the data comes in, not after.
+  if (state.tab === "jobs" || state.view === "sandbox") RENDER().catch(() => {});
   // The page's own edits to jobs (removed, feedback) come with the first paint, so a removed job never flashes in.
   const [j, m, an, gens, clean, , , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), loadJobEdits(), clLoad(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
   Object.assign(state, { john: j, manifest: m, gens, clean: clean || {}, collected: c.filter(Boolean) });
@@ -47,7 +49,7 @@ const avatarImg = (h) => (state.avatars[h] ? `<img class="av" src="${esc(src(`${
 function drawBar() {
   const t = state.tab, creator = isCreator(t);
   const label = creator ? nameOf(t) : t === "jobs" ? "Jobs" : t === "engine" ? "Engine" : t === "changelog" ? "Changelog" : STUDIES.find(([id]) => id === t)?.[1] || t;
-  $("#who").innerHTML = `${creator ? avatarImg(t) : `<span class="av av-study"></span>`}<span>${esc(label)}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+  $("#who").innerHTML = thumbify(`${creator ? avatarImg(t) : `<span class="av av-study"></span>`}<span>${esc(label)}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`);
   const views = $("#views");
   views.hidden = !creator;
   if (creator) {
@@ -72,7 +74,7 @@ function pickerHtml() {
 function pickerOpen() {
   const p = $("#picker");
   if (p.classList.contains("on")) return pickerClose();
-  p.innerHTML = pickerHtml();
+  p.innerHTML = thumbify(pickerHtml());
   liveBadge();
   p.classList.add("on");
   gsap.fromTo(p, { opacity: 0, scale: 0.96, y: -6 }, { opacity: 1, scale: 1, y: 0, duration: T(0.28), ease: "expo.out" });
@@ -110,14 +112,18 @@ function accounts() {
   });
 }
 
-let drawing = null;
-/* Swap the page: the old one drifts up and out, the new one rises in. quiet: redraw in place, keeping the scroll. */
+let drawing = null, drawn = "";
+/* Swap the page: the old one drifts up and out, the new one rises in. quiet: redraw in place, keeping the scroll.
+   A quiet redraw that would draw exactly what is there is skipped, so drawn slides and loaded pictures stay. */
 function draw(first, quiet) {
   const v = $("#view");
   const y = scrollY;
   const swap = () => {
+    const html = thumbify(render());
+    if (quiet && html === drawn && v.childElementCount) return;
+    drawn = html;
     const restore = quiet ? keepInputs() : null;
-    v.innerHTML = render();
+    v.innerHTML = html;
     v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "engine", "changelog"].includes(state.tab) ? state.tab : "study";
     after();
     if (quiet) { restore(); scrollTo(0, y); return; }
@@ -126,7 +132,7 @@ function draw(first, quiet) {
     gsap.set(v, { opacity: 1, y: 0 });
     if (state.tab === "jobs") return jobsEnter(v);
     if (state.tab === "engine") return;
-    gsap.from(v.children, { opacity: 0, y: 12, duration: 0.55, ease: "expo.out", stagger: { each: 0.025, from: "start" }, clearProps: "opacity,transform" });
+    gsap.from(v.children, { opacity: 0, y: 8, duration: 0.4, ease: "expo.out", stagger: { each: 0.02, from: "start" }, clearProps: "opacity,transform" });
   };
   drawBar();
   if (first || quiet) return swap();
@@ -144,6 +150,7 @@ function after() {
   if (state.tab === "devices") fillShots();
   if (state.tab === "detext") detextAfter();
   buildOutline();
+  for (const img of $$("img[data-full]", v)) if (img.complete && img.naturalWidth) img.classList.add("in");
   reveal(v);
 }
 
@@ -162,7 +169,9 @@ function outlineActive() {
   const cur = heads.filter((h) => h.getBoundingClientRect().top < innerHeight * 0.3).pop() || heads[0];
   for (const el of $$("#outline [data-to]")) el.classList.toggle("on", el.dataset.to === cur?.id);
 }
-addEventListener("scroll", outlineActive, { passive: true });
+/* Scrolling asks once a frame, not once per event: the headings' positions are read in one batch. */
+let olFrame = 0;
+addEventListener("scroll", () => { if (!olFrame) olFrame = requestAnimationFrame(() => { olFrame = 0; outlineActive(); }); }, { passive: true });
 document.addEventListener("click", (e) => {
   const a = e.target.closest("#outline [data-to]");
   if (!a) return;

@@ -42,8 +42,8 @@ function flipAround(change, { root = $("#view"), enter = true } = {}) {
   change();
   const after = $$("[data-flip-id]", root).filter(near);
   Flip.from(st, {
-    targets: after, duration: 0.6, ease: "expo.out", absolute: false, simple: true, prune: true,
-    onEnter: enter ? (els) => gsap.fromTo(els, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out", stagger: 0.04, clearProps: "opacity,transform" }) : undefined,
+    targets: after, duration: 0.45, ease: "expo.out", absolute: false, simple: true, prune: true,
+    onEnter: enter ? (els) => gsap.fromTo(els, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out", stagger: 0.03, clearProps: "opacity,transform" }) : undefined,
   });
 }
 /* Text being typed survives a redraw: the prompt, and any feedback being written. */
@@ -82,23 +82,23 @@ function jobsEnter(v) {
   const shown = items.filter((el) => el.getBoundingClientRect().top < innerHeight);
   const later = items.filter((el) => !shown.includes(el));
   gsap.from(head, { opacity: 0, duration: 0.35, ease: "power1.out", clearProps: "opacity" });
-  gsap.from(shown, { opacity: 0, y: 14, duration: 0.6, ease: "expo.out", stagger: WAVE(shown.length), clearProps: "opacity,transform" });
+  gsap.from(shown, { opacity: 0, y: 10, duration: 0.45, ease: "expo.out", stagger: WAVE(shown.length), clearProps: "opacity,transform" });
   if (!later.length) return;
-  gsap.set(later, { opacity: 0, y: 14 });
+  gsap.set(later, { opacity: 0, y: 10 });
   ScrollTrigger.batch(later, {
     start: "top bottom", once: true,
-    onEnter: (els) => gsap.to(els, { opacity: 1, y: 0, duration: 0.6, ease: "expo.out", stagger: WAVE(els.length), overwrite: true, clearProps: "opacity,transform" }),
+    onEnter: (els) => gsap.to(els, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out", stagger: WAVE(els.length), overwrite: true, clearProps: "opacity,transform" }),
   });
 }
 
 /* ---------- A slide arriving while Stanley writes: it settles into place as its picture fades up ---------- */
 function slideArrived(fig) {
   if (RM) return;
-  gsap.fromTo(fig, { scale: 0.965 }, { scale: 1, duration: 0.7, ease: "expo.out", clearProps: "transform" });
+  gsap.fromTo(fig, { scale: 0.965 }, { scale: 1, duration: 0.45, ease: "expo.out", clearProps: "transform" });
 }
 function slideAdded(fig) {
   if (RM) return;
-  gsap.from(fig, { opacity: 0, x: 14, duration: 0.45, ease: "expo.out", clearProps: "opacity,transform" });
+  gsap.from(fig, { opacity: 0, x: 12, duration: 0.35, ease: "expo.out", clearProps: "opacity,transform" });
 }
 
 /* ---------- Toast: one line at the bottom, with an action (Undo); it waits while the pointer is on it ---------- */
@@ -120,7 +120,7 @@ function toast(text, action, onAction, ms = 8000) {
   const fresh = !el.classList.contains("on");
   el.classList.add("on");
   gsap.killTweensOf(el);
-  if (fresh) gsap.fromTo(el, { opacity: 0, y: 18, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: T(0.5), ease: "expo.out" });
+  if (fresh) gsap.fromTo(el, { opacity: 0, y: 18, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: T(0.4), ease: "expo.out" });
   else gsap.fromTo(el, { scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: T(0.35), ease: "expo.out" });
   toastArm(ms);
 }
@@ -164,7 +164,7 @@ function showRow(row) {
   while (head && !head.matches(".mj-day")) head = head.previousElementSibling;
   flipAround(() => { row.style.display = ""; if (head) head.style.display = ""; }, { root: row.parentElement, enter: false });
   if (RM) return gsap.set([row, head].filter(Boolean), { clearProps: "opacity,transform" });
-  gsap.fromTo([row, head].filter(Boolean), { opacity: 0, scale: 0.985 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out", delay: 0.08, clearProps: "opacity,transform" });
+  gsap.fromTo([row, head].filter(Boolean), { opacity: 0, scale: 0.985 }, { opacity: 1, scale: 1, duration: 0.35, ease: "expo.out", delay: 0.06, clearProps: "opacity,transform" });
 }
 async function removeJob(row, j) {
   const key = jobKey(j);
@@ -194,7 +194,7 @@ function fbOpen(row, instant) {
   btn?.classList.add("on");
   btn?.setAttribute("aria-expanded", "true");
   gsap.killTweensOf(p);
-  if (!instant && !RM) gsap.fromTo(p, { height: 0, opacity: 0, y: -6 }, { height: "auto", opacity: 1, y: 0, duration: 0.45, ease: "expo.out", clearProps: "height,opacity,transform" });
+  if (!instant && !RM) gsap.fromTo(p, { height: 0, opacity: 0, y: -6 }, { height: "auto", opacity: 1, y: 0, duration: 0.3, ease: "expo.out", clearProps: "height,opacity,transform" });
   if (!instant) $("textarea", p).focus({ preventScroll: true });
 }
 function fbClose(row) {
@@ -206,15 +206,15 @@ function fbClose(row) {
   gsap.killTweensOf(p);
   const done = () => { p.hidden = true; gsap.set(p, { clearProps: "all" }); };
   if (RM) return done();
-  gsap.to(p, { height: 0, opacity: 0, y: -4, duration: 0.28, ease: "power3.inOut", onComplete: done });
+  gsap.to(p, { height: 0, opacity: 0, y: -4, duration: 0.22, ease: "power3.inOut", onComplete: done });
 }
 function noteIn(li) {
   if (RM) return;
-  gsap.fromTo(li, { height: 0, opacity: 0, y: -4 }, { height: "auto", opacity: 1, y: 0, duration: 0.5, ease: "expo.out", clearProps: "height,opacity,transform" });
+  gsap.fromTo(li, { height: 0, opacity: 0, y: -4 }, { height: "auto", opacity: 1, y: 0, duration: 0.3, ease: "expo.out", clearProps: "height,opacity,transform" });
 }
 function noteOut(li, done) {
   if (RM) return done();
-  gsap.to(li, { height: 0, opacity: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0, duration: 0.3, ease: "power3.inOut", onComplete: done });
+  gsap.to(li, { height: 0, opacity: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0, duration: 0.22, ease: "power3.inOut", onComplete: done });
 }
 async function saveFeedback(row, j) {
   const t = $(".mj-fb textarea", row), text = t.value.trim();
@@ -280,10 +280,10 @@ function cxIn(el, from) {
   gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: T(0.24), ease: "power2.out" });
   if (RM) return;
   const a = onScreen(from), b = stage.getBoundingClientRect();
-  if (a && b.width) gsap.fromTo(stage, { x: a.left - b.left, y: a.top - b.top, scale: a.width / b.width, transformOrigin: "0 0" }, { x: 0, y: 0, scale: 1, duration: 0.62, ease: "expo.out", clearProps: "transform" });
+  if (a && b.width) gsap.fromTo(stage, { x: a.left - b.left, y: a.top - b.top, scale: a.width / b.width, transformOrigin: "0 0" }, { x: 0, y: 0, scale: 1, duration: 0.5, ease: "expo.out", clearProps: "transform" });
   else gsap.fromTo(stage, { scale: 0.96, y: 10 }, { scale: 1, y: 0, duration: 0.5, ease: "expo.out", clearProps: "transform" });
-  gsap.fromTo(side, { x: 28, opacity: 0 }, { x: 0, opacity: 1, duration: 0.55, ease: "expo.out", delay: 0.06, clearProps: "transform,opacity" });
-  gsap.fromTo(rest, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out", delay: 0.12, stagger: 0.04, clearProps: "transform,opacity" });
+  gsap.fromTo(side, { x: 28, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "expo.out", delay: 0.05, clearProps: "transform,opacity" });
+  gsap.fromTo(rest, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "expo.out", delay: 0.08, stagger: 0.03, clearProps: "transform,opacity" });
 }
 function cxOut(el, to, done) {
   const { stage, side, rest } = cxParts(el);
@@ -294,8 +294,8 @@ function cxOut(el, to, done) {
   gsap.to(side, { x: 18, opacity: 0, duration: 0.2, ease: "power2.in" });
   gsap.to(rest, { opacity: 0, duration: 0.15, ease: "power2.in" });
   if (a && b.width) {
-    gsap.to(stage, { x: a.left - b.left, y: a.top - b.top, scale: a.width / b.width, transformOrigin: "0 0", duration: 0.45, ease: "expo.inOut" });
-    gsap.to(el, { opacity: 0, duration: 0.45, ease: "power4.in", onComplete: finish });
+    gsap.to(stage, { x: a.left - b.left, y: a.top - b.top, scale: a.width / b.width, transformOrigin: "0 0", duration: 0.36, ease: "expo.inOut" });
+    gsap.to(el, { opacity: 0, duration: 0.36, ease: "power4.in", onComplete: finish });
   } else {
     gsap.to(stage, { scale: 0.97, duration: 0.2, ease: "power2.in" });
     gsap.to(el, { opacity: 0, duration: 0.2, ease: "power2.in", onComplete: finish });
