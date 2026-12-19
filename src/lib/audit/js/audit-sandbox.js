@@ -425,8 +425,9 @@ function refused(reason, h) {
   clearTimeout(refused.t);
   refused.t = setTimeout(() => (el.innerHTML = runnerLine()), 8000);
 }
-async function ask(h, prompt) {
-  const r = await fetch("/audit/queue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: h, prompt }) }).then(
+/* `series` is the one picked beside the prompt; without one the engine picks it from the prompt. */
+async function ask(h, prompt, series) {
+  const r = await fetch("/audit/queue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: h, prompt, ...(series ? { series } : {}) }) }).then(
     async (x) => (x.ok ? x.json() : { refused: (await x.json().catch(() => ({}))).reason || "offline" }),
     () => ({ refused: "offline" }),
   );
@@ -533,7 +534,7 @@ function jobsView() {
   return `<section class="wide sbx jobs">
     <form class="mj-bar" id="mj-form" autocomplete="off">
       <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should they post about?" aria-label="Prompt"></textarea>
-      <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}<span class="sp"></span><kbd>↵</kbd>
+      <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}${seriesPick(pick)}<span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
     <div class="mj-under"><span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
@@ -586,5 +587,5 @@ document.addEventListener("click", (e) => {
   if (b.dataset.qa === "dismiss") { dismissFail(q.id); return sandboxPending(); }
   // Tried again, the new request takes its place; refused (the sandbox offline), it stays, and the runner line says why.
   b.disabled = true;
-  ask(q.handle, q.prompt).then((r) => { b.disabled = false; if (r) { dismissFail(q.id); sandboxPending(); } });
+  ask(q.handle, q.prompt, q.series).then((r) => { b.disabled = false; if (r) { dismissFail(q.id); sandboxPending(); } });
 });

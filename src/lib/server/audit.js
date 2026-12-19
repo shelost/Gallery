@@ -212,11 +212,11 @@ export const visitorOf = (address) => createHmac('sha256', env.AUDIT_PASSWORD ||
  * Ask the cloud for a carousel: the queued item, or the reason it said no. `source: 'manual'` tells its
  * picker a person typed it, so it goes before the batches scripts queued (src/lib/audit/queue-order.js).
  */
-export async function addCloudJob(handle, prompt, visitor) {
+export async function addCloudJob(handle, prompt, visitor, series = null) {
 	const res = await cloud('/jobs', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json', 'x-ovid-visitor': visitor },
-		body: JSON.stringify({ handle, prompt, source: 'manual' })
+		body: JSON.stringify({ handle, prompt, source: 'manual', ...(series ? { series } : {}) })
 	}).catch(() => null);
 	if (!res) return { reason: 'offline' };
 	const body = await res.json().catch(() => ({}));
