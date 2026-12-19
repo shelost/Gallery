@@ -54,7 +54,7 @@ const egTagKind = (s) => (/today/i.test(s.status || "") ? "mac" : "wip");
 
 function egNode(s) {
   return `<button type="button" class="eg-n${s.status ? ` ${egTagKind(s)}` : ""}" data-eg-id="${esc(s.id)}" aria-label="${esc(s.label)}: details">
-    <i class="eg-c${egPhaseIx(s.phase) % 8}"></i><b>${esc(s.label)}</b><small>${esc(egPlace(s))}</small>${s.status ? `<em class="eg-tag ${egTagKind(s)}">${esc(s.status)}</em>` : ""}</button>`;
+    <i class="eg-c${egPhaseIx(s.phase) % 8}"></i><b>${esc(s.label)}</b><small>${esc(egPlace(s))}</small>${s.status ? `<em class="eg-tag ${egTagKind(s)}" title="${esc(s.status)}">${esc(s.status)}</em>` : ""}</button>`;
 }
 
 /* ---------- The graph ---------- */

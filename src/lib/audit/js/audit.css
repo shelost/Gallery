@@ -755,3 +755,75 @@ main:has(#view[data-view="jobs"]) { padding: 28px clamp(48px, 3.2vw, 64px) 140px
 #toast button:active { transform: scale(.96); }
 #toast button[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .mj-fb-in, .mj-fb-b, .mj-note-x, #toast button, .mj-notes p { transition: none; } }
+
+/* ---------- Jobs and Engine, finished: a white page where the carousels are the picture ----------
+   Paper instead of the dotted grid; each carousel one rounded object with hairline gaps between its
+   slides; the words beside it quiet until the row is hovered. Motion only where it explains something. */
+:root { --ease-out: cubic-bezier(.23, 1, .32, 1); --hair: rgba(22,22,26,.07); }
+body:has(#view[data-view="jobs"]), body:has(#view[data-view="engine"]) { background: #fff; }
+
+/* The composer: one soft card, as wide as a thought. */
+#view[data-view="jobs"] .mj-bar { display: block; max-width: 720px; padding: 14px 14px 12px 18px; border-radius: 22px; background: rgba(255,255,255,.92); box-shadow: 0 1px 1px rgba(20,20,40,.03), 0 10px 32px -14px rgba(20,20,40,.18), 0 0 0 1px var(--hair); transition: box-shadow .25s var(--ease-out); }
+#view[data-view="jobs"] .mj-bar:focus-within { box-shadow: 0 1px 1px rgba(20,20,40,.03), 0 18px 44px -16px rgba(20,20,40,.24), 0 0 0 1px rgba(22,22,26,.16); }
+#view[data-view="jobs"] .mj-bar textarea { display: block; width: 100%; font-size: 17px; letter-spacing: -.015em; padding: 2px 0 10px; }
+#view[data-view="jobs"] .mj-bar textarea::placeholder { color: #a3a3ab; }
+#view[data-view="jobs"] .mj-go { width: 34px; height: 34px; background: var(--ink); box-shadow: none; transition: transform .16s var(--ease-out), opacity .2s, background .2s; }
+#view[data-view="jobs"] .mj-go:hover { background: #2c2c33; }
+#view[data-view="jobs"] .mj-go:active { transform: scale(.92); }
+#view[data-view="jobs"] .mj-go svg { width: 15px; height: 15px; }
+#view[data-view="jobs"] .mj-pick { padding: 3px 8px 3px 3px; margin-left: -3px; border-radius: 999px; transition: background .15s; }
+#view[data-view="jobs"] .mj-pick:hover { background: var(--soft); }
+#view[data-view="jobs"] .mj-pick select { font-size: 13px; font-weight: 550; }
+#view[data-view="jobs"] .mj-under { margin-top: 12px; }
+#view[data-view="jobs"] .mj-sum { margin: 4px auto 8px; }
+
+/* The day: a quiet label, no rule under it. */
+#view[data-view="jobs"] .mj-day { margin: 44px 0 14px; padding: 0; border: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+
+/* A carousel: one object. Hairline gaps, rounded only at its ends, numbers only when you look closer. */
+#view[data-view="jobs"] .mj-row { padding: 0; margin: 0 0 28px; align-items: start; }
+/* The strip clips to its own rounded edge, so a carousel longer than the row ends in a soft cut that says "scroll". */
+#view[data-view="jobs"] .mj-s { gap: 2px; padding: 0; border-radius: 14px; scrollbar-width: none; }
+#view[data-view="jobs"] .mj-s::-webkit-scrollbar { display: none; }
+#view[data-view="jobs"] .mj-s .sl { border-radius: 0; background: #f3f3f5; }
+#view[data-view="jobs"] .mj-s .sl img { transition: transform .6s var(--ease-out), opacity .45s ease, filter .45s ease; }
+#view[data-view="jobs"] .mj-row[data-job] .mj-s img:not(.in) { opacity: 0; filter: blur(6px); }
+#view[data-view="jobs"] .mj-s .sl .n { left: 8px; bottom: 8px; min-width: 18px; text-align: center; padding: 1px 5px; border-radius: 999px; font-size: 10px; font-weight: 600; background: rgba(0,0,0,.38); opacity: 0; transition: opacity .2s; }
+@media (hover: hover) and (pointer: fine) {
+  #view[data-view="jobs"] .mj-row:hover .sl .n { opacity: 1; }
+  #view[data-view="jobs"] .mj-s .sl:hover img { transform: scale(1.03); }
+}
+#view[data-view="jobs"] .mj-s .sl:active img { transform: scale(.985); transition-duration: .16s; }
+
+/* Beside it: who, what was asked, and the tools, which arrive when the row is hovered. */
+#view[data-view="jobs"] .mj-m { gap: 10px; padding-top: 6px; }
+#view[data-view="jobs"] .mj-who { gap: 8px; font-size: 12.5px; color: var(--ink2); }
+#view[data-view="jobs"] .mj-who .av { width: 22px; height: 22px; box-shadow: 0 0 0 1px var(--hair); }
+#view[data-view="jobs"] .mj-p { font-size: 16px; line-height: 1.4; font-weight: 500; letter-spacing: -.016em; color: var(--ink); -webkit-line-clamp: 4; }
+#view[data-view="jobs"] .mj-x { gap: 2px; margin-left: -6px; }
+#view[data-view="jobs"] .mj-g { margin-left: 6px; }
+#view[data-view="jobs"] .mj-row .ib { color: var(--ink2); transition: background .15s, color .15s, transform .16s var(--ease-out), opacity .2s var(--ease-out), translate .25s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  #view[data-view="jobs"] .mj-row .ib { opacity: 0; translate: 0 3px; }
+  #view[data-view="jobs"] .mj-row:hover .ib, #view[data-view="jobs"] .mj-row:focus-within .ib, #view[data-view="jobs"] .mj-row .ib.on { opacity: 1; translate: 0 0; }
+}
+#view[data-view="jobs"] .mj-x-sep { transition: opacity .2s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  #view[data-view="jobs"] .mj-row .mj-x-sep { opacity: 0; }
+  #view[data-view="jobs"] .mj-row:hover .mj-x-sep, #view[data-view="jobs"] .mj-row:focus-within .mj-x-sep { opacity: .8; }
+}
+
+/* Waiting rows: a calm shimmer, the same shape as a finished one. */
+#view[data-view="jobs"] .mj-row.pend .sl.ph, #view[data-view="jobs"] .sl.lv.ph { background: linear-gradient(100deg, #f4f4f6 30%, #ebebef 50%, #f4f4f6 70%) 0 0 / 300% 100%; }
+#view[data-view="jobs"] .mj-eta { height: 2px; border-radius: 1px; }
+
+@media (max-width: 900px) {
+  #view[data-view="jobs"] .mj-row { margin-bottom: 30px; }
+  #view[data-view="jobs"] .mj-m { padding-top: 0; }
+  #view[data-view="jobs"] .mj-row .ib { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #view[data-view="jobs"] .mj-s .sl img, #view[data-view="jobs"] .mj-row .ib { transition: opacity .2s; }
+  #view[data-view="jobs"] .mj-row[data-job] .mj-s img:not(.in) { filter: none; }
+  #view[data-view="jobs"] .mj-row .ib { translate: 0 0; }
+}
