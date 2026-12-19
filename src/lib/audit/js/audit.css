@@ -1107,3 +1107,32 @@ table.t td { border-bottom-color: rgba(22,22,26,.045); }
   h1, .cl-head h1, .eg-head h1 { font-size: 26px; }
   .hero h1 { font-size: 30px; }
 }
+
+/* The composer stays where it is drawn, at the top of the feed (on a phone it is pinned to the bottom edge,
+   audit-mobile.css, with the feed padded clear of it): nothing in the feed ever scrolls under it. */
+
+/* ---------- Notes on a carousel: comments, not boxes ----------
+   A small mark, "Note" and its time receding beside it, the words in ink under them. No fill, no rule;
+   a new one eases open in place (noteIn, audit-jobs.js). The field to write one is a soft well that
+   turns white with an iris ring when it has the cursor. */
+.mj-notes { display: grid; gap: var(--s3); margin: var(--s1) 0 0; }
+.mj-notes li { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.mj-note-av { width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; color: var(--acc-ink); background: linear-gradient(140deg, #f0edff, #e6f1ff); box-shadow: inset 0 0 0 1px rgba(91,76,255,.10); }
+.mj-note-av svg { width: 12px; height: 12px; }
+.mj-note-b { min-width: 0; }
+.mj-note-m { display: flex; align-items: center; gap: 6px; min-height: 22px; margin: 0; font-size: var(--t-cap); color: var(--ink3); }
+.mj-note-m b { font-weight: 550; color: var(--ink2); }
+.mj-note-m time::before { content: "·"; margin-right: 6px; }
+.mj-notes p { margin: 1px 0 0; font-size: 13.5px; line-height: 1.5; letter-spacing: -.005em; color: var(--ink); }
+.mj-notes li.saving p { color: var(--ink3); }
+.mj-note-x { margin-left: auto; width: 24px; height: 24px; border-radius: 999px; }
+/* The field's focus ring reaches past its box, and the panel clips while it unfolds: give the ring room. */
+.mj-fb { padding: 5px; margin: -5px; }
+.mj-fb-in { border-radius: var(--r-m); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--hair); padding: 11px 13px; font-size: 13.5px; transition: background var(--dur-2) ease, box-shadow var(--dur-2) var(--ease-out); }
+.mj-fb-in:focus { background: #fff; box-shadow: var(--focus); }
+.mj-fb-b { border-radius: 999px; }
+.mj-fb-b.go { background: var(--ink); }
+.mj-fb-hint { color: var(--ink3); }
+/* A gen's note (creator pages, Recycle) is the same soft well. */
+.gen-note { border-radius: var(--r-m); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--hair); padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+.gen-note:focus { background: #fff; box-shadow: var(--focus); }
