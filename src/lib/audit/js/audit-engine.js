@@ -66,12 +66,12 @@ function egModelLines(s) {
   if (m.same) return [{ text: egShort(m.same), full: [m.same, m.fallback && `falling back to ${m.fallback}`, m.note].filter(Boolean).join(". ") }];
   const out = [];
   if (m.mac && m.only !== "cloud") out.push({ who: "Mac", text: egShort(m.mac), full: m.macNote || m.mac });
-  if (m.cloud && m.only !== "mac") out.push({ who: "Cloud", text: egShort(m.cloud), full: [m.cloud, m.cloudNote].filter(Boolean).join(" · ") });
+  if (m.cloud && m.only !== "mac") out.push({ who: "Cloud", text: egShort(m.cloud), idle: m.cloudIdle, full: [m.cloud, m.cloudNote].filter(Boolean).join(" · ") });
   return out;
 }
 const egModels = (s) => {
   const ls = egModelLines(s);
-  return ls.length ? `<span class="eg-mdl">${ls.map((l) => `<small title="${esc((l.who ? `${l.who}: ` : "") + l.full)}">${l.who ? `<i>${l.who}</i>` : ""}${esc(l.text)}</small>`).join("")}</span>` : "";
+  return ls.length ? `<span class="eg-mdl">${ls.map((l) => `<small title="${esc((l.who ? `${l.who}: ` : "") + l.full)}">${l.who ? `<i>${l.who}</i>` : ""}${esc(l.text)}${l.idle ? `<span class="eg-idle"> · not called yet</span>` : ""}</small>`).join("")}</span>` : "";
 };
 function egIcon(s) {
   if (s.logo) return egBrand(s.logo, s.label);
