@@ -49,13 +49,16 @@ async function load() {
   // The page's own edits to jobs (removed, feedback) come with the first paint, so a removed job never flashes in.
   // The queue comes behind the first paint; Create holds its last height for it meanwhile (queueHold).
   const live = livePoll(true);
+  namesFor(CREATORS);
   const [j, m, an, gens, clean, progress, , , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), fetch("/audit/progress", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null), loadJobEdits(), clLoad(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
   Object.assign(state, { john: j, manifest: m, gens, clean: clean || {}, collected: c.filter(Boolean) });
   if (progress) state.progress = progress;
   addCreators(progress, m);
+  namesFor(CREATORS);
   applyJobEdits();
   state.deep.jayhoovy = an;
   try { draw(true); } catch (e) { console.error(e); }
+  painted = true;
   // The rest arrives behind the first paint.
   await Promise.all([
     getJson("comparison/data.json").then((d) => (state.comparison = d)),
@@ -63,7 +66,6 @@ async function load() {
     getJson("parth_jairam.exe/data.json").then((d) => (state.reels = d)),
     ...CREATORS.flatMap((h) => [
       getJson(`${h}/library/library.json`).then((l) => (state.libs[h] = l)),
-      getJson(`${h}/accounts.json`).then((a) => Array.isArray(a) && (state.links[h] = a)),
       getJson(`${h}/series.json`).then((s) => Array.isArray(s) && (state.series[h] = s)),
       h === "jayhoovy" ? null : getJson(`${h}/analysis.json`).then((a) => a?.posts && (state.deep[h] = a)),
       // The close reading of each creator, the layout measured on theirs and Assembly's slides, the photo study and the faces.
@@ -77,20 +79,37 @@ async function load() {
     gradesLoad(),
     live,
   ]);
+  await Promise.all(naming.values());
   state.loaded = true;
-  keepNames();
   draw(true, true);
 }
 
-/* A creator's name is the one on their own entry in accounts.json, if it has one. */
-function keepNames() {
-  const names = {};
-  for (const [h, list] of Object.entries(state.links)) {
-    const name = list.find((a) => a?.handle === h)?.name;
-    if (typeof name === "string" && name.trim()) names[h] = name.trim();
+/* A creator's name is the one on their own entry in accounts.json; failing that, the name on a Stan Store
+   confirmed as theirs (stanstore.json). Asked for as soon as a creator is known, apart from the rest of the
+   data, so the sidebar, the picker, the composer and the page title name them from the first paint, or
+   straight after it, instead of once every library has come in. */
+let painted = false;
+const naming = new Map();
+function namesFor(hs) {
+  for (const h of hs) {
+    if (naming.has(h)) continue;
+    naming.set(h, (async () => {
+      const a = await getJson(`${h}/accounts.json`);
+      if (Array.isArray(a)) state.links[h] = a;
+      if (!P(h).name && !ownName(h)) (state.stan ??= {})[h] ??= await getJson(`${h}/stanstore.json`);
+      if (keepName(h) && painted) draw(false, true);
+    })().catch(() => {}));
   }
-  state.names = names;
-  try { localStorage.setItem(NAMES_KEY, JSON.stringify(names)); } catch {}
+}
+const ownName = (h) => state.links[h]?.find((a) => a?.handle === h)?.name;
+function keepName(h) {
+  const store = state.stan?.[h]?.found ? state.stan[h].name : null;
+  const name = [ownName(h), store].find((n) => typeof n === "string" && n.trim())?.trim();
+  if ((state.names[h] || null) === (name || null)) return false;
+  if (name) state.names[h] = name;
+  else delete state.names[h];
+  try { localStorage.setItem(NAMES_KEY, JSON.stringify(state.names)); } catch {}
+  return true;
 }
 
 const isCreator = (t) => CREATORS.includes(t);
