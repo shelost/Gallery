@@ -1,0 +1,342 @@
+/* ---------- Expanded view: the carousel full screen, on dark, as on Midjourney ----------
+   A carousel with a draft opens full screen on a dark sheet: the slide large and alone in the middle, the
+   arrows (and ← →) to turn it, and a quiet bar on top with whose it is, Overlay, Download and close. It is
+   edited where it stands with the editing of Assembly's carousel action box: the ovid engine's editor
+   (sahasra packages/ovid-engine/src/editor), bundled into audit-editor.js by scripts/audit-editor/build.mjs.
+   Click words to edit them (their text bar and size slider come with them), drag them to move them; click
+   the photo, or Photo under the slide, to swap it from the creator's library. The action box's own shell
+   (its grey panel, the 4:5 / Text / Image bar, the slides either side, the filmstrip and Schedule's button)
+   is mounted but not shown: audit-viewer.css hides it.
+   It grows out of the slide that was clicked and goes back into the slide it ends on.
+   Carousels from before drafts were kept show their pictures and offer to run again. */
+const EDITOR = () => (window.__auditEditor ??= Promise.all([
+  import("/audit/js/audit-editor.js"),
+  new Promise((ok) => {
+    const l = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/audit/js/audit-editor.css" });
+    l.onload = l.onerror = ok;
+    document.head.append(l);
+  }),
+]).then(([m]) => m, (e) => { window.__auditEditor = null; throw e; }));
+const cx = { j: null, d: null, i: 0, ed: null, side: null, dirty: false }; // side: the picture view's notes
+function libraryPhotos(h) {
+  const lib = state.libs?.[h] || {};
+  return [...(lib.photos || []), ...(lib.converted || []), ...(lib.originals || []).filter((p) => !p.words)].map((p) => ({ key: p.src, name: p.name || "", url: src(p.src) }));
+}
+function cxShell(html) {
+  let el = $("#cx");
+  if (!el) {
+    document.body.insertAdjacentHTML("beforeend", `<div id="cx" role="dialog" aria-modal="true" aria-label="Carousel"></div>`);
+    el = $("#cx");
+  }
+  el.innerHTML = html;
+  return el;
+}
+const VW_ICON = {
+  download: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  close: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  photo: `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="6" cy="6.25" r="1.25" fill="currentColor"/><path d="m3 12 3.5-3.5 2.5 2.5 1.5-1.5L13 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
+};
+/* The full-screen view's own chrome: whose and what on the left, the quiet actions on the right, Photo under the slide. */
+const viewerChrome = (j) => `<div class="cx-bg"></div><div class="cx-ed"></div>
+  <header class="cx-top"><span class="cx-who">${thumbify(avatarImg(j.handle))}<b>${esc(nameOf(j.handle))}</b></span><span class="cx-prompt" title="${esc(cap1(j.prompt))}">${esc(cap1(j.prompt))}</span><span class="sp"></span>
+    <button type="button" class="cx-btn txt" data-lay="open">Overlay</button><button type="button" class="cx-btn" data-cxa="download" aria-label="Download slides as PNGs" title="Download slides as PNGs">${VW_ICON.download}</button><button type="button" class="cx-btn" data-cxa="close" aria-label="Close" title="Close (Esc)">${VW_ICON.close}</button></header>
+  <button type="button" class="cx-photo" data-cxa="photo" aria-label="Swap this slide's photo">${VW_ICON.photo}<span>Photo</span></button>`;
+
+async function openCx(j, at = 0) {
+  if (!state.libs?.[j.handle]) getJson(`${j.handle}/library/library.json`).then((l) => { if (l) { state.libs[j.handle] = l; cx.j === j && cx.ed?.update({ photos: libraryPhotos(j.handle) }); } });
+  flushSave();
+  cxDrop();
+  Object.assign(cx, { j, d: null, i: Math.max(0, Math.min(at, j.slides.length - 1)), dirty: false, side: null });
+  let el;
+  if (j.carousel) {
+    /* A carousel with a draft: the view and the flight out of the clicked slide start at once, while the draft
+       and the editor load; the editor mounts once the flight has landed, so mounting (heavy) costs it no frames. */
+    el = cxShell(viewerChrome(j));
+    el.classList.add("ed", "on");
+    document.documentElement.style.overflow = "hidden";
+    const landed = viewerIn(el, cx.from, j);
+    /* Without the action box's bundle (it lives in the private store, put there by scripts/audit-editor/build.mjs), a draft opens in the picture view. */
+    const [d, box] = await Promise.all([draftOf(j), EDITOR().catch(() => null)]);
+    if (cx.j !== j) return;
+    cx.d = d && structuredClone(d);
+    if (cx.d?.slides) cx.i = Math.min(cx.i, cx.d.slides.length - 1);
+    if (cx.d?.slides && box) {
+      await landed;
+      if (cx.j !== j) return;
+      cx.d.selectedSlideIndex = cx.i;
+      cx.ed = box.mountActionBox($(".cx-ed", el), {
+        draft: cx.d,
+        nodeId: `audit-${j.handle}-${j.id}`,
+        photos: libraryPhotos(j.handle),
+        keepPlacement: true,
+        onChange: (next, user) => cxEdit(j, next, user),
+        onUpload: (blob) => uploadPhoto(j, blob),
+        // Assembly's Schedule button: hidden here, Download sits in the top bar instead.
+        action: { label: "Download", icon: "download", onClick: () => cxDownload() },
+        onClose: closeCx,
+      });
+      return viewerReveal(el, j);
+    }
+    gsap.killTweensOf($$("#cx *"));
+  }
+  el = cxShell(`<div class="cx-main"><div class="cx-stage"><img alt=""></div><div class="cx-strip"></div></div><aside class="cx-side"></aside><button type="button" class="cx-x" aria-label="Close">×</button>`);
+  el.classList.remove("ed");
+  cx.side = $(".cx-side", el);
+  cxDraw();
+  cxSide();
+  if (cx.d) layButton();
+  el.classList.add("on");
+  document.documentElement.style.overflow = "hidden";
+  cxIn(el, cx.from);
+}
+/* Takes the editor down, once the carousel view has faded out or another carousel opens in it. */
+function cxDrop() {
+  cx.ed?.unmount();
+  cx.ed = null;
+}
+/* Back into the slide it ends on, in its row, if that slide is in view; else into the one that opened it. */
+function closeCx() {
+  const el = $("#cx");
+  if (!el?.classList.contains("on") || !cx.j) return;
+  layClose();
+  flushSave();
+  const row = $(`.mj-row[data-job="${CSS.escape(cx.j.id)}"]`);
+  if (row && cx.ed) fillRail($(".rail", row), cx.d, false);
+  const at = cx.ed ? cx.d.selectedSlideIndex ?? cx.i : cx.i;
+  const back = row && $(`figure[data-i="${at}"]`, row);
+  const editing = el.classList.contains("ed"); // the full-screen view, editor mounted or still on its way
+  cx.j = null;
+  const done = () => {
+    if (cx.j) return; // another carousel opened meanwhile
+    el.classList.remove("on");
+    document.documentElement.style.overflow = "";
+    cxDrop();
+  };
+  if (editing) viewerOut(el, inRail(back) ? back : cx.from, done);
+  else cxOut(el, back || cx.from, done);
+}
+/* A slide is only somewhere to land if its rail hasn't scrolled it out of sight. */
+function inRail(fig) {
+  if (!fig?.isConnected) return false;
+  const r = fig.getBoundingClientRect(), rail = fig.closest(".rail")?.getBoundingClientRect();
+  return r.width > 0 && (!rail || (r.left >= rail.left - 2 && r.right <= rail.right + 2));
+}
+let cxBusy = false;
+function cxDownload() {
+  const j = cx.j, b = $('#cx [data-cxa="download"]');
+  if (!j || cxBusy) return;
+  cxBusy = true;
+  b?.classList.add("busy");
+  b?.setAttribute("aria-label", "Saving slides…");
+  downloadZip(j).finally(() => {
+    cxBusy = false;
+    b?.classList.remove("busy");
+    b?.setAttribute("aria-label", "Download slides as PNGs");
+  });
+}
+
+/* ---------- Motion: out of the clicked slide, back into it ----------
+   Open: the dark sheet fades up while a copy of the clicked slide flies to where the editor's slide will sit
+   (0.28 s); the editor mounts under the copy, and shows once its slide is drawn. Close: the editor's slide
+   itself flies back into the row (0.24 s). A close mid-open turns the flying copy around from where it is. */
+const VW_IN = 0.28, VW_OUT = 0.24;
+const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+const activeSlot = (el) => $(".cz-track__slot.is-active", el);
+async function slotRect(el, j) {
+  for (let k = 0; k < 30; k++) {
+    if (cx.j !== j) return null;
+    const r = activeSlot(el)?.getBoundingClientRect();
+    if (r?.width > 40) return r;
+    await frame();
+  }
+  return null;
+}
+/* Where the editor will put the slide, before it exists: it keeps 72px above the slide for the text bar and
+   97px below, and centres it. Close enough to fly to; the copy is nudged onto the real place once it is there. */
+function slideWillBe(ratio) {
+  let h = Math.max(200, innerHeight - 72 - 97), w = h * ratio;
+  const maxW = innerWidth - 160;
+  if (w > maxW) { w = maxW; h = w / ratio; }
+  return { left: (innerWidth - w) / 2, top: 72 + (innerHeight - 72 - 97 - h) / 2, width: w, height: h };
+}
+/* Photo sits under the slide, so it is where the eye already is. */
+function placePhoto(el) {
+  const r = $(".cz-stage", el)?.getBoundingClientRect(), b = $(".cx-photo", el);
+  if (!r || !b) return;
+  b.style.left = `${Math.round(r.left + r.width / 2)}px`;
+  b.style.top = `${Math.round(r.bottom + 14)}px`;
+  b.classList.add("placed");
+}
+/* The sheet fades up and the copy of the clicked slide flies out; resolves when it has landed. */
+function viewerIn(el, from, j) {
+  const bg = $(".cx-bg", el), ed = $(".cx-ed", el), top = $(".cx-top", el);
+  gsap.set(ed, { opacity: 0 });
+  gsap.fromTo(bg, { opacity: 0 }, { opacity: 1, duration: T(0.24), ease: "power2.out" });
+  gsap.fromTo(top, { opacity: 0 }, { opacity: 1, duration: T(0.2), ease: "power2.out", delay: T(0.08), clearProps: "opacity" });
+  const img = from && $("img", from);
+  if (RM || !inRail(from) || !img?.currentSrc) return Promise.resolve();
+  const a = from.getBoundingClientRect(), b = slideWillBe(a.width / a.height);
+  const ghost = Object.assign(document.createElement("img"), { className: "cx-ghost", alt: "", src: img.currentSrc });
+  Object.assign(ghost.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
+  el.insertBefore(ghost, ed);
+  return new Promise((landed) => {
+    gsap.fromTo(ghost, { x: a.left - b.left, y: a.top - b.top, scale: a.width / b.width, transformOrigin: "0 0" }, { x: 0, y: 0, scale: 1, duration: VW_IN, ease: "power3.out", onComplete: landed, onInterrupt: landed });
+  });
+}
+/* The editor is mounted under the copy: the copy moves onto the editor's real slide, and once that slide is
+   drawn (its photo, faded in by the editor, then its words, which the renderer draws a moment later) the editor shows over it and the
+   copy goes, so nothing blinks. Three seconds at most. Without a copy, the editor settles in where it is. */
+async function viewerReveal(el, j) {
+  const ed = $(".cx-ed", el), ghost = $(".cx-ghost", el);
+  const b = await slotRect(el, j);
+  if (cx.j !== j || el.classList.contains("closing")) return;
+  if (b) placePhoto(el);
+  const photo = $(".cx-photo", el);
+  if (!ghost || !b) {
+    ghost?.remove();
+    gsap.fromTo(ed, { opacity: 0, scale: RM ? 1 : 0.97 }, { opacity: 1, scale: 1, duration: T(0.22), ease: "power2.out", clearProps: "transform" });
+    gsap.fromTo(photo, { opacity: 0 }, { opacity: 1, duration: T(0.2), clearProps: "opacity" });
+    return;
+  }
+  gsap.to(ghost, { left: b.left, top: b.top, width: b.width, height: b.height, duration: 0.15, ease: "power2.out" });
+  const t0 = performance.now();
+  // Drawn: both pictures loaded, and the photo done with the editor's own fade-in (.face__photo.is-in).
+  const drawn = () => {
+    const s = activeSlot(el), pics = s ? $$("img", s) : [], photo = s && $(".face__photo", s);
+    return pics.length > 1 && pics.every((p) => p.complete && p.naturalWidth) && photo?.classList.contains("is-in") && +getComputedStyle(photo).opacity > 0.97;
+  };
+  while (!drawn() && performance.now() - t0 < 3000) {
+    await frame();
+    if (cx.j !== j || el.classList.contains("closing")) return;
+  }
+  gsap.fromTo(photo, { opacity: 0 }, { opacity: 1, duration: 0.15, clearProps: "opacity" });
+  gsap.to(ed, { opacity: 1, duration: 0.12, ease: "none", onComplete: () => ghost.remove() });
+}
+function viewerOut(el, to, done) {
+  const bg = $(".cx-bg", el), ed = $(".cx-ed", el), chrome = $$(".cx-top, .cx-photo", el), ghost = $(".cx-ghost", el);
+  gsap.killTweensOf([bg, ed, ghost, ...chrome].filter(Boolean));
+  const finish = () => { ghost?.remove(); gsap.set([bg, ed, ...chrome], { clearProps: "opacity,transform" }); el.classList.remove("closing"); done(); };
+  el.classList.add("closing"); // the arrows, the text bar and the photo panel step aside first
+  gsap.to(chrome, { opacity: 0, duration: T(0.12), ease: "power2.out" });
+  if (RM) return gsap.to([bg, ed], { opacity: 0, duration: 0.16, ease: "power2.out", onComplete: finish });
+  const a = to && inRail(to) ? to.getBoundingClientRect() : null;
+  // Mid-open, the flying copy is what is on screen: it turns around from where it is.
+  const mover = ghost && gsap.getProperty(ed, "opacity") < 0.5 ? ghost : ed;
+  const b = (mover === ghost ? null : activeSlot(el)?.getBoundingClientRect()) || ghost?.getBoundingClientRect();
+  gsap.to(bg, { opacity: 0, duration: VW_OUT, ease: "power2.out" });
+  if (!a || !b?.width) return gsap.to(mover, { opacity: 0, scale: 0.97, duration: 0.18, ease: "power2.out", onComplete: finish });
+  if (mover === ghost) {
+    const base = { left: parseFloat(ghost.style.left), top: parseFloat(ghost.style.top), width: parseFloat(ghost.style.width) };
+    gsap.to(ghost, { x: a.left - base.left, y: a.top - base.top, scale: a.width / base.width, transformOrigin: "0 0", duration: VW_OUT, ease: "power2.inOut", onComplete: finish });
+    gsap.to(ed, { opacity: 0, duration: 0.1 });
+    return;
+  }
+  const s = a.width / b.width;
+  gsap.set(ed, { transformOrigin: "0 0" });
+  gsap.to(ed, { x: a.left - b.left * s, y: a.top - b.top * s, scale: s, duration: VW_OUT, ease: "power2.inOut", onComplete: finish });
+}
+addEventListener("resize", () => { const el = $("#cx.ed.on"); if (el) placePhoto(el); });
+
+const cxCount = () => cx.j.slides.length;
+/* A carousel from before drafts: its pictures, large, with the strip under them. */
+function cxDraw() {
+  const { j, i } = cx;
+  $("#cx .cx-stage img").src = src(`${j.handle}/gens/${j.id}/${j.slides[i]}`);
+  const strip = $("#cx .cx-strip");
+  if ($$("figure", strip).length !== cxCount() || strip.dataset.job !== j.id) {
+    strip.dataset.job = j.id;
+    strip.innerHTML = thumbify(Array.from({ length: cxCount() }, (_, k) => `<figure class="sl" data-cx="${k}"><img alt="" src="${esc(src(`${j.handle}/gens/${j.id}/${j.slides[k]}`))}"></figure>`).join(""));
+  }
+  $$("figure", strip).forEach((f, k) => f.classList.toggle("on", k === i));
+}
+/* A carousel from before drafts: its prompt, Run again, grade and notes beside its pictures. */
+function cxSide() {
+  const { j } = cx;
+  if (!j || !cx.side) return;
+  const g = state.grades?.[gradeKey(j)] || {}, k = esc(gradeKey(j));
+  cx.side.innerHTML = `<p class="cx-p">${esc(cap1(j.prompt))}</p>
+    <div class="cx-acts">${iconBtn("zip", "zip", "Download slides as PNGs")}<button type="button" class="pill" data-act="again">Run again as a live carousel</button></div>
+    <div class="grade" role="group" aria-label="Grade">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${g.grade >= n ? "on" : ""}" data-grade="${n}" data-key="${k}" aria-label="${n} of 5">${n}</button>`).join("")}</div>
+    <textarea class="gen-note" data-key="${k}" placeholder="What's off? Slide, words, photo, placement." rows="2">${esc(g.note || "")}</textarea>
+    <p class="cx-hint">This one was made before carousels kept their drafts, so its slides are pictures. Run it again to get one you can edit.</p>`;
+}
+/* Every change the editor makes is kept at once, and saved once they have changed the carousel
+   themselves. Turning to another slide changes nothing worth saving, and what the editor tidies by
+   itself as it opens (a caption pulled inside the margins) is never alone written over Stanley's draft. */
+function cxEdit(j, next, user) {
+  if (cx.j !== j) return;
+  const before = cx.d;
+  cx.d = next;
+  drafts[jobKey(j)] = next;
+  if (user && !cx.dirty) cx.dirty = next.slides !== before.slides || next.aspectRatio !== before.aspectRatio;
+  if (cx.dirty) scheduleSave();
+}
+async function uploadPhoto(j, blob) {
+  const r = await fetch(`/audit/photo?handle=${encodeURIComponent(j.handle)}&id=${encodeURIComponent(j.id)}`, { method: "POST", headers: { "content-type": blob.type || "image/jpeg" }, body: blob });
+  if (!r.ok) throw new Error((await r.text().catch(() => "")) || "That photo couldn't be saved.");
+  return (await r.json()).url;
+}
+let saveTimer = 0, savePending = null;
+function scheduleSave() {
+  const { j, d } = cx;
+  savePending = () => fetch("/audit/carousel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: j.handle, id: j.id, carousel: d }) })
+    .then((r) => r.ok, () => false)
+    .then((ok) => { if (cx.j === j) cx.ed?.update({ saveError: !ok }); });
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 700);
+}
+function flushSave() {
+  clearTimeout(saveTimer);
+  const go = savePending;
+  savePending = null;
+  if (go) go();
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  const act = t.closest("[data-act]");
+  const row = t.closest(".mj-row[data-job]");
+  if (act && (row || t.closest("#cx"))) {
+    const j = row ? jobOf(row.dataset.h, row.dataset.job) : cx.j;
+    if (!j) return;
+    const a = act.dataset.act;
+    if (a === "open") { cx.from = t.closest("figure") || $(".rail figure", row); return openCx(j, Number(t.closest("[data-i]")?.dataset.i || 0)); }
+    if (a === "zip") return downloadZip(j, act);
+    if (a === "again") {
+      act.disabled = true;
+      return ask(j.handle, j.prompt).then((r) => { act.disabled = false; if (r) { closeCx(); $("#mj-pending")?.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" }); } });
+    }
+  }
+  const va = t.closest("#cx [data-cxa]");
+  if (va) {
+    const a = va.dataset.cxa;
+    if (a === "close") return closeCx();
+    if (a === "download") return cxDownload();
+    // The action box's own Image tool opens its photo panel; its bar is hidden, so Photo presses it.
+    if (a === "photo") return $('#cx .deck-tools button:last-child')?.click();
+  }
+  if (!$("#cx.on")) return;
+  // On the dark sheet around the slide, a click closes, as on Midjourney.
+  if ($("#cx.ed")) {
+    if ((t.classList.contains("deck-stage") || t.classList.contains("cx-bg")) && !$("#cx .library-open, #cx .tb")) closeCx();
+    return;
+  }
+  if (t.closest(".cx-x") || t.id === "cx") return closeCx();
+  const thumb = t.closest("[data-cx]");
+  if (thumb) { cx.i = Number(thumb.dataset.cx); cxDraw(); }
+});
+document.addEventListener("keydown", (e) => {
+  if (!$("#cx.on")) return;
+  if (e.key === "Escape") {
+    // Escape finishes editing words first, as their Done does; only then does it close the view.
+    const done = $("#cx.ed .tb .tb-done");
+    if (done) { e.preventDefault(); return done.click(); }
+    return closeCx();
+  }
+  // The editor turns its own slides with ← and →.
+  if ($("#cx.ed") || e.target.closest("textarea, input")) return;
+  const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+  if (!step) return;
+  cx.i = (cx.i + step + cxCount()) % cxCount();
+  cxDraw();
+});
