@@ -1,1 +1,440 @@
-{}
+{
+	"perugino-journey-of-moses": {
+		"title": "File:Pietro Perugino cat13d.jpg",
+		"author": "Pietro Perugino",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Pietro_Perugino_cat13d.jpg"
+	},
+	"perugino-baptism-of-christ": {
+		"title": "File:Pietro Perugino - Baptism of Christ - Sistine Chapel - cat13a.jpg",
+		"author": "Pietro Perugino",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Pietro_Perugino_-_Baptism_of_Christ_-_Sistine_Chapel_-_cat13a.jpg"
+	},
+	"botticelli-temptations-of-moses": {
+		"title": "File:Eventos de la vida de Moisés (Sandro Botticelli).jpg",
+		"author": "Sandro Botticelli",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Eventos_de_la_vida_de_Mois%C3%A9s_(Sandro_Botticelli).jpg"
+	},
+	"botticelli-temptations-of-christ": {
+		"title": "File:05 Tentaciones de Cristo (Botticelli).jpg",
+		"author": "Sandro Botticelli",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:05_Tentaciones_de_Cristo_(Botticelli).jpg"
+	},
+	"rosselli-crossing-of-the-red-sea": {
+		"title": "File:Cosimo Rosselli Attraversamento del Mar Rosso.jpg",
+		"author": "Attributed to Domenico Ghirlandaio / Attributed to Biagio d'Antonio / Attributed to Cosimo Rosselli",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Cosimo_Rosselli_Attraversamento_del_Mar_Rosso.jpg"
+	},
+	"ghirlandaio-calling-of-the-apostles": {
+		"title": "File:Domenico Ghirlandaio - Llamada a los primeros apóstoles (Capilla Sixtina, Roma, 1481-82).jpg",
+		"author": "Domenico Ghirlandaio",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Domenico_Ghirlandaio_-_Llamada_a_los_primeros_ap%C3%B3stoles_(Capilla_Sixtina,_Roma,_1481-82).jpg"
+	},
+	"rosselli-descent-from-sinai": {
+		"title": "File:Cosimo Rosselli le Tavole della Legge.jpg",
+		"author": "Cosimo Rosselli",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Cosimo_Rosselli_le_Tavole_della_Legge.jpg"
+	},
+	"rosselli-sermon-on-the-mount": {
+		"title": "File:Cosimo Rosselli Sermone della Montagna.jpg",
+		"author": "Piero di Cosimo / Cosimo Rosselli",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Cosimo_Rosselli_Sermone_della_Montagna.jpg"
+	},
+	"botticelli-punishment-of-korah": {
+		"title": "File:Botticcelli, Sandro - The Punishment of Korah and the Stoning of Moses and Aaron - 1481-82.jpg",
+		"author": "Sandro Botticelli",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Botticcelli,_Sandro_-_The_Punishment_of_Korah_and_the_Stoning_of_Moses_and_Aaron_-_1481-82.jpg"
+	},
+	"perugino-delivery-of-the-keys": {
+		"title": "File:Entrega de las llaves a San Pedro (Perugino).jpg",
+		"author": "Pietro Perugino",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Entrega_de_las_llaves_a_San_Pedro_(Perugino).jpg"
+	},
+	"signorelli-testament-of-moses": {
+		"title": "File:Signorelli, Luca - Moses's Testament and Death - 1481-82.jpg",
+		"author": "Luca Signorelli",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Signorelli,_Luca_-_Moses%27s_Testament_and_Death_-_1481-82.jpg"
+	},
+	"rosselli-last-supper": {
+		"title": "File:Cosimo Rosselli Ultima cena.jpg",
+		"author": "Cosimo Rosselli",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Cosimo_Rosselli_Ultima_cena.jpg"
+	},
+	"popes-south-wall": {
+		"title": "File:Pietro Perugino cat13c.jpg",
+		"author": "Pietro Perugino",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Pietro_Perugino_cat13c.jpg"
+	},
+	"popes-north-wall": {
+		"title": "File:Pietro Perugino cat13b.jpg",
+		"author": "Pietro Perugino",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Pietro_Perugino_cat13b.jpg"
+	},
+	"popes-entrance-wall": {
+		"title": "File:Sandro Botticelli - Sixte II.jpg",
+		"author": "Sandro Botticelli",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_Sixte_II.jpg"
+	},
+	"michelangelo-zechariah": {
+		"title": "File:Michelangelo Buonarroti 031.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_031.jpg"
+	},
+	"michelangelo-drunkenness-of-noah": {
+		"title": "File:Michelangelo Buonarroti 021.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_021.jpg"
+	},
+	"michelangelo-joel": {
+		"title": "File:Michelangelo Buonarroti 029.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_029.jpg"
+	},
+	"michelangelo-delphic-sibyl": {
+		"title": "File:Michelangelo - Delphic Sibyl.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_-_Delphic_Sibyl.jpg"
+	},
+	"michelangelo-ignudi-drunkenness-of-noah": {
+		"title": "File:Michelangelo - Sistine chapel ceiling - bay 9.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_-_Sistine_chapel_ceiling_-_bay_9.jpg"
+	},
+	"michelangelo-the-flood": {
+		"title": "File:Michelangelo Buonarroti 020.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_020.jpg"
+	},
+	"michelangelo-sacrifice-of-noah": {
+		"title": "File:Vaticano 2011 (127).JPG",
+		"author": "Jorge Valenzuela A",
+		"licence": "CC BY-SA 3.0",
+		"url": "https://commons.wikimedia.org/wiki/File:Vaticano_2011_(127).JPG"
+	},
+	"michelangelo-erythraean-sibyl": {
+		"title": "File:Michelangelo Buonarroti 033.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_033.jpg"
+	},
+	"michelangelo-isaiah": {
+		"title": "File:Michelangelo Buonarroti 028.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_028.jpg"
+	},
+	"michelangelo-ignudi-sacrifice-of-noah": {
+		"title": "File:Sistine Chapel fresco of an Ignudo right of Isaiah - Michelangelo.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Sistine_Chapel_fresco_of_an_Ignudo_right_of_Isaiah_-_Michelangelo.jpg"
+	},
+	"michelangelo-judith-and-holofernes": {
+		"title": "File:Michelangelo Buonarroti 038.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_038.jpg"
+	},
+	"michelangelo-david-and-goliath": {
+		"title": "File:Michelangelo Buonarroti 025.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_025.jpg"
+	},
+	"michelangelo-the-fall-and-expulsion": {
+		"title": "File:SistineChapelCeiling Michelangelo FallAndExpulsion.jpg",
+		"author": "JelbertWalker",
+		"licence": "CC BY-SA 4.0",
+		"url": "https://commons.wikimedia.org/wiki/File:SistineChapelCeiling_Michelangelo_FallAndExpulsion.jpg"
+	},
+	"michelangelo-creation-of-eve": {
+		"title": "File:Michelangelo, Creation of Eve 00.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo,_Creation_of_Eve_00.jpg"
+	},
+	"michelangelo-ezekiel": {
+		"title": "File:Ezekiel by Michelangelo, restored - large.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Ezekiel_by_Michelangelo,_restored_-_large.jpg"
+	},
+	"michelangelo-cumaean-sibyl": {
+		"title": "File:'Cumaean Sibyl Sistine Chapel ceiling' by Michelangelo JBU35.jpg",
+		"author": "Michelangelo",
+		"licence": "CC BY 3.0",
+		"url": "https://commons.wikimedia.org/wiki/File:%27Cumaean_Sibyl_Sistine_Chapel_ceiling%27_by_Michelangelo_JBU35.jpg"
+	},
+	"michelangelo-ignudi-creation-of-eve": {
+		"title": "File:Michelangelo Sistine Chapel - Ignudo above Cumaean Sibyl - restored.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Sistine_Chapel_-_Ignudo_above_Cumaean_Sibyl_-_restored.jpg"
+	},
+	"michelangelo-creation-of-adam": {
+		"title": "File:Michelangelo - Creation of Adam (cropped).jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_-_Creation_of_Adam_(cropped).jpg"
+	},
+	"michelangelo-separation-of-land-and-water": {
+		"title": "File:Michelangelo, Separation of the Earth from the Waters 00.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo,_Separation_of_the_Earth_from_the_Waters_00.jpg"
+	},
+	"michelangelo-persian-sibyl": {
+		"title": "File:Michelangelo Buonarroti 036.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_036.jpg"
+	},
+	"michelangelo-daniel": {
+		"title": "File:Michelangelo Buonarroti 026.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_026.jpg"
+	},
+	"michelangelo-ignudi-separation-of-land-and-water": {
+		"title": "File:Ignudo 01.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Ignudo_01.jpg"
+	},
+	"michelangelo-creation-of-sun-moon-and-plants": {
+		"title": "File:Michelangelo - Creation of Sun Moon and Planets.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_-_Creation_of_Sun_Moon_and_Planets.jpg"
+	},
+	"michelangelo-separation-of-light-and-darkness": {
+		"title": "File:Michelangelo, Separation of Light from Darkness 00.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo,_Separation_of_Light_from_Darkness_00.jpg"
+	},
+	"michelangelo-jeremiah": {
+		"title": "File:Пророк Иеремия, Микеланжело Буонаротти.jpg",
+		"author": "Микеланжело Буонаротти",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%80%D0%BE%D1%80%D0%BE%D0%BA_%D0%98%D0%B5%D1%80%D0%B5%D0%BC%D0%B8%D1%8F,_%D0%9C%D0%B8%D0%BA%D0%B5%D0%BB%D0%B0%D0%BD%D0%B6%D0%B5%D0%BB%D0%BE_%D0%91%D1%83%D0%BE%D0%BD%D0%B0%D1%80%D0%BE%D1%82%D1%82%D0%B8.jpg"
+	},
+	"michelangelo-libyan-sibyl": {
+		"title": "File:Michelangelo Buonarroti 035.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_035.jpg"
+	},
+	"michelangelo-ignudi-separation-of-light": {
+		"title": "File:Ignudo 04.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Ignudo_04.jpg"
+	},
+	"michelangelo-jonah": {
+		"title": "File:Michelangelo Buonarroti 030.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_030.jpg"
+	},
+	"michelangelo-punishment-of-haman": {
+		"title": "File:Michelangelo Buonarroti 034.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_034.jpg"
+	},
+	"michelangelo-brazen-serpent": {
+		"title": "File:Michelangelo Buonarroti 024.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti_024.jpg"
+	},
+	"michelangelo-spandrel-zerubbabel": {
+		"title": "File:Michelangelo, antenati di cristo, 01.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo,_antenati_di_cristo,_01.jpg"
+	},
+	"michelangelo-spandrel-josiah": {
+		"title": "File:Michelangelo, antenati di cristo, 02.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo,_antenati_di_cristo,_02.jpg"
+	},
+	"michelangelo-spandrel-uzziah": {
+		"title": "File:Michelangelo, antenati di cristo, 03.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo,_antenati_di_cristo,_03.jpg"
+	},
+	"michelangelo-spandrel-hezekiah": {
+		"title": "File:Michelangelo, antenati di cristo, 04.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo,_antenati_di_cristo,_04.jpg"
+	},
+	"michelangelo-spandrel-rehoboam": {
+		"title": "File:Michelangelo, antenati di cristo, 05.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo,_antenati_di_cristo,_05.jpg"
+	},
+	"michelangelo-spandrel-asa": {
+		"title": "File:Michelangelo, antenati di cristo, 06.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo,_antenati_di_cristo,_06.jpg"
+	},
+	"michelangelo-spandrel-salmon": {
+		"title": "File:Michelangelo, antenati di cristo, 07.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo,_antenati_di_cristo,_07.jpg"
+	},
+	"michelangelo-spandrel-jesse": {
+		"title": "File:Jesse Spandrel.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Jesse_Spandrel.jpg"
+	},
+	"michelangelo-lunette-eleazar-matthan": {
+		"title": "File:Michelangelo - Sistine Chapel - Lunette Eleazar and Mathan - WGA.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_-_Sistine_Chapel_-_Lunette_Eleazar_and_Mathan_-_WGA.jpg"
+	},
+	"michelangelo-lunette-jacob-joseph": {
+		"title": "File:Jacob - Joseph.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Jacob_-_Joseph.jpg"
+	},
+	"michelangelo-lunette-achim-eliud": {
+		"title": "File:Achim ed Eliud.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Achim_ed_Eliud.jpg"
+	},
+	"michelangelo-lunette-azor-zadok": {
+		"title": "File:Asor und Zadoch (Michelangelo).jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Asor_und_Zadoch_(Michelangelo).jpg"
+	},
+	"michelangelo-lunette-zerubbabel-abiud-eliakim": {
+		"title": "File:Zorobabel a.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Zorobabel_a.jpg"
+	},
+	"michelangelo-lunette-josiah-jechoniah-shealtiel": {
+		"title": "File:Josiah-Jechoniah-Sheatiel.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Josiah-Jechoniah-Sheatiel.jpg"
+	},
+	"michelangelo-lunette-uzziah-jotham-ahaz": {
+		"title": "File:Uzziah - Jotham - Ahaz.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Uzziah_-_Jotham_-_Ahaz.jpg"
+	},
+	"michelangelo-lunette-hezekiah-manasseh-amon": {
+		"title": "File:Michelangelo - Sistine Chapel ceiling - Lunette \"Hezekiah - Manasseh - Amon\".jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_-_Sistine_Chapel_ceiling_-_Lunette_%22Hezekiah_-_Manasseh_-_Amon%22.jpg"
+	},
+	"michelangelo-lunette-rehoboam-abijah": {
+		"title": "File:Rehoboam - Abijah.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Rehoboam_-_Abijah.jpg"
+	},
+	"michelangelo-lunette-asa-jehoshaphat-joram": {
+		"title": "File:Michelangelo - Sistine Chapel ceiling - Lunette \"Asa - Jehoshaphat - Joram\".jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_-_Sistine_Chapel_ceiling_-_Lunette_%22Asa_-_Jehoshaphat_-_Joram%22.jpg"
+	},
+	"michelangelo-lunette-salmon-boaz-obed": {
+		"title": "File:Salmon - Boaz - Obed.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Salmon_-_Boaz_-_Obed.jpg"
+	},
+	"michelangelo-lunette-jesse-david-solomon": {
+		"title": "File:Jesse - David - Solomon.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Jesse_-_David_-_Solomon.jpg"
+	},
+	"michelangelo-lunette-amminadab": {
+		"title": "File:Aminadab a.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Aminadab_a.jpg"
+	},
+	"michelangelo-lunette-nahshon": {
+		"title": "File:Michelangelo Sistine Chapel ceiling - Naason restored.jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Michelangelo_Sistine_Chapel_ceiling_-_Naason_restored.jpg"
+	},
+	"michelangelo-last-judgment": {
+		"title": "File:Last Judgement (Michelangelo).jpg",
+		"author": "Michelangelo",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Last_Judgement_(Michelangelo).jpg"
+	},
+	"perugino-altar-wall": {
+		"title": "File:Assumption of Mary perugino drawing.jpg",
+		"author": "unknown from Pinturiccio's circle",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Assumption_of_Mary_perugino_drawing.jpg"
+	},
+	"resurrection-entrance-wall": {
+		"title": "File:Hendrick van den Broeck - The resurrection of Christ.jpg",
+		"author": "Hendrick van den Broeck",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Hendrick_van_den_Broeck_-_The_resurrection_of_Christ.jpg"
+	},
+	"dispute-over-the-body-of-moses": {
+		"title": "File:Matteo da Lecce - Disputa junto al cuerpo de Moisés (Capilla Sixtina, Roma, 1572-85).jpg",
+		"author": "Matteo Perez d'Aleccio",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Matteo_da_Lecce_-_Disputa_junto_al_cuerpo_de_Mois%C3%A9s_(Capilla_Sixtina,_Roma,_1572-85).jpg"
+	},
+	"ceiling": {
+		"title": "File:CAPPELLA SISTINA Ceiling.jpg",
+		"author": "Michelangelo",
+		"licence": "CC BY-SA 3.0",
+		"url": "https://commons.wikimedia.org/wiki/File:CAPPELLA_SISTINA_Ceiling.jpg"
+	},
+	"starry-ceiling": {
+		"title": "File:Cappella sistina, ricostruzione dell'interno prima degli interventi di Michelangelo, stampa del XIX secolo.jpg",
+		"author": "G. Tognetti",
+		"licence": "Public domain",
+		"url": "https://commons.wikimedia.org/wiki/File:Cappella_sistina,_ricostruzione_dell%27interno_prima_degli_interventi_di_Michelangelo,_stampa_del_XIX_secolo.jpg"
+	}
+}
