@@ -103,8 +103,18 @@ function genRow(j, fresh, who) {
 const whoTag = (h) => `<a class="mj-who" href="${esc(pathOf(h, "sandbox"))}">${avatarImg(h)}<span>${esc(nameOf(h))}</span></a>`;
 /* The creator the sandbox rows are for: one on their Sandbox page, every creator (null) on Jobs. */
 const scopeH = () => (state.tab === "jobs" ? null : cur?.h);
-/* On Jobs a failed request stays for three hours, so one bad afternoon does not bury what is running. */
-const inScope = (q, h = scopeH()) => (h ? q.handle === h : q.status !== "failed" || Date.now() - Date.parse(q.endedAt || q.at) < 108e5);
+/* A request that didn't finish stays an hour, on every page and from either sandbox, and goes at once when it
+   is dismissed (kept on this device); an old failure is noise, not news. */
+const FAIL_TTL = 36e5;
+const dismissed = (() => { try { return new Set(JSON.parse(localStorage.getItem("carousel:dismissed") || "[]")); } catch { return new Set(); } })();
+function dismissFail(id) {
+  dismissed.add(id);
+  try { localStorage.setItem("carousel:dismissed", JSON.stringify([...dismissed].slice(-200))); } catch {}
+}
+const staleFail = (q) => q.status === "failed" && (dismissed.has(q.id) || !(Date.now() - Date.parse(q.endedAt || q.at) < FAIL_TTL));
+const inScope = (q, h = scopeH()) => (h ? q.handle === h : true) && !staleFail(q);
+/* Why a request stopped, for the hover: the first line of the error, short. The row itself only says it didn't finish. */
+const failWhy = (q) => (String(q.error || "").split("\n").find((l) => l.trim()) || "The sandbox stopped").trim().slice(0, 160);
 /* The Mac sandbox's own requests, in the order its runner takes them (src/lib/audit/queue-order.js, the same rule):
    a prompt typed on this page before anything a script queued, then a batch re-run (`redo`) after the rest, oldest first. */
 const onMac = (q) => q.engine !== "cloud";
@@ -127,9 +137,10 @@ function macLine() {
 function pendingRows(h) {
   const mine = state.queue.filter((q) => inScope(q, h) && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   return mine.map((q) => {
-    const st = q.status === "running" ? runningLine(q) : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : q.engine === "cloud" ? "Waiting for a free worker" : macQueued(q);
-    // A failed request is one line with its reason, not a row of empty slides.
-    if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed" data-flip-id="${fid(`q-${q.id}`)}"><p class="mj-fail">${h ? "" : `${esc(nameOf(q.handle))} · `}<b>${esc(cap1(q.prompt))}</b> ${st}</p></article>`;
+    const st = q.status === "running" ? runningLine(q) : q.engine === "cloud" ? "Waiting for a free worker" : macQueued(q);
+    // A failed request is one quiet line, not a row of empty slides: what was asked, that it didn't finish
+    // (why, on hover), Try again, and × to put it away.
+    if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed" data-flip-id="${fid(`q-${q.id}`)}"><p class="mj-fail">${h ? "" : `<span class="mj-fail-who">${esc(nameOf(q.handle))}</span>`}<b>${esc(cap1(q.prompt))}</b><span class="mj-fail-st" title="${esc(failWhy(q))}">Couldn't finish this one</span><span class="sp"></span><button type="button" class="mj-fail-b" data-qa="again">Try again</button><button type="button" class="mj-fail-x" data-qa="dismiss" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></p></article>`;
     return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}" data-flip-id="${fid(`q-${q.id}`)}"${q.plan ? ' data-plan="1"' : ""}><div class="mj-s rail">${Array.from({ length: q.plan?.slides || PH }, (_, i) => phSlide(i)).join("")}</div>
       <aside class="mj-m">${h ? "" : whoTag(q.handle)}<p class="mj-p">${esc(cap1(q.prompt))}</p>${q.plan ? angleHtml(q) : ""}<div class="mj-x"><span class="mj-st">${st}</span></div>${q.status === "running" ? `<div class="mj-eta"><i style="--p:${etaPart(q).toFixed(3)}"></i></div>` : ""}</aside></article>`;
   }).join("");
@@ -559,3 +570,16 @@ async function jobsPoll(prevQ) {
   }
   if (JSON.stringify(prevQ) !== JSON.stringify(state.queue)) sandboxPending();
 }
+
+/* A failed request's own two buttons: Try again asks for it once more; × puts it away. */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-qa]");
+  const row = b?.closest(".mj-row.failed[data-q]");
+  if (!row) return;
+  const q = state.queue.find((x) => x.id === row.dataset.q);
+  if (!q) return;
+  if (b.dataset.qa === "dismiss") { dismissFail(q.id); return sandboxPending(); }
+  // Tried again, the new request takes its place; refused (the sandbox offline), it stays, and the runner line says why.
+  b.disabled = true;
+  ask(q.handle, q.prompt).then((r) => { b.disabled = false; if (r) { dismissFail(q.id); sandboxPending(); } });
+});
