@@ -227,8 +227,10 @@ function draw(first, quiet) {
     if (quiet) { restore(); scrollTo(0, y); return; }
     scrollTo(0, 0);
     toAnchor();
-    if (first || RM) return gsap.set(v, { opacity: 1, y: 0 });
-    gsap.set(v, { opacity: 1, y: 0 });
+    /* No transform is left on the view: on a phone Create's composer is fixed to the screen, and a transformed
+       ancestor would pin it to the page instead. */
+    if (first || RM) return gsap.set(v, { opacity: 1, clearProps: "transform" });
+    gsap.set(v, { opacity: 1, clearProps: "transform" });
     if (state.tab === "jobs") return jobsEnter(v);
     if (state.tab === "engine") return;
     /* One entrance for the page as a whole: moving between pages is frequent, so nothing inside it waits its turn. */

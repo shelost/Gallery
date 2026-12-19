@@ -1,0 +1,140 @@
+/* Phones and tablets: the platform layer that keeps the site from feeling like a page in a browser.
+   Loaded last, so it can quietly override the desktop rules. audit-mobile.js does the parts CSS can't:
+   the composer riding above the keyboard, the page leaving room for it, and the sidebar that follows a finger. */
+
+/* ---------- Everywhere ---------- */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* A tap fires at once: nothing on the page double-taps to zoom. */
+button, a, select, label, [role="button"], [data-act], .sl { touch-action: manipulation; }
+/* A held finger on a control doesn't select its label or pop the link callout. Content stays selectable. */
+button, .nv, .nav-mark, #views a, .mj-pick, .mj-go, .ib, .sl { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* iOS zooms the page into any field under 16px and doesn't zoom back. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: 16px !important; }
+}
+
+/* Touch has no hover: a tapped control otherwise keeps its hover look until the next tap somewhere else. */
+@media (hover: none) {
+  .ib:hover:not(.on), .nav-ib:hover, .mj-fb-b:not(.go):hover, .ol-card a:hover, .mj-note-x:hover { background: none; }
+  .nav-ib:hover, .mj-who:hover { color: inherit; }
+  .sl:hover img, .rc-p:hover img { transform: none; opacity: 1; }
+  .ib[data-act="remove"]:hover { background: none; color: inherit; }
+  #view[data-view="jobs"] .mj-pick:hover { background: none; }
+  #view[data-view="jobs"] .mj-go:hover, .mj-go:hover { filter: none; background: var(--ink); }
+  .mj-fb-b.go:hover { background: var(--ink); }
+  #toast button:hover { background: rgba(255,255,255,.13); }
+  .mj-ver:hover { color: var(--ink3); background: var(--soft); }
+}
+
+/* Fingers need room: 44px targets, drawn at their old size where the design wants it small. */
+@media (pointer: coarse) {
+  .nav-ib { width: 44px; height: 44px; border-radius: 12px; }
+  .ib { width: 40px; height: 40px; border-radius: 11px; }
+  .ib svg { width: 17px; height: 17px; }
+  .mj-note-x { width: 36px; height: 36px; }
+  .mj-fb-b { padding: 9px 14px; }
+  #toast button { padding: 9px 14px; }
+  .mj-foot kbd, .mj-fb-hint { display: none; }
+}
+
+/* ---------- The frame, on a phone or a tablet held upright ---------- */
+@media (max-width: 860px) {
+  /* The bar clears the notch and the rounded corners in landscape. */
+  #bar { height: calc(56px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) max(10px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px)); }
+  #nav-btn { margin-left: 0; }
+  #who { font-size: 16px; letter-spacing: -.015em; }
+
+  /* The sidebar is a sheet from the left edge, as in Claude: the iOS sheet curve, a finger can drag it shut
+     (audit-mobile.js), and while it is out the page behind stays put. */
+  :root { --nav-dur: 420ms; --nav-ease: cubic-bezier(.32, .72, 0, 1); }
+  #nav { padding-top: env(safe-area-inset-top, 0px); padding-left: env(safe-area-inset-left, 0px); touch-action: pan-y; will-change: transform; }
+  #nav[data-drag], #nav-scrim[data-drag] { transition: none !important; }
+  #nav-list { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .nv { height: 44px; font-size: 15px; }
+  .nc { height: 44px; }
+  .nh { margin-top: 24px; }
+  #nav-scrim { touch-action: none; }
+  html.nav-open { overflow: hidden; }
+
+  /* The outline's dashes are a hover affordance; a phone has no hover and no room at the right edge. */
+  #outline { display: none !important; }
+
+  main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  #toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- Create ---------- */
+@media (max-width: 860px) {
+  main:has(#view[data-view="jobs"]) { padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(var(--composer-h, 110px) + 40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+
+  /* The composer sits at the bottom of the screen, where a thumb is, as in a chat. It floats over the feed,
+     which fades out under it; audit-mobile.js lifts it above the keyboard and keeps the feed clear of it. */
+  #view[data-view="jobs"] .mj-bar {
+    position: fixed; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); top: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 32;
+    max-width: 720px; margin: 0 auto; padding: 12px 10px 10px 16px; border-radius: 24px;
+    background: rgba(255,255,255,.94);
+    box-shadow: 0 1px 1px rgba(20,20,40,.04), 0 12px 36px -12px rgba(20,20,40,.24), 0 0 0 1px var(--hair);
+    transition: box-shadow .25s var(--ease-out), translate .28s cubic-bezier(.32, .72, 0, 1);
+  }
+  #view[data-view="jobs"] .mj-bar textarea { padding: 2px 0 8px; max-height: 30dvh; }
+  #view[data-view="jobs"] .mj-go { width: 40px; height: 40px; }
+  #view[data-view="jobs"] .mj-pick { padding: 4px 10px 4px 4px; margin-left: -6px; }
+  #view[data-view="jobs"] .mj-pick .av { width: 26px; height: 26px; }
+  /* The feed fades to paper under the composer instead of being cut by its edge. */
+  #view[data-view="jobs"]::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; height: calc(var(--composer-h, 110px) + 28px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to bottom, rgba(255,255,255,0), #fff 42%); pointer-events: none; }
+  /* The toast rises above the composer instead of covering it. */
+  body:has(#view[data-view="jobs"]) #toast { bottom: calc(var(--composer-h, 110px) + 22px + env(safe-area-inset-bottom, 0px)); }
+
+  /* Status: one quiet line at the top. The count repeats the sidebar's badge and the list itself. */
+  #view[data-view="jobs"] .mj-under { margin: 2px auto 0; }
+  #view[data-view="jobs"] .mj-sum { display: none; }
+
+  /* What's running: one line each, at the phone's width (who, what it is doing, how long). */
+  #mj-run { margin-bottom: 8px; }
+  .mj-tab { table-layout: fixed; }
+  .mj-tab thead, .mj-tab td.pr { display: none; }
+  .mj-tab td:first-child { width: 34px; }
+  .mj-tab .mj-who span { display: none; }
+  .mj-tab td.st { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mj-tab .t { width: 108px; }
+  .mj-tab tr:first-child td { border-top: 0; }
+
+  /* A carousel: its slides swipe sideways and stop on each one, the next one peeking in at the edge to say so.
+     Sizes come from the card (a container), so one column on a phone and two on a tablet share the rules. */
+  #view[data-view="jobs"] .mj-row { container-type: inline-size; margin: 0 0 32px; gap: 10px; }
+  #view[data-view="jobs"] .mj-s { scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  #view[data-view="jobs"] .mj-s .sl { width: 66cqw; scroll-snap-align: start; }
+  #view[data-view="jobs"] .mj-s .sl.tall { width: 46cqw; }
+  #view[data-view="jobs"] .mj-s .sl .n { opacity: 1; }
+  #view[data-view="jobs"] .mj-m { gap: 8px; }
+  #view[data-view="jobs"] .mj-p { font-size: 16px; -webkit-line-clamp: 3; }
+  #view[data-view="jobs"] .mj-x { margin-left: -10px; }
+  #view[data-view="jobs"] .mj-day { margin: 30px 0 12px; }
+  #view[data-view="jobs"] .mj-day:first-of-type { margin-top: 20px; }
+}
+
+/* A tablet: two carousels a row. Headings, the composer and the status span both columns. */
+@media (min-width: 600px) and (max-width: 860px) {
+  #view[data-view="jobs"] .sbx.jobs, #view[data-view="jobs"] #mj-pending { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; align-items: start; }
+  #view[data-view="jobs"] .sbx.jobs > *, #view[data-view="jobs"] #mj-pending > .failed { grid-column: 1 / -1; }
+  #view[data-view="jobs"] .sbx.jobs > .mj-row[data-job] { grid-column: auto; }
+  #view[data-view="jobs"] .mj-s .sl { width: 72cqw; }
+}
+
+/* ---------- The other pages at a phone's width ---------- */
+@media (max-width: 860px) {
+  .cx-main { height: 86dvh; }
+  #modal .m-card { max-height: 80dvh; }
+  #lb img { max-width: 94vw; max-height: 80dvh; }
+}
+/* A creator's pipeline strip: eight steps don't fit their dates at a phone's width, so the dates go; the steps stay. */
+@media (max-width: 560px) {
+  .prog-l li { font-size: 10px; line-height: 1.25; }
+  .prog-l li small { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view[data-view="jobs"] .mj-bar { transition: box-shadow .25s; }
+}

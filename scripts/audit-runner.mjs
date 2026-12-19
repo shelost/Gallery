@@ -4,14 +4,20 @@
 // and the local audit-data/ too), runs scripts/assembly-audit/generate.ts in the sahasra checkout against
 // the sandbox on SANDBOX_PORT (default 8810), copies the carousel into audit-data/, adds it to
 // _gens/state.json, uploads both, and marks the request done. _runner.json says it is online.
+// A request typed on the page goes before anything a script queued (src/lib/audit/queue-order.js).
+// While a carousel is written, its request carries what is real so far, for the page to draw: the plan
+// (`plan`: its shape, claim and slide count, once plan.json is written) and each new draft (`live`).
+// --dry-run prints the queue in the order it would be taken, and changes nothing.
 import { spawn } from 'node:child_process';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { get, list, put } from '@vercel/blob';
+import { takeOrder } from '../src/lib/audit/queue-order.js';
 
+const DRY = process.argv.includes('--dry-run');
 const SAHASRA = process.env.SAHASRA_DIR;
-if (!SAHASRA) throw new Error('Set SAHASRA_DIR to the sahasra checkout that runs the sandbox.');
-const AUDIT = process.env.AUDIT_DIR || join(SAHASRA, '.context/audit');
+if (!SAHASRA && !DRY) throw new Error('Set SAHASRA_DIR to the sahasra checkout that runs the sandbox.');
+const AUDIT = process.env.AUDIT_DIR || join(SAHASRA || '.', '.context/audit');
 const PORT = process.env.SANDBOX_PORT || '8810';
 const FILES = 'audit-data/files';
 const token = process.env.BLOB_READ_WRITE_TOKEN;
@@ -26,8 +32,14 @@ async function readBlob(rel) {
 	return got?.statusCode === 200 ? JSON.parse(await new Response(got.stream).text()) : null;
 }
 const writeBlob = (rel, value) => put(`audit/${rel}`, JSON.stringify(value, null, 1), { access: 'private', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
-/* An item is written back to the store it came from. */
-const save = (item) => (item.from === 'blob' ? writeBlob(`_queue/${item.id}.json`, strip(item)) : writeLocal(`_queue/${item.id}.json`, strip(item)));
+/* An item is written back to the store it came from, one write at a time, so an older copy never lands last. */
+const saving = new Map();
+const save = (item) => {
+	const write = () => (item.from === 'blob' ? writeBlob(`_queue/${item.id}.json`, strip(item)) : writeLocal(`_queue/${item.id}.json`, strip(item)));
+	const next = (saving.get(item.id) || Promise.resolve()).then(write, write);
+	saving.set(item.id, next.catch(() => {}));
+	return next;
+};
 const strip = ({ from, ...rest }) => rest;
 
 async function queued(statuses = ['queued']) {
@@ -40,8 +52,8 @@ async function queued(statuses = ['queued']) {
 			if (i) items.push({ ...i, from: 'blob' });
 		}
 	}
-	// Someone waiting on the page goes before a batch re-run (`redo`), then oldest first.
-	return items.filter((i) => statuses.includes(i.status)).sort((a, b) => !!a.redo - !!b.redo || a.at.localeCompare(b.at));
+	// A prompt typed on the page first, then the scripts' requests in their order (src/lib/audit/queue-order.js).
+	return items.filter((i) => statuses.includes(i.status)).sort(takeOrder);
 }
 
 const MAX = Math.max(1, Number(process.env.CONCURRENCY) || 3);
@@ -88,6 +100,20 @@ const crashReason = (out) => {
 	return said || lines.findLast((l) => !/^(Bun v|Node\.js v|at |\^|\d+ \|)/.test(l)) || 'no output';
 };
 
+/* The argument generate.ts planned (plan.json, written before Stanley starts): its shape, claim and slide count go on the request. */
+async function watchPlan(item, id, until) {
+	const file = join(AUDIT, item.handle, 'gens', id, 'plan.json');
+	while (!until.done) {
+		const plan = await readFile(file, 'utf8').then(JSON.parse, () => null);
+		if (plan?.claim) {
+			const beats = Array.isArray(plan.beats) ? plan.beats.length : 0;
+			Object.assign(item, { plan: { shape: String(plan.shape || '').slice(0, 80), claim: String(plan.claim).slice(0, 300), slides: beats + 2 }, planAt: new Date().toISOString() });
+			return save(item);
+		}
+		await new Promise((r) => setTimeout(r, 1000));
+	}
+}
+
 /*
  * generate.ts prints START <handle>/gens/<id> when it begins, LIVE <handle>/gens/<id> <n> each time
  * the carousel's draft changes, and DONE <handle>/gens/<id> … or FAIL <handle>/gens/<id> <reason> at the end.
@@ -117,8 +143,19 @@ function generate(item) {
 		const child = spawn('bun', ['scripts/assembly-audit/generate.ts', item.handle, item.prompt], { cwd: SAHASRA, env: { ...process.env, CONDUCTOR_PORT: PORT, AUDIT_DIR: AUDIT, PARALLEL: '1' } });
 		let out = '';
 		let showing = false;
+		let ended = { done: true };
 		child.stdout.on('data', (d) => {
 			out += d;
+			// The run's id as soon as it starts, so the plan can be read the moment it is written. A run that
+			// starts over (a spent sign-in) prints a new START: its plan is the one shown.
+			const start = [...String(d).matchAll(/^START \S+\/gens\/(\S+)$/gm)].at(-1);
+			if (start && start[1] !== item.jobId) {
+				ended.done = true;
+				ended = { done: false };
+				Object.assign(item, { jobId: start[1], plan: undefined, planAt: undefined, live: undefined });
+				save(item).catch(() => {});
+				watchPlan(item, start[1], ended).catch(() => {});
+			}
 			// Only the newest draft, and one at a time: a slow upload skips drafts rather than queueing them.
 			const last = [...String(d).matchAll(/^LIVE \S+\/gens\/(\S+) (\d+)$/gm)].at(-1);
 			if (!last || showing) return;
@@ -127,6 +164,7 @@ function generate(item) {
 		});
 		child.stderr.on('data', (d) => (out += d));
 		child.on('close', () => {
+			ended.done = true;
 			const done = out.match(/^DONE \S+\/gens\/(\S+)/m), fail = out.match(/^FAIL \S+\/gens\/\S+ (.*)$/m);
 			ok(done ? { id: done[1] } : { error: (fail?.[1] || crashReason(out)).slice(0, 200) });
 		});
@@ -167,11 +205,18 @@ async function take(item) {
 	console.log(item.handle, item.status, item.jobId || item.error || '');
 }
 
+if (DRY) {
+	// What the runner would take next, in order, without taking it: nothing is written.
+	const order = await queued();
+	for (const [n, i] of order.entries()) console.log(`${n + 1}. ${i.source === 'manual' ? 'manual' : 'script'} ${i.at} ${i.from} ${i.id} ${i.handle}: ${String(i.prompt).slice(0, 60)}`);
+	if (!order.length) console.log('Nothing queued.');
+	process.exit(0);
+}
 setInterval(() => heartbeat().catch(() => {}), 20000);
 await heartbeat();
 // A request left running by a runner that stopped mid-carousel goes back in the queue.
 for (const item of await queued(['running']).catch(() => [])) {
-	Object.assign(item, { status: 'queued', live: undefined, jobId: undefined });
+	Object.assign(item, { status: 'queued', live: undefined, jobId: undefined, plan: undefined, planAt: undefined, liveAt: undefined });
 	await save(item);
 }
 console.log(`Waiting for sandbox requests, up to ${MAX} at once…`);

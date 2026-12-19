@@ -187,6 +187,15 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .seen { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 10px 0 0; }
 .seen div { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
 .seen b { display: block; font-size: 26px; line-height: 1.1; font-weight: 400; margin-bottom: 6px; }
+.mlook { margin: 18px 0 0; overflow-x: auto; }
+.mlook table.t { table-layout: fixed; min-width: 860px; }
+.mlook thead th:nth-child(1) { width: 84px; } .mlook thead th:nth-child(2) { width: 22%; } .mlook thead th:nth-child(7) { width: 96px; } .mlook thead th:nth-child(8) { width: 170px; } .mlook thead th:nth-child(9) { width: 48px; }
+.mlook-who { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-weight: 600; }
+.mlook-who .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+.mlook tbody th { color: var(--ink); font-weight: 550; border-bottom: 1px solid #f3f3f4; }
+.mlook td span { font-size: 14px; }
+.mlook .thin, .mlook tr.saved th, .mlook tr.saved td { color: var(--ink3); }
+.mlook tr.saved .sw { opacity: .6; }
 .seen small { color: var(--ink3); font-size: 11.5px; }
 .spec { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); align-items: start; }
 .spec figure { margin: 0; display: grid; gap: 7px; align-content: start; }
@@ -285,6 +294,8 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 /* The overlay reads like a scan: a line sweeps the slide as the boxes draw. */
 .ov .face { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 9 7; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity .45s ease var(--d, 0s); }
 .analysis .ov .face { opacity: .9; }
+.ov .shot { fill: rgba(255,255,255,.06); stroke: rgba(255,255,255,.8); stroke-width: 1.5; stroke-dasharray: 2 6; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity .45s ease var(--d, 0s); }
+.analysis .ov .shot { opacity: 1; }
 .sl .scan { position: absolute; left: 0; right: 0; top: 0; height: 36%; z-index: 1; pointer-events: none; opacity: 0; background: linear-gradient(to bottom, transparent, rgba(99,85,255,.16) 85%, rgba(160,150,255,.95) 99%, transparent); transform: translateY(-100%); }
 .analysis .sl .scan { animation: scan 1.1s cubic-bezier(.45, 0, .2, 1) both; }
 @keyframes scan { 0% { opacity: 1; transform: translateY(-100%); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(290%); } }
@@ -685,7 +696,7 @@ main:has(#view[data-view="library"]) { padding: 24px 24px 100px; }
 .cx-lay-nums small { flex-basis: 100%; text-align: center; font-size: 11px; opacity: .55; }
 .ov .fr { fill: none; stroke: #a99cff; stroke-width: 1.5; stroke-dasharray: 4 6; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity .45s ease var(--d, 0s); }
 .analysis .ov .fr { opacity: .85; }
-@media (prefers-reduced-motion: reduce) { .ov .fr { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ov .fr, .ov .shot { transition: none; } }
 
 /* Jobs: what is running right now, one line each (creator, prompt, stage, progress, time). */
 #mj-run { max-width: 900px; margin: 0 auto 18px; }
@@ -771,9 +782,6 @@ body:has(#view[data-view="jobs"]), body:has(#view[data-view="engine"]) { backgro
 #view[data-view="jobs"] .mj-go:hover { background: #2c2c33; }
 #view[data-view="jobs"] .mj-go:active { transform: scale(.92); }
 #view[data-view="jobs"] .mj-go svg { width: 15px; height: 15px; }
-#view[data-view="jobs"] .mj-pick { padding: 3px 8px 3px 3px; margin-left: -3px; border-radius: 999px; transition: background .15s; }
-#view[data-view="jobs"] .mj-pick:hover { background: var(--soft); }
-#view[data-view="jobs"] .mj-pick select { font-size: 13px; font-weight: 550; }
 #view[data-view="jobs"] .mj-under { margin-top: 12px; }
 #view[data-view="jobs"] .mj-sum { margin: 4px auto 8px; }
 
@@ -927,3 +935,14 @@ main:has(#view[data-view="study"]) { padding: 64px 72px 160px; }
   .fontcard { padding: 22px; gap: 20px; } .fontcard .spec-big { font-size: 34px; }
 }
 
+
+/* A carousel being assembled (audit-sandbox.js, assemble): the editor's renderer in stacked layers, the
+   slide being worked on marked as in the editor's filmstrip, and its selection frame on each line placed. */
+.mj-row.pend .sl .asm { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.mj-row.pend .sl .asm img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.mj-row.pend .sl .asm .asm-sel { position: absolute; z-index: 2; box-sizing: border-box; border: 1px solid #fff; border-radius: 3px; box-shadow: 0 0 0 .5px rgba(0,0,0,.25); }
+.mj-row.pend .sl:has(.asm) { animation: none; }
+.mj-row.pend .sl::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1.5px var(--acc); opacity: 0; transition: opacity .2s var(--ease); pointer-events: none; }
+.mj-row.pend .sl.at::after { opacity: 1; }
+.mj-angle { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .mj-row.pend .sl::after { transition: none; } }
