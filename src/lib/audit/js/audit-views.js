@@ -194,11 +194,14 @@ function johnRules() {
 }
 
 /* Each creator's look, read off the lines measured on their own slides (analysis.json roles), mapped as the engine maps
-   them: the headline is whichever of their boxed or plain headings has more lines; the points are their plain lines; the
-   cover is those plain lines 1.4x up, or the headline when no plain lines are trusted, and nothing without a headline.
-   A role with under 3 lines, or whose fonts matched under 0.6, is not trusted. */
-function roleLook(r) {
+   them: the headline is whichever of their boxed or plain headings has more lines; the cover is their plain lines 1.4x up,
+   or the headline when no plain lines are trusted, and nothing without a headline. The points are whichever body role,
+   boxed or plain, has the most lines. A role with under 3 lines, or whose fonts matched under 0.6, is not trusted; nor
+   is one where under 12% of the lines read matched any font (handwriting or a custom face), or whose size or spacing
+   can't be real (over 15cqw, or past ±0.15em). */
+function roleLook(r, read) {
   if (!r || r.n < 3 || !(r.score >= 0.6)) return { n: r?.n || 0 };
+  if (read && r.n / read < 0.12) return { n: r.n, why: "No font matched (handwritten or custom)" };
   const fams = new Map();
   for (const [face, n] of r.faces || []) {
     const m = /^(.*\S)\s+(\d{3})$/.exec(face), fam = m ? m[1] : face;
@@ -212,16 +215,26 @@ function roleLook(r) {
   const weight = Math.round(tied.reduce((t, [w]) => t + w, 0) / tied.length / 50) * 50;
   return { n: r.n, family, weight, size: r.sizeW[1], track: r.track[1], lh: r.lineHeight?.[1] ?? null, color: r.color, box: r.box || null };
 }
+function plausible(L) {
+  if (!L.family) return L;
+  if (L.size > 0.15) return { n: L.n, why: `Not enough measured: ${(L.size * 100).toFixed(1)}cqw can't be right` };
+  if (Math.abs(L.track) > 0.15) return { n: L.n, why: `Not enough measured: ${fx(L.track, 3)}em spacing can't be right` };
+  return L;
+}
 function measuredLook(A) {
-  const R = A?.roles || {};
-  const headline = roleLook([R["heading-box"], R.heading].filter(Boolean).sort((a, b) => b.n - a.n)[0]);
-  const points = roleLook(R["body-plain"] || R["body-photo"] || R.body);
-  const cover = !headline.family ? { n: headline.n } : points.family ? { ...points, size: points.size * 1.4 } : headline;
+  const R = A?.roles || {}, read = {};
+  for (const f of Object.values(A?.fits || {})) for (const l of f.lines || []) read[l.role] = (read[l.role] || 0) + 1;
+  const look = (k) => k && plausible(roleLook(R[k], read[k]));
+  const most = (ks) => ks.filter((k) => R[k]).sort((a, b) => R[b].n - R[a].n)[0];
+  const headline = look(most(["heading-box", "heading"])) || { n: 0 };
+  const plain = look(["body-plain", "body-photo", "body"].find((k) => R[k])) || { n: 0 };
+  const points = look(most(["body-plain", "body-photo", "body", "body-box"])) || { n: 0 };
+  const cover = !headline.family ? { n: headline.n } : plain.family ? plausible({ ...plain, size: plain.size * 1.4 }) : headline;
   return { cover, headline, points };
 }
 const fx = (n, d) => (n == null ? "" : (+n).toFixed(d).replace(/^-/, "\u2212"));
 function lookRow(label, L, cls = "") {
-  if (!L.family) return `<tr class="${cls}"><th>${label}</th><td colspan="7" class="thin">Not enough measured</td><td>${L.n}</td></tr>`;
+  if (!L.family) return `<tr class="${cls}"><th>${label}</th><td colspan="7" class="thin">${esc(L.why || "Not enough measured")}</td><td>${L.n}</td></tr>`;
   const b = L.box, w = L.weight;
   linkFont(L.family, w % 100 ? `:wght@${Math.floor(w / 100) * 100}..${Math.ceil(w / 100) * 100}` : `:wght@${w}`);
   return `<tr class="${cls}"><th>${label}</th>
