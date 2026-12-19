@@ -182,7 +182,9 @@ async function removeJob(row, j) {
 
 /* ---------- Feedback: a field that unfolds under the prompt, and the notes kept on the card ---------- */
 const NOTE_X = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
-const noteLi = (f) => `<li data-at="${esc(f.at)}"><p>${esc(f.text)}</p><span class="mj-note-m"><time datetime="${esc(f.at)}">${esc(ago(f.at))}</time><button type="button" class="mj-note-x" data-act="unfeedback" aria-label="Delete this note" title="Delete">${NOTE_X}</button></span></li>`;
+const NOTE_AV = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.25A1.25 1.25 0 0 1 4.25 3h7.5A1.25 1.25 0 0 1 13 4.25v5.5A1.25 1.25 0 0 1 11.75 11H7.5L5 13v-2h-.75A1.25 1.25 0 0 1 3 9.75z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+/* A note reads as a comment: a small mark, then "Note" and when (receding), then the words in ink. Notes carry no author, so the mark is a glyph, not initials. */
+const noteLi = (f) => `<li data-at="${esc(f.at)}"><span class="mj-note-av">${NOTE_AV}</span><div class="mj-note-b"><span class="mj-note-m"><b>Note</b><time datetime="${esc(f.at)}">${esc(ago(f.at))}</time><button type="button" class="mj-note-x" data-act="unfeedback" aria-label="Delete this note" title="Delete">${NOTE_X}</button></span><p>${esc(f.text)}</p></div></li>`;
 const notesHtml = (j) => `<ul class="mj-notes">${(j.feedback || []).map(noteLi).join("")}</ul>`;
 const fbHtml = () => `<div class="mj-fb" hidden><textarea class="mj-fb-in" rows="2" maxlength="2000" placeholder="What would make this one better?" aria-label="Feedback"></textarea>
   <div class="mj-fb-foot"><span class="mj-fb-hint">↵ to save</span><button type="button" class="mj-fb-b" data-act="fb-cancel">Cancel</button><button type="button" class="mj-fb-b go" data-act="fb-save">Save</button></div></div>`;
