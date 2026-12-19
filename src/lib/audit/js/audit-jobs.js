@@ -72,20 +72,22 @@ function jobsRedraw() {
   flipAround(() => draw(true, true));
 }
 
-/* ---------- Arrival: the composer settles, then the rows in view one after another; the rest as they scroll in ---------- */
+/* ---------- Arrival: the composer is simply there; the carousels in view rise as one wave, the rest as they scroll in ----------
+   The wave's gaps shrink as it goes (eased stagger, capped at ~0.24s), so it reads as one gesture, not a queue. */
+const WAVE = (n) => ({ amount: Math.min(0.24, n * 0.06), ease: "power2.out" });
 function jobsEnter(v) {
   if (RM) return;
   const head = $$(".mj-bar, .mj-under, .mj-sum", v);
   const items = $$("#mj-pending > *, .mj-day, .mj-row[data-job]", v);
   const shown = items.filter((el) => el.getBoundingClientRect().top < innerHeight);
   const later = items.filter((el) => !shown.includes(el));
-  gsap.from(head, { opacity: 0, y: -8, duration: 0.5, ease: "expo.out", stagger: 0.05, clearProps: "opacity,transform" });
-  gsap.from(shown, { opacity: 0, y: 18, duration: 0.7, ease: "expo.out", stagger: 0.05, delay: 0.06, clearProps: "opacity,transform" });
+  gsap.from(head, { opacity: 0, duration: 0.35, ease: "power1.out", clearProps: "opacity" });
+  gsap.from(shown, { opacity: 0, y: 14, duration: 0.6, ease: "expo.out", stagger: WAVE(shown.length), clearProps: "opacity,transform" });
   if (!later.length) return;
-  gsap.set(later, { opacity: 0, y: 18 });
+  gsap.set(later, { opacity: 0, y: 14 });
   ScrollTrigger.batch(later, {
     start: "top bottom", once: true,
-    onEnter: (els) => gsap.to(els, { opacity: 1, y: 0, duration: 0.65, ease: "expo.out", stagger: 0.05, overwrite: true, clearProps: "opacity,transform" }),
+    onEnter: (els) => gsap.to(els, { opacity: 1, y: 0, duration: 0.6, ease: "expo.out", stagger: WAVE(els.length), overwrite: true, clearProps: "opacity,transform" }),
   });
 }
 

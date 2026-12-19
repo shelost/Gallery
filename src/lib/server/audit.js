@@ -121,6 +121,21 @@ export async function addCloudJob(handle, prompt, visitor) {
 }
 export const cloudReady = cloudOn;
 
+/*
+ * The page's own notes (removals and feedback in _jobs.json, grades in _grades.json) are training data
+ * too: each change is copied whole to the cloud engine's storage, so it holds the same file. A copy that
+ * fails is retried by the next change; it never fails the change itself.
+ */
+async function mirrorToCloud(name, value) {
+	if (!cloudOn()) return;
+	try {
+		const body = JSON.stringify(value ?? (await readStore(name)), null, 1);
+		await cloud(`/files/${name}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body });
+	} catch {
+		/* the next change copies it again */
+	}
+}
+
 /* A small JSON object kept beside the data (Blob in production, audit-data/ locally). */
 async function readStore(name) {
 	if (env.BLOB_READ_WRITE_TOKEN) {
@@ -181,11 +196,21 @@ async function updateStore(name, edit) {
  * undo any change made here; the page lays these over it. Removing only hides a job: no file is deleted.
  */
 export const readJobEdits = () => readStore('_jobs.json');
-export const updateJobEdits = (edit) => updateStore('_jobs.json', edit);
+export const updateJobEdits = async (edit) => {
+	const out = await updateStore('_jobs.json', edit);
+	await mirrorToCloud('_jobs.json');
+	return out;
+};
 
 /* Grades: what the reviewer thought of each generated carousel, keyed by "<handle>/<run id>". */
 export const readGrades = () => readStore('_grades.json');
-export const writeGrades = (grades) => writeStore('_grades.json', grades);
+export const writeGrades = async (grades) => {
+	await writeStore('_grades.json', grades);
+	await mirrorToCloud('_grades.json', grades);
+};
+
+/* The engine page's description: one document kept only in the private store, never in the site's source. */
+export const readEngine = () => readStore('_engine.json');
 
 /* Progress: each creator's pipeline steps as the local runs report them (scripts/audit-progress.mjs). */
 export const readProgress = () => readStore('_progress.json');
