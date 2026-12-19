@@ -2,15 +2,18 @@
  * Bundles the carousel action box from sahasra's ovid engine (packages/ovid-engine/src/editor, the
  * editor Assembly's action box imports) for the /audit page:
  *
- *   OVID_DIR=<sahasra>/packages/ovid-engine bun scripts/audit-editor/build.mjs
+ *   OVID_DIR=<sahasra>/packages/ovid-engine bun --env-file=.env.blob scripts/audit-editor/build.mjs
  *
- * → src/lib/audit/js/audit-editor.js and audit-editor.css. Nothing is copied: the entry is the
+ * → audit-editor.js and audit-editor.css, in the private store under audit/_editor/ (when
+ * BLOB_READ_WRITE_TOKEN is set) and in the gitignored audit-data/_editor/ for local runs. The bundle is
+ * Stan's code, so it never goes in this public repo; /audit/js/ serves it behind the password. Nothing is copied: the entry is the
  * engine's own editor/mount.tsx, and every import resolves inside that sahasra checkout (run
  * `pnpm install` there first). OVID_DIR defaults to a sahasra checkout beside this repo. Rebuild after
  * the editor changes there.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { put } from "@vercel/blob";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,7 +26,9 @@ if (!existsSync(entry)) {
 	console.error(`No ovid engine editor at ${ovid}: set OVID_DIR to <sahasra>/packages/ovid-engine.`);
 	process.exit(1);
 }
-const out = join(repo, "src/lib/audit/js");
+const out = join(repo, "audit-data/_editor");
+mkdirSync(out, { recursive: true });
+const token = process.env.BLOB_READ_WRITE_TOKEN;
 
 const result = await Bun.build({
 	entrypoints: [entry],
@@ -55,6 +60,7 @@ for (const file of result.outputs) {
 	const body = readFileSync(file.path, "utf8");
 	const head = `/* The ovid engine's carousel action box, built from sahasra ${rev} by scripts/audit-editor/build.mjs. Do not edit. */\n`;
 	writeFileSync(join(out, name), head + body);
-	console.log(`${name}: ${(body.length / 1024).toFixed(0)} KB`);
+	if (token) await put(`audit/_editor/${name}`, head + body, { access: "private", token, addRandomSuffix: false, allowOverwrite: true, contentType: name.endsWith(".js") ? "text/javascript" : "text/css" });
+	console.log(`${name}: ${(body.length / 1024).toFixed(0)} KB${token ? ", in the private store" : ", local only (no BLOB_READ_WRITE_TOKEN)"}`);
 }
 rmSync(dirname(result.outputs[0].path), { recursive: true, force: true });

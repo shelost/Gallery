@@ -1,6 +1,6 @@
 // Runs the carousels asked for in the /audit Sandbox, on the machine that has the Stanley sandbox.
 // Run: SAHASRA_DIR=/path/to/sahasra node --env-file=.env.blob scripts/audit-runner.mjs
-// It takes queued requests one at a time from _queue/ (the Blob store when BLOB_READ_WRITE_TOKEN is set,
+// It takes queued requests, up to CONCURRENCY (default 3) at once, from _queue/ (the Blob store when BLOB_READ_WRITE_TOKEN is set,
 // and the local audit-data/ too), runs scripts/assembly-audit/generate.ts in the sahasra checkout against
 // the sandbox on SANDBOX_PORT (default 8810), copies the carousel into audit-data/, adds it to
 // _gens/state.json, uploads both, and marks the request done. _runner.json says it is online.
@@ -30,7 +30,7 @@ const writeBlob = (rel, value) => put(`audit/${rel}`, JSON.stringify(value, null
 const save = (item) => (item.from === 'blob' ? writeBlob(`_queue/${item.id}.json`, strip(item)) : writeLocal(`_queue/${item.id}.json`, strip(item)));
 const strip = ({ from, ...rest }) => rest;
 
-async function queued() {
+async function queued(statuses = ['queued']) {
 	const local = await readdir(join(FILES, '_queue')).catch(() => []);
 	const items = (await Promise.all(local.filter((n) => n.endsWith('.json')).map((n) => readLocal(`_queue/${n}`)))).filter(Boolean).map((i) => ({ ...i, from: 'local' }));
 	if (token) {
@@ -41,12 +41,15 @@ async function queued() {
 		}
 	}
 	// Someone waiting on the page goes before a batch re-run (`redo`), then oldest first.
-	return items.filter((i) => i.status === 'queued').sort((a, b) => !!a.redo - !!b.redo || a.at.localeCompare(b.at));
+	return items.filter((i) => statuses.includes(i.status)).sort((a, b) => !!a.redo - !!b.redo || a.at.localeCompare(b.at));
 }
 
-let busy = false;
+const MAX = Math.max(1, Number(process.env.CONCURRENCY) || 3);
+// Runs start this far apart, so two never sign in to the sandbox at the same moment.
+const STAGGER = 15_000;
+const running = new Set();
 async function heartbeat() {
-	const r = { at: new Date().toISOString(), busy };
+	const r = { at: new Date().toISOString(), busy: running.size > 0, running: running.size };
 	await writeLocal('_runner.json', r);
 	if (token) await writeBlob('_runner.json', r).catch(() => {});
 }
@@ -89,6 +92,26 @@ const crashReason = (out) => {
  * generate.ts prints START <handle>/gens/<id> when it begins, LIVE <handle>/gens/<id> <n> each time
  * the carousel's draft changes, and DONE <handle>/gens/<id> … or FAIL <handle>/gens/<id> <reason> at the end.
  */
+/*
+ * What the team said on the Jobs page (_jobs.json: notes and Remove, keyed <handle>/<id>) becomes the
+ * creator's feedback.json before each run; generate.ts hands it to Stanley as rules and things to avoid.
+ * A job made on the Mac has its prompt and slide text beside it in run.json.
+ */
+async function writeFeedback(handle) {
+	const edits = (token ? await readBlob('_jobs.json') : await readLocal('_jobs.json')) || {};
+	const notes = [], removed = [];
+	for (const [key, edit] of Object.entries(edits)) {
+		const [h, id] = key.split('/');
+		if (h !== handle || !id) continue;
+		const run = await readFile(join(AUDIT, h, 'gens', id, 'run.json'), 'utf8').then(JSON.parse, () => ({}));
+		for (const f of edit.feedback ?? []) if (f?.text?.trim()) notes.push({ prompt: run.prompt, text: f.text.trim(), at: f.at });
+		if (edit.status === 'removed') removed.push({ prompt: run.prompt, texts: run.texts ?? [] });
+	}
+	const file = join(AUDIT, handle, 'feedback.json');
+	if (!notes.length && !removed.length) return rm(file, { force: true });
+	await writeFile(file, JSON.stringify({ notes, removed }, null, 1));
+}
+
 function generate(item) {
 	return new Promise((ok) => {
 		const child = spawn('bun', ['scripts/assembly-audit/generate.ts', item.handle, item.prompt], { cwd: SAHASRA, env: { ...process.env, CONDUCTOR_PORT: PORT, AUDIT_DIR: AUDIT, PARALLEL: '1' } });
@@ -110,12 +133,16 @@ function generate(item) {
 	});
 }
 
+// Runs finish in any order: each change to the shared jobs list waits for the one before it.
+let jobsList = Promise.resolve();
+const inOrder = (fn) => (jobsList = jobsList.then(fn, fn));
+
 async function take(item) {
-	busy = true;
 	await heartbeat();
 	Object.assign(item, { status: 'running', startedAt: new Date().toISOString() });
 	await save(item);
 	await progress(item.handle, 'running', item.prompt.slice(0, 80));
+	await writeFeedback(item.handle).catch((e) => console.log(item.handle, 'feedback not read:', e.message));
 	const r = await generate(item);
 	if (r.id) {
 		const from = join(AUDIT, item.handle, 'gens', r.id), to = join(FILES, item.handle, 'gens', r.id);
@@ -123,11 +150,13 @@ async function take(item) {
 		await cp(from, to, { recursive: true });
 		const run = JSON.parse(await readFile(join(from, 'run.json'), 'utf8'));
 		const live = await readFile(join(from, 'carousel.json')).then(() => true, () => false);
-		const state = (await readLocal('_gens/state.json')) || { jobs: [], accounts: [], libraries: {} };
 		const now = new Date().toISOString();
-		state.jobs.unshift({ id: r.id, handle: item.handle, prompt: run.prompt || item.prompt, status: 'done', slides: run.slides, texts: run.texts || [], reply: run.reply || '', seconds: run.seconds, createdAt: now, endedAt: now, from: 'sandbox', carousel: live });
-		await writeLocal('_gens/state.json', state);
-		if (token) await node(['scripts/audit-upload.mjs', `${item.handle}/gens/${r.id}`, '_gens']);
+		await inOrder(async () => {
+			const state = (await readLocal('_gens/state.json')) || { jobs: [], accounts: [], libraries: {} };
+			state.jobs.unshift({ id: r.id, handle: item.handle, prompt: run.prompt || item.prompt, status: 'done', slides: run.slides, texts: run.texts || [], reply: run.reply || '', seconds: run.seconds, createdAt: now, endedAt: now, from: 'sandbox', carousel: live });
+			await writeLocal('_gens/state.json', state);
+			if (token) await node(['scripts/audit-upload.mjs', `${item.handle}/gens/${r.id}`, '_gens']);
+		});
 		Object.assign(item, { status: 'done', jobId: r.id, endedAt: now, live: undefined });
 		await progress(item.handle, 'done', `${run.slides.length} slides`);
 	} else {
@@ -135,16 +164,33 @@ async function take(item) {
 		await progress(item.handle, 'failed', r.error);
 	}
 	await save(item);
-	busy = false;
-	await heartbeat();
 	console.log(item.handle, item.status, item.jobId || item.error || '');
 }
 
 setInterval(() => heartbeat().catch(() => {}), 20000);
 await heartbeat();
-console.log('Waiting for sandbox requests…');
+// A request left running by a runner that stopped mid-carousel goes back in the queue.
+for (const item of await queued(['running']).catch(() => [])) {
+	Object.assign(item, { status: 'queued', live: undefined, jobId: undefined });
+	await save(item);
+}
+console.log(`Waiting for sandbox requests, up to ${MAX} at once…`);
+// A sandbox that is down or restarting is waited for, rather than failing every request in the queue.
+const sandboxUp = () => fetch(`http://127.0.0.1:${PORT}/`, { signal: AbortSignal.timeout(10_000) }).then(() => true, () => false);
+let started = 0;
 for (;;) {
-	const [next] = await queued().catch((e) => (console.error(e.message), []));
-	if (next) await take(next).catch((e) => console.error(e));
-	else await new Promise((r) => setTimeout(r, 5000));
+	const free = running.size < MAX && Date.now() - started >= STAGGER && (await sandboxUp());
+	const next = free && (await queued().catch((e) => (console.error(e.message), []))).find((i) => !running.has(i.id));
+	if (!next) {
+		await new Promise((r) => setTimeout(r, 5000));
+		continue;
+	}
+	running.add(next.id);
+	started = Date.now();
+	take(next)
+		.catch((e) => console.error(e))
+		.finally(() => {
+			running.delete(next.id);
+			heartbeat().catch(() => {});
+		});
 }

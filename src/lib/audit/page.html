@@ -9,29 +9,32 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=TikTok+Sans:wght@300..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap">
 <link rel="stylesheet" href="/audit/js/audit.css">
+<link rel="stylesheet" href="/audit/js/audit-engine.css">
 </head>
 <body>
 <header id="bar">
   <a class="mark" href="#jayhoovy">Assembly audit</a>
   <button id="who" type="button" aria-haspopup="true"></button>
   <nav id="views" class="seg"></nav>
-  <a id="live" href="#jobs">Jobs</a>
+  <span class="bar-r"><a id="eng" href="#engine">Engine</a><a id="live" href="#jobs">Jobs</a></span>
 </header>
 <div id="picker"></div>
 <main><div id="view"></div></main>
 <aside id="outline" hidden></aside>
 <div id="lb" aria-hidden="true"><div class="lb-bg"></div><img alt=""><button class="lb-x" type="button" aria-label="Close">×</button><button class="lb-p" type="button" aria-label="Previous">‹</button><button class="lb-n" type="button" aria-label="Next">›</button><p class="lb-c"></p><a class="lb-d btn" download>Download</a></div>
 <div id="modal" aria-hidden="true"><div class="m-bg"></div><div class="m-card" role="dialog"><div class="m-h"><b></b><button type="button" aria-label="Close">×</button></div><div class="m-b"></div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollToPlugin.min.js"></script>
+<script src="/audit/js/gsap.min.js"></script>
+<script src="/audit/js/Flip.min.js"></script>
+<script src="/audit/js/ScrollTrigger.min.js"></script>
+<script src="/audit/js/ScrollToPlugin.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
 <script src="/audit/js/audit-ui.js"></script>
 <script src="/audit/js/audit-john.js"></script>
 <script src="/audit/js/audit-deep.js"></script>
 <script src="/audit/js/audit-creator.js"></script>
 <script src="/audit/js/audit-sandbox.js"></script>
+<script src="/audit/js/audit-jobs.js"></script>
+<script src="/audit/js/audit-engine.js"></script>
 <script src="/audit/js/audit-views.js"></script>
 <script src="/audit/js/audit-app.js"></script>
 </body>

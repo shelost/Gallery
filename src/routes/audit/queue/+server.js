@@ -1,23 +1,42 @@
 import { json } from '@sveltejs/kit';
-import { addToQueue, allowed, readQueue, readRunner } from '$lib/server/audit.js';
+import { addCloudJob, addToQueue, allowed, cloudReady, readCloudQueue, readQueue, readRunner, visitorOf } from '$lib/server/audit.js';
 
 const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' };
 const DAY = 864e5;
 
-/** What the sandbox has been asked for in the last day, and whether its runner is online. */
+/*
+ * Every request of the last day: the cloud's (when it is set up) and the Mac sandbox's, newest
+ * first. The runner is the cloud's while it answers, else the Mac's; `cloud` carries the day's spend.
+ */
 export async function GET({ cookies }) {
 	if (!allowed(cookies)) return new Response('Not found', { status: 404 });
-	const [items, runner] = await Promise.all([readQueue(), readRunner()]);
-	const recent = items.filter((i) => i.status !== 'done' || Date.now() - Date.parse(i.endedAt || i.at) < DAY);
-	return json({ items: recent, runner: runner?.at ? runner : null }, { headers: NO_STORE });
+	const [items, runner, cloud] = await Promise.all([readQueue(), readRunner(), readCloudQueue()]);
+	const mac = items.filter((i) => i.status !== 'done' || Date.now() - Date.parse(i.endedAt || i.at) < DAY);
+	const all = [...(cloud?.items ?? []), ...mac].sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+	return json(
+		{
+			items: all,
+			runner: cloud?.runner ?? (runner?.at ? runner : null),
+			mac: runner?.at ? runner : null,
+			cloud: cloud ? { spentToday: cloud.spentToday, capUsd: cloud.capUsd } : null
+		},
+		{ headers: NO_STORE }
+	);
 }
 
-/** Ask the sandbox for a carousel: { handle, prompt }. */
-export async function POST({ request, cookies }) {
+/*
+ * Ask for a carousel: { handle, prompt, engine? }. It goes to the cloud when that is set up, unless
+ * `engine: 'mac'` asks for the Mac sandbox (its batches keep going through the Blob queue). A cloud
+ * refusal comes back as 429 { reason }: 'daily-cap', 'visitor-busy', 'visitor-hourly', 'queue-full'.
+ */
+export async function POST({ request, cookies, getClientAddress }) {
 	if (!allowed(cookies)) return new Response('Not found', { status: 404 });
-	const { handle, prompt } = await request.json().catch(() => ({}));
+	const { handle, prompt, engine } = await request.json().catch(() => ({}));
 	if (typeof handle !== 'string' || !/^[\w.]{1,40}$/.test(handle)) return new Response('Bad handle', { status: 400 });
 	const text = typeof prompt === 'string' ? prompt.trim().slice(0, 600) : '';
 	if (!text) return new Response('Empty prompt', { status: 400 });
-	return json(await addToQueue(handle, text), { headers: NO_STORE });
+	if (engine === 'mac' || !cloudReady()) return json(await addToQueue(handle, text), { headers: NO_STORE });
+	const got = await addCloudJob(handle, text, visitorOf(getClientAddress()));
+	if (got.item) return json(got.item, { headers: NO_STORE });
+	return json({ reason: got.reason }, { status: 429, headers: NO_STORE });
 }

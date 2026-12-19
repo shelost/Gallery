@@ -197,6 +197,12 @@ function sandboxPage(h, A) {
 }
 function runnerLine() {
   const r = state.runner;
+  /* The cloud writes several at once and is always on; the line says so, and what today has cost against its cap. */
+  if (r?.engine === "cloud") {
+    const c = state.cloud, run = state.queue.filter((q) => q.engine === "cloud" && q.status === "running").length;
+    const spend = c ? ` · $${Number(c.spentToday || 0).toFixed(2)} of $${c.capUsd} today` : "";
+    return `<i class="dot"></i>${run ? `Cloud writing ${run} at once` : "Cloud ready"}${spend}`;
+  }
   if (!r) return `<i class="dot off"></i>Sandbox offline`;
   const fresh = Date.now() - Date.parse(r.at) < 9e4;
   return `<i class="dot ${fresh ? "" : "off"}"></i>${fresh ? (r.busy ? "Sandbox writing" : "Sandbox ready") : `Sandbox last seen ${ago(r.at)}`}`;

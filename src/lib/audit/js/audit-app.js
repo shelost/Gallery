@@ -9,11 +9,13 @@ const route = () => {
   const [t, v] = decodeURIComponent(location.hash.slice(1)).split("/");
   return { tab: t || "jayhoovy", view: VIEWS.some(([id]) => id === v) ? v : "analysis" };
 };
-const state = { ...route(), overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, queue: [], avatars: { jayhoovy: true } };
+const state = { ...route(), overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, jobEdits: {}, queue: [], avatars: { jayhoovy: true } };
 
 async function load() {
-  const [j, m, an, gens, clean, ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
+  // The page's own edits to jobs (removed, feedback) come with the first paint, so a removed job never flashes in.
+  const [j, m, an, gens, clean, , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), loadJobEdits(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
   Object.assign(state, { john: j, manifest: m, gens, clean: clean || {}, collected: c.filter(Boolean) });
+  applyJobEdits();
   state.deep.jayhoovy = an;
   try { draw(true); } catch (e) { console.error(e); }
   // The rest arrives behind the first paint.
@@ -44,7 +46,7 @@ const avatarImg = (h) => (state.avatars[h] ? `<img class="av" src="${esc(src(`${
 /* The top bar: who is open, and their three pages. */
 function drawBar() {
   const t = state.tab, creator = isCreator(t);
-  const label = creator ? nameOf(t) : t === "jobs" ? "Jobs" : STUDIES.find(([id]) => id === t)?.[1] || t;
+  const label = creator ? nameOf(t) : t === "jobs" ? "Jobs" : t === "engine" ? "Engine" : STUDIES.find(([id]) => id === t)?.[1] || t;
   $("#who").innerHTML = `${creator ? avatarImg(t) : `<span class="av av-study"></span>`}<span>${esc(label)}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
   const views = $("#views");
   views.hidden = !creator;
@@ -64,6 +66,7 @@ function pickerHtml() {
   };
   return `<p class="pk-h">Creators</p><div class="pk-g">${CREATORS.map(card).join("")}</div>
     <p class="pk-h">Sandbox</p><div class="pk-s"><a href="#jobs" class="${state.tab === "jobs" ? "on" : ""}">Jobs, every creator</a></div>
+    <p class="pk-h">Engine</p><div class="pk-s"><a href="#engine" class="${state.tab === "engine" ? "on" : ""}">How the engine works</a></div>
     <p class="pk-h">Studies</p><div class="pk-s">${STUDIES.map(([id, l]) => `<a href="#${id}" class="${id === state.tab ? "on" : ""}">${l}</a>`).join("")}</div>`;
 }
 function pickerOpen() {
@@ -89,6 +92,7 @@ function render() {
   const t = state.tab, accts = accounts();
   if (isCreator(t) && state.deep[t]) return creatorView(t, accts.find((x) => x.handle === t));
   if (t === "jobs") return jobsView();
+  if (t === "engine") return engineView();
   if (t === "comparison") return comparisonView(state.comparison);
   if (t === "fonts") return fontsView(state.john, accts);
   if (t === "devices") return deviceView(state.devices);
@@ -111,13 +115,16 @@ function draw(first, quiet) {
   const v = $("#view");
   const y = scrollY;
   const swap = () => {
+    const restore = quiet ? keepInputs() : null;
     v.innerHTML = render();
-    v.dataset.view = isCreator(state.tab) ? state.view : "study";
+    v.dataset.view = isCreator(state.tab) ? state.view : state.tab === "jobs" || state.tab === "engine" ? state.tab : "study";
     after();
-    if (quiet) { scrollTo(0, y); return; }
+    if (quiet) { restore(); scrollTo(0, y); return; }
     scrollTo(0, 0);
     if (first || RM) return gsap.set(v, { opacity: 1, y: 0 });
     gsap.set(v, { opacity: 1, y: 0 });
+    if (state.tab === "jobs") return jobsEnter(v);
+    if (state.tab === "engine") return;
     gsap.from(v.children, { opacity: 0, y: 12, duration: 0.55, ease: "expo.out", stagger: { each: 0.025, from: "start" }, clearProps: "opacity,transform" });
   };
   drawBar();
@@ -129,6 +136,8 @@ function after() {
   const v = $("#view");
   if (isCreator(state.tab) && state.deep[state.tab]) afterCreator();
   if (state.tab === "jobs") jobsAfter();
+  if (state.tab === "engine") engineAfter();
+  else engineLeave();
   if (state.tab === "fonts") fontsAfter(v);
   if (state.tab === "devices") fillShots();
   if (state.tab === "detext") detextAfter();

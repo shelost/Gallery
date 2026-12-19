@@ -8,10 +8,20 @@ const drafts = {}; // "<handle>/<id>" -> the draft, once fetched
 const shots = new Map(); // a slide's draft + width -> Promise<object URL>
 const PH = 7; // grey slides a carousel starts with, the usual length
 
+/* Drawing a slide takes the main thread ~13 ms, so the list's slides are drawn one per idle moment rather
+   six at once: scrolling and animations keep their frames. The editor's large slide (1080) goes straight away. */
+let renderChain = Promise.resolve();
+const idle = () => new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 150 }) : setTimeout(ok, 16)));
+function renderSoon(draft, i, width) {
+  if (width >= 1080) return RENDER().then((r) => r.renderSlide(draft, i, width));
+  const job = renderChain.then(idle).then(() => RENDER()).then((r) => r.renderSlide(draft, i, width));
+  renderChain = job.catch(() => {});
+  return job;
+}
 function slideUrl(draft, i, width = 540) {
   const key = `${width}|${draft.aspectRatio || ""}|${JSON.stringify(draft.slides[i])}`;
   if (!shots.has(key)) {
-    shots.set(key, RENDER().then((r) => r.renderSlide(draft, i, width)).then((b) => URL.createObjectURL(b)));
+    shots.set(key, renderSoon(draft, i, width).then((b) => URL.createObjectURL(b)));
     if (shots.size > 500) {
       const [k, v] = shots.entries().next().value;
       shots.delete(k);
@@ -21,9 +31,17 @@ function slideUrl(draft, i, width = 540) {
   return shots.get(key);
 }
 const jobKey = (j) => `${j.handle}/${j.id}`;
+/* A cloud carousel comes with its words not yet placed (nothing in the cloud can measure text): the
+   editor's own placement runs here, once its fonts are in, then it draws like any other. */
+async function placed(d) {
+  if (!d?.slides || !d.cloud || d.cloud.placed) return d;
+  const r = await RENDER();
+  const out = await r.settle(d, d.cloud.place, d.cloud.subjects || []);
+  return { ...out, cloud: { ...d.cloud, placed: true } };
+}
 async function draftOf(j) {
   const k = jobKey(j);
-  if (!(k in drafts)) drafts[k] = j.carousel ? await getJson(`${j.handle}/gens/${j.id}/carousel.json`) : null;
+  if (!(k in drafts)) drafts[k] = j.carousel ? await placed(await getJson(`${j.handle}/gens/${j.id}/carousel.json`)) : null;
   return drafts[k];
 }
 
@@ -32,14 +50,17 @@ function fillRail(rail, draft, writing) {
   const n = draft?.slides?.length || 0;
   const want = writing ? Math.max(PH, n + 1) : n;
   const figs = $$("figure", rail);
-  for (let i = figs.length; i < want; i++) rail.insertAdjacentHTML("beforeend", `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`);
+  for (let i = figs.length; i < want; i++) {
+    rail.insertAdjacentHTML("beforeend", `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"><span class="n">${i + 1}</span></figure>`);
+    if (figs.length) slideAdded(rail.lastElementChild);
+  }
   $$("figure", rail).slice(want).forEach((f) => f.remove());
   for (let i = 0; i < n; i++) {
     const fig = $$("figure", rail)[i];
     slideUrl(draft, i).then((u) => {
       const img = $("img", fig);
       if (img.getAttribute("src") === u) return;
-      img.onload = () => fig.classList.remove("ph");
+      img.onload = () => { if (fig.classList.contains("ph")) slideArrived(fig); fig.classList.remove("ph"); };
       img.src = u;
     }, () => fig.classList.add("bad"));
   }
@@ -49,16 +70,19 @@ function fillRail(rail, draft, writing) {
 const SB_ICON = {
   open: `<svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   zip: `<svg viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  note: `<svg viewBox="0 0 16 16"><path d="M2.75 3.75a1 1 0 0 1 1-1h8.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7l-2.75 2.5v-2.5h-.5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
+  remove: `<svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.55 8.5h5.9l.55-8.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   again: `<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 };
 const iconBtn = (act, icon, label) => `<button type="button" class="ib" data-act="${act}" aria-label="${label}" title="${label}">${SB_ICON[icon]}</button>`;
 function genRow(j, fresh, who) {
   const g = state.grades?.[gradeKey(j)];
-  const shots = j.slides.map((f, i) => `<figure class="sl lv" data-i="${i}"><img loading="lazy" src="${esc(src(`${j.handle}/gens/${j.id}/${f}`))}" alt=""><span class="n">${i + 1}</span></figure>`).join("");
-  return `<article class="mj-row ${fresh ? "fresh" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}">
+  const shots = j.slides.map((f, i) => `<figure class="sl lv" data-i="${i}"><img loading="lazy" decoding="async" src="${esc(src(`${j.handle}/gens/${j.id}/${f}`))}" alt=""><span class="n">${i + 1}</span></figure>`).join("");
+  return `<article class="mj-row ${fresh ? "fresh" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-flip-id="${rowFid(j.handle, j.id)}">
     <div class="mj-s rail" data-act="open">${shots}</div>
     <aside class="mj-m">${who ? whoTag(j.handle) : ""}<p class="mj-p">${esc(cap1(j.prompt))}</p>
-      <div class="mj-x">${g?.grade ? `<span class="mj-g">${g.grade}/5</span>` : ""}${j.carousel ? "" : `<span class="mj-baked" title="Made before drafts were kept: its slides are pictures">Pictures</span>`}<span class="sp"></span>${iconBtn("open", "open", "Open")}${iconBtn("zip", "zip", "Download slides as PNGs")}${iconBtn("again", "again", j.carousel ? "Run again" : "Run again as a live carousel")}</div>
+      <div class="mj-x">${g?.grade ? `<span class="mj-g">${g.grade}/5</span>` : ""}${j.carousel ? "" : `<span class="mj-baked" title="Made before drafts were kept: its slides are pictures">Pictures</span>`}<span class="sp"></span>${iconBtn("feedback", "note", "Leave feedback").replace("<button", '<button aria-expanded="false"')}${iconBtn("open", "open", "Open")}${iconBtn("zip", "zip", "Download slides as PNGs")}${iconBtn("again", "again", j.carousel ? "Run again" : "Run again as a live carousel")}<i class="mj-x-sep"></i>${iconBtn("remove", "remove", "Remove from Jobs")}</div>
+      ${fbHtml()}${notesHtml(j)}
     </aside></article>`;
 }
 /* Whose carousel a row is, on the Jobs page where every creator's share one list. */
@@ -71,10 +95,10 @@ const inScope = (q, h = scopeH()) => (h ? q.handle === h : q.status !== "failed"
 function pendingRows(h) {
   const mine = state.queue.filter((q) => inScope(q, h) && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   return mine.map((q) => {
-    const st = q.status === "running" ? runningLine(q) : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : state.runner && Date.now() - Date.parse(state.runner.at) < 9e4 ? "Queued" : "Queued · the sandbox is offline";
+    const st = q.status === "running" ? runningLine(q) : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : q.engine === "cloud" ? "Waiting for a free worker" : state.mac && Date.now() - Date.parse(state.mac.at) < 9e4 ? "Queued on the Mac" : "Queued · the Mac sandbox is offline";
     // A failed request is one line with its reason, not a row of empty slides.
-    if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed"><p class="mj-fail">${h ? "" : `${esc(nameOf(q.handle))} · `}<b>${esc(cap1(q.prompt))}</b> ${st}</p></article>`;
-    return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}"><div class="mj-s rail">${Array.from({ length: PH }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`).join("")}</div>
+    if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed" data-flip-id="${fid(`q-${q.id}`)}"><p class="mj-fail">${h ? "" : `${esc(nameOf(q.handle))} · `}<b>${esc(cap1(q.prompt))}</b> ${st}</p></article>`;
+    return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}" data-flip-id="${fid(`q-${q.id}`)}"><div class="mj-s rail">${Array.from({ length: PH }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`).join("")}</div>
       <aside class="mj-m">${h ? "" : whoTag(q.handle)}<p class="mj-p">${esc(cap1(q.prompt))}</p><div class="mj-x"><span class="mj-st">${st}</span></div>${q.status === "running" ? `<div class="mj-eta"><i style="--p:${etaPart(q).toFixed(3)}"></i></div>` : ""}</aside></article>`;
   }).join("");
 }
@@ -89,33 +113,68 @@ function typical() {
 }
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const elapsed = (q) => Math.max(0, (Date.now() - Date.parse(q.startedAt || q.at)) / 1000);
+/* What a request is doing now, in a few words. */
+function stageOf(q) {
+  if (q.status === "queued") return q.engine === "cloud" ? "Waiting for a worker" : "Queued on the Mac";
+  if (!q.live) return "Planning";
+  return q.slides ? `Writing slide ${q.slides + 1}` : "Writing the slides";
+}
 function runningLine(q) {
   const { total, plan } = typical(), t = elapsed(q), left = Math.max(0, total - t);
-  const stage = q.live ? "Writing the slides" : `Planning, usually ~${clock(plan)}`;
+  const stage = q.live ? stageOf(q) : `Planning, usually ~${clock(plan)}`;
   return `${stage} · ${clock(t)}${left > 5 ? ` · about ${Math.ceil(left / 60)} min left` : " · finishing"}`;
 }
-const etaPart = (q) => Math.min(0.97, elapsed(q) / typical().total);
-setInterval(() => { if ((state.tab === "jobs" || state.view === "sandbox") && state.queue.some((q) => inScope(q) && q.status === "running")) sandboxPending(); }, 1000);
+/* How far along: slides written out of the usual count once they are coming, else time against the usual run. */
+const etaPart = (q) => Math.min(0.97, Math.max(q.slides ? q.slides / PH : 0, elapsed(q) / typical().total));
+setInterval(() => { if ((state.tab === "jobs" || state.view === "sandbox") && state.queue.some((q) => inScope(q) && (q.status === "running" || q.status === "queued"))) sandboxPending(); }, 1000);
 
 const liveSeen = {};
 function drawLive(q) {
   const rail = $(`[data-q="${CSS.escape(q.id)}"] .rail`);
   if (!rail || !q.live || liveSeen[q.id] === q.live) return;
   liveSeen[q.id] = q.live;
-  getJson(`${q.handle}/gens/${q.jobId}/live.json`).then((d) => d?.slides && fillRail(rail, d, true));
+  getJson(`${q.handle}/gens/${q.jobId}/live.json`).then(placed).then((d) => d?.slides && fillRail(rail, d, true));
+}
+/* Jobs: every request not back yet, one line each, so a glance says what the workers are doing. */
+const waitLine = (q) => (q.status === "running" ? clock(elapsed(q)) : `waiting ${clock(elapsed(q))}`);
+function runningTable() {
+  const open = state.queue
+    .filter((q) => q.status === "running" || q.status === "queued")
+    .sort((a, b) => (a.status === b.status ? (a.at || "").localeCompare(b.at || "") : a.status === "running" ? -1 : 1));
+  if (!open.length) return "";
+  return `<table class="mj-tab"><thead><tr><th>Creator</th><th>Prompt</th><th>Stage</th><th>Progress</th><th class="t">Time</th></tr></thead><tbody>${open
+    .map((q) => `<tr data-run="${esc(q.id)}" class="${esc(q.status)}"><td>${whoTag(q.handle)}</td><td class="p">${esc(cap1(q.prompt))}</td><td class="st">${esc(stageOf(q))}${q.engine === "cloud" ? "" : '<span class="mac"> · Mac</span>'}</td><td class="pr"><span class="mj-eta"><i style="--p:${(q.status === "running" ? etaPart(q) : 0).toFixed(3)}"></i></span></td><td class="t">${waitLine(q)}</td></tr>`)
+    .join("")}</tbody></table>`;
+}
+function runningTick() {
+  const box = $("#mj-run");
+  if (!box) return;
+  const open = state.queue.filter((q) => q.status === "running" || q.status === "queued");
+  const rows = $$("tr[data-run]", box);
+  if (rows.length !== open.length || !open.every((q) => rows.some((r) => r.dataset.run === q.id && r.className === q.status))) {
+    box.innerHTML = runningTable();
+    return;
+  }
+  for (const q of open) {
+    const r = $(`tr[data-run="${CSS.escape(q.id)}"]`, box);
+    $(".st", r).innerHTML = `${esc(stageOf(q))}${q.engine === "cloud" ? "" : '<span class="mac"> · Mac</span>'}`;
+    $(".t", r).textContent = waitLine(q);
+    $(".pr i", r).style.setProperty("--p", (q.status === "running" ? etaPart(q) : 0).toFixed(3));
+  }
 }
 function sandboxPending() {
+  runningTick();
   const box = $("#mj-pending");
   if (!box) return;
   const mine = state.queue.filter((q) => inScope(q) && q.status !== "done");
   const rows = $$("[data-q]", box);
   $("#mj-runner") && ($("#mj-runner").innerHTML = runnerLine());
   if (!(rows.length === mine.length && mine.every((q) => rows.some((r) => r.dataset.q === q.id && r.dataset.st === q.status)))) {
-    const before = new Set(rows.map((x) => x.dataset.q));
-    box.innerHTML = pendingRows(scopeH());
-    $("#mj-count") && ($("#mj-count").textContent = jobsCount());
+    flipAround(() => {
+      box.innerHTML = pendingRows(scopeH());
+      $("#mj-count") && ($("#mj-count").textContent = jobsCount());
+    });
     for (const q of mine) delete liveSeen[q.id];
-    gsap.from($$("[data-q]", box).filter((x) => !before.has(x.dataset.q)), { opacity: 0, y: -10, duration: T(0.5), ease: "expo.out" });
   }
   for (const q of mine) {
     const row = $(`[data-q="${CSS.escape(q.id)}"]`, box);
@@ -160,8 +219,28 @@ document.addEventListener("keydown", (e) => {
   $("#mj-form").requestSubmit();
 });
 
+/* Why the cloud said no, in words. */
+const REFUSED = {
+  "daily-cap": "Today's spending cap is reached. It resets at midnight UTC.",
+  "visitor-busy": "You already have carousels being written. Try again when one finishes.",
+  "visitor-hourly": "That's the hourly limit for one visitor. Try again in a little while.",
+  "queue-full": "The queue is full right now. Try again in a minute.",
+  "no-profile": "This creator isn't set up in the cloud yet.",
+  offline: "The generator didn't answer. Try again in a minute.",
+};
+function refused(reason) {
+  const el = $("#mj-runner");
+  if (!el) return;
+  el.innerHTML = `<i class="dot warn"></i>${esc(REFUSED[reason] || REFUSED.offline)}`;
+  clearTimeout(refused.t);
+  refused.t = setTimeout(() => (el.innerHTML = runnerLine()), 8000);
+}
 async function ask(h, prompt) {
-  const r = await fetch("/audit/queue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: h, prompt }) }).then((x) => (x.ok ? x.json() : null), () => null);
+  const r = await fetch("/audit/queue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: h, prompt }) }).then(
+    async (x) => (x.ok ? x.json() : { refused: (await x.json().catch(() => ({}))).reason || "offline" }),
+    () => ({ refused: "offline" }),
+  );
+  if (r?.refused) refused(r.refused);
   if (!r?.id) return null;
   state.queue = [r, ...state.queue];
   sandboxPending();
@@ -223,7 +302,7 @@ const EDITOR = () => (window.__auditEditor ??= Promise.all([
     l.onload = l.onerror = ok;
     document.head.append(l);
   }),
-]).then(([m]) => m));
+]).then(([m]) => m, (e) => { window.__auditEditor = null; throw e; }));
 const cx = { j: null, d: null, i: 0, ed: null, side: null, dirty: false }; // side: the picture view's notes
 function libraryPhotos(h) {
   const lib = state.libs?.[h] || {};
@@ -245,12 +324,14 @@ async function openCx(j, at = 0) {
   cxDrop();
   Object.assign(cx, { j, d: d && structuredClone(d), i: Math.min(at, (d?.slides?.length || j.slides.length) - 1), dirty: false });
   let el;
-  if (cx.d) {
+  /* Without the action box's bundle (it lives in the private store, put there by scripts/audit-editor/build.mjs), a draft opens in the picture view. */
+  const box = cx.d ? await EDITOR().catch(() => null) : null;
+  if (cx.j !== j) return;
+  if (box) {
     el = cxShell(`<div class="cx-ed"></div>`);
     el.classList.add("ed");
     cx.side = null;
-    const { mountActionBox } = await EDITOR();
-    if (cx.j !== j) return;
+    const { mountActionBox } = box;
     cx.d.selectedSlideIndex = cx.i;
     const download = (busy) => ({ label: busy ? "Saving slides…" : "Download", icon: "download", busy, onClick: () => {
       cx.ed?.update({ action: download(true) });
@@ -275,27 +356,34 @@ async function openCx(j, at = 0) {
   }
   el.classList.add("on");
   document.documentElement.style.overflow = "hidden";
-  gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: T(0.22), ease: "power2.out" });
-  gsap.fromTo(cx.d ? ".cx-ed" : ".cx-stage", { scale: 0.97 }, { scale: 1, duration: T(0.35), ease: "expo.out" });
+  if (cx.ed) {
+    gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: T(0.22), ease: "power2.out" });
+    gsap.fromTo(".cx-ed", { scale: 0.97 }, { scale: 1, duration: T(0.35), ease: "expo.out" });
+  } else cxIn(el, cx.from);
 }
 /* Takes the editor down, once the carousel view has faded out or another carousel opens in it. */
 function cxDrop() {
   cx.ed?.unmount();
   cx.ed = null;
 }
+/* The action box fades; the picture view goes back into the slide it came from. */
 function closeCx() {
   const el = $("#cx");
   if (!el?.classList.contains("on") || !cx.j) return;
   flushSave();
-  const row = $(`.mj-row[data-job="${CSS.escape(cx.j.id)}"] .rail`);
-  if (row && cx.d) fillRail(row, cx.d, false);
+  const row = $(`.mj-row[data-job="${CSS.escape(cx.j.id)}"]`);
+  if (row && cx.ed) fillRail($(".rail", row), cx.d, false);
+  const back = row && $(`figure[data-i="${cx.i}"]`, row);
+  const editing = !!cx.ed;
   cx.j = null;
-  gsap.to(el, { opacity: 0, duration: T(0.16), ease: "power2.in", onComplete: () => {
+  const done = () => {
     if (cx.j) return; // another carousel opened meanwhile
     el.classList.remove("on");
     document.documentElement.style.overflow = "";
     cxDrop();
-  } });
+  };
+  if (editing) gsap.to(el, { opacity: 0, duration: T(0.16), ease: "power2.in", onComplete: done });
+  else cxOut(el, back || cx.from, done);
 }
 const cxCount = () => cx.j.slides.length;
 /* A carousel from before drafts: its pictures, large, with the strip under them. */
@@ -360,7 +448,7 @@ document.addEventListener("click", (e) => {
     const j = row ? jobOf(row.dataset.h, row.dataset.job) : cx.j;
     if (!j) return;
     const a = act.dataset.act;
-    if (a === "open") return openCx(j, Number(t.closest("[data-i]")?.dataset.i || 0));
+    if (a === "open") { cx.from = t.closest("figure") || $(".rail figure", row); return openCx(j, Number(t.closest("[data-i]")?.dataset.i || 0)); }
     if (a === "zip") return downloadZip(j, act);
     if (a === "again") {
       act.disabled = true;
@@ -427,13 +515,26 @@ function jobsView() {
     </form>
     <div class="mj-under"><span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
     <p class="mj-sum" id="mj-count">${jobsCount()}</p>
+    <div id="mj-run">${runningTable()}</div>
     <div id="mj-pending">${pendingRows(null)}</div>
-    ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}">${esc(day)}</h3>${js.map((j) => genRow(j, false, true)).join("")}`).join("")}
+    ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}" data-flip-id="${fid(`d-${day}`)}">${esc(day)}</h3>${js.map((j) => genRow(j, false, true)).join("")}`).join("")}
   </section>`;
 }
 function jobsAfter() {
   sandboxRowsAfter();
+  // A picture seen before is shown at once on a redraw; only a first arrival fades up.
+  for (const img of $$('.mj-row[data-job] .mj-s img')) if (img.complete || jobsSeen.has(img.currentSrc || img.src)) img.classList.add("in");
 }
+/* Slides fade up as their pictures arrive, instead of popping into the grey. */
+const jobsSeen = new Set();
+const jobsShown = (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.closest('.mj-row[data-job] .mj-s')) return;
+  jobsSeen.add(img.currentSrc || img.src);
+  img.classList.add("in");
+};
+document.addEventListener("load", jobsShown, true);
+document.addEventListener("error", jobsShown, true);
 document.addEventListener("change", (e) => {
   if (e.target.id !== "mj-h") return;
   state.jobsFor = e.target.value;
@@ -444,10 +545,15 @@ document.addEventListener("change", (e) => {
 async function jobsPoll(prevQ) {
   const finished = state.queue.some((x) => x.status === "done" && prevQ.find((y) => y.id === x.id)?.status !== "done");
   if (finished) {
-    const gens = await getJson("_gens/state.json");
-    if (gens) state.gens = gens;
-    if (state.tab === "jobs") draw(true, true);
-    return;
+    const [gens] = await Promise.all([getJson("_gens/state.json"), loadJobEdits()]);
+    if (gens) { state.gens = gens; applyJobEdits(); }
+    if (state.tab !== "jobs") return;
+    // The row that was filling in takes the finished carousel's id, so it glides into its place in the list.
+    for (const q of state.queue) {
+      const row = q.status === "done" && q.jobId && $(`[data-q="${CSS.escape(q.id)}"]`);
+      if (row) row.dataset.flipId = rowFid(q.handle, q.jobId);
+    }
+    return jobsRedraw();
   }
   if (JSON.stringify(prevQ) !== JSON.stringify(state.queue)) sandboxPending();
 }
