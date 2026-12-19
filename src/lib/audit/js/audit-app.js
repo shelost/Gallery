@@ -32,7 +32,10 @@ function canonical() {
   if (want !== location.pathname) history.replaceState(null, "", want + location.hash);
 }
 canonical();
-const state = { ...route(), overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, jobEdits: {}, queue: [], avatars: { jayhoovy: true }, looks: {} };
+/* Names from creators' private data (accountsOf), remembered so the sidebar doesn't show a handle first on the next visit. */
+const NAMES_KEY = "carousel:names";
+const savedNames = () => { try { return JSON.parse(localStorage.getItem(NAMES_KEY)) || {}; } catch { return {}; } };
+const state = { ...route(), names: savedNames(), links: {}, acct: {}, overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, jobEdits: {}, queue: [], avatars: { jayhoovy: true }, looks: {} };
 
 /* Anyone the pipeline has reported on, or the manifest lists, joins the creators. */
 function addCreators(progress, manifest) {
@@ -60,6 +63,7 @@ async function load() {
     getJson("parth_jairam.exe/data.json").then((d) => (state.reels = d)),
     ...CREATORS.flatMap((h) => [
       getJson(`${h}/library/library.json`).then((l) => (state.libs[h] = l)),
+      getJson(`${h}/accounts.json`).then((a) => Array.isArray(a) && (state.links[h] = a)),
       h === "jayhoovy" ? null : getJson(`${h}/analysis.json`).then((a) => a?.posts && (state.deep[h] = a)),
       // The close reading of each creator, the layout measured on theirs and Assembly's slides, the photo study and the faces.
       Promise.all([get(`${h}/study/style.md`), getJson(`${h}/study/format.json`)]).then(([md, format]) => md && (state.studies[h] = { md, format })),
@@ -73,7 +77,19 @@ async function load() {
     live,
   ]);
   state.loaded = true;
+  keepNames();
   draw(true, true);
+}
+
+/* A creator's name is the one on their own entry in accounts.json, if it has one. */
+function keepNames() {
+  const names = {};
+  for (const [h, list] of Object.entries(state.links)) {
+    const name = list.find((a) => a?.handle === h)?.name;
+    if (typeof name === "string" && name.trim()) names[h] = name.trim();
+  }
+  state.names = names;
+  try { localStorage.setItem(NAMES_KEY, JSON.stringify(names)); } catch {}
 }
 
 const isCreator = (t) => CREATORS.includes(t);

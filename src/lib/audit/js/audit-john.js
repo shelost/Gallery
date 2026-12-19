@@ -25,7 +25,10 @@ const PEOPLE = {
   miahniycole: { name: "Miah Niycole", bio: "filmmaker and photographer, travel and creator business" },
 };
 const P = (h = cur.h) => PEOPLE[h] || {};
-const nameOf = (h = cur.h) => P(h).name || `@${h}`;
+/* A creator not written about here may carry a name in their own private data (see accountsOf); else their handle. */
+const nameOf = (h = cur.h) => P(h).name || state.names?.[h] || `@${h}`;
+/* A person's first name; an account's name (from their data) whole. */
+const shortName = (h = cur.h) => (P(h).name ? P(h).name.split(" ")[0] : nameOf(h));
 const avOf = (h, size = 18) => (state.avatars?.[h] ? `<img src="${esc(src(EXF("avatar.png", h)))}" alt="">` : avTxt(h, size));
 const who = (k, note) => k === "stanley"
   ? `<span class="who stanley"><img src="${esc(src(AVATAR.stanley))}" alt="">Stanley${note ? ` <small>${esc(note)}</small>` : ""}</span>`
@@ -399,7 +402,7 @@ const md = (text) => marked.parse(String(text).replace(/</g, "&lt;"));
 function study(h) {
   const notes = state.studies?.[h]?.format?.notes;
   if (!notes?.length) return "";
-  return `<h3 id="format" data-toc>How Assembly writes for ${esc(nameOf(h).split(" ")[0])}</h3><ul class="fmt-notes">${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`;
+  return `<h3 id="format" data-toc>How Assembly writes for ${esc(shortName(h))}</h3><ul class="fmt-notes">${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`;
 }
 
 let fitFontsLinked = false;

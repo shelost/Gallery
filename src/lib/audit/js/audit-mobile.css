@@ -7,7 +7,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 /* A tap fires at once: nothing on the page double-taps to zoom. */
 button, a, select, label, [role="button"], [data-act], .sl { touch-action: manipulation; }
 /* A held finger on a control doesn't select its label or pop the link callout. Content stays selectable. */
-button, .nv, .nav-mark, #views a, .mj-pick, .mj-go, .ib, .sl { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button, .nv, .nav-mark, #views a, .cp-o, .mj-go, .ib, .sl { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* iOS zooms the page into any field under 16px and doesn't zoom back. */
 @media (pointer: coarse) {
@@ -20,7 +20,7 @@ button, .nv, .nav-mark, #views a, .mj-pick, .mj-go, .ib, .sl { -webkit-user-sele
   .nav-ib:hover, .mj-who:hover { color: inherit; }
   .sl:hover img, .rc-p:hover img { transform: none; opacity: 1; }
   .ib[data-act="remove"]:hover { background: none; color: inherit; }
-  #view[data-view="jobs"] .mj-pick:hover { background: none; }
+  .cp-trig:hover { background: transparent; }
   #view[data-view="jobs"] .mj-go:hover, .mj-go:hover { filter: none; background: var(--ink); }
   .mj-fb-b.go:hover { background: var(--ink); }
   #toast button:hover { background: rgba(255,255,255,.13); }
@@ -74,14 +74,16 @@ button, .nv, .nav-mark, #views a, .mj-pick, .mj-go, .ib, .sl { -webkit-user-sele
     position: fixed; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); top: auto;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 32;
     max-width: 720px; margin: 0 auto; padding: 12px 10px 10px 16px; border-radius: 24px;
-    background: rgba(255,255,255,.94);
+    background: rgba(255,255,255,.96);
+    /* No backdrop filter here: it would make the composer the frame of the creator sheet inside it. */
+    -webkit-backdrop-filter: none; backdrop-filter: none;
     box-shadow: 0 1px 1px rgba(20,20,40,.04), 0 12px 36px -12px rgba(20,20,40,.24), 0 0 0 1px var(--hair);
     transition: box-shadow .25s var(--ease-out), translate .28s cubic-bezier(.32, .72, 0, 1);
   }
   #view[data-view="jobs"] .mj-bar textarea { padding: 2px 0 8px; max-height: 30dvh; }
   #view[data-view="jobs"] .mj-go { width: 40px; height: 40px; }
-  #view[data-view="jobs"] .mj-pick { padding: 4px 10px 4px 4px; margin-left: -6px; }
-  #view[data-view="jobs"] .mj-pick .av { width: 26px; height: 26px; }
+  #view[data-view="jobs"] .cp-trig { height: 40px; padding: 0 10px 0 5px; font-size: 15px; }
+  #view[data-view="jobs"] .cp-trig .av { width: 26px; height: 26px; }
   /* The feed fades to paper under the composer instead of being cut by its edge. */
   #view[data-view="jobs"]::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; height: calc(var(--composer-h, 110px) + 28px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to bottom, rgba(255,255,255,0), #fff 42%); pointer-events: none; }
   /* The toast rises above the composer instead of covering it. */
@@ -135,6 +137,62 @@ button, .nv, .nav-mark, #views a, .mj-pick, .mj-go, .ib, .sl { -webkit-user-sele
   .prog-l li small { display: none; }
 }
 
+/* ---------- The creator picker, as a sheet from the bottom edge ----------
+   On a phone the menu would open below a composer that already sits on the bottom edge, so it comes up from
+   the bottom of the screen instead, over a veil, with a grabber to pull it back down (audit-mobile.js). */
+@media (max-width: 860px) {
+  /* Still while the sheet is up: a lifted (translated) composer would become the sheet's frame. */
+  #view[data-view="jobs"] .mj-bar:has(.cp.open) { translate: none !important; }
+  .cp::before { content: ""; position: fixed; inset: 0; z-index: 1; background: rgba(15,15,20,.32); opacity: 0; pointer-events: none; transition: opacity .42s cubic-bezier(.32, .72, 0, 1); }
+  .cp.open::before { opacity: var(--cp-veil, 1); pointer-events: auto; }
+  .cp-pop, .cp.open .cp-pop {
+    position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 2; width: auto; max-width: 560px; margin: 0 auto;
+    padding: 22px max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    border-radius: 20px 20px 0 0; background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: 0 -10px 40px -12px rgba(20,20,40,.25); opacity: 1; touch-action: none;
+  }
+  .cp-pop { transform: translateY(100%); transition: transform .42s cubic-bezier(.32, .72, 0, 1), visibility 0s .42s; }
+  .cp.open .cp-pop { transform: none; transition: transform .42s cubic-bezier(.32, .72, 0, 1), visibility 0s; }
+  /* The grabber says it can be pulled down. */
+  .cp-pop::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: rgba(22,22,26,.16); }
+  .cp[data-drag] .cp-pop, .cp[data-drag]::before { transition: none; }
+  .cp-list { max-height: min(62dvh, 520px) !important; touch-action: pan-y; }
+  .cp-o { height: 50px; gap: 12px; padding: 0 14px 0 10px; border-radius: 12px; font-size: 16px; }
+  .cp-o .av { width: 30px; height: 30px; }
+  .cp-tick { width: 16px; height: 16px; }
+}
+
+/* ---------- The full-screen carousel, on a phone ----------
+   The slide takes the width (audit-mobile.js widens the editor's deck so it sizes the slide that way), a finger
+   swipes between slides (the editor's own swipe) and pulls the view down to close it, and the bar on top
+   clears the notch with targets a thumb can hit. */
+@media (max-width: 860px) {
+  #cx.ed .create > .chat { display: none; } /* empty here; on a narrow screen it would take the top half */
+  #cx.ed .deck-stage { align-items: center; }
+  /* The finger owns the slide and the dark around it: across, the editor turns slides; down, it closes. */
+  #cx.ed :is(.cx-bg, .deck-stage) { touch-action: none; }
+  .cx-top { height: calc(56px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) max(6px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px)); gap: 6px; }
+  .cx-btn { height: 44px; min-width: 44px; }
+  .cx-btn svg { width: 18px; height: 18px; }
+  .cx-photo { height: 40px; padding: 0 16px 0 14px; font-size: 14px; }
+}
+@media (max-width: 600px) {
+  /* The editor makes the slide 0.8 of its deck's width, so the deck is drawn wider than the screen (centred,
+     its spare width clipped) for the slide to come out at the screen's width less 16px a side. */
+  #cx.ed .deck { --w: calc((100vw - 32px) / .8 + 8px); width: var(--w); margin-left: calc((100vw - var(--w)) / 2); }
+  #cx.ed .deck button.cz-nav { display: none; } /* outside the slide's edges is off the screen; a swipe turns it */
+  .cx-prompt { display: none; }
+  /* The photos come up from the bottom edge, as a sheet, and the slide moves to the top to stay in sight. */
+  #cx.ed .photo-dock { top: auto; left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: auto; height: 50dvh; transform: translateY(24px); }
+  #cx.ed .library-open .photo-dock { transform: none; }
+  #cx.ed:has(.library-open) .deck-stage { align-items: flex-start; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #view[data-view="jobs"] .mj-bar { transition: box-shadow .25s; }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 860px) {
+  .cp-pop, .cp.open .cp-pop { transform: none; }
+  .cp-pop { opacity: 0; transition: opacity .2s ease, visibility 0s .2s; }
+  .cp.open .cp-pop { opacity: 1; transition: opacity .2s ease, visibility 0s; }
 }

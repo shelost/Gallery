@@ -314,7 +314,8 @@ async function assemble(q, rail, draft) {
   // The slide being worked on is the selected one, as in the editor's filmstrip, and kept in view.
   figs.forEach((f, i) => f.classList.toggle("at", i === lead));
   const fig = figs[lead];
-  if (fig && !rail.matches(":hover")) {
+  // Not while someone is looking along it: a pointer on it, or a finger that swiped it in the last few seconds (audit-mobile.js).
+  if (fig && !rail.matches(":hover") && !(Date.now() - (+rail.dataset.touched || 0) < 5000)) {
     const r = fig.getBoundingClientRect(), box = rail.getBoundingClientRect();
     if (r.left < box.left || r.right > box.right) rail.scrollTo({ left: rail.scrollLeft + r.left - box.left - 8, behavior: RM ? "auto" : "smooth" });
   }

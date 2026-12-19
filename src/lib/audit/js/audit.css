@@ -392,6 +392,15 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .hero .av { border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 .5px rgba(0,0,0,.08); }
 .hero-sub { margin: 6px 0 0; font-size: 15px; color: var(--ink2); }
 .hero-sub a { text-decoration: none; color: var(--ink); font-weight: 550; }
+/* A creator with more than one account: a chip each, the handle and how much of it they draw on. */
+.accts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.acct { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; font-weight: 550; color: var(--ink); text-decoration: none; transition: background .15s ease, transform .12s var(--ease); }
+.acct small { font-size: 11.5px; font-weight: 450; color: var(--ink3); }
+.acct:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .acct:hover { background: var(--soft); } }
+.acct:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+#acct-f { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+#acct-f::-webkit-scrollbar { display: none; }
 .trained { font-size: 17px; line-height: 1.5; letter-spacing: -.012em; color: var(--ink2); margin-top: 22px !important; }
 .trained b { color: var(--ink); font-weight: 600; }
 /* Coverage: the grade, the counts, what's thin, the sources. */
