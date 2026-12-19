@@ -80,7 +80,7 @@ function genRow(j, fresh, who) {
   return `<article class="mj-row ${fresh ? "fresh" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-flip-id="${rowFid(j.handle, j.id)}">
     <div class="mj-s rail" data-act="open">${shots}</div>
     <aside class="mj-m">${who ? whoTag(j.handle) : ""}<p class="mj-p">${esc(cap1(j.prompt))}</p>
-      <div class="mj-x">${g?.grade ? `<span class="mj-g">${g.grade}/5</span>` : ""}${j.carousel ? "" : `<span class="mj-baked" title="Made before drafts were kept: its slides are pictures">Pictures</span>`}<span class="sp"></span>${iconBtn("feedback", "note", "Leave feedback").replace("<button", '<button aria-expanded="false"')}${iconBtn("open", "open", "Open")}${iconBtn("zip", "zip", "Download slides as PNGs")}${iconBtn("again", "again", j.carousel ? "Run again" : "Run again as a live carousel")}<i class="mj-x-sep"></i>${iconBtn("remove", "remove", "Remove from Jobs")}</div>
+      <div class="mj-x">${g?.grade ? `<span class="mj-g">${g.grade}/5</span>` : ""}${(() => { const v = versionAt(madeAt(j)); return v ? `<a class="mj-ver" href="#changelog" title="Made on engine v${esc(v)}">v${esc(v)}</a>` : ""; })()}${j.carousel ? "" : `<span class="mj-baked" title="Made before drafts were kept: its slides are pictures">Pictures</span>`}<span class="sp"></span>${iconBtn("feedback", "note", "Leave feedback").replace("<button", '<button aria-expanded="false"')}${iconBtn("open", "open", "Open")}${iconBtn("zip", "zip", "Download slides as PNGs")}${iconBtn("again", "again", j.carousel ? "Run again" : "Run again as a live carousel")}<i class="mj-x-sep"></i>${iconBtn("remove", "remove", "Remove from Jobs")}</div>
       ${fbHtml()}${notesHtml(j)}
     </aside></article>`;
 }

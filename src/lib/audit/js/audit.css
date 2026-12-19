@@ -26,8 +26,8 @@ img { display: block; }
 #views a.on { color: var(--ink); }
 #views .seg-bg { background: #fff; border-radius: 999px; top: 3px; bottom: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.1), 0 0 0 .5px rgba(0,0,0,.04); }
 .bar-r { justify-self: end; grid-column: 3; display: inline-flex; align-items: center; gap: 18px; }
-#eng { font-size: 12px; font-weight: 550; color: var(--ink2); text-decoration: none; transition: color .2s; }
-#eng:hover { color: var(--ink); }
+#eng, #clog { font-size: 12px; font-weight: 550; color: var(--ink2); text-decoration: none; transition: color .2s; }
+#eng:hover, #clog:hover { color: var(--ink); }
 #live { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 550; color: #4b3fe0; }
 #live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #6355ff; animation: breathe 1.6s ease-out infinite; }
 #picker { position: fixed; top: 60px; left: 16px; z-index: 35; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 80px); overflow: auto; padding: 14px; border-radius: 18px; background: rgba(255,255,255,.92); backdrop-filter: saturate(180%) blur(24px); box-shadow: 0 24px 60px -18px rgba(20,20,40,.28), 0 0 0 .5px rgba(0,0,0,.08); transform-origin: 40px 0; display: none; }
@@ -827,3 +827,40 @@ body:has(#view[data-view="jobs"]), body:has(#view[data-view="engine"]) { backgro
   #view[data-view="jobs"] .mj-row[data-job] .mj-s img:not(.in) { filter: none; }
   #view[data-view="jobs"] .mj-row .ib { translate: 0 0; }
 }
+
+/* ---------- Changelog: a quiet timeline, version and date on the left, the change and its slides on the right ---------- */
+body:has(#view[data-view="changelog"]) { background: #fff; }
+.cl-in { max-width: 1180px; margin: 0 auto; }
+#view > .cl { margin-top: 8px; }
+.cl-head h1 { font-size: 44px; font-weight: 650; letter-spacing: -.04em; }
+.cl-head .sub { margin-top: 10px; font-size: 15px; color: var(--ink2); }
+.cl-r { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 32px; padding: 44px 0 8px; position: relative; }
+.cl-r + .cl-r { border-top: 1px solid var(--hair); }
+.cl-when { position: sticky; top: 76px; align-self: start; display: grid; gap: 8px; }
+.cl-v { justify-self: start; font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -.01em; padding: 6px 9px; border-radius: 999px; background: var(--soft); color: var(--ink); }
+.cl-r.latest .cl-v { background: var(--ink); color: #fff; }
+.cl-when time { font-size: 12px; line-height: 1.5; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.cl-body h2 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -.03em; }
+.cl-body h2::after { display: none; }
+.cl-sum { margin: 10px 0 0; max-width: 720px; font-size: 15px; line-height: 1.55; color: var(--ink); }
+.cl-ch { margin: 14px 0 0; padding: 0 0 0 18px; max-width: 720px; display: grid; gap: 5px; font-size: 13.5px; line-height: 1.5; color: var(--ink2); }
+.cl-ch li::marker { color: var(--ink3); }
+.cl-num { margin: 14px 0 0; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.cl-ba { display: grid; gap: 18px; margin: 26px 0 30px; }
+.cl-lab { margin: 0 0 8px; display: flex; align-items: baseline; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.cl-lab span { font-weight: 450; font-size: 12px; color: var(--ink3); }
+.cl-strip { display: flex; gap: 2px; overflow-x: auto; border-radius: 14px; scrollbar-width: none; }
+.cl-strip::-webkit-scrollbar { display: none; }
+.cl-strip .sl { flex: none; width: clamp(120px, 11vw, 176px); border-radius: 0; background: #f3f3f5; }
+.cl-strip .sl img { cursor: zoom-in; transition: transform .6s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .cl-strip .sl:hover img { transform: scale(1.03); } }
+@media (max-width: 760px) {
+  .cl-r { grid-template-columns: 1fr; gap: 12px; padding-top: 32px; }
+  .cl-when { position: static; display: flex; align-items: center; gap: 10px; }
+  .cl-when time br { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .cl-strip .sl img { transition: none; } }
+
+/* The release a job was made on, beside its grade. */
+.mj-ver { font: 550 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink3); padding: 3px 6px; border-radius: 999px; background: var(--soft); text-decoration: none; margin-left: 6px; transition: color .15s, background .15s; }
+.mj-ver:hover { color: var(--ink); background: #ececef; }
