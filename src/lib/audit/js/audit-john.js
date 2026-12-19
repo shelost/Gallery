@@ -62,9 +62,13 @@ function blocksOf(lines) {
 }
 /* The hook: the words on a carousel's first slide, one block a line. */
 function hookOf(A, p) {
-  const lines = A.fits?.[p.slides[0]]?.lines || [];
+  const f = A.fits?.[p.slides[0]], lines = f?.lines || [];
   const t = blocksOf(lines).map((b) => b.lines.map((l) => l.text).join(" ")).join("\n");
-  return t || (p.caption || "").split("\n")[0];
+  /* A cover that is a screenshot (a tweet card) still says its hook; Instagram's own page caught in its place does not. */
+  const ls = (f?.screens || []).find((x) => !x.capture)?.lines || [];
+  /* Its words without the card's name and @handle. */
+  const shot = ls.filter((l, i) => !/^@\w/.test(l.text) && !/^@\w/.test(ls[i + 1]?.text || "")).map((l) => l.text).join(" ");
+  return t || shot || (p.caption || "").split("\n")[0];
 }
 
 function overlay(file) {
@@ -73,11 +77,14 @@ function overlay(file) {
 /* The measured overlay for one slide: `f` is its lines and size (a fits.json entry, or a Jobs slide measured
    by the editor's renderer), `faces` boxes the words keep clear of, `frame` where the creator's words sit. */
 function overlaySvg(f, faces = [], frame = null) {
-  if (!f?.lines?.length) return "";
+  if (!f?.lines?.length && !f?.screens?.length) return "";
   const R = (1000 * f.h) / f.w;
   let k = 0;
   const d = () => `style="--d:${Math.min(0.9, 0.05 + k++ * 0.045).toFixed(2)}s"`;
-  const parts = [`<rect class="veil" x="0" y="0" width="1000" height="${R}" fill="rgba(0,0,0,.22)"/>`, `<line class="g" pathLength="1" x1="500" y1="0" x2="500" y2="${R}" stroke="rgba(255,255,255,.75)" stroke-width="1" ${d()}/>`];
+  /* Instagram's page caught instead of the slide: nothing on it is theirs to measure, so no centre line or faces either. */
+  const page = (f.screens || []).some((x) => x.capture);
+  if (page) faces = [];
+  const parts = [`<rect class="veil" x="0" y="0" width="1000" height="${R}" fill="rgba(0,0,0,.22)"/>`, page ? "" : `<line class="g" pathLength="1" x1="500" y1="0" x2="500" y2="${R}" stroke="rgba(255,255,255,.75)" stroke-width="1" ${d()}/>`];
   /* The faces the describe model found: words that keep clear of them are the point. */
   for (const fc of faces) {
     const x = fc.x * 1000, y = fc.y * R, w = fc.w * 1000, h = fc.h * R;
@@ -88,7 +95,15 @@ function overlaySvg(f, faces = [], frame = null) {
     const t = frame.top * R, b = (1 - frame.bottom) * R, l = (0.5 - frame.width / 2) * 1000, r = (0.5 + frame.width / 2) * 1000;
     parts.push(`<path class="fr" d="M0 ${t}H1000M0 ${b}H1000M${l} ${t}V${b}M${r} ${t}V${b}" ${d()}/>`);
   }
-  const taken = [], blocks = blocksOf(f.lines);
+  const taken = [], blocks = blocksOf(f.lines || []);
+  /* Screenshots on the slide: read as content, never measured, so a quiet outline and a name instead of sizes. */
+  for (const x of f.screens || []) {
+    const sx = x.x * 1000 + 6, sy = x.y * R + 6, sw = x.w * 1000 - 12, sh = x.h * R - 12;
+    const name = x.capture ? "Instagram page, not a slide" : `Screenshot · ${SHOT[x.kind] || "app"}`;
+    const w = name.length * 17 + 36, hh = 46, lx = Math.min(Math.max(8, sx + 10), 992 - w), ly = Math.min(Math.max(8, sy + 10), R - hh - 8);
+    parts.push(`<rect class="shot" x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="12" ${d()}/>`, `<g class="t" ${d()}><rect x="${lx}" y="${ly}" width="${w}" height="${hh}" rx="${hh / 2}" fill="rgba(20,20,24,.72)"/><text class="lbl" x="${lx + w / 2}" y="${ly + 31}" fill="#fff" text-anchor="middle" style="font-size:27px;font-weight:500">${esc(name)}</text></g>`);
+    taken.push({ x: lx, y: ly, w, h: hh });
+  }
   for (const b of blocks) {
     const boxes = b.lines.map((l) => l.box || geo(l));
     taken.push({ x: Math.min(...boxes.map((r) => r.x)) * 1000, y: Math.min(...boxes.map((r) => r.y)) * R, w: (Math.max(...boxes.map((r) => r.x + r.w)) - Math.min(...boxes.map((r) => r.x))) * 1000, h: (Math.max(...boxes.map((r) => r.y + r.h)) - Math.min(...boxes.map((r) => r.y))) * R });
@@ -115,6 +130,7 @@ function overlaySvg(f, faces = [], frame = null) {
   }
   return `<svg class="ov" viewBox="0 0 1000 ${R}" preserveAspectRatio="none" aria-hidden="true">${parts.join("")}</svg><i class="scan" aria-hidden="true"></i>`;
 }
+const SHOT = { comments: "comments", tweet: "tweet", dm: "DM", "text-message": "texts", notes: "notes", email: "email", post: "post", app: "app", website: "website", other: "app" };
 function setOverlay(on) { state.overlay = on; $("#ex")?.classList.toggle("analysis", on); }
 const sortedPosts = (A) => Object.entries(A.posts).sort((a, b) => (b[1].date || "").localeCompare(a[1].date || ""));
 
