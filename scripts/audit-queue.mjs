@@ -6,7 +6,8 @@
 //
 // The cloud's address and token are read from ~/.config/ovid-cloud/ (url, token), never from this
 // repository, and never printed. A batch goes in as the operator: the page's per-visitor limits
-// don't apply to it, its daily spending cap and queue limit still do.
+// don't apply to it, its daily spending cap and queue limit still do. Both are marked `source: 'script'`,
+// so a prompt someone types on the page goes ahead of them (src/lib/audit/queue-order.js).
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -22,7 +23,7 @@ if (mac) {
 	if (!token) throw new Error('Run with --env-file=.env.blob to reach the Mac queue');
 	for (const prompt of prompts) {
 		const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-		await put(`audit/_queue/${id}.json`, JSON.stringify({ id, handle, prompt, status: 'queued', at: new Date().toISOString() }, null, 1), { access: 'private', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+		await put(`audit/_queue/${id}.json`, JSON.stringify({ id, handle, prompt, source: 'script', status: 'queued', at: new Date().toISOString() }, null, 1), { access: 'private', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
 		console.log(id, 'mac', handle, prompt);
 		await new Promise((r) => setTimeout(r, 5));
 	}
@@ -34,7 +35,7 @@ if (mac) {
 		const res = await fetch(`${url}/jobs`, {
 			method: 'POST',
 			headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'x-ovid-visitor': 'operator' },
-			body: JSON.stringify({ handle, prompt })
+			body: JSON.stringify({ handle, prompt, source: 'script' })
 		});
 		const body = await res.json().catch(() => ({}));
 		console.log(body.item ? `${body.item.id} cloud ${handle} ${prompt}` : `refused (${body.reason || body.error || res.status}): ${handle} ${prompt}`);

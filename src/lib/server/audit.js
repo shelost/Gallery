@@ -208,12 +208,15 @@ export async function readSpend() {
 /** A visitor as the cloud's limits see them: their address, hashed with a secret so it can't be read back. */
 export const visitorOf = (address) => createHmac('sha256', env.AUDIT_PASSWORD || 'local').update(`visitor:${address}`).digest('hex').slice(0, 24);
 
-/** Ask the cloud for a carousel: the queued item, or the reason it said no. */
+/**
+ * Ask the cloud for a carousel: the queued item, or the reason it said no. `source: 'manual'` tells its
+ * picker a person typed it, so it goes before the batches scripts queued (src/lib/audit/queue-order.js).
+ */
 export async function addCloudJob(handle, prompt, visitor) {
 	const res = await cloud('/jobs', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json', 'x-ovid-visitor': visitor },
-		body: JSON.stringify({ handle, prompt })
+		body: JSON.stringify({ handle, prompt, source: 'manual' })
 	}).catch(() => null);
 	if (!res) return { reason: 'offline' };
 	const body = await res.json().catch(() => ({}));
@@ -336,9 +339,10 @@ export async function readQueue() {
 	return items.filter((i) => i?.id);
 }
 
+/* Only people on the page reach this (scripts write the queue themselves), so what it queues is `manual`: the runner takes it first. */
 export async function addToQueue(handle, prompt) {
 	const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-	const item = { id, handle, prompt, status: 'queued', at: new Date().toISOString() };
+	const item = { id, handle, prompt, source: 'manual', status: 'queued', at: new Date().toISOString() };
 	await writeStore(`${QUEUE}/${id}.json`, item);
 	return item;
 }
