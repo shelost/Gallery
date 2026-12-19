@@ -10,7 +10,7 @@ const p = (rel) => new URL(rel, root);
 const CACHE = p('scripts/sistine/.cache/');
 const API = 'https://commons.wikimedia.org/w/api.php';
 const UA = 'sistine-fetch/0.1 (static site build)';
-const CEILING_TITLE = process.env.CEILING_TITLE || 'File:Sistine Chapel ceiling photo 2.jpg';
+const CEILING_TITLE = process.env.CEILING_TITLE || 'File:CAPPELLA SISTINA Ceiling.jpg';
 
 mkdirSync(CACHE, { recursive: true });
 mkdirSync(p('static/sistine/frescoes/lo/'), { recursive: true });
@@ -70,7 +70,7 @@ async function original(key, title, width) {
 	const buf = Buffer.from(await (await get(url)).arrayBuffer());
 	writeFileSync(file, buf);
 	writeFileSync(meta, JSON.stringify(ii));
-	await sleep(5000);
+	await sleep(20000);
 	return { file: file.pathname, ii };
 }
 
@@ -87,8 +87,6 @@ function credit(title, ii) {
 async function emit(file, crop, long, quality, out) {
 	let img = sharp(file, { failOn: 'none' }).rotate();
 	if (crop) {
-		const { width, height } = await img.metadata();
-		// metadata is pre-rotation; rotate() applies EXIF, so read size from a buffer pass
 		const buf = await img.toBuffer();
 		const m = await sharp(buf).metadata();
 		const left = Math.round(crop.x0 * m.width);
@@ -116,13 +114,21 @@ const problems = [];
 
 if (!ceilingOnly) {
 	for (const f of FRESCOES) {
-		if (!f.commons || SKIP.has(f.id) || (only && !only.includes(f.id))) continue;
+		if (!f.commons || (only && !only.includes(f.id))) continue;
 		try {
+			if (SKIP.has(f.id)) {
+				// Credit only; the texture file is not ours to write.
+				credits[f.id] = credit(f.commons, await info(f.commons, 256));
+				console.log('skip', f.id);
+				await sleep(2000);
+				continue;
+			}
 			const { file, ii } = await original(f.id, f.commons, f.crop ? 4096 : 2560);
 			// Quality 82; step down only if a file would break the 600 KB budget.
 			const full = p(`static/sistine/frescoes/${f.id}.webp`);
-			for (const q of [82, 76, 70, 64]) {
-				await emit(file, f.crop, 2048, q, full);
+			const steps = [[2048, 82], [2048, 76], [2048, 70], [2048, 62], [1792, 62], [1536, 62], [1536, 52]];
+			for (const [long, q] of steps) {
+				await emit(file, f.crop, long, q, full);
 				if (readFileSync(full).length <= 600 * 1024) break;
 			}
 			await emit(file, f.crop, 256, 70, p(`static/sistine/frescoes/lo/${f.id}.webp`));
@@ -138,16 +144,13 @@ if (!ceilingOnly) {
 if (!only) {
 	try {
 		const { file, ii } = await original('ceiling', CEILING_TITLE, 6144);
-		const cfg = existsSync(p('scripts/sistine/ceiling.json'))
-			? JSON.parse(readFileSync(p('scripts/sistine/ceiling.json'), 'utf8'))
-			: {};
-		let img = sharp(file, { failOn: 'none' }).rotate();
-		if (cfg.rotate) img = img.rotate(cfg.rotate);
-		if (cfg.flop) img = img.flop();
-		if (cfg.flip) img = img.flip();
+		// The composite has the altar on the right and the south side at the bottom.
+		// Rotate 90 degrees anticlockwise and flip so the altar is at the top and the
+		// south side is on the left, matching the catalogue's u, v convention.
+		const c = { x0: 0, y0: 0, x1: 1, y1: 1 };
+		const img = sharp(file, { failOn: 'none' }).rotate(270).flip();
 		const buf = await img.toBuffer();
 		const m = await sharp(buf).metadata();
-		const c = cfg.crop ?? { x0: 0, y0: 0, x1: 1, y1: 1 };
 		const left = Math.round(c.x0 * m.width);
 		const top = Math.round(c.y0 * m.height);
 		const cropped = await sharp(buf)

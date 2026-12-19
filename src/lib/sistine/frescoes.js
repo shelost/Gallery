@@ -894,7 +894,9 @@ const CEILING_FIRST_HALF = [
 			"The oak is the della Rovere emblem, the family of Julius II, so the garlands carry the patron's name into the vault. The twenty ignudi have no single agreed meaning: they have been read as angels, as ideal humanity, or as a display of the male body as the noblest thing God made. The ten medallions show scenes mostly from the Books of Kings and Maccabees.",
 		making:
 			'Michelangelo painted the ignudi himself; they show his development more clearly than anything else on the vault, from the restrained pairs at the entrance to the twisting figures at the altar end. The medallions are painted to imitate bronze and were heightened with gold. All were cleaned in 1980-89.',
-		commons: 'File:Michelangelo - Sistine chapel ceiling - bay 9.jpg'
+		commons: 'File:Michelangelo - Sistine chapel ceiling - bay 9.jpg',
+		// The photograph shows the whole bay; keep the middle block (the scene and its four ignudi).
+		crop: { x0: 0.335, y0: 0, x1: 0.74, y1: 1 }
 	},
 	{
 		...M,
