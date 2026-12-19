@@ -49,7 +49,7 @@ const MAX = Math.max(1, Number(process.env.CONCURRENCY) || 3);
 const STAGGER = 15_000;
 const running = new Set();
 async function heartbeat() {
-	const r = { at: new Date().toISOString(), busy: running.size > 0, running: running.size };
+	const r = { at: new Date().toISOString(), busy: running.size > 0, running: running.size, max: MAX };
 	await writeLocal('_runner.json', r);
 	if (token) await writeBlob('_runner.json', r).catch(() => {});
 }

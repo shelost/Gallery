@@ -95,21 +95,37 @@ function genRow(j, fresh, who) {
   return `<article class="mj-row ${fresh ? "fresh" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-flip-id="${rowFid(j.handle, j.id)}">
     <div class="mj-s rail" data-act="open">${shots}</div>
     <aside class="mj-m">${who ? whoTag(j.handle) : ""}<p class="mj-p">${esc(cap1(j.prompt))}</p>
-      <div class="mj-x">${g?.grade ? `<span class="mj-g">${g.grade}/5</span>` : ""}${(() => { const v = versionAt(madeAt(j)); return v ? `<a class="mj-ver" href="#changelog" title="Made on engine v${esc(v)}">v${esc(v)}</a>` : ""; })()}${j.carousel ? "" : `<span class="mj-baked" title="Made before drafts were kept: its slides are pictures">Pictures</span>`}<span class="sp"></span>${iconBtn("feedback", "note", "Leave feedback").replace("<button", '<button aria-expanded="false"')}${iconBtn("open", "open", "Open")}${iconBtn("zip", "zip", "Download slides as PNGs")}${iconBtn("again", "again", j.carousel ? "Run again" : "Run again as a live carousel")}<i class="mj-x-sep"></i>${iconBtn("remove", "remove", "Remove from Jobs")}</div>
+      <div class="mj-x">${g?.grade ? `<span class="mj-g">${g.grade}/5</span>` : ""}${(() => { const v = versionAt(madeAt(j)); return v ? `<a class="mj-ver" href="/carousel/changelog#v${esc(v)}" title="Made on engine v${esc(v)}">v${esc(v)}</a>` : ""; })()}${j.carousel ? "" : `<span class="mj-baked" title="Made before drafts were kept: its slides are pictures">Pictures</span>`}<span class="sp"></span>${iconBtn("feedback", "note", "Leave feedback").replace("<button", '<button aria-expanded="false"')}${iconBtn("open", "open", "Open")}${iconBtn("zip", "zip", "Download slides as PNGs")}${iconBtn("again", "again", j.carousel ? "Run again" : "Run again as a live carousel")}<i class="mj-x-sep"></i>${iconBtn("remove", "remove", "Remove from Jobs")}</div>
       ${fbHtml()}${notesHtml(j)}
     </aside></article>`;
 }
 /* Whose carousel a row is, on the Jobs page where every creator's share one list. */
-const whoTag = (h) => `<a class="mj-who" href="#${esc(h)}/sandbox">${avatarImg(h)}<span>${esc(nameOf(h))}</span></a>`;
+const whoTag = (h) => `<a class="mj-who" href="${esc(pathOf(h, "sandbox"))}">${avatarImg(h)}<span>${esc(nameOf(h))}</span></a>`;
 /* The creator the sandbox rows are for: one on their Sandbox page, every creator (null) on Jobs. */
 const scopeH = () => (state.tab === "jobs" ? null : cur?.h);
 /* On Jobs a failed request stays for three hours, so one bad afternoon does not bury what is running. */
 const inScope = (q, h = scopeH()) => (h ? q.handle === h : q.status !== "failed" || Date.now() - Date.parse(q.endedAt || q.at) < 108e5);
+/* The Mac sandbox's own requests, in the order its runner takes them: a batch re-run (`redo`) after
+   someone waiting on the page, then oldest first (scripts/audit-runner.mjs). */
+const onMac = (q) => q.engine !== "cloud";
+const macOnline = () => !!state.mac && Date.now() - Date.parse(state.mac.at) < 9e4;
+const macWaiting = () => state.queue.filter((q) => onMac(q) && q.status === "queued").sort((a, b) => !!a.redo - !!b.redo || (a.at || "").localeCompare(b.at || ""));
+function macQueued(q) {
+  if (!macOnline()) return "Queued on the Mac · its sandbox is offline";
+  const n = macWaiting().findIndex((w) => w.id === q.id) + 1, max = state.mac.max;
+  return `Queued on the Mac · ${n > 1 ? `${n - 1} ahead` : "next"}${max ? `, it writes ${max} at a time` : ""}`;
+}
+/* What the Mac has, for the status line beside the cloud's: nothing when it has no requests. */
+function macLine() {
+  const run = state.queue.filter((q) => onMac(q) && q.status === "running").length, wait = macWaiting().length;
+  if (!run && !wait) return "";
+  return ` · Mac: ${[run && `${run} writing`, wait && `${wait} waiting`].filter(Boolean).join(", ")}${macOnline() ? "" : " (offline)"}`;
+}
 /* Asked for and not back yet: grey slides at once, then the carousel as Stanley writes it. */
 function pendingRows(h) {
   const mine = state.queue.filter((q) => inScope(q, h) && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   return mine.map((q) => {
-    const st = q.status === "running" ? runningLine(q) : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : q.engine === "cloud" ? "Waiting for a free worker" : state.mac && Date.now() - Date.parse(state.mac.at) < 9e4 ? "Queued on the Mac" : "Queued · the Mac sandbox is offline";
+    const st = q.status === "running" ? runningLine(q) : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : q.engine === "cloud" ? "Waiting for a free worker" : macQueued(q);
     // A failed request is one line with its reason, not a row of empty slides.
     if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed" data-flip-id="${fid(`q-${q.id}`)}"><p class="mj-fail">${h ? "" : `${esc(nameOf(q.handle))} · `}<b>${esc(cap1(q.prompt))}</b> ${st}</p></article>`;
     return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}" data-flip-id="${fid(`q-${q.id}`)}"><div class="mj-s rail">${Array.from({ length: PH }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`).join("")}</div>
@@ -129,7 +145,7 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 const elapsed = (q) => Math.max(0, (Date.now() - Date.parse(q.startedAt || q.at)) / 1000);
 /* What a request is doing now, in a few words. */
 function stageOf(q) {
-  if (q.status === "queued") return q.engine === "cloud" ? "Waiting for a worker" : "Queued on the Mac";
+  if (q.status === "queued") return q.engine === "cloud" ? "Waiting for a cloud worker" : macQueued(q);
   if (!q.live) return "Planning";
   return q.slides ? `Writing slide ${q.slides + 1}` : "Writing the slides";
 }
@@ -157,7 +173,7 @@ function runningTable() {
     .sort((a, b) => (a.status === b.status ? (a.at || "").localeCompare(b.at || "") : a.status === "running" ? -1 : 1));
   if (!open.length) return "";
   return `<table class="mj-tab"><thead><tr><th>Creator</th><th>Prompt</th><th>Stage</th><th>Progress</th><th class="t">Time</th></tr></thead><tbody>${open
-    .map((q) => `<tr data-run="${esc(q.id)}" class="${esc(q.status)}"><td>${whoTag(q.handle)}</td><td class="p">${esc(cap1(q.prompt))}</td><td class="st">${esc(stageOf(q))}${q.engine === "cloud" ? "" : '<span class="mac"> · Mac</span>'}</td><td class="pr"><span class="mj-eta"><i style="--p:${(q.status === "running" ? etaPart(q) : 0).toFixed(3)}"></i></span></td><td class="t">${waitLine(q)}</td></tr>`)
+    .map((q) => `<tr data-run="${esc(q.id)}" class="${esc(q.status)}"><td>${whoTag(q.handle)}</td><td class="p">${esc(cap1(q.prompt))}</td><td class="st">${esc(stageOf(q))}${onMac(q) && q.status === "running" ? '<span class="mac"> · Mac</span>' : ""}</td><td class="pr"><span class="mj-eta"><i style="--p:${(q.status === "running" ? etaPart(q) : 0).toFixed(3)}"></i></span></td><td class="t">${waitLine(q)}</td></tr>`)
     .join("")}</tbody></table>`;
 }
 function runningTick() {
@@ -171,7 +187,7 @@ function runningTick() {
   }
   for (const q of open) {
     const r = $(`tr[data-run="${CSS.escape(q.id)}"]`, box);
-    $(".st", r).innerHTML = `${esc(stageOf(q))}${q.engine === "cloud" ? "" : '<span class="mac"> · Mac</span>'}`;
+    $(".st", r).innerHTML = `${esc(stageOf(q))}${onMac(q) && q.status === "running" ? '<span class="mac"> · Mac</span>' : ""}`;
     $(".t", r).textContent = waitLine(q);
     $(".pr i", r).style.setProperty("--p", (q.status === "running" ? etaPart(q) : 0).toFixed(3));
   }

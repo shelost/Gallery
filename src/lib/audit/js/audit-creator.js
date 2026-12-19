@@ -197,11 +197,12 @@ function sandboxPage(h, A) {
 }
 function runnerLine() {
   const r = state.runner;
-  /* The cloud writes several at once and is always on; the line says so, and what today has cost against its cap. */
+  /* The cloud writes several at once and is always on; the line says so, and what today has cost against its cap.
+     Requests sent to the Mac sandbox wait for it, not the cloud: while there are any, the line says that too. */
   if (r?.engine === "cloud") {
     const c = state.cloud, run = state.queue.filter((q) => q.engine === "cloud" && q.status === "running").length;
     const spend = c ? ` · $${Number(c.spentToday || 0).toFixed(2)} of $${c.capUsd} today` : "";
-    return `<i class="dot"></i>${run ? `Cloud writing ${run} at once` : "Cloud ready"}${spend}`;
+    return `<i class="dot"></i>${run ? `Cloud writing ${run} at once` : "Cloud ready"}${spend}${macLine()}`;
   }
   if (!r) return `<i class="dot off"></i>Sandbox offline`;
   const fresh = Date.now() - Date.parse(r.at) < 9e4;

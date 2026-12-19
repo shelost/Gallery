@@ -1,22 +1,53 @@
-/* /audit: loads the data, draws the top bar and the picked page, keeps the outline on the right in step, and moves between pages.
-   The address is #<creator>/<view> (analysis, library or sandbox), or #<study> for the studies. */
+/* /carousel: loads the data, draws the sidebar and the picked page, keeps the outline on the right in step, and moves between pages.
+   Each page has its own address: /carousel/create, /carousel/@<creator>[/<view>] (analysis, library or sandbox),
+   /carousel/engine, /carousel/changelog, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
+   still work (audit-legacy.js). */
 const HANDLES = ["ranastudies_", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee"];
 const REELS = ["parth_jairam.exe"];
+// The creators: these first, then anyone the pipeline reports on or the manifest lists (see load), so a new creator needs no code.
 const CREATORS = ["jayhoovy", ...HANDLES, ...REELS];
 const VIEWS = [["analysis", "Analysis"], ["library", "Resources"], ["sandbox", "Sandbox"]];
-const STUDIES = [["comparison", "Comparison"], ["fonts", "Fonts"], ["devices", "Device test"], ["detext", "Text removal"]];
-const route = () => {
-  const [t, v] = decodeURIComponent(location.hash.slice(1)).split("/");
-  return { tab: t || "jayhoovy", view: VIEWS.some(([id]) => id === v) ? v : "analysis" };
+const STUDIES = [["fonts", "Fonts"], ["detext", "Recycle"], ["devices", "Device test"]];
+/* The pages that aren't a creator: their tab inside the page, their address, their name. */
+const PAGES = [["jobs", "create", "Create"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
+const BASE = "/carousel";
+/* Old names for a page's address, kept so their links still land: /carousel/recycling and /carousel/jobs. */
+const ALIAS = { recycling: "recycle", jobs: "create", detext: "recycle" };
+const pathOf = (tab, view = "analysis") => {
+  const p = PAGES.find(([t]) => t === tab);
+  return p ? `${BASE}/${p[1]}` : `${BASE}/@${encodeURIComponent(tab)}${view && view !== "analysis" ? `/${view}` : ""}`;
 };
-const state = { ...route(), overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, jobEdits: {}, queue: [], avatars: { jayhoovy: true } };
+const route = () => {
+  const [a, b] = location.pathname.slice(BASE.length).split("/").filter(Boolean).map(decodeURIComponent);
+  if (a?.startsWith("@")) return { tab: a.slice(1), view: VIEWS.some(([id]) => id === b) ? b : "analysis" };
+  const p = PAGES.find(([, path]) => path === (ALIAS[a] || a));
+  return { tab: p ? p[0] : "jobs", view: "analysis" };
+};
+/* Bring the address bar in line with the page: an old #anchor becomes its path, and /carousel and the aliases name their page. */
+function canonical() {
+  const old = location.hash && legacyPath(location.hash, (h) => CREATORS.includes(h));
+  if (old) return history.replaceState(null, "", old);
+  if (location.pathname.slice(BASE.length).startsWith("/@")) return;
+  const want = pathOf(route().tab);
+  if (want !== location.pathname) history.replaceState(null, "", want + location.hash);
+}
+canonical();
+const state = { ...route(), overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, jobEdits: {}, queue: [], avatars: { jayhoovy: true }, looks: {} };
+
+/* Anyone the pipeline has reported on, or the manifest lists, joins the creators. */
+function addCreators(progress, manifest) {
+  const more = [...(manifest?.accounts || []).map((a) => a.handle), ...Object.keys(progress || {})];
+  for (const h of more) if (typeof h === "string" && /^[\w.]{1,40}$/.test(h) && !CREATORS.includes(h)) CREATORS.push(h);
+}
 
 async function load() {
   // Carousels on Jobs and the Sandbox are drawn by the renderer: fetch it while the data comes in, not after.
   if (state.tab === "jobs" || state.view === "sandbox") RENDER().catch(() => {});
   // The page's own edits to jobs (removed, feedback) come with the first paint, so a removed job never flashes in.
-  const [j, m, an, gens, clean, , , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), loadJobEdits(), clLoad(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
+  const [j, m, an, gens, clean, progress, , , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), fetch("/audit/progress", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null), loadJobEdits(), clLoad(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
   Object.assign(state, { john: j, manifest: m, gens, clean: clean || {}, collected: c.filter(Boolean) });
+  if (progress) state.progress = progress;
+  addCreators(progress, m);
   applyJobEdits();
   state.deep.jayhoovy = an;
   try { draw(true); } catch (e) { console.error(e); }
@@ -39,56 +70,119 @@ async function load() {
     gradesLoad(),
     livePoll(true),
   ]);
+  state.loaded = true;
   draw(true, true);
 }
 
 const isCreator = (t) => CREATORS.includes(t);
 const avatarImg = (h) => (state.avatars[h] ? `<img class="av" src="${esc(src(`${h}/examples/avatar.png`))}" alt="">` : avTxt(nameOf(h), 22));
+const pageName = (t) => (isCreator(t) ? nameOf(t) : PAGES.find(([id]) => id === t)?.[2] || nameOf(t));
 
-/* The top bar: who is open, and their three pages. */
+/* The bar over the page: its name, and a creator's three pages. */
 function drawBar() {
   const t = state.tab, creator = isCreator(t);
-  const label = creator ? nameOf(t) : t === "jobs" ? "Jobs" : t === "engine" ? "Engine" : t === "changelog" ? "Changelog" : STUDIES.find(([id]) => id === t)?.[1] || t;
-  $("#who").innerHTML = thumbify(`${creator ? avatarImg(t) : `<span class="av av-study"></span>`}<span>${esc(label)}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`);
+  $("#who").innerHTML = thumbify(`${creator ? avatarImg(t) : ""}<span>${esc(pageName(t))}</span>`);
+  document.title = `${pageName(t)} · Carousel`;
   const views = $("#views");
-  views.hidden = !creator;
-  if (creator) {
-    views.innerHTML = VIEWS.map(([id, l]) => `<a href="#${esc(t)}/${id}" class="${id === state.view ? "on" : ""}">${l}</a>`).join("");
+  const pages = creator && (state.deep[t] || !state.loaded);
+  views.hidden = !pages;
+  if (pages) {
+    views.innerHTML = VIEWS.map(([id, l]) => `<a href="${esc(pathOf(t, id))}" class="${id === state.view ? "on" : ""}">${l}</a>`).join("");
     segMove(views, !drawBar.seen);
     drawBar.seen = true;
   }
+  drawNav();
   liveBadge();
 }
 
-/* The creator picker: a card that grows out of the name. */
-function pickerHtml() {
-  const card = (h) => {
-    const A = state.deep[h], n = A ? Object.keys(A.posts).length : 0;
-    return `<a href="#${esc(h)}/${state.view}" class="pk ${h === state.tab ? "on" : ""}" data-h="${esc(h)}">${avatarImg(h)}<span><b>${esc(nameOf(h))}</b><small>@${esc(h)}${n ? ` · ${n} posts` : ""}</small></span><i class="dot"></i></a>`;
-  };
-  return `<p class="pk-h">Creators</p><div class="pk-g">${CREATORS.map(card).join("")}</div>
-    <p class="pk-h">Sandbox</p><div class="pk-s"><a href="#jobs" class="${state.tab === "jobs" ? "on" : ""}">Jobs, every creator</a></div>
-    <p class="pk-h">Engine</p><div class="pk-s"><a href="#engine" class="${state.tab === "engine" ? "on" : ""}">How the engine works</a><a href="#changelog" class="${state.tab === "changelog" ? "on" : ""}">Changelog</a></div>
-    <p class="pk-h">Studies</p><div class="pk-s">${STUDIES.map(([id, l]) => `<a href="#${id}" class="${id === state.tab ? "on" : ""}">${l}</a>`).join("")}</div>`;
+/* The sidebar, as in Midjourney: Create, the creators, then the engine and the studies. */
+const ICONS = {
+  create: `<path d="M10 3.5v13M3.5 10h13"/>`,
+  engine: `<rect x="5" y="5" width="10" height="10" rx="2"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5"/>`,
+  changelog: `<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 1.5"/>`,
+  fonts: `<path d="M3 16 7.5 4h1L13 16M4.6 12h6.8M14 10.5c.6-.7 1.4-1 2.2-1 1.2 0 1.8.7 1.8 1.9V16M18 13.2c-2.4 0-4 .5-4 1.5 0 .8.6 1.3 1.6 1.3 1.4 0 2.4-1 2.4-2.8"/>`,
+  detext: `<path d="M7 5.5 9 2.5l2 3M5.5 13 2.5 13l1.5-3M14.5 13h3l-1.5-3M6.3 6.8 3.9 11M13.7 6.8l2.4 4.2M7.5 15.5h5"/>`,
+  devices: `<rect x="2.5" y="4" width="15" height="10" rx="1.6"/><path d="M7 17h6M10 14v3"/>`,
+};
+const icon = (k) => `<svg class="ni" viewBox="0 0 20 20" aria-hidden="true">${ICONS[k]}</svg>`;
+function drawNav() {
+  const t = state.tab;
+  const row = (tab, label, iconKey, extra = "") => `<a href="${esc(pathOf(tab))}" class="nv${tab === t ? " on" : ""}"${tab === t ? ` aria-current="page"` : ""} data-tab="${esc(tab)}">${icon(iconKey)}<span class="nl">${esc(label)}</span>${extra}</a>`;
+  const creator = (h) => `<a href="${esc(pathOf(h))}" class="nv nc${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-h="${esc(h)}">${avatarImg(h)}<span class="nl">${esc(nameOf(h))}</span><i class="dot"></i></a>`;
+  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}
+    <p class="nh">Creators</p>${CREATORS.map(creator).join("")}
+    <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}
+    <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
+  const list = $("#nav-list");
+  if (list.dataset.html !== html) { list.innerHTML = thumbify(html); list.dataset.html = html; }
 }
-function pickerOpen() {
-  const p = $("#picker");
-  if (p.classList.contains("on")) return pickerClose();
-  p.innerHTML = thumbify(pickerHtml());
-  liveBadge();
-  p.classList.add("on");
-  gsap.fromTo(p, { opacity: 0, scale: 0.96, y: -6 }, { opacity: 1, scale: 1, y: 0, duration: T(0.28), ease: "expo.out" });
-}
-function pickerClose() {
-  const p = $("#picker");
-  if (!p.classList.contains("on")) return;
-  gsap.to(p, { opacity: 0, scale: 0.98, y: -4, duration: T(0.14), ease: "power2.in", onComplete: () => p.classList.remove("on") });
+
+/* Open and close the sidebar. On a computer it slides away and the page follows it; the choice is remembered.
+   On a phone it is a sheet over the page. Only transform and opacity move. */
+const PHONE = matchMedia("(max-width: 860px)");
+function navToggle(open) {
+  const root = document.documentElement;
+  if (PHONE.matches) {
+    root.classList.toggle("nav-open", open ?? !root.classList.contains("nav-open"));
+    return;
+  }
+  const closing = open === undefined ? !root.classList.contains("nav-closed") : !open;
+  const v = $("#view"), before = v.firstElementChild?.getBoundingClientRect().left ?? 0;
+  root.classList.toggle("nav-closed", closing);
+  try { localStorage.setItem("carousel:nav", closing ? "closed" : "open"); } catch {}
+  const after = v.firstElementChild?.getBoundingClientRect().left ?? 0;
+  if (!RM && before !== after) gsap.fromTo(v, { x: before - after }, { x: 0, duration: 0.22, ease: "power2.out", clearProps: "transform" });
+  (closing ? $("#nav-btn") : $("#nav-x"))?.focus({ preventScroll: true });
 }
 document.addEventListener("click", (e) => {
-  if (e.target.closest("#who")) return pickerOpen();
-  if (e.target.closest("#picker a") || !e.target.closest("#picker")) pickerClose();
+  if (e.target.closest("#nav-x, #nav-btn")) return navToggle();
+  if (e.target.closest("#nav-scrim") || (PHONE.matches && e.target.closest("#nav a"))) navToggle(false);
 });
-addEventListener("keydown", (e) => e.key === "Escape" && pickerClose());
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.documentElement.classList.contains("nav-open")) navToggle(false);
+  // ⌘\ (Ctrl+\ elsewhere) opens and closes the sidebar, as in Notion.
+  if ((e.metaKey || e.ctrlKey) && e.key === "\\") { e.preventDefault(); navToggle(); }
+});
+// Transitions only once the first frame is drawn, so a remembered closed sidebar doesn't slide shut on load.
+requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add("nav-ready")));
+
+/* Moving between pages without reloading: links to /carousel/… go through history, and Back and Forward redraw. */
+function go(href, replace) {
+  const url = new URL(href, location.href);
+  const same = url.pathname === location.pathname;
+  history[replace ? "replaceState" : "pushState"](null, "", url.pathname + url.hash);
+  if (same && url.hash) return toAnchor(true);
+  onRoute();
+}
+function onRoute() {
+  const next = route();
+  if (next.tab === state.tab && next.view === state.view) return toAnchor(true);
+  Object.assign(state, next);
+  draw();
+}
+/* An anchor in the address (#v0.0.2 on the changelog) is scrolled to once its page is drawn. */
+function toAnchor(smooth) {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const el = id && document.getElementById(id);
+  if (!el) return;
+  const y = el.getBoundingClientRect().top + scrollY - 72;
+  smooth && !RM ? gsap.to(window, { scrollTo: { y }, duration: T(0.6), ease: "expo.inOut" }) : scrollTo(0, y);
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href]");
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.hasAttribute("download")) return;
+  const url = new URL(a.getAttribute("href"), location.href);
+  if (url.origin !== location.origin || !(url.pathname === BASE || url.pathname.startsWith(`${BASE}/`))) return;
+  e.preventDefault();
+  go(url.href);
+});
+addEventListener("popstate", onRoute);
+/* A leftover old anchor (#jobs, #<creator>/sandbox) clicked inside the page goes to its new address. */
+addEventListener("hashchange", () => {
+  const old = legacyPath(location.hash, (h) => CREATORS.includes(h));
+  if (old) go(old, true);
+  else toAnchor(true);
+});
 
 function render() {
   const t = state.tab, accts = accounts();
@@ -96,13 +190,15 @@ function render() {
   if (t === "jobs") return jobsView();
   if (t === "engine") return engineView();
   if (t === "changelog") return changelogView();
-  if (t === "comparison") return comparisonView(state.comparison);
   if (t === "fonts") return fontsView(state.john, accts);
   if (t === "devices") return deviceView(state.devices);
   if (t === "detext") return detextView();
   if (REELS.includes(t)) return reelsView(state.reels);
   const a = accts.find((x) => x.handle === t);
-  return a ? account(a) : `<h1>${esc(nameOf(t))}</h1><p class="empty">Loading…</p>`;
+  if (a) return account(a);
+  // A creator the pipeline knows but hasn't analysed yet: where their run is, until it is.
+  if (isCreator(t) && state.loaded) return `<h1>${esc(nameOf(t))}</h1><p class="sub">Not analysed yet. This page fills in when the analysis lands.</p>${state.progress?.[t]?.steps ? `<div class="prog" id="prog">${progressView(t)}</div>` : ""}`;
+  return `<h1>${esc(nameOf(t))}</h1><p class="empty">${state.loaded ? "There is no page here." : "Loading…"}</p>`;
 }
 function accounts() {
   const done = state.manifest?.accounts || [];
@@ -124,10 +220,11 @@ function draw(first, quiet) {
     drawn = html;
     const restore = quiet ? keepInputs() : null;
     v.innerHTML = html;
-    v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "engine", "changelog"].includes(state.tab) ? state.tab : "study";
+    v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "engine", "changelog"].includes(state.tab) ? state.tab : state.tab === "detext" ? "recycle" : "study";
     after();
     if (quiet) { restore(); scrollTo(0, y); return; }
     scrollTo(0, 0);
+    toAnchor();
     if (first || RM) return gsap.set(v, { opacity: 1, y: 0 });
     gsap.set(v, { opacity: 1, y: 0 });
     if (state.tab === "jobs") return jobsEnter(v);
@@ -178,10 +275,4 @@ document.addEventListener("click", (e) => {
   gsap.to(window, { scrollTo: { y: `#${CSS.escape(a.dataset.to)}`, offsetY: 76 }, duration: T(0.7), ease: "expo.inOut" });
 });
 
-addEventListener("hashchange", () => {
-  const next = route();
-  if (next.tab === state.tab && next.view === state.view) return;
-  Object.assign(state, next);
-  draw();
-});
 load();
