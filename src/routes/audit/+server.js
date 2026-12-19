@@ -2,11 +2,14 @@ import { redirect } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import page from '$lib/audit/page.html?raw';
 import { COOKIE, allowed, tokenFor } from '$lib/server/audit.js';
+import { pinAssets } from '$lib/server/audit-assets.js';
+
+const PAGE = pinAssets(page);
 
 const HTML = { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'private, no-store' };
 
 export function GET({ cookies }) {
-	if (allowed(cookies)) return new Response(page, { headers: HTML });
+	if (allowed(cookies)) return new Response(PAGE, { headers: HTML });
 	return new Response(login(env.AUDIT_PASSWORD ? '' : 'This page isn’t set up yet.'), { status: 401, headers: HTML });
 }
 

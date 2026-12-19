@@ -1,21 +1,30 @@
 import { allowed, editorBundle } from '$lib/server/audit.js';
-import gsap from 'gsap/dist/gsap.min.js?raw';
-import Flip from 'gsap/dist/Flip.min.js?raw';
-import ScrollTrigger from 'gsap/dist/ScrollTrigger.min.js?raw';
-import ScrollToPlugin from 'gsap/dist/ScrollToPlugin.min.js?raw';
+import { ASSETS, assetTag } from '$lib/server/audit-assets.js';
 
-const files = import.meta.glob('/src/lib/audit/js/*.{js,css}', { query: '?raw', import: 'default', eager: true });
-/* GSAP comes from the site's own dependency, not a CDN, so the page moves the same way the version in package.json does. */
-const VENDOR = { 'gsap.min.js': gsap, 'Flip.min.js': Flip, 'ScrollTrigger.min.js': ScrollTrigger, 'ScrollToPlugin.min.js': ScrollToPlugin };
 const TYPES = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
 
 /* The action box's bundle is Stan's code, so it comes from the private store, not from this repo. */
 const EDITOR = /^audit-editor\.(js|css)$/;
 
-export async function GET({ params, cookies }) {
+/*
+ * The page asks for each file under its content hash (?v=), so the browser keeps it for good and a new
+ * deploy is a new address. Asked for without one (the renderer and editor, imported on demand), a file
+ * carries an ETag, so an unchanged one answers 304 instead of coming down again.
+ */
+export async function GET({ params, cookies, url, request }) {
 	if (!allowed(cookies)) return new Response('Not found', { status: 404 });
-	const vendor = VENDOR[params.name];
-	const body = vendor ?? (EDITOR.test(params.name) ? await editorBundle(params.name) : files[`/src/lib/audit/js/${params.name}`]);
+	const type = TYPES[params.name.split('.').pop()];
+	if (EDITOR.test(params.name)) {
+		const got = await editorBundle(params.name, request.headers.get('if-none-match'));
+		if (!got) return new Response('Not found', { status: 404 });
+		const headers = { 'content-type': type, 'cache-control': 'private, no-cache', ...(got.etag ? { etag: got.etag } : {}) };
+		return new Response(got.status === 304 ? null : got.body, { status: got.status, headers });
+	}
+	const body = ASSETS[params.name];
 	if (!body) return new Response('Not found', { status: 404 });
-	return new Response(body, { headers: { 'content-type': TYPES[params.name.split('.').pop()], 'cache-control': vendor ? 'private, max-age=86400' : 'private, no-cache' } });
+	const etag = `"${assetTag(params.name)}"`;
+	const pinned = url.searchParams.get('v') === assetTag(params.name);
+	const headers = { 'content-type': type, etag, 'cache-control': pinned ? 'private, max-age=31536000, immutable' : 'private, no-cache' };
+	if (request.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers });
+	return new Response(body, { headers });
 }
