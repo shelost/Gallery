@@ -61,6 +61,7 @@ function analysisPage(h, A, d) {
   if (!(h in (state.coverage ??= {}))) getJson(`${h}/coverage.json`).then((c) => { state.coverage[h] = c; if (cur.h === h && state.view === "analysis" && $("#cov")) $("#cov").outerHTML = coverageView(h); });
   return `${hero(h)}${trained(h, A)}
     <div class="prog" id="prog">${progressView(h)}</div>
+    ${voiceSections(h)}
     <section class="blk"><h2 id="style" data-toc>Style</h2>${terse(styles(A, d))}</section>
     <section class="blk"><h2 id="uses-h" data-toc>What Assembly uses</h2>${usesBento(h)}</section>
     <section class="blk"><h2 id="cov-h" data-toc>Coverage</h2>${coverageView(h)}</section>

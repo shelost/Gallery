@@ -1,0 +1,69 @@
+/* The little things and Voice (audit-voice.js). */
+.lt { list-style: none; margin: 0; padding: 0; max-width: 680px; }
+.lt > li { border-top: 1px solid var(--line); }
+.lt > li:first-child { border-top: 0; }
+.lt summary { display: grid; grid-template-columns: 74px 1fr; gap: 12px; padding: 12px 0; cursor: pointer; list-style: none; }
+.lt summary::-webkit-details-marker { display: none; }
+.lt-k { font-size: 11.5px; color: var(--ink3); padding-top: 2px; }
+.lt-k.inf { font-style: italic; }
+.lt-t { font-size: 15px; line-height: 1.5; color: var(--ink); }
+.lt summary:hover .lt-t { color: #000; }
+.lt-ev { margin: -4px 0 14px 86px; font-size: 12.5px; color: var(--ink2); }
+.lt-ev p { margin: 4px 0; }
+.lt-m { font-size: 11.5px; color: var(--ink3); }
+.lt-m a, .v-q a { color: inherit; }
+.v-q { list-style: none; margin: 6px 0; padding: 0; }
+.v-q li { margin: 3px 0; }
+.v-q q { color: var(--ink); quotes: "“" "”"; }
+.v-q small { margin-left: 6px; color: var(--ink3); font-size: 11px; }
+
+.voice { max-width: 760px; }
+.voice h3 { font-size: 13px; font-weight: 600; margin: 22px 0 8px; }
+.v-sample { margin: 0; color: var(--ink2); font-size: 12.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.v-lv { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: var(--soft); color: var(--ink); }
+.v-lv.lv-thin { background: #fff4e5; color: #8a5300; }
+.v-notes { margin: 8px 0 0; padding-left: 16px; color: var(--ink2); font-size: 12.5px; }
+.v-sum { font-size: 15px; line-height: 1.55; margin: 14px 0 0; }
+.v-per { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 2px 28px; margin: 16px 0 0; }
+.v-per dt { grid-row: 1; font-size: 11.5px; color: var(--ink3); }
+.v-per dd { grid-row: 2; margin: 0; font-size: 17px; font-weight: 600; }
+.v-per small { font-size: 11px; font-weight: 400; color: var(--ink3); margin: 0 8px 0 3px; }
+.v-brief { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 28px; }
+.v-rules, .v-pat { list-style: none; margin: 0; padding: 0; }
+.v-rules li, .v-pat li { border-top: 1px solid var(--line); }
+.v-rules summary, .v-pat summary { padding: 7px 0; font-size: 13px; cursor: pointer; list-style: none; }
+.v-rules summary::-webkit-details-marker, .v-pat summary::-webkit-details-marker, .v-dim summary::-webkit-details-marker { display: none; }
+.v-rules small, .v-pat small { display: block; font-size: 11px; color: var(--ink3); margin-top: 1px; }
+.v-pat li.thin summary { color: var(--ink2); }
+.v-words { display: flex; flex-wrap: wrap; gap: 6px; }
+.v-words span { border: 1px solid var(--line); border-radius: 7px; padding: 2px 8px; font-size: 12.5px; }
+.v-words span.f { font-style: italic; }
+.v-words small { color: var(--ink3); font-size: 10.5px; margin-left: 5px; }
+.v-dims { display: grid; gap: 0; }
+.v-dim { border-top: 1px solid var(--line); }
+.v-dim summary { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 12px; padding: 8px 0; cursor: pointer; list-style: none; }
+.v-dl { font-size: 13px; }
+.v-dim.thin .v-dl { color: var(--ink2); }
+.v-track { display: grid; grid-template-columns: 110px 1fr 110px; align-items: center; gap: 10px; }
+.v-track small { font-size: 11px; color: var(--ink3); }
+.v-track small:last-child { text-align: right; }
+.v-bar { position: relative; height: 2px; background: var(--line); border-radius: 2px; margin: 0 5px; }
+.v-bar i { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--ink); opacity: .55; }
+.v-dim.split .v-bar i { background: #c2410c; }
+.v-dx { margin: 0 0 12px 132px; font-size: 12.5px; color: var(--ink2); }
+.v-dx p { margin: 4px 0; }
+.v-split { color: #9a3412; }
+.v-unk, .v-facts { margin-top: 18px; font-size: 12.5px; color: var(--ink2); }
+.v-unk summary, .v-facts summary { cursor: pointer; color: var(--ink); font-size: 13px; }
+.v-facts ol { padding-left: 18px; }
+.v-facts li { margin: 4px 0; }
+.v-meta { margin: 18px 0 0; font-size: 11px; color: var(--ink3); }
+@media (max-width: 640px) {
+  .lt summary { grid-template-columns: 1fr; gap: 2px; }
+  .lt-ev { margin-left: 0; }
+  .v-dim summary { grid-template-columns: 1fr; }
+  .v-track { grid-template-columns: 70px 1fr 70px; }
+  .v-dx { margin-left: 0; }
+  .v-per { grid-template-columns: repeat(2, auto); }
+  .v-per dt, .v-per dd { grid-row: auto; }
+}
