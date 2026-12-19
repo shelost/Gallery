@@ -122,6 +122,17 @@ function progressView(h) {
       return `<li class="${st.status || "pending"}" title="${esc(st.note || "")}"><i></i><span>${label}</span><small>${st.status === "done" || st.status === "failed" ? ago(st.at) : st.status === "running" ? "now" : ""}</small></li>`;
     }).join("")}</ol>`;
 }
+/* The pipeline in one line, for the top of a creator's page: running and where, or up to date, and when. The full
+   timeline (progressView) sits further down the page. */
+function progChip(h) {
+  const run = state.progress?.[h];
+  if (!run?.steps) return `<span id="prog-chip" hidden></span>`;
+  const live = STEPS.find(([id]) => run.steps[id]?.status === "running");
+  const failed = STEPS.find(([id]) => run.steps[id]?.status === "failed");
+  const done = STEPS.reduce((n, [id], i) => (run.steps[id]?.status === "done" ? i : n), -1) === STEPS.length - 1;
+  const what = live ? `${live[1]}…` : failed ? `${failed[1]} failed` : done ? "Up to date" : "Idle";
+  return `<a id="prog-chip" class="p-run${live ? " on" : failed ? " bad" : ""}" href="#prog-h"><i></i>${esc(what)}${run.updatedAt ? `<small>${esc(ago(run.updatedAt))}</small>` : ""}</a>`;
+}
 /* The sidebar's live marks: how many carousels are being made or wait their turn, beside Create, and a dot on each creator with something running. */
 function liveBadge() {
   const n = state.queue.filter((q) => q.status === "queued" || q.status === "running").length;
@@ -152,6 +163,7 @@ async function livePoll(first) {
   const h = cur?.h;
   if (!h || state.tab !== h) return;
   const box = $("#prog");
+  if (JSON.stringify(prev[h]) !== JSON.stringify(state.progress[h])) $("#prog-chip")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: progChip(h) }).content);
   if (box && JSON.stringify(prev[h]) !== JSON.stringify(state.progress[h])) {
     box.innerHTML = progressView(h);
     gsap.from($$(".prog-l li.done i, .prog-l li.running i", box), { scale: 0.6, duration: T(0.4), ease: "back.out(3)", stagger: T(0.03) });

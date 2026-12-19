@@ -92,19 +92,21 @@ function layClose() {
   lay.j = null;
   $("#cx .cx-lay")?.classList.remove("on", "analysis");
 }
-/* The button rides on the expanded view of any carousel with a draft (openCx adds it, closeCx takes the panel down). */
+/* The button rides on the expanded view of any carousel with a draft (openCx adds it, closeCx takes the panel down).
+   It switches the page-wide Overlay, so it reads as on or off rather than opening a panel. */
 function layButton() {
   const el = $("#cx");
   if (!el || $(".cx-lay-btn", el)) return;
-  el.insertAdjacentHTML("beforeend", `<button type="button" class="pill cx-lay-btn" data-lay="open">Overlay</button>`);
+  el.insertAdjacentHTML("beforeend", `<button type="button" class="pill cx-lay-btn ov-t${cf.ov ? " on" : ""}" data-lay="toggle" aria-pressed="${cf.ov}">Overlay</button>`);
 }
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-lay]");
   if (!b || !b.closest("#cx")) return;
   const a = b.dataset.lay;
-  if (a === "open") return layOpen();
-  if (a === "close") return layClose();
+  // Overlay is one setting for every carousel (audit-create.js): turning it on or off here does it everywhere.
+  if (a === "toggle") return setOverlayAll(!cf.ov);
+  if (a === "close") return setOverlayAll(false);
   if (!lay.j || !cx.d?.slides) return;
   const n = cx.d.slides.length;
   if (a === "prev" || a === "next") lay.i = (lay.i + (a === "next" ? 1 : -1) + n) % n;
@@ -114,5 +116,5 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (!lay.j || !$("#cx .cx-lay.on")) return;
-  if (e.key === "Escape") { e.stopImmediatePropagation(); layClose(); }
+  if (e.key === "Escape") { e.stopImmediatePropagation(); setOverlayAll(false); }
 }, true);
