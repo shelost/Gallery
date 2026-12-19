@@ -101,7 +101,7 @@
 /* Planned: dashed, set back, said in words. */
 .eg-n.planned { background: transparent; color: var(--ink2); box-shadow: none; outline: 1px dashed #bdbdc4; outline-offset: -1px; }
 .eg-n.planned .eg-mks { opacity: .6; }
-.eg-pl { font-style: normal; font-size: 10px; font-weight: 600; color: var(--ink3); }
+.eg-pl { font-style: normal; font-size: 10px; font-weight: 500; color: var(--ink3); }
 .eg-n .eg-pl { margin-top: 2px; }
 #eg-panel .eg-pl { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--soft); vertical-align: 5px; letter-spacing: 0; }
 
@@ -227,3 +227,15 @@
   .eg-e.loop, .eg-spin, .eg-now.on i, .egp-live i, .eg-n.busy .eg-live::after { animation: none; }
   .eg-n, .eg-e, .eg-l, .eg-io, .eg-play, .eg-g, .eg-mks { transition: none; }
 }
+
+/* Brand marks in their own colours (audit-marks.js): legible on white as they are; on a dark surface the
+   black ones (Apple, Bun, Vercel, X) turn white. */
+.eg-bm path { fill: var(--bm, currentColor); }
+.tile.dark .eg-bm[data-mono], .eg-dark .eg-bm[data-mono] { --bm: #fff; }
+
+/* The model under a step's marks: small annotation, the engine named first where Mac and Cloud differ. */
+.eg-mdl { display: grid; gap: 1px; max-width: 100%; margin-top: 3px; }
+.eg-n .eg-mdl small { font-size: 10px; line-height: 1.35; color: var(--ink3); white-space: normal; overflow-wrap: anywhere; }
+.eg-mdl i { font-style: normal; color: var(--ink2); margin-right: 4px; }
+.egp-models b { display: block; font-weight: 500; }
+.egp-models b + b { margin-top: 4px; }
