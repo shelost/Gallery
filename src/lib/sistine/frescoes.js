@@ -73,7 +73,7 @@ export const CYCLES = {
 	lost: {
 		label: 'Lost and repainted',
 		blurb:
-			"What the chapel no longer shows: Piermatteo d'Amelia's starry vault, Perugino's altar wall, and the two entrance-wall panels that collapsed and were painted again."
+			"What the chapel no longer shows: Piermatteo d'Amelia's starry vault, Perugino's altar wall, and the two entrance-wall panels destroyed when the door's architrave fell in 1522 and painted again."
 	}
 };
 
@@ -232,6 +232,14 @@ const pendentive = (end, side) => {
 // Image credits, as Wikimedia Commons states them for each file.
 // CREDITS_START
 const CREDITS = {
+	'File:Michelangelo - Sistine chapel ceiling - bay 9.jpg': {
+		author: 'Michelangelo',
+		licence: 'Public domain'
+	},
+	'File:Michelangelo Sistine Chapel - Ignudo above Cumaean Sibyl - restored.jpg': {
+		author: 'Michelangelo',
+		licence: 'Public domain'
+	},
 	'File:Pietro Perugino cat13d.jpg': {
 		author: 'Pietro Perugino',
 		licence: 'Public domain'
@@ -304,10 +312,6 @@ const CREDITS = {
 		author: 'Michelangelo',
 		licence: 'Public domain'
 	},
-	'File:Michelangelo Buonarroti 013.jpg': {
-		author: 'Michelangelo',
-		licence: 'Public domain'
-	},
 	'File:Michelangelo Buonarroti 020.jpg': {
 		author: 'Michelangelo',
 		licence: 'Public domain'
@@ -351,10 +355,6 @@ const CREDITS = {
 	"File:'Cumaean Sibyl Sistine Chapel ceiling' by Michelangelo JBU35.jpg": {
 		author: 'Michelangelo; photograph by Jörg Bittner Unna',
 		licence: 'CC BY 3.0'
-	},
-	'File:Michelangelo Sistine Chapel ceiling- Creation of man Ignudo1.JPG': {
-		author: 'Michelangelo',
-		licence: 'Public domain'
 	},
 	'File:Michelangelo - Creation of Adam (cropped).jpg': {
 		author: 'Michelangelo',
@@ -575,7 +575,7 @@ const WALLS_1481 = [
 		reading:
 			'The frieze calls it the temptation of Moses, the giver of the written law, and it faces the Temptations of Christ, the giver of the gospel law, also by Botticelli. Killing the Egyptian was read as a figure of Christ overcoming the devil. Botticelli lets the stories circle the central well rather than run left to right, so the eye has to travel around the field as Moses travels through his trials.',
 		making:
-			"Botticelli had his workshop with him in Rome and divided the figures among assistants; the daughters of Jethro and the head of Zipporah are generally given to his own hand. He painted three narrative panels in the chapel, more than anyone but Perugino and Rosselli's teams, and also a number of the popes above. The panel was cleaned with the other wall paintings in the 1990s.",
+			'Botticelli had his workshop with him in Rome and divided the figures among assistants; the daughters of Jethro and the head of Zipporah are generally given to his own hand. He painted three narrative panels on the long walls, as Perugino did, and also a number of the popes above. The panel was cleaned with the other wall paintings in the 1990s.',
 		commons: 'File:Eventos de la vida de Moisés (Sandro Botticelli).jpg'
 	},
 	{
@@ -648,7 +648,7 @@ const WALLS_1481 = [
 		reading:
 			"The frieze calls it the promulgation of the written law, and it faces Rosselli's own Sermon on the Mount, the promulgation of the gospel law. The mountain in each panel is where the law is given. The golden calf adds the warning that the people turn away from the law even as it is given.",
 		making:
-			"Rosselli's workshop painted it; Piero di Cosimo, his pupil, is often credited with parts of the landscape. Rosselli's teams painted more of the chapel than anyone else, three narrative panels on the long walls, and his figures are stiffer than those of Botticelli or Perugino. The panel was cleaned with the rest of the walls in the 1990s.",
+			"Rosselli's workshop painted it; Piero di Cosimo, his pupil, is often credited with parts of the landscape. Rosselli's teams painted four narrative panels on the long walls, though the Crossing of the Red Sea is often given to Biagio d'Antonio, and his figures are stiffer than those of Botticelli or Perugino. The panel was cleaned with the rest of the walls in the 1990s.",
 		commons: 'File:Cosimo Rosselli le Tavole della Legge.jpg'
 	},
 	{
@@ -666,7 +666,7 @@ const WALLS_1481 = [
 		reading:
 			'It faces the Descent from Mount Sinai: the gospel law preached on a mountain answers the written law given on a mountain. The healing of the leper repeats the leper theme of the Temptations panel two bays back, where the old rite for a cleansed leper is performed; here Christ heals by his word.',
 		making:
-			'Cosimo Rosselli led the work; the delicate landscape is usually given to Piero di Cosimo, then in his early twenties. It is one of three Rosselli panels in the chapel, and it was cleaned with the rest of the walls in the restoration completed in 1999.',
+			"Cosimo Rosselli led the work; the delicate landscape is usually given to Piero di Cosimo, then in his early twenties. It is one of four panels on the long walls given to Rosselli's workshop, and it was cleaned with the rest of the walls in the restoration completed in 1999.",
 		commons: 'File:Cosimo Rosselli Sermone della Montagna.jpg'
 	},
 	{
@@ -894,7 +894,7 @@ const CEILING_FIRST_HALF = [
 			"The oak is the della Rovere emblem, the family of Julius II, so the garlands carry the patron's name into the vault. The twenty ignudi have no single agreed meaning: they have been read as angels, as ideal humanity, or as a display of the male body as the noblest thing God made. The ten medallions show scenes mostly from the Books of Kings and Maccabees.",
 		making:
 			'Michelangelo painted the ignudi himself; they show his development more clearly than anything else on the vault, from the restrained pairs at the entrance to the twisting figures at the altar end. The medallions are painted to imitate bronze and were heightened with gold. All were cleaned in 1980-89.',
-		commons: 'File:Michelangelo Buonarroti 013.jpg'
+		commons: 'File:Michelangelo - Sistine chapel ceiling - bay 9.jpg'
 	},
 	{
 		...M,
@@ -996,7 +996,7 @@ const CEILING_FIRST_HALF = [
 		reading:
 			'The four corners show four deliverances of Israel, each brought about by an unlikely saviour. Judith, a widow who killed the enemy general, was a type of the Virgin and of the church triumphing over evil. She faces David and Goliath at the other entrance corner, the two heroic beheadings at the door.',
 		making:
-			"The corners of the chapel's vault were rebuilt from simple spandrels into doubled pendentives before painting began, in the summer of 1508, which gave Michelangelo these large triangles. He painted the two entrance corners in the first campaign. Cleaned in 1980-89.",
+			'According to Ulrich Pfisterer, the corner spandrels of the vault had been converted into these doubled triangular pendentives by 27 July 1508, before painting began, which gave Michelangelo the large curved triangles. He painted the two entrance corners in the first campaign. Cleaned in 1980-89.',
 		commons: 'File:Michelangelo Buonarroti 038.jpg'
 	},
 	{
@@ -1100,7 +1100,7 @@ const CEILING_FIRST_HALF = [
 			'At the centre of the vault, these ignudi frame the scene of the creation of woman. The medallions here, painted bronze, continue the cycle of Old Testament episodes that runs beside the main scenes, a secondary narrative that is easy to miss from the floor.',
 		making:
 			'Painted in 1510, the last ignudi before the break in the work over payment, when Julius II was away at war. Their growth in size and movement compared with the first bay shows Michelangelo adjusting to the height of the vault. Cleaned in 1980-89.',
-		commons: 'File:Michelangelo Sistine Chapel ceiling- Creation of man Ignudo1.JPG'
+		commons: 'File:Michelangelo Sistine Chapel - Ignudo above Cumaean Sibyl - restored.jpg'
 	}
 ];
 

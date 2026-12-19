@@ -137,9 +137,10 @@ test('images and credits', () => {
 	for (const f of FRESCOES) {
 		assert.equal(f.image, `/sistine/frescoes/${f.id}.webp`);
 		if (f.commons !== null) assert.match(f.commons, /^File:.+\.(jpe?g|png|tiff?)$/i, f.id);
-		if (f.reconstruction) continue;
-		assert.ok(f.commons, `${f.id}: missing commons`);
-		assert.ok(f.credit && f.credit.author && f.credit.licence, `${f.id}: missing credit`);
+		if (!f.reconstruction) assert.ok(f.commons, `${f.id}: missing commons`);
+		if (f.commons) {
+			assert.ok(f.credit && f.credit.author && f.credit.licence, `${f.id}: missing credit`);
+		}
 	}
 });
 
