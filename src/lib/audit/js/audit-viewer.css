@@ -1,0 +1,70 @@
+/* The full-screen view of a carousel with a draft (audit-viewer.js): dark and immersive, the slide alone in
+   the middle, edited in place by the ovid engine's carousel editor (audit-editor.css). The editor's action box
+   is mounted whole; everything here past the chrome hides its shell (panel, tool bar, side slides, filmstrip,
+   Schedule's button) and sets what is left on the dark sheet. */
+#cx.ed { display: none; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: #f2f2f5; }
+#cx.ed.on { display: block; }
+/* A modal over the page, not a page of its own: dark glass that lets the feed show through, blurred, so the
+   slide floats over where it came from (as Midjourney's viewer does). Clicking it, or Escape, closes. */
+#cx.ed .cx-bg { position: absolute; inset: 0; background: rgba(10,10,16,.7); backdrop-filter: blur(20px) saturate(160%) brightness(.82); -webkit-backdrop-filter: blur(20px) saturate(160%) brightness(.82); }
+@media (prefers-reduced-transparency: reduce) { #cx.ed .cx-bg { background: rgba(12,12,18,.9); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+#cx.ed .cx-ed { position: absolute; inset: 0; } /* the editor keeps room above the slide (for its text bar) and below it */
+#cx.ed .cx-ghost { position: absolute; object-fit: cover; border-radius: 8px; pointer-events: none; box-shadow: 0 40px 100px -30px rgba(0,0,0,.7); will-change: transform; }
+
+/* The bar on top: whose it is and what it was asked for, then Overlay, Download and close, all quiet. */
+.cx-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; font-size: 13px; pointer-events: none; transition: opacity .15s ease; }
+.cx-top > * { pointer-events: auto; }
+/* While words are edited their text bar takes the top, so the bar steps aside until Done; the photo panel,
+   with its own close, takes the right, so the actions step aside while it is open. */
+#cx.ed:has(.tb) .cx-top, #cx.ed:has(.library-open) .cx-top .cx-btn { opacity: 0; }
+#cx.ed:has(.tb) .cx-top > *, #cx.ed:has(.library-open) .cx-top .cx-btn { pointer-events: none; }
+#cx.ed .cx-top .cx-btn { transition: background-color .15s ease, color .15s ease, opacity .15s ease, transform .16s var(--e); }
+.cx-who { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.cx-who .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+.cx-who b { font-weight: 600; letter-spacing: -.01em; }
+.cx-prompt { min-width: 0; max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(242,242,245,.55); }
+.cx-top .sp { flex: 1; }
+.cx-btn { --e: cubic-bezier(.23, 1, .32, 1); flex: none; display: inline-grid; place-items: center; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: rgba(242,242,245,.7); font: 500 12.5px/1 Inter, system-ui, sans-serif; cursor: pointer; transition: background-color .15s ease, color .15s ease, transform .16s var(--e); }
+.cx-btn.txt { padding: 0 12px; }
+.cx-btn svg { width: 16px; height: 16px; }
+.cx-btn:active { transform: scale(.96); }
+.cx-btn:focus-visible, .cx-photo:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(146,136,255,.7); }
+.cx-btn.busy { color: #fff; animation: breathe 1.2s ease-out infinite; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { .cx-btn:hover { background: rgba(255,255,255,.09); color: #fff; } }
+
+/* Photo, under the slide: opens the action box's photo panel for this slide. Away while words are edited. */
+.cx-photo { position: absolute; z-index: 4; left: 50%; top: calc(100% - 64px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: rgba(255,255,255,.07); color: rgba(242,242,245,.72); font: 500 12.5px/1 Inter, system-ui, sans-serif; cursor: pointer; transition: background-color .15s ease, color .15s ease, opacity .15s ease, scale .16s cubic-bezier(.23, 1, .32, 1); }
+.cx-photo svg { width: 15px; height: 15px; }
+.cx-photo:active { scale: .96; }
+@media (hover: hover) and (pointer: fine) { .cx-photo:hover { background: rgba(255,255,255,.12); color: #fff; } }
+.cx-photo:not(.placed), #cx.ed:has(.tb, .library-open) .cx-photo { opacity: 0; pointer-events: none; }
+
+/* The action box's shell, out of the way: its panel goes clear, its bar, strip and Schedule button go. */
+#cx.ed .ovid-action-box, #cx.ed .assembly, #cx.ed .create, #cx.ed .canvas, #cx.ed .sheet, #cx.ed .piece-stage, #cx.ed .deck, #cx.ed .deck-stage { background: transparent; box-shadow: none; }
+#cx.ed .ovid-action-box { position: absolute; inset: 0; color-scheme: dark; } /* Ovid's app root is fixed to the window; here it fills the view. */
+#cx.ed .ovid-action-box [data-component="assembly"].assembly { padding: 0; margin: 0; }
+#cx.ed .canvas-bar, #cx.ed .cz-anchor--bottom, #cx.ed .canvas-foot .go { display: none; }
+#cx.ed .canvas-foot { position: absolute; left: 18px; bottom: 16px; padding: 0; pointer-events: none; }
+#cx.ed .canvas-foot .save-tag { pointer-events: auto; }
+
+/* The slide on its own: the slides beside it are out of sight, and it sits on the dark like a print. */
+#cx.ed .cz-track__slot { transition: opacity .2s ease, transform var(--cz-dur, .3s) var(--cz-ease, ease); }
+#cx.ed .cz-track__slot:not(.is-active) { opacity: 0; }
+/* Only the slide in view takes clicks: the dark around it (where the hidden slides lie) closes the view. */
+#cx.ed .cz-track { pointer-events: none; }
+#cx.ed .cz-track__slot.is-active { pointer-events: auto; }
+#cx.ed .cz.is-peek .cz-track__slot.is-active { border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.25), 0 50px 120px -30px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.08); }
+
+/* The arrows, as on Midjourney: quiet glass just outside the slide's edges. */
+#cx.ed .deck button.cz-nav { opacity: 1; width: 40px; height: 40px; background: rgba(255,255,255,.07); color: rgba(242,242,245,.8); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#cx.ed .deck button.cz-nav--prev { left: -64px; }
+#cx.ed .deck button.cz-nav--next { right: -64px; }
+@media (hover: hover) and (pointer: fine) { #cx.ed .deck button.cz-nav:hover { background: rgba(255,255,255,.14); color: #fff; } }
+
+/* Closing: the arrows, the text bar, the size slider and the photo panel step aside before the slide flies home. */
+#cx.ed.closing :is(.cz-nav, .tb, .cz-size, .photo-dock, .cz-count, .canvas-foot) { opacity: 0 !important; transition: opacity .1s ease !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  #cx.ed .cz-track__slot { transition: opacity .2s ease; }
+  .cx-btn:active, .cx-photo:active { transform: none; scale: 1; }
+}

@@ -13,6 +13,7 @@ function afterCreator() {
   if (state.view === "analysis") { afterDeep(); summaryIn(); }
   if ($("#lay-part")) segMove($("#lay-part"), true);
   if ($("#lib-f")) segMove($("#lib-f"), true);
+  if ($("#acct-f")) segMove($("#acct-f"), true);
   if ($(".heat-g") && !afterCreator.seen?.has(cur.h)) {
     (afterCreator.seen ??= new Set()).add(cur.h);
     heatIn();
@@ -50,10 +51,65 @@ function trained(h, A) {
   return `<p class="trained">Trained on <b>${plural(S.posts, reels ? "reel" : "carousel")}</b>, <b>${plural(S.slides, reels ? "frame" : "slide")}</b> and <b>${plural(S.lines, "line")}</b> of text${photos ? `, with <b>${plural(photos, "photo")}</b> cleaned of words for Assembly to use` : ""}.</p>`;
 }
 function hero(h, size = 72) {
-  const me = P(h);
+  const me = P(h), accts = accountsOf(h);
+  const sub = accts.length > 1
+    ? `${me.bio ? `<p class="hero-sub">${esc(me.bio)}</p>` : ""}<div class="accts">${accts.map(acctChip).join("")}</div>`
+    : `<p class="hero-sub"><a href="https://www.instagram.com/${esc(h)}/" target="_blank" rel="noreferrer">@${esc(h)}</a>${me.bio ? ` · ${esc(me.bio)}` : ""}</p>`;
   return `<header class="hero">${state.avatars?.[h] ? `<img class="av" style="width:${size}px;height:${size}px" src="${esc(src(EXF("avatar.png", h)))}" alt="">` : avTxt(nameOf(h), size)}
-    <div><h1>${esc(nameOf(h))}</h1><p class="hero-sub"><a href="https://www.instagram.com/${esc(h)}/" target="_blank" rel="noreferrer">@${esc(h)}</a>${me.bio ? ` · ${esc(me.bio)}` : ""}</p></div></header>`;
+    <div><h1>${esc(nameOf(h))}</h1>${sub}</div></header>`;
 }
+
+/* ---------- Connected accounts ----------
+   A creator can draw on more than their own handle: other accounts, whole or only some of their posts. The list lives
+   with their private data (<h>/accounts.json: [{ handle, scope: "account" | "post", url, name? }]), never in this code;
+   each post they bring carries its sourceAccount. Their own handle comes first, and is assumed when the list leaves it out. */
+const IG = (h) => `https://www.instagram.com/${encodeURIComponent(h)}/`;
+const isHandle = (h) => typeof h === "string" && /^[\w.]{1,40}$/.test(h);
+function accountsOf(h) {
+  const byHandle = new Map([[h, { handle: h, whole: true, posts: [] }]]);
+  for (const a of state.links?.[h] || []) {
+    if (!isHandle(a?.handle)) continue;
+    const x = byHandle.get(a.handle) || { handle: a.handle, whole: false, posts: [] };
+    if (a.scope === "post") { if (/^https:\/\/(www\.)?instagram\.com\//.test(a.url || "")) x.posts.push(a.url); }
+    else x.whole = true;
+    byHandle.set(a.handle, x);
+  }
+  return [...byHandle.values()].filter((x) => x.whole || x.posts.length);
+}
+const acctChip = (a) => {
+  const href = a.whole || a.posts.length > 1 ? IG(a.handle) : a.posts[0];
+  return `<a class="acct" href="${esc(href)}" target="_blank" rel="noreferrer">@${esc(a.handle)}<small>${a.whole ? "whole account" : plural(a.posts.length, "post")}</small></a>`;
+};
+const acctOf = (h, p) => (isHandle(p.sourceAccount) ? p.sourceAccount : h);
+/* Their posts, newest first, from the account picked above them (all of them unless one is). */
+const postsFor = (h, A) => sortedPosts(A).filter(([, p]) => !state.acct[h] || acctOf(h, p) === state.acct[h]);
+/* The picker over their posts: All, then each account with posts here. Only when more than one has any. */
+function acctSeg(h, A) {
+  const n = {};
+  for (const [, p] of sortedPosts(A)) n[acctOf(h, p)] = (n[acctOf(h, p)] || 0) + 1;
+  const accts = accountsOf(h).map((a) => a.handle).filter((x) => n[x]);
+  for (const x of Object.keys(n)) if (!accts.includes(x)) accts.push(x);
+  if (accts.length < 2) return "";
+  const on = accts.includes(state.acct[h]) ? state.acct[h] : "";
+  const total = Object.values(n).reduce((a, b) => a + b, 0);
+  return `<div class="seg seg-sm" id="acct-f" role="group" aria-label="Account">${[["", "All", total], ...accts.map((x) => [x, `@${x}`, n[x]])].map(([id, l, c]) => `<button type="button" class="${id === on ? "on" : ""}" data-acct="${esc(id)}" aria-pressed="${id === on}">${esc(l)} <small>${c}</small></button>`).join("")}</div>`;
+}
+/* Picking an account redraws only the list and its count; the picker's highlight glides over. The page stays where it is. */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("#acct-f [data-acct]");
+  if (!b || b.classList.contains("on")) return;
+  state.acct[cur.h] = b.dataset.acct;
+  for (const x of $$("[data-acct]", b.parentElement)) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }
+  segMove(b.parentElement);
+  b.scrollIntoView({ block: "nearest", inline: "nearest", behavior: RM ? "auto" : "smooth" });
+  const tmp = document.createElement("div");
+  tmp.innerHTML = thumbify(render());
+  for (const sel of ["#ex", "#ig-old", "#posts .count"]) {
+    const now = $(sel), next = $(sel, tmp);
+    if (now && next) now.replaceWith(next);
+  }
+  for (const img of $$("#ex img[data-full], #ig-old img[data-full]")) if (img.complete && img.naturalWidth) img.classList.add("in");
+});
 
 /* ---------- Analysis ---------- */
 function analysisPage(h, A, d) {
@@ -146,9 +202,10 @@ function stanView(h) {
 }
 /* Their carousels in the sandbox's layout: slides across, the hook and facts beside them. measured: with the overlay switch. */
 function postsSection(h, A, measured) {
-  const posts = sortedPosts(A), reels = isReels(A), what = reels ? "Reels" : "Carousels";
+  const posts = postsFor(h, A), reels = isReels(A), what = reels ? "Reels" : "Carousels";
   const legend = Object.entries(ROLE).filter(([k]) => A.roles?.[k]).map(([, r]) => `<span><i style="background:${r.c}"></i>${r.name}</span>`).join("") + `<span><i style="background:#bbb"></i>Centre line</span><span><i class="face-k"></i>Face</span>`;
   return `<section class="wide"><div class="wide-h"><h3 id="posts" data-toc>${what} on Instagram <small class="count">${posts.length}</small></h3>
+      ${acctSeg(h, A)}
       ${measured ? `<div class="bar-row"><label class="switch"><input type="checkbox" ${state.overlay ? "checked" : ""} onchange="setOverlay(this.checked)">Overlay</label><div class="legend">${legend}</div></div>` : ""}</div>
     <div id="ex" class="mj ${state.overlay && measured ? "analysis" : ""}">${posts.map(([id, p]) => postRow(h, A, id, p, measured)).join("")}</div></section>`;
 }
@@ -157,7 +214,7 @@ function postRow(h, A, id, p, measured) {
   return `<article class="mj-row real" data-group>
     <div class="mj-s rail">${p.slides.map((f, i) => slide(EXF(f, h), i + 1, measured ? overlay(f) : "", tall)).join("")}</div>
     <aside class="mj-m"><p class="mj-p">${esc(hookOf(A, p))}</p>
-      <div class="chips"><span class="chip">${esc(dateOf(p.date))}</span><span class="chip">${plural(p.slides.length, tall ? "frame" : "slide")}</span><span class="chip src">Posted</span></div>
+      <div class="chips">${acctOf(h, p) !== h ? `<span class="chip">@${esc(acctOf(h, p))}</span>` : ""}<span class="chip">${esc(dateOf(p.date))}</span><span class="chip">${plural(p.slides.length, tall ? "frame" : "slide")}</span><span class="chip src">Posted</span></div>
       <div class="mj-a"><a class="btn" href="https://www.instagram.com/p/${esc(id)}/" target="_blank" rel="noreferrer">Instagram ↗</a>${p.caption ? modalBtn("Caption", "Caption", `<p style="white-space:pre-line">${esc(p.caption)}</p>`) : ""}</div></aside>
   </article>`;
 }
@@ -228,7 +285,7 @@ function sandboxPage(h, A) {
   const ideas = (state.prompts?.[h] || []).filter((p) => !jobs.some((j) => j.prompt === p)).slice(0, 3);
   return `<section class="wide sbx">
     <form class="mj-bar" id="mj-form" autocomplete="off">
-      <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should ${esc(nameOf(h).split(" ")[0])} post about?" aria-label="Prompt"></textarea>
+      <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should ${esc(shortName(h))} post about?" aria-label="Prompt"></textarea>
       <div class="mj-foot">${avatarImg(h)}<span class="mj-for">${esc(nameOf(h))}</span><span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
@@ -237,7 +294,8 @@ function sandboxPage(h, A) {
     <div id="mj-pending">${pendingRows(h)}</div>
     ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}">${esc(day)}</h3>${js.map((j) => genRow(j, !seen.has(j.id))).join("")}`).join("")}
     <h3 class="mj-day" id="older" data-toc>Earlier, on Instagram</h3>
-    <div class="mj">${sortedPosts(A).map(([id, p]) => postRow(h, A, id, p, false)).join("")}</div>
+    ${acctSeg(h, A)}
+    <div class="mj" id="ig-old">${postsFor(h, A).map(([id, p]) => postRow(h, A, id, p, false)).join("")}</div>
   </section>`;
 }
 function runnerLine() {

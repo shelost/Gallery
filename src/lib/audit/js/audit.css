@@ -1,12 +1,35 @@
+/* ---------- The system: every page, the viewer and the sidebar draw from these ----------
+   Paper and ink, one iris accent, hairlines that catch light, three steps of depth, one type ramp and one
+   set of motion curves. Feature files (engine, shell, picker, viewer, mobile) use these names, not values. */
 :root {
-  --ink: #16161a; --ink2: #55555c; --ink3: #8d8d94; --line: #ececee; --soft: #f6f6f7; --bg: #fff;
-  --acc: #5b4cff; --ok: #17803a; --bad: #c4352b;
-  --r: 10px; --ease: cubic-bezier(.22, 1, .36, 1);
-  --w: 1000px; --tile: #f5f5f7;
+  /* Ink and paper. Grey is for annotation; anything worth reading is ink. */
+  --ink: #16161a; --ink2: #55555d; --ink3: #8d8d95; --line: #ececef; --soft: #f5f5f7; --bg: #fff; --tile: #f6f6f8;
+  --paper-2: #fafafb; /* the sidebar, the canvas behind a map: a shade under the paper */
+  --acc: #5b4cff; --acc-2: #7b6dff; --acc-ink: #4b3fe0; --acc-soft: rgba(91,76,255,.08); --acc-ring: rgba(91,76,255,.42);
+  --ok: #17803a; --bad: #c4352b; --warn: #a2580f;
+  --hair: rgba(22,22,26,.07); --hair-2: rgba(22,22,26,.13);
+  --glass: rgba(255,255,255,.78); --glass-blur: saturate(180%) blur(20px);
+  /* Depth: resting on the paper, lifted, floating. Each is a soft drop plus a hairline, never a border. */
+  --e1: 0 1px 1px rgba(20,20,40,.03), 0 0 0 1px var(--hair);
+  --e2: 0 1px 2px rgba(20,20,40,.04), 0 12px 32px -16px rgba(30,26,90,.20), 0 0 0 1px var(--hair);
+  --e3: 0 2px 6px rgba(20,20,40,.04), 0 28px 64px -24px rgba(30,26,90,.32), 0 0 0 1px var(--hair);
+  --focus: 0 0 0 1px var(--acc-ring), 0 0 0 5px rgba(91,76,255,.08);
+  /* Radius: controls, cards, panels, the composer. */
+  --r: 10px; --r-xs: 6px; --r-s: 10px; --r-m: 14px; --r-l: 20px; --r-xl: 24px;
+  /* Type: one sans for the interface, one serif for a page's name. */
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+  --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --t-micro: 10.5px; --t-cap: 11.5px; --t-small: 12.5px; --t-body: 14px; --t-lede: 16px; --t-h3: 15px; --t-h2: 20px; --t-h1: 32px; --t-display: 40px;
+  /* Space, on a 4px step. */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
+  /* Motion: short, eased out, interruptible. Entering eases out; moving on screen eases in and out. */
+  --ease: cubic-bezier(.22, 1, .36, 1); --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-io: cubic-bezier(.77, 0, .175, 1);
+  --dur-1: .14s; --dur-2: .22s; --dur-3: .32s;
+  --w: 1000px;
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 24px; }
-body { margin: 0; background: var(--bg); color: var(--ink); letter-spacing: -.006em; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
+body { margin: 0; background: var(--bg); color: var(--ink); letter-spacing: -.006em; font: var(--t-body)/1.45 var(--sans); -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
 img { display: block; }
@@ -369,6 +392,15 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .hero .av { border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 .5px rgba(0,0,0,.08); }
 .hero-sub { margin: 6px 0 0; font-size: 15px; color: var(--ink2); }
 .hero-sub a { text-decoration: none; color: var(--ink); font-weight: 550; }
+/* A creator with more than one account: a chip each, the handle and how much of it they draw on. */
+.accts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.acct { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; font-weight: 550; color: var(--ink); text-decoration: none; transition: background .15s ease, transform .12s var(--ease); }
+.acct small { font-size: 11.5px; font-weight: 450; color: var(--ink3); }
+.acct:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .acct:hover { background: var(--soft); } }
+.acct:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+#acct-f { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+#acct-f::-webkit-scrollbar { display: none; }
 .trained { font-size: 17px; line-height: 1.5; letter-spacing: -.012em; color: var(--ink2); margin-top: 22px !important; }
 .trained b { color: var(--ink); font-weight: 600; }
 /* Coverage: the grade, the counts, what's thin, the sources. */
@@ -497,7 +529,7 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 
 /* Sandbox: the prompt bar on top, the feed by day, their own carousels last. */
 .sbx { margin-top: 0; }
-.mj-bar { position: sticky; top: 68px; z-index: 20; display: flex; align-items: flex-end; gap: 10px; max-width: 760px; margin: 8px auto 0; padding: 8px 8px 8px 10px; border-radius: 999px; background: rgba(255,255,255,.9); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 12px 40px -14px rgba(20,20,40,.25), 0 0 0 1px rgba(0,0,0,.07); transition: box-shadow .2s; }
+.mj-bar { position: relative; z-index: 20; display: flex; align-items: flex-end; gap: 10px; max-width: 760px; margin: 8px auto 0; padding: 8px 8px 8px 10px; border-radius: 999px; background: rgba(255,255,255,.9); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 12px 40px -14px rgba(20,20,40,.25), 0 0 0 1px rgba(0,0,0,.07); transition: box-shadow .2s; }
 .mj-bar:focus-within { box-shadow: 0 16px 48px -14px rgba(20,20,40,.3), 0 0 0 1px rgba(0,0,0,.14); }
 .mj-bar .av { align-self: center; width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none; }
 .mj-bar textarea { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 16px; line-height: 1.4; letter-spacing: -.01em; padding: 8px 0; resize: none; max-height: 160px; }
@@ -672,17 +704,7 @@ main:has(#view[data-view="library"]) { padding: 24px 24px 100px; }
 .mj-who { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 550; color: var(--ink2); text-decoration: none; }
 .mj-who .av { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 .mj-who:hover { color: var(--ink); }
-.mj-pick { display: inline-flex; align-items: center; gap: 7px; }
-.mj-pick-av { display: inline-flex; }
-.mj-pick .av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
-.mj-pick select { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 550; color: var(--ink); padding: 4px 2px; cursor: pointer; outline: none; }
-.mj-pick select:focus-visible { box-shadow: 0 0 0 2px #6355ff55; border-radius: 6px; }
 
-/* The expanded view of a carousel with a draft: the ovid engine's carousel action box (audit-editor.css),
-   on Assembly's white page. */
-#cx.ed { display: none; background: #fff; color: var(--ink); backdrop-filter: none; -webkit-backdrop-filter: none; }
-#cx.ed.on { display: block; }
-#cx .cx-ed { height: 100%; }
 /* Overlay on a Jobs carousel (audit-layout.js): Stanley's slide and theirs, measured the same way, side by side. */
 .cx-lay-btn { position: absolute; left: 16px; bottom: 16px; z-index: 5; }
 .cx-lay-btn, .cx-lay .pill { border: 0; border-radius: 999px; padding: 7px 14px; font: 500 12.5px/1 Inter, system-ui, sans-serif; background: #17171c; color: #f2f2f5; box-shadow: 0 0 0 1px rgba(255,255,255,.16); cursor: pointer; transition: background .15s, transform .15s var(--ease); }
@@ -780,7 +802,6 @@ main:has(#view[data-view="jobs"]) { padding: 28px clamp(48px, 3.2vw, 64px) 140px
 /* ---------- Jobs and Engine, finished: a white page where the carousels are the picture ----------
    Paper instead of the dotted grid; each carousel one rounded object with hairline gaps between its
    slides; the words beside it quiet until the row is hovered. Motion only where it explains something. */
-:root { --ease-out: cubic-bezier(.23, 1, .32, 1); --hair: rgba(22,22,26,.07); }
 body:has(#view[data-view="jobs"]), body:has(#view[data-view="engine"]) { background: #fff; }
 
 /* The composer: one soft card, as wide as a thought. */
@@ -792,9 +813,6 @@ body:has(#view[data-view="jobs"]), body:has(#view[data-view="engine"]) { backgro
 #view[data-view="jobs"] .mj-go:hover { background: #2c2c33; }
 #view[data-view="jobs"] .mj-go:active { transform: scale(.92); }
 #view[data-view="jobs"] .mj-go svg { width: 15px; height: 15px; }
-#view[data-view="jobs"] .mj-pick { padding: 3px 8px 3px 3px; margin-left: -3px; border-radius: 999px; transition: background .15s; }
-#view[data-view="jobs"] .mj-pick:hover { background: var(--soft); }
-#view[data-view="jobs"] .mj-pick select { font-size: 13px; font-weight: 550; }
 #view[data-view="jobs"] .mj-under { margin-top: 12px; }
 #view[data-view="jobs"] .mj-sum { margin: 4px auto 8px; }
 
@@ -959,3 +977,162 @@ main:has(#view[data-view="study"]) { padding: 64px 72px 160px; }
 .mj-row.pend .sl.at::after { opacity: 1; }
 .mj-angle { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .mj-row.pend .sl::after { transition: none; } }
+
+
+/* ---------- Finish: calm, luminous, precise ----------
+   One pass over every page on the tokens above. Type steps down a single ramp with a serif for each page's
+   name; surfaces rest on the paper with a hairline and lift with a soft drop instead of borders; Create
+   carries one quiet glow behind its composer and is otherwise paper, slides and words. */
+
+/* Type */
+h1, .cl-head h1, .eg-head h1 { font-family: var(--serif); font-size: var(--t-h1); line-height: 1.1; font-weight: 500; letter-spacing: -.012em; font-optical-sizing: auto; }
+h2 { font-size: var(--t-h2); line-height: 1.25; font-weight: 600; letter-spacing: -.018em; }
+h3 { font-size: var(--t-h3); }
+.sub, .hero-sub { color: var(--ink2); }
+.empty { color: var(--ink3); padding: var(--s6) 0; font-size: var(--t-small); }
+.note { color: var(--ink3); }
+::selection { background: rgba(91,76,255,.16); }
+
+/* Controls: hairline at rest, a soft lift on hover, a press you can feel. */
+.btn { border: 0; border-radius: var(--r-s); padding: 5px 11px; background: #fff; box-shadow: var(--e1); color: var(--ink2); transition: background var(--dur-1) ease, color var(--dur-1) ease, box-shadow var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out); }
+.btn:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .btn:hover { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--hair-2), 0 6px 16px -10px rgba(30,26,90,.25); } }
+.btn.on { background: var(--ink); color: #fff; box-shadow: none; }
+:focus-visible { outline: 2px solid var(--acc-ring); outline-offset: 2px; }
+
+/* Tiles: rest on the paper with an inner hairline; no drop at rest, nothing moves on hover. */
+.tile, .sb-t { border-radius: var(--r-l); box-shadow: inset 0 0 0 1px rgba(22,22,26,.035); }
+.tile.dark, .sb-lede { box-shadow: none; }
+#view[data-view="library"] .sb-t { border-radius: var(--r-xs); }
+
+/* A creator's page: their name large in the serif, the photo with a fine ring. */
+.hero h1 { font-size: var(--t-display); letter-spacing: -.018em; }
+.hero .av { box-shadow: 0 0 0 1px var(--hair), 0 10px 30px -14px rgba(30,26,90,.35); }
+.hero-sub { font-size: var(--t-body); }
+.trained { font-size: var(--t-lede); line-height: 1.55; }
+.prog { border: 0; border-radius: var(--r-m); background: rgba(255,255,255,.82); box-shadow: var(--e1); }
+.doc, details.more > summary { border: 0; box-shadow: var(--e1); background: #fff; }
+.doc { border-radius: var(--r-m); }
+details.more > summary { border-radius: var(--r-m); }
+@media (hover: hover) and (pointer: fine) { details.more > summary:hover { box-shadow: var(--e2); } }
+
+/* Fonts and the other studies: each face a card that floats a little off the page. */
+.fontcard { border: 0; border-radius: var(--r-l); box-shadow: var(--e1); background: #fff; }
+.fontcard .spec-big { letter-spacing: -.022em; }
+.seen div { border: 0; box-shadow: var(--e1); background: #fff; border-radius: var(--r-m); }
+table.t th { font-size: var(--t-cap); font-weight: 500; color: var(--ink3); border-bottom-color: var(--hair); }
+table.t td { border-bottom-color: rgba(22,22,26,.045); }
+
+/* Engine's empty and error states: the page's name in the serif, one line of what to do. */
+.eg-state { padding: 140px 0; }
+.eg-state b { font-family: var(--serif); font-size: 24px; font-weight: 500; letter-spacing: -.01em; }
+.eg-state p { color: var(--ink2); font-size: var(--t-small); line-height: 1.5; }
+
+/* ---------- Create: the showcase ---------- */
+/* A quiet glow behind the composer, the one luminous thing on the page; it stays put as the feed scrolls. */
+@media (min-width: 861px) {
+  #view[data-view="jobs"] { position: relative; isolation: isolate; }
+  #view[data-view="jobs"]::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -96px; width: min(1100px, 100%); height: 420px; translate: -50% 0; pointer-events: none;
+    background: radial-gradient(50% 60% at 42% 38%, rgba(123,109,255,.13), transparent 70%), radial-gradient(38% 52% at 64% 30%, rgba(96,190,255,.09), transparent 72%), radial-gradient(30% 40% at 52% 58%, rgba(255,170,210,.06), transparent 70%);
+    filter: blur(8px); }
+}
+/* The composer: glass over the glow, a hairline that turns iris and a soft ring when it has the cursor. */
+#view[data-view="jobs"] .mj-bar { margin-top: var(--s5); border-radius: var(--r-xl); background: rgba(255,255,255,.8); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: var(--e2); transition: box-shadow var(--dur-3) var(--ease-out); }
+#view[data-view="jobs"] .mj-bar:focus-within { box-shadow: 0 2px 6px rgba(20,20,40,.04), 0 24px 56px -22px rgba(60,40,200,.34), var(--focus); }
+#view[data-view="jobs"] .mj-bar textarea { font-size: 17px; line-height: 1.45; letter-spacing: -.012em; }
+#view[data-view="jobs"] .mj-bar textarea::placeholder { color: #9e9ea7; }
+#view[data-view="jobs"] .mj-go { background: var(--ink); box-shadow: 0 1px 0 rgba(255,255,255,.12) inset, 0 6px 16px -8px rgba(20,20,40,.55); }
+@media (hover: hover) and (pointer: fine) { #view[data-view="jobs"] .mj-go:not(:disabled):hover { background: #26262d; } }
+#view[data-view="jobs"] .mj-go:disabled { opacity: .3; box-shadow: none; }
+/* Under it: the sandbox's state in one small line, and prompt ideas as glass pills. */
+#view[data-view="jobs"] .mj-under { margin-top: var(--s4); gap: var(--s2); }
+.mj-runner { font-size: var(--t-cap); color: var(--ink3); }
+.mj-sum { font-size: var(--t-cap); color: var(--ink3); }
+.idea { background: rgba(255,255,255,.7); box-shadow: var(--e1); color: var(--ink2); font-size: var(--t-small); padding: 7px 13px; }
+@media (hover: hover) and (pointer: fine) { .idea:hover { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--hair-2), 0 6px 16px -10px rgba(30,26,90,.25); } }
+
+/* The day: a small label in ink, with room above it so each day reads as a chapter. */
+#view[data-view="jobs"] .mj-day { margin: var(--s7) 0 var(--s4); font-size: var(--t-small); font-weight: 600; letter-spacing: -.005em; color: var(--ink2); }
+
+/* A carousel: one object that floats a hair off the paper; the words beside it are ink, the tools stay quiet. */
+#view[data-view="jobs"] .mj-row { margin-bottom: var(--s6); }
+#view[data-view="jobs"] .mj-s { border-radius: var(--r-m); box-shadow: 0 1px 2px rgba(20,20,40,.06), 0 18px 40px -26px rgba(30,26,90,.38); transition: box-shadow var(--dur-3) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { #view[data-view="jobs"] .mj-row:hover .mj-s { box-shadow: 0 2px 4px rgba(20,20,40,.06), 0 26px 52px -28px rgba(30,26,90,.46); } }
+#view[data-view="jobs"] .mj-s .sl { background: #f1f1f4; }
+#view[data-view="jobs"] .mj-m { gap: var(--s3); padding-top: var(--s2); }
+#view[data-view="jobs"] .mj-p { font-size: var(--t-lede); line-height: 1.42; font-weight: 500; letter-spacing: -.014em; }
+#view[data-view="jobs"] .mj-who { font-size: var(--t-small); }
+.mj-angle { color: var(--ink2); }
+.mj-ver, .mj-baked { background: var(--soft); }
+
+/* Being written: the iris belongs to what is running, and nothing else on the page. */
+.mj-st { color: var(--acc-ink); }
+#view[data-view="jobs"] .mj-eta { height: 2px; background: var(--acc-soft); }
+#view[data-view="jobs"] .mj-row.pend .mj-s { box-shadow: 0 0 0 1px rgba(91,76,255,.10), 0 18px 40px -26px rgba(60,40,200,.30); }
+.sl.lv.ph, .mj-row.pend .sl.ph, #view[data-view="jobs"] .mj-row.pend .sl.ph, #view[data-view="jobs"] .sl.lv.ph { background: #f2f2f6; }
+
+/* Didn't finish: one quiet line, what was asked, why on hover, Try again and ×. Gone within the hour. */
+.mj-row.pend.failed, #view[data-view="jobs"] .mj-row.pend.failed { display: block; margin: 0 0 var(--s2); padding: 0; }
+.mj-fail { display: flex; align-items: center; gap: var(--s3); min-height: 40px; margin: 0; padding: 0 var(--s1) 0 var(--s4); border-radius: var(--r-m); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--hair); font-size: var(--t-small); color: var(--ink3); }
+.mj-fail b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ink); margin: 0; }
+.mj-fail .sp { flex: 1; }
+.mj-fail-who { flex: none; color: var(--ink2); font-weight: 500; }
+.mj-fail-st { flex: none; cursor: help; }
+.mj-fail-b, .mj-fail-x { flex: none; border: 0; background: none; color: var(--ink2); cursor: pointer; font: inherit; transition: background var(--dur-1) ease, color var(--dur-1) ease, transform var(--dur-1) var(--ease-out); }
+.mj-fail-b { height: 30px; padding: 0 12px; border-radius: 999px; font-weight: 550; }
+.mj-fail-x { width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; }
+.mj-fail-x svg { width: 14px; height: 14px; }
+.mj-fail-b:active, .mj-fail-x:active { transform: scale(.94); }
+.mj-fail-b:disabled { opacity: .5; }
+@media (hover: hover) and (pointer: fine) { .mj-fail-b:hover, .mj-fail-x:hover { background: rgba(22,22,26,.05); color: var(--ink); } }
+@media (max-width: 640px) { .mj-fail-who, .mj-fail-st { display: none; } }
+
+/* The running table: hairlines, iris for the stage. */
+.mj-tab td { border-top-color: var(--hair); }
+.mj-tab td.st { color: var(--acc-ink); }
+
+/* The toast and the old modal sit on the same glass. */
+#toast { border-radius: var(--r-m); background: rgba(22,22,26,.9); }
+#modal .m-card { border-radius: var(--r-l); box-shadow: var(--e3); }
+#modal .m-bg { background: rgba(14,14,20,.32); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .idea, #view[data-view="jobs"] .mj-s, #view[data-view="jobs"] .mj-bar, .mj-fail-b, .mj-fail-x { transition: none; }
+  .btn:active, .mj-fail-b:active, .mj-fail-x:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #view[data-view="jobs"] .mj-bar { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (max-width: 860px) {
+  h1, .cl-head h1, .eg-head h1 { font-size: 26px; }
+  .hero h1 { font-size: 30px; }
+}
+
+/* The composer stays where it is drawn, at the top of the feed (on a phone it is pinned to the bottom edge,
+   audit-mobile.css, with the feed padded clear of it): nothing in the feed ever scrolls under it. */
+
+/* ---------- Notes on a carousel: comments, not boxes ----------
+   A small mark, "Note" and its time receding beside it, the words in ink under them. No fill, no rule;
+   a new one eases open in place (noteIn, audit-jobs.js). The field to write one is a soft well that
+   turns white with an iris ring when it has the cursor. */
+.mj-notes { display: grid; gap: var(--s3); margin: var(--s1) 0 0; }
+.mj-notes li { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.mj-note-av { width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; color: var(--acc-ink); background: linear-gradient(140deg, #f0edff, #e6f1ff); box-shadow: inset 0 0 0 1px rgba(91,76,255,.10); }
+.mj-note-av svg { width: 12px; height: 12px; }
+.mj-note-b { min-width: 0; }
+.mj-note-m { display: flex; align-items: center; gap: 6px; min-height: 22px; margin: 0; font-size: var(--t-cap); color: var(--ink3); }
+.mj-note-m b { font-weight: 550; color: var(--ink2); }
+.mj-note-m time::before { content: "·"; margin-right: 6px; }
+.mj-notes p { margin: 1px 0 0; font-size: 13.5px; line-height: 1.5; letter-spacing: -.005em; color: var(--ink); }
+.mj-notes li.saving p { color: var(--ink3); }
+.mj-note-x { margin-left: auto; width: 24px; height: 24px; border-radius: 999px; }
+/* The field's focus ring reaches past its box, and the panel clips while it unfolds: give the ring room. */
+.mj-fb { padding: 5px; margin: -5px; }
+.mj-fb-in { border-radius: var(--r-m); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--hair); padding: 11px 13px; font-size: 13.5px; transition: background var(--dur-2) ease, box-shadow var(--dur-2) var(--ease-out); }
+.mj-fb-in:focus { background: #fff; box-shadow: var(--focus); }
+.mj-fb-b { border-radius: 999px; }
+.mj-fb-b.go { background: var(--ink); }
+.mj-fb-hint { color: var(--ink3); }
+/* A gen's note (creator pages, Recycle) is the same soft well. */
+.gen-note { border-radius: var(--r-m); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--hair); padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+.gen-note:focus { background: #fff; box-shadow: var(--focus); }
