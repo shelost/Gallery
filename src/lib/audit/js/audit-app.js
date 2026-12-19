@@ -197,7 +197,7 @@ function render() {
   const a = accts.find((x) => x.handle === t);
   if (a) return account(a);
   // A creator the pipeline knows but hasn't analysed yet: where their run is, until it is.
-  if (isCreator(t) && state.loaded) return `<h1>${esc(nameOf(t))}</h1><p class="sub">Not analysed yet. This page fills in when the analysis lands.</p>${state.progress?.[t]?.steps ? `<div class="prog" id="prog">${progressView(t)}</div>` : ""}`;
+  if (isCreator(t) && state.loaded) return `<h1>${esc(nameOf(t))}</h1><p class="sub">Not analysed yet.</p>${state.progress?.[t]?.steps ? `<div class="prog" id="prog">${progressView(t)}</div>` : ""}`;
   return `<h1>${esc(nameOf(t))}</h1><p class="empty">${state.loaded ? "There is no page here." : "Loading…"}</p>`;
 }
 function accounts() {
@@ -209,7 +209,7 @@ function accounts() {
 }
 
 let drawing = null, drawn = "";
-/* Swap the page: the old one drifts up and out, the new one rises in. quiet: redraw in place, keeping the scroll.
+/* Swap the page: the old one fades out where it is, the new one rises in as one piece. quiet: redraw in place, keeping the scroll.
    A quiet redraw that would draw exactly what is there is skipped, so drawn slides and loaded pictures stay. */
 function draw(first, quiet) {
   const v = $("#view");
@@ -229,12 +229,14 @@ function draw(first, quiet) {
     gsap.set(v, { opacity: 1, y: 0 });
     if (state.tab === "jobs") return jobsEnter(v);
     if (state.tab === "engine") return;
-    gsap.from(v.children, { opacity: 0, y: 8, duration: 0.4, ease: "expo.out", stagger: { each: 0.02, from: "start" }, clearProps: "opacity,transform" });
+    /* One entrance for the page as a whole: moving between pages is frequent, so nothing inside it waits its turn. */
+    drawing = gsap.fromTo(v, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.24, ease: "expo.out", overwrite: true, clearProps: "transform" });
   };
   drawBar();
   if (first || quiet) return swap();
   drawing?.kill();
-  drawing = gsap.to(v, { opacity: 0, y: -6, duration: T(0.14), ease: "power2.in", onComplete: swap });
+  /* The old page fades where it is (no drift), quickly, so the new one is not kept waiting. */
+  drawing = gsap.to(v, { opacity: 0, duration: T(0.09), ease: "power1.out", overwrite: true, onComplete: swap });
 }
 function after() {
   const v = $("#view");
