@@ -148,6 +148,7 @@ async function livePoll(first) {
   if (first) return;
   liveBadge();
   if (state.tab === "jobs") return jobsPoll(prevQ);
+  if (state.tab === "engine") return egLive();
   const h = cur?.h;
   if (!h || state.tab !== h) return;
   const box = $("#prog");
