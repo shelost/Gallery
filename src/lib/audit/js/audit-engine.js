@@ -44,7 +44,7 @@ function egBody() {
       ${d.subtitle ? `<p class="sub">${esc(d.subtitle)}</p>` : ""}
       <div class="eg-meta">
         <span class="eg-now" data-eg-now><i></i><span>Checking what’s running</span></span>
-        <span class="eg-key"><span><i class="k-a"></i>Step</span><span><i class="k-p"></i>Place</span><span><i class="k-s"></i>Where you come in</span>${planned ? `<span><i class="k-x"></i>Planned</span>` : ""}</span>
+        <span class="eg-key"><span><i class="k-a"></i>Step</span><span><i class="k-p"></i>Place</span><span><i class="k-s"></i>Where you come in</span>${planned ? `<span><i class="k-x"></i>Coming</span>` : ""}</span>
         ${d.tour?.length ? `<button class="eg-play" type="button" data-eg-play>${egGlyph("play")}Trace a run</button>` : ""}
       </div>
     </header>
@@ -55,6 +55,24 @@ function egBody() {
 
 /* A step's marks: the platforms it runs on and the models it calls, each the brand's own logo. */
 const egMarks = (s, max = 4) => (s.marks || []).slice(0, max).map((m) => `<span class="eg-mk" title="${esc([m.name, m.model].filter(Boolean).join(" · "))}">${egBrand(m.logo, m.name)}</span>`).join("");
+/* Which model a step calls (audit-models.js), as short annotation under its marks: one line, or a Mac line and a
+   Cloud line where the two engines differ. The full ids are in the title and the step's panel. */
+const egModelOf = (s) => (typeof EG_MODELS === "undefined" ? null : EG_MODELS.find((m) => m.ids.includes(s.id)) || EG_MODELS.find((m) => m.labels.includes(String(s.label || "").toLowerCase())));
+const egShort = (id) => String(id).split("/").pop();
+function egModelLines(s) {
+  const m = egModelOf(s);
+  if (!m) return [];
+  if (m.none) return [{ text: `No model, ${m.none}`, full: `No model: ${m.none}` }];
+  if (m.same) return [{ text: egShort(m.same), full: [m.same, m.fallback && `falling back to ${m.fallback}`, m.note].filter(Boolean).join(". ") }];
+  const out = [];
+  if (m.mac && m.only !== "cloud") out.push({ who: "Mac", text: egShort(m.mac), full: m.macNote || m.mac });
+  if (m.cloud && m.only !== "mac") out.push({ who: "Cloud", text: egShort(m.cloud), full: [m.cloud, m.cloudNote].filter(Boolean).join(" · ") });
+  return out;
+}
+const egModels = (s) => {
+  const ls = egModelLines(s);
+  return ls.length ? `<span class="eg-mdl">${ls.map((l) => `<small title="${esc((l.who ? `${l.who}: ` : "") + l.full)}">${l.who ? `<i>${l.who}</i>` : ""}${esc(l.text)}</small>`).join("")}</span>` : "";
+};
 function egIcon(s) {
   if (s.logo) return egBrand(s.logo, s.label);
   return egGlyph(s.icon || EG_KIND_ICON[egKind(s)] || "sparkles");
@@ -64,12 +82,13 @@ function egNode(s) {
   const sub = k === "surface" ? s.url?.replace(/^https?:\/\//, "") : s.runs || s.sub;
   const lead = k === "action" ? "" : `<span class="eg-ic">${egIcon(s)}</span>`;
   const marks = k === "action" && s.marks?.length ? `<span class="eg-mks">${egMarks(s)}</span>` : "";
-  return `<button type="button" class="eg-n k-${k}${s.planned ? " planned" : ""}" data-eg-id="${esc(s.id)}" aria-label="${esc(s.label)}${s.planned ? " (planned)" : ""}: details">
-    ${lead}<b>${esc(s.label)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}${marks}${s.planned ? `<em class="eg-pl">Planned</em>` : ""}<em class="eg-live" aria-hidden="true"></em></button>`;
+  const models = k === "action" ? egModels(s) : "";
+  return `<button type="button" class="eg-n k-${k}${s.planned ? " planned" : ""}" data-eg-id="${esc(s.id)}" aria-label="${esc(s.label)}${s.planned ? " (coming)" : ""}: details">
+    ${lead}<b>${esc(s.label)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}${marks}${models}${s.planned ? `<em class="eg-pl">Coming</em>` : ""}<em class="eg-live" aria-hidden="true"></em></button>`;
 }
 
 /* ---------- The map ---------- */
-const EG_ROW = 100, EG_PAD = 26;
+const EG_ROW = 100, EG_TALL = 80, EG_PAD = 26;
 function egBuild(animate) {
   const flow = $("[data-eg-flow]");
   if (!flow) return;
@@ -89,10 +108,15 @@ function egBuild(animate) {
       <g class="eg-paths"></g><g class="eg-labels"></g><circle class="eg-dot" r="4.5" cx="-20" cy="-20"/></svg>
     <div class="eg-ios"></div>${stages.map(egNode).join("")}`;
   const pos = {};
+  const widthOf = (s) => (egKind(s) === "account" ? Math.min(nodeW, 112) : nodeW);
+  for (const s of stages) $(`.eg-n[data-eg-id="${CSS.escape(s.id)}"]`, flow).style.width = `${widthOf(s)}px`;
+  // Rows are spaced for a step of EG_TALL; a taller one (a step naming two models) spaces every row out by the difference.
+  const tallest = Math.max(0, ...$$(".eg-n", flow).map((el) => el.offsetHeight));
+  const rowH = EG_ROW + Math.max(0, tallest - EG_TALL);
   for (const s of stages) {
     const el = $(`.eg-n[data-eg-id="${CSS.escape(s.id)}"]`, flow);
-    const w = egKind(s) === "account" ? Math.min(nodeW, 112) : nodeW;
-    const left = EG_PAD + (+s.x || 0) * colW + (colW - nodeW) / 2 + (nodeW - w) / 2, top = top0 + (+s.y || 0) * EG_ROW;
+    const w = widthOf(s);
+    const left = EG_PAD + (+s.x || 0) * colW + (colW - nodeW) / 2 + (nodeW - w) / 2, top = top0 + (+s.y || 0) * rowH;
     Object.assign(el.style, { left: `${left}px`, top: `${top}px`, width: `${w}px` });
     pos[s.id] = { l: left, t: top, w, h: el.offsetHeight || 52 };
   }
@@ -320,11 +344,12 @@ function egPanelHtml(s) {
   const kindWord = { action: "Step", place: "Place", surface: "Where you come in", account: "Account" }[k];
   const sec = (title, body) => (body ? `<h4>${title}</h4>${body}` : "");
   return `<div class="egp-h"><span class="egp-ph">${esc(g ? g.label : kindWord)}</span><button type="button" class="egp-x" data-eg-close aria-label="Close">${egGlyph("x")}</button></div>
-    <h2 id="eg-p-title">${esc(s.label)}${s.planned ? ` <em class="eg-pl">Planned</em>` : ""}</h2>
+    <h2 id="eg-p-title">${esc(s.label)}${s.planned ? ` <em class="eg-pl">Coming</em>` : ""}</h2>
     ${s.short ? `<p class="egp-short">${esc(s.short)}</p>` : ""}
     ${n ? `<p class="egp-live"><i></i>${egJobs(n)} here now</p>` : ""}
     ${s.url ? `<a class="egp-url" href="${esc(egUrl(s.url))}" target="_blank" rel="noopener">${esc(s.url.replace(/^https?:\/\//, ""))}<span aria-hidden="true">↗</span></a>` : ""}
     ${s.runs || s.where?.runs ? `<div class="egp-runs"><span>Runs</span><p><b>${esc(s.runs || "")}</b>${s.where?.runs ? `<small>${esc(s.where.runs)}</small>` : ""}</p></div>` : ""}
+    ${egModelLines(s).length ? `<div class="egp-runs egp-models"><span>Model</span><p>${egModelLines(s).map((l) => `<b>${l.who ? `${l.who}: ` : ""}${esc(l.full)}</b>`).join("")}</p></div>` : ""}
     ${s.marks?.length ? `<ul class="egp-marks">${s.marks.map((m) => `<li>${egBrand(m.logo, m.name)}<span><b>${esc(m.name)}</b>${m.role ? `<small>${esc(m.role)}</small>` : ""}</span>${m.model ? `<code>${esc(m.model)}</code>` : ""}</li>`).join("")}</ul>` : ""}
     <dl class="egp-dl">
       ${s.text ? `<dt>Text</dt><dd>${esc(s.text)}</dd>` : ""}
