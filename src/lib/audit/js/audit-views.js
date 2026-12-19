@@ -123,7 +123,8 @@ function fontUsage(john, accts) {
   const cmp = (h) => state.comparison?.accounts?.find((a) => a.handle === h);
   if (john) {
     const g = john.generated || [], q = genJobs("jayhoovy"), c = cmp("jayhoovy");
-    add(john.look?.textStyle?.font, "jayhoovy", g.length + q.length + (c ? 1 : 0), g.reduce((n, x) => n + x.slides.length, 0) + q.reduce((n, x) => n + x.slides.length, 0) + (c?.now.slides.length || 0), g[0]?.captions?.[0]);
+    const hl = measuredLook(state.deep.jayhoovy).headline;
+    add(hl.family && { family: hl.family, weight: hl.weight }, "jayhoovy", g.length + q.length + (c ? 1 : 0), g.reduce((n, x) => n + x.slides.length, 0) + q.reduce((n, x) => n + x.slides.length, 0) + (c?.now.slides.length || 0), g[0]?.captions?.[0]);
   }
   for (const a of accts) {
     const f = a.evaluation?.font;
@@ -159,11 +160,12 @@ function fontsView(john, accts) {
   }).join("");
   const seen = SEEN.map((s) => `<div><b style="font-family:${s.css};${s.weight ? `font-weight:${s.weight}` : ""}">${esc(s.family)}</b><small>${esc(s.where)} · ${esc(s.note)}</small></div>`).join("");
   const specs = [
-    john && specimen({ handle: "jayhoovy", name: "John Hu", mode: "rectangle", real: "jayhoovy/examples/Dg83tllkS6-_03.jpg", bgOrig: "jayhoovy/examples/Dg83tllkS6-_03.jpg", text: "I realized no one was coming to save me", rules: johnRules(john) }),
+    john && specimen({ handle: "jayhoovy", name: "John Hu", mode: "rectangle", real: "jayhoovy/examples/Dg83tllkS6-_03.jpg", bgOrig: "jayhoovy/examples/Dg83tllkS6-_03.jpg", text: "I realized no one was coming to save me", rules: johnRules() }),
     ...accts.filter((a) => a.evaluation?.font?.family).map((a) => accountSpecimen(a)),
     ...lookCreators(accts).filter((h) => state.looks[h]).map(lookSpecimen),
   ].filter(Boolean).join("");
   return `<h1>Fonts</h1>
+    <h2 id="measured" data-toc>Measured</h2>${measuredView(john)}
     <h2 id="most-used" data-toc>Most used</h2>${big}
     <h2 id="seen" data-toc>Not used yet</h2><div class="seen">${seen}</div>
     <div class="specs">${specs}</div>
@@ -182,9 +184,66 @@ function modeRules(mode, { color, edge, padY, padX, radius, stroke }) {
   if (mode === "rectangle") return { color, "background-color": edge, padding: padY != null ? `${padY}em ${padX}em` : null, "border-radius": PX(radius), "box-decoration-break": "clone" };
   return { color };
 }
-function johnRules(john) {
-  const t = john?.look?.textStyle || {};
-  return { "font-family": `"TikTok Sans", sans-serif`, "font-weight": t.font?.weight ?? 600, "font-size": t.size ? `${(t.size * 100).toFixed(1)}cqw` : null, "line-height": t.lineHeight, "letter-spacing": PX(t.letterSpacing), ...modeRules(t.backdropStyle || "rectangle", { color: t.color, edge: t.outlineColor, padY: t.boxPadY, padX: t.boxPadX, radius: t.boxRadius }), "text-align": t.textAlign };
+/* John's specimen is set in his measured headline. */
+function johnRules() {
+  const L = measuredLook(state.deep.jayhoovy).headline;
+  if (!L.family) return {};
+  const b = L.box;
+  return { "font-family": `"${L.family}", ${generic(L.family)}`, "font-weight": L.weight, "font-size": `${(L.size * 100).toFixed(1)}cqw`, "line-height": L.lh, "letter-spacing": PX(L.track),
+    ...modeRules(b ? "rectangle" : "transparent", { color: L.color, edge: b?.color, padY: b?.padY, padX: b?.padX, radius: b?.radius }), "text-align": "center" };
+}
+
+/* Each creator's look, read off the lines measured on their own slides (analysis.json roles), mapped as the engine maps
+   them: the headline is whichever of their boxed or plain headings has more lines; the points are their plain lines; the
+   cover is those plain lines 1.4x up, or the headline when no plain lines are trusted, and nothing without a headline.
+   A role with under 3 lines, or whose fonts matched under 0.6, is not trusted. */
+function roleLook(r) {
+  if (!r || r.n < 3 || !(r.score >= 0.6)) return { n: r?.n || 0 };
+  const fams = new Map();
+  for (const [face, n] of r.faces || []) {
+    const m = /^(.*\S)\s+(\d{3})$/.exec(face), fam = m ? m[1] : face;
+    const f = fams.get(fam) || { n: 0, ws: [] };
+    f.n += n; f.ws.push([m ? +m[2] : 400, n]);
+    fams.set(fam, f);
+  }
+  const [family, f] = [...fams].sort((a, b) => b[1].n - a[1].n)[0] || [];
+  if (!family) return { n: r.n };
+  const most = Math.max(...f.ws.map(([, n]) => n)), tied = f.ws.filter(([, n]) => n === most);
+  const weight = Math.round(tied.reduce((t, [w]) => t + w, 0) / tied.length / 50) * 50;
+  return { n: r.n, family, weight, size: r.sizeW[1], track: r.track[1], lh: r.lineHeight?.[1] ?? null, color: r.color, box: r.box || null };
+}
+function measuredLook(A) {
+  const R = A?.roles || {};
+  const headline = roleLook([R["heading-box"], R.heading].filter(Boolean).sort((a, b) => b.n - a.n)[0]);
+  const points = roleLook(R["body-plain"] || R["body-photo"] || R.body);
+  const cover = !headline.family ? { n: headline.n } : points.family ? { ...points, size: points.size * 1.4 } : headline;
+  return { cover, headline, points };
+}
+const fx = (n, d) => (n == null ? "" : (+n).toFixed(d).replace(/^-/, "\u2212"));
+function lookRow(label, L, cls = "") {
+  if (!L.family) return `<tr class="${cls}"><th>${label}</th><td colspan="7" class="thin">Not enough measured</td><td>${L.n}</td></tr>`;
+  const b = L.box, w = L.weight;
+  linkFont(L.family, w % 100 ? `:wght@${Math.floor(w / 100) * 100}..${Math.ceil(w / 100) * 100}` : `:wght@${w}`);
+  return `<tr class="${cls}"><th>${label}</th>
+    <td><span style="font-family:'${esc(L.family)}',${generic(L.family)};font-weight:${w}">${esc(L.family)} ${w}</span></td>
+    <td>${(L.size * 100).toFixed(1)}cqw</td><td>${fx(L.track, 3)}em</td><td>${L.lh == null ? "" : fx(L.lh, 2)}</td><td>${sw(L.color)}</td>
+    <td>${b ? sw(b.color) : ""}</td><td>${b ? `${fx(b.padY, 2)} / ${fx(b.padX, 2)}em · ${fx(b.radius, 2)}em` : ""}</td><td>${L.n ?? ""}</td></tr>`;
+}
+/* The saved look (Assembly's assembly_looks row) in the same terms, for a quiet comparison. */
+function savedLook(t) {
+  if (!t?.font?.family) return null;
+  const boxed = t.backdropStyle === "rectangle";
+  return { family: t.font.family, weight: t.font.weight ?? 400, size: t.size, track: t.letterSpacing, lh: t.lineHeight, color: t.color, box: boxed ? { color: t.outlineColor, padY: t.boxPadY, padX: t.boxPadX, radius: t.boxRadius } : null, n: null };
+}
+function measuredView(john) {
+  const rows = CREATORS.filter((h) => Object.keys(state.deep[h]?.roles || {}).length).map((h) => {
+    const L = measuredLook(state.deep[h]), saved = h === "jayhoovy" && savedLook(john?.look?.textStyle);
+    return `<div class="mlook"><p class="mlook-who">${avatarImg(h)}${esc(nameOf(h))}</p>
+      <table class="t"><thead><tr><th></th><th>Face</th><th>Size</th><th>Spacing</th><th>Line height</th><th>Text</th><th>Box</th><th>Padding · radius</th><th>Lines</th></tr></thead><tbody>
+      ${lookRow("Cover", L.cover)}${lookRow("Headline", L.headline)}${lookRow("Points", L.points)}${saved ? lookRow("Saved", saved, "saved") : ""}
+      </tbody></table></div>`;
+  });
+  return rows.length ? rows.join("") : `<p class="empty">Nothing measured yet.</p>`;
 }
 function accountSpecimen(a) {
   const e = a.evaluation, ty = e.type || {}, b = e.box || {}, ls = a.look?.style || {};
