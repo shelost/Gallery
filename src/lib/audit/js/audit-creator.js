@@ -191,7 +191,6 @@ function sandboxPage(h, A) {
     <div id="mj-pending">${pendingRows(h)}</div>
     ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}">${esc(day)}</h3>${js.map((j) => genRow(j, !seen.has(j.id))).join("")}`).join("")}
     <h3 class="mj-day" id="older" data-toc>Earlier, on Instagram</h3>
-    <p class="note mj-note">${esc(nameOf(h))}'s own carousels, as posted.</p>
     <div class="mj">${sortedPosts(A).map(([id, p]) => postRow(h, A, id, p, false)).join("")}</div>
   </section>`;
 }

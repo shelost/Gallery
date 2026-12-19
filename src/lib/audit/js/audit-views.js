@@ -31,11 +31,11 @@ function account(a) {
   return `<div class="head">${avTxt(a.handle)}<div><h1>@${esc(a.handle)}</h1><p><a href="${esc(a.url || `https://www.instagram.com/${a.handle}/`)}" target="_blank" rel="noreferrer">Instagram ↗</a>${a.studied ? "" : " · study still running"}</p></div></div>
     ${a.summary ? `<p class="sub" style="margin-top:12px">${esc(a.summary.split(/(?<=[.;])\s/)[0])} ${modalBtn("More", `@${a.handle}`, `<p>${esc(a.summary)}</p>`)}</p>` : ""}${facts}
     <h2 id="generations" data-toc>Generations</h2>
-    <p class="sub">Carousels typed into Assembly as prompts. Stanley wrote them, picked the photos and set them in this account's look.</p>${genLibrary(a.handle)}
+    ${genLibrary(a.handle)}
     ${gens || `<p class="empty">None finished yet: the queue is still running on the sandbox.</p>`}
-    ${cmp ? `<h2 id="same-slide" data-toc>Same slide, theirs and ours</h2><p class="note">Their words over their photo, drawn by Assembly with the measured look.</p>${cmp}` : ""}
+    ${cmp ? `<h2 id="same-slide" data-toc>Same slide</h2>${cmp}` : ""}
     <h2 id="theirs" data-toc>Their posts</h2>${posts || `<p class="empty">Nothing collected.</p>`}
-    ${drafts ? `<h2 id="drafts" data-toc>Earlier drafts</h2><p class="note">Written by the study itself, not by Assembly's pipeline. Kept for reference.</p>${drafts}` : ""}
+    ${drafts ? `<h2 id="drafts" data-toc>Earlier drafts</h2>${drafts}` : ""}
     ${(a.gaps || []).length ? `<h2 id="gaps" data-toc>Not matched yet</h2><ul class="steps">${a.gaps.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
     ${library(a.handle)}`;
 }
@@ -164,12 +164,9 @@ function fontsView(john, accts) {
     ...lookCreators(accts).filter((h) => state.looks[h]).map(lookSpecimen),
   ].filter(Boolean).join("");
   return `<h1>Fonts</h1>
-    <p class="sub">The faces Assembly sets most: ranked by how many of the ${looks} creators' looks use them, then by the slides it drew in them on this page.</p>
     <h2 id="most-used" data-toc>Most used</h2>${big}
-    <h2 id="seen" data-toc>Seen in their posts, not used yet</h2><p class="note">Second faces from the study notes. Closest free match shown.</p><div class="seen">${seen}</div>
-    <h2 id="theirs-ours" data-toc>Theirs and ours</h2>
-    <p class="note">Their post, then ours: their photo with the words removed, and the measured CSS drawn live over it. Sizes are a share of slide width, so the CSS works at any size.</p>
-    ${specs}
+    <h2 id="seen" data-toc>Not used yet</h2><div class="seen">${seen}</div>
+    <div class="specs">${specs}</div>
     <h2 id="method" data-toc>How a font is read</h2>
     <ol class="steps">
       <li><b>Collect</b> their public posts, signed out, each slide screenshotted at 2×.</li>
@@ -246,7 +243,6 @@ function deviceView(d) {
   const perOs = Object.keys(OS).map((os) => [os, d.runs.filter((r) => r.os === os).length]);
   const heat = `<div class="heat"><div class="r hd"><span></span>${d.sizes.map((s) => `<span>${s.width}×${s.height}</span>`).join("")}</div>${scenarios.map(([id, t]) => `<div class="r"><span title="${esc(t)}">${esc(t)}</span>${d.sizes.map((s) => `<i class="c ${have.has(`${id}|${s.id}`) ? "on" : ""}" title="${esc(t)} at ${s.width}×${s.height}" data-pick="${esc(id)}|${esc(s.id)}"></i>`).join("")}</div>`).join("")}</div>`;
   return `<h1>Device test</h1>
-    <p class="sub">Home and the carousel editor, driven by real clicks, drags, scrolls and keys on GitHub's own Windows, macOS and Linux machines.</p>
     <div class="bento">
       <div class="tile s2 dark"><p class="k">Screenshots</p><div class="big">${num(d.shots.length)}</div><p>${d.runs.length} browsers × ${scenarios.length} screens × up to ${d.sizes.length} sizes.</p></div>
       <div class="tile s2"><p class="k">Checks failed</p><div class="big" style="color:${failed ? "var(--bad)" : "var(--ok)"}">${num(failed)}</div><p>${flagged} screenshots flagged · ${d.runs.filter((r) => r.launchError).length} launch errors.</p></div>
@@ -256,7 +252,7 @@ function deviceView(d) {
     </div>
     <h2 id="runs" data-toc>Runs</h2>
     <table class="t"><tr><th>Browser</th><th>OS</th><th>Version</th><th>Time</th><th>Result</th></tr>${d.runs.map((r) => `<tr><td>${ICON(BROWSER[r.browser] || "googlechrome")} ${esc(BROWSER_NAME[r.browser] || r.label)}</td><td>${esc(OS[r.os]?.[0] || r.os)}</td><td>${esc(r.version)}</td><td>${r.seconds}s</td><td>${r.launchError ? `<span style="color:var(--bad)">${esc(r.launchError)}</span>` : r.failures?.length ? `<span style="color:var(--bad)">${r.failures.length} failed</span>` : `<span style="color:var(--ok)">Passed</span>`}</td></tr>`).join("")}</table>
-    <h2 id="coverage" data-toc>Coverage</h2><p class="note">Which screens were shot at which sizes. Click a cell to see it in every browser.</p>${heat}
+    <h2 id="coverage" data-toc>Coverage</h2>${heat}
     <h2 id="shots" data-toc>Screenshots</h2>
     <div class="ctrl"><select id="dv-sc">${scenarios.map(([id, t]) => `<option value="${esc(id)}"${id === device.scenario ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>
       <select id="dv-sz">${d.sizes.map((s) => `<option value="${esc(s.id)}"${s.id === device.size ? " selected" : ""}>${s.width} × ${s.height} · ${esc(s.note)}</option>`).join("")}</select></div>
@@ -309,7 +305,7 @@ function detextView() {
     return `<section class="rc-c"><h2 class="rc-h" data-toc data-toc-title="${esc(nameOf(h))}" id="rc-${esc(h)}"><a href="${esc(pathOf(h, "library"))}">${avatarImg(h)}<span>${esc(nameOf(h))}</span></a><small>${ps.length} photo${ps.length > 1 ? "s" : ""}${faces ? ` · ${faces} near a face` : ""}</small></h2>
       <div class="rc-g">${ps.map(pair).join("")}</div></section>`;
   };
-  return `<section class="rc"><header class="rc-top"><h1>Recycle</h1><p class="sub">Photos from creators' posts with the words taken off, so they can go back into their libraries: each pair is the original, then the cleaned copy.${total ? ` ${total} photos from ${groups.length} creator${groups.length > 1 ? "s" : ""}.` : ""}</p></header>
+  return `<section class="rc"><header class="rc-top"><h1>Recycle</h1>${total ? `<p class="sub">${total} photos from ${groups.length} creator${groups.length > 1 ? "s" : ""}</p>` : ""}</header>
     ${groups.length ? groups.map(group).join("") : `<p class="empty">${state.loaded ? "No cleaned photos yet." : "Loading…"}</p>`}</section>`;
 }
 function detextAfter() {}
