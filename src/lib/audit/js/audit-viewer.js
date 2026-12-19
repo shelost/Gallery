@@ -310,7 +310,7 @@ document.addEventListener("click", (e) => {
     if (a === "zip") return downloadZip(j, act);
     if (a === "again") {
       act.disabled = true;
-      return ask(j.handle, j.prompt).then((r) => { act.disabled = false; if (r) { closeCx(); $("#mj-pending")?.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" }); } });
+      return ask(j.handle, j.prompt, j.series).then((r) => { act.disabled = false; if (r) { closeCx(); $("#mj-pending")?.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" }); } });
     }
   }
   const va = t.closest("#cx [data-cxa]");
