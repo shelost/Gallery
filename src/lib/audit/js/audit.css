@@ -187,6 +187,15 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .seen { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 10px 0 0; }
 .seen div { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
 .seen b { display: block; font-size: 26px; line-height: 1.1; font-weight: 400; margin-bottom: 6px; }
+.mlook { margin: 18px 0 0; overflow-x: auto; }
+.mlook table.t { table-layout: fixed; min-width: 860px; }
+.mlook thead th:nth-child(1) { width: 84px; } .mlook thead th:nth-child(2) { width: 22%; } .mlook thead th:nth-child(7) { width: 96px; } .mlook thead th:nth-child(8) { width: 170px; } .mlook thead th:nth-child(9) { width: 48px; }
+.mlook-who { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-weight: 600; }
+.mlook-who .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+.mlook tbody th { color: var(--ink); font-weight: 550; border-bottom: 1px solid #f3f3f4; }
+.mlook td span { font-size: 14px; }
+.mlook .thin, .mlook tr.saved th, .mlook tr.saved td { color: var(--ink3); }
+.mlook tr.saved .sw { opacity: .6; }
 .seen small { color: var(--ink3); font-size: 11.5px; }
 .spec { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); align-items: start; }
 .spec figure { margin: 0; display: grid; gap: 7px; align-content: start; }
@@ -663,17 +672,7 @@ main:has(#view[data-view="library"]) { padding: 24px 24px 100px; }
 .mj-who { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 550; color: var(--ink2); text-decoration: none; }
 .mj-who .av { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 .mj-who:hover { color: var(--ink); }
-.mj-pick { display: inline-flex; align-items: center; gap: 7px; }
-.mj-pick-av { display: inline-flex; }
-.mj-pick .av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
-.mj-pick select { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 550; color: var(--ink); padding: 4px 2px; cursor: pointer; outline: none; }
-.mj-pick select:focus-visible { box-shadow: 0 0 0 2px #6355ff55; border-radius: 6px; }
 
-/* The expanded view of a carousel with a draft: the ovid engine's carousel action box (audit-editor.css),
-   on Assembly's white page. */
-#cx.ed { display: none; background: #fff; color: var(--ink); backdrop-filter: none; -webkit-backdrop-filter: none; }
-#cx.ed.on { display: block; }
-#cx .cx-ed { height: 100%; }
 /* Overlay on a Jobs carousel (audit-layout.js): Stanley's slide and theirs, measured the same way, side by side. */
 .cx-lay-btn { position: absolute; left: 16px; bottom: 16px; z-index: 5; }
 .cx-lay-btn, .cx-lay .pill { border: 0; border-radius: 999px; padding: 7px 14px; font: 500 12.5px/1 Inter, system-ui, sans-serif; background: #17171c; color: #f2f2f5; box-shadow: 0 0 0 1px rgba(255,255,255,.16); cursor: pointer; transition: background .15s, transform .15s var(--ease); }
@@ -783,9 +782,6 @@ body:has(#view[data-view="jobs"]), body:has(#view[data-view="engine"]) { backgro
 #view[data-view="jobs"] .mj-go:hover { background: #2c2c33; }
 #view[data-view="jobs"] .mj-go:active { transform: scale(.92); }
 #view[data-view="jobs"] .mj-go svg { width: 15px; height: 15px; }
-#view[data-view="jobs"] .mj-pick { padding: 3px 8px 3px 3px; margin-left: -3px; border-radius: 999px; transition: background .15s; }
-#view[data-view="jobs"] .mj-pick:hover { background: var(--soft); }
-#view[data-view="jobs"] .mj-pick select { font-size: 13px; font-weight: 550; }
 #view[data-view="jobs"] .mj-under { margin-top: 12px; }
 #view[data-view="jobs"] .mj-sum { margin: 4px auto 8px; }
 

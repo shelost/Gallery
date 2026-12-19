@@ -1,7 +1,7 @@
 /* Sandbox carousels drawn from their live drafts by the Assembly editor's own renderer (audit-render.js,
    bundled from sahasra's scripts/assembly-audit/render-entry.ts): a row fills in slide by slide while
-   Stanley writes it, the expanded view edits it in Assembly's own carousel editor (audit-editor.js), and the
-   arrow saves its slides as PNGs.
+   Stanley writes it, the expanded view (audit-viewer.js) edits it with Assembly's own carousel editor, and
+   the arrow saves its slides as PNGs.
    Carousels from before drafts were kept show their screenshots and offer to run again. */
 const RENDER = () => (window.__auditRender ??= import("/audit/js/audit-render.js"));
 const drafts = {}; // "<handle>/<id>" -> the draft, once fetched
@@ -465,191 +465,6 @@ async function downloadZip(j, btn) {
   }
 }
 
-/* ---------- Expanded view: the carousel large, in Assembly's own carousel action box ----------
-   A carousel with a draft opens in the action box Assembly edits carousels in, as it is: the ovid engine's
-   editor (sahasra packages/ovid-engine/src/editor, which Assembly imports too), bundled into
-   audit-editor.js by scripts/audit-editor/build.mjs. Slides, captions and their text bar, filmstrip,
-   4:5, Text and Image tools, the photo panel, close, and Download where Assembly has Schedule.
-   Carousels from before drafts were kept show their pictures and offer to run again. */
-const EDITOR = () => (window.__auditEditor ??= Promise.all([
-  import("/audit/js/audit-editor.js"),
-  new Promise((ok) => {
-    const l = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/audit/js/audit-editor.css" });
-    l.onload = l.onerror = ok;
-    document.head.append(l);
-  }),
-]).then(([m]) => m, (e) => { window.__auditEditor = null; throw e; }));
-const cx = { j: null, d: null, i: 0, ed: null, side: null, dirty: false }; // side: the picture view's notes
-function libraryPhotos(h) {
-  const lib = state.libs?.[h] || {};
-  return [...(lib.photos || []), ...(lib.converted || []), ...(lib.originals || []).filter((p) => !p.words)].map((p) => ({ key: p.src, name: p.name || "", url: src(p.src) }));
-}
-function cxShell(html) {
-  let el = $("#cx");
-  if (!el) {
-    document.body.insertAdjacentHTML("beforeend", `<div id="cx" role="dialog" aria-modal="true"></div>`);
-    el = $("#cx");
-  }
-  el.innerHTML = html;
-  return el;
-}
-async function openCx(j, at = 0) {
-  if (!state.libs?.[j.handle]) getJson(`${j.handle}/library/library.json`).then((l) => { if (l) { state.libs[j.handle] = l; cx.j === j && cx.ed?.update({ photos: libraryPhotos(j.handle) }); } });
-  const d = await draftOf(j);
-  flushSave();
-  cxDrop();
-  Object.assign(cx, { j, d: d && structuredClone(d), i: Math.min(at, (d?.slides?.length || j.slides.length) - 1), dirty: false });
-  let el;
-  /* Without the action box's bundle (it lives in the private store, put there by scripts/audit-editor/build.mjs), a draft opens in the picture view. */
-  const box = cx.d ? await EDITOR().catch(() => null) : null;
-  if (cx.j !== j) return;
-  if (box) {
-    el = cxShell(`<div class="cx-ed"></div>`);
-    el.classList.add("ed");
-    cx.side = null;
-    const { mountActionBox } = box;
-    cx.d.selectedSlideIndex = cx.i;
-    const download = (busy) => ({ label: busy ? "Saving slides…" : "Download", icon: "download", busy, onClick: () => {
-      cx.ed?.update({ action: download(true) });
-      downloadZip(j).finally(() => cx.j === j && cx.ed?.update({ action: download(false) }));
-    } });
-    cx.ed = mountActionBox($(".cx-ed", el), {
-      draft: cx.d,
-      nodeId: `audit-${j.handle}-${j.id}`,
-      photos: libraryPhotos(j.handle),
-      keepPlacement: true,
-      onChange: (next, user) => cxEdit(j, next, user),
-      onUpload: (blob) => uploadPhoto(j, blob),
-      action: download(false),
-      onClose: closeCx,
-    });
-    layButton();
-  } else {
-    el = cxShell(`<div class="cx-main"><div class="cx-stage"><img alt=""></div><div class="cx-strip"></div></div><aside class="cx-side"></aside><button type="button" class="cx-x" aria-label="Close">×</button>`);
-    el.classList.remove("ed");
-    cx.side = $(".cx-side", el);
-    cxDraw();
-    cxSide();
-    if (cx.d) layButton();
-  }
-  el.classList.add("on");
-  document.documentElement.style.overflow = "hidden";
-  if (cx.ed) {
-    gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: T(0.22), ease: "power2.out" });
-    gsap.fromTo(".cx-ed", { scale: 0.97 }, { scale: 1, duration: T(0.35), ease: "expo.out" });
-  } else cxIn(el, cx.from);
-}
-/* Takes the editor down, once the carousel view has faded out or another carousel opens in it. */
-function cxDrop() {
-  cx.ed?.unmount();
-  cx.ed = null;
-}
-/* The action box fades; the picture view goes back into the slide it came from. */
-function closeCx() {
-  const el = $("#cx");
-  if (!el?.classList.contains("on") || !cx.j) return;
-  layClose();
-  flushSave();
-  const row = $(`.mj-row[data-job="${CSS.escape(cx.j.id)}"]`);
-  if (row && cx.ed) fillRail($(".rail", row), cx.d, false);
-  const back = row && $(`figure[data-i="${cx.i}"]`, row);
-  const editing = !!cx.ed;
-  cx.j = null;
-  const done = () => {
-    if (cx.j) return; // another carousel opened meanwhile
-    el.classList.remove("on");
-    document.documentElement.style.overflow = "";
-    cxDrop();
-  };
-  if (editing) gsap.to(el, { opacity: 0, duration: T(0.16), ease: "power2.in", onComplete: done });
-  else cxOut(el, back || cx.from, done);
-}
-const cxCount = () => cx.j.slides.length;
-/* A carousel from before drafts: its pictures, large, with the strip under them. */
-function cxDraw() {
-  const { j, i } = cx;
-  $("#cx .cx-stage img").src = src(`${j.handle}/gens/${j.id}/${j.slides[i]}`);
-  const strip = $("#cx .cx-strip");
-  if ($$("figure", strip).length !== cxCount() || strip.dataset.job !== j.id) {
-    strip.dataset.job = j.id;
-    strip.innerHTML = thumbify(Array.from({ length: cxCount() }, (_, k) => `<figure class="sl" data-cx="${k}"><img alt="" src="${esc(src(`${j.handle}/gens/${j.id}/${j.slides[k]}`))}"></figure>`).join(""));
-  }
-  $$("figure", strip).forEach((f, k) => f.classList.toggle("on", k === i));
-}
-/* A carousel from before drafts: its prompt, Run again, grade and notes beside its pictures. */
-function cxSide() {
-  const { j } = cx;
-  if (!j || !cx.side) return;
-  const g = state.grades?.[gradeKey(j)] || {}, k = esc(gradeKey(j));
-  cx.side.innerHTML = `<p class="cx-p">${esc(cap1(j.prompt))}</p>
-    <div class="cx-acts">${iconBtn("zip", "zip", "Download slides as PNGs")}<button type="button" class="pill" data-act="again">Run again as a live carousel</button></div>
-    <div class="grade" role="group" aria-label="Grade">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="${g.grade >= n ? "on" : ""}" data-grade="${n}" data-key="${k}" aria-label="${n} of 5">${n}</button>`).join("")}</div>
-    <textarea class="gen-note" data-key="${k}" placeholder="What's off? Slide, words, photo, placement." rows="2">${esc(g.note || "")}</textarea>
-    <p class="cx-hint">This one was made before carousels kept their drafts, so its slides are pictures. Run it again to get one you can edit.</p>`;
-}
-/* Every change the editor makes is kept at once, and saved once they have changed the carousel
-   themselves. Turning to another slide changes nothing worth saving, and what the editor tidies by
-   itself as it opens (a caption pulled inside the margins) is never alone written over Stanley's draft. */
-function cxEdit(j, next, user) {
-  if (cx.j !== j) return;
-  const before = cx.d;
-  cx.d = next;
-  drafts[jobKey(j)] = next;
-  if (user && !cx.dirty) cx.dirty = next.slides !== before.slides || next.aspectRatio !== before.aspectRatio;
-  if (cx.dirty) scheduleSave();
-}
-async function uploadPhoto(j, blob) {
-  const r = await fetch(`/audit/photo?handle=${encodeURIComponent(j.handle)}&id=${encodeURIComponent(j.id)}`, { method: "POST", headers: { "content-type": blob.type || "image/jpeg" }, body: blob });
-  if (!r.ok) throw new Error((await r.text().catch(() => "")) || "That photo couldn't be saved.");
-  return (await r.json()).url;
-}
-let saveTimer = 0, savePending = null;
-function scheduleSave() {
-  const { j, d } = cx;
-  savePending = () => fetch("/audit/carousel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: j.handle, id: j.id, carousel: d }) })
-    .then((r) => r.ok, () => false)
-    .then((ok) => { if (cx.j === j) cx.ed?.update({ saveError: !ok }); });
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(flushSave, 700);
-}
-function flushSave() {
-  clearTimeout(saveTimer);
-  const go = savePending;
-  savePending = null;
-  if (go) go();
-}
-
-document.addEventListener("click", (e) => {
-  const t = e.target;
-  const act = t.closest("[data-act]");
-  const row = t.closest(".mj-row[data-job]");
-  if (act && (row || t.closest("#cx"))) {
-    const j = row ? jobOf(row.dataset.h, row.dataset.job) : cx.j;
-    if (!j) return;
-    const a = act.dataset.act;
-    if (a === "open") { cx.from = t.closest("figure") || $(".rail figure", row); return openCx(j, Number(t.closest("[data-i]")?.dataset.i || 0)); }
-    if (a === "zip") return downloadZip(j, act);
-    if (a === "again") {
-      act.disabled = true;
-      return ask(j.handle, j.prompt).then((r) => { act.disabled = false; if (r) { closeCx(); $("#mj-pending")?.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" }); } });
-    }
-  }
-  if (!$("#cx.on") || $("#cx.ed")) return;
-  if (t.closest(".cx-x") || t.id === "cx") return closeCx();
-  const thumb = t.closest("[data-cx]");
-  if (thumb) { cx.i = Number(thumb.dataset.cx); cxDraw(); }
-});
-document.addEventListener("keydown", (e) => {
-  if (!$("#cx.on")) return;
-  if (e.key === "Escape") return closeCx();
-  // The editor turns its own slides with ← and →.
-  if ($("#cx.ed") || e.target.closest("textarea, input")) return;
-  const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-  if (!step) return;
-  cx.i = (cx.i + step + cxCount()) % cxCount();
-  cxDraw();
-});
-
 /* ---------- Motion for the summary: tiles settle in, figures count up; the folded analysis lays out when opened ---------- */
 function summaryIn() {
   const tiles = $$(".sb .sb-t, .bento .tile");
@@ -703,7 +518,7 @@ function jobsView() {
   return `<section class="wide sbx jobs">
     <form class="mj-bar" id="mj-form" autocomplete="off">
       <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should they post about?" aria-label="Prompt"></textarea>
-      <div class="mj-foot"><label class="mj-pick"><span class="mj-pick-av">${avatarImg(pick)}</span><select id="mj-h" aria-label="Creator">${SANDBOX_CREATORS().map((h) => `<option value="${esc(h)}" ${h === pick ? "selected" : ""}>${esc(nameOf(h))}</option>`).join("")}</select></label><span class="sp"></span><kbd>↵</kbd>
+      <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}<span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
     <div class="mj-under"><span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
@@ -729,12 +544,6 @@ const jobsShown = (e) => {
 };
 document.addEventListener("load", jobsShown, true);
 document.addEventListener("error", jobsShown, true);
-document.addEventListener("change", (e) => {
-  if (e.target.id !== "mj-h") return;
-  state.jobsFor = e.target.value;
-  const av = $(".mj-pick-av");
-  if (av) av.innerHTML = thumbify(avatarImg(state.jobsFor));
-});
 /* While Jobs is open: the queue keeps its rows live, and a carousel that finishes moves into the list. */
 async function jobsPoll(prevQ) {
   const finished = state.queue.some((x) => x.status === "done" && prevQ.find((y) => y.id === x.id)?.status !== "done");
