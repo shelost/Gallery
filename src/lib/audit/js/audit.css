@@ -661,11 +661,6 @@ main:has(#view[data-view="library"]) { padding: 24px 24px 100px; }
 .mj-who { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 550; color: var(--ink2); text-decoration: none; }
 .mj-who .av { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 .mj-who:hover { color: var(--ink); }
-.mj-pick { display: inline-flex; align-items: center; gap: 7px; }
-.mj-pick-av { display: inline-flex; }
-.mj-pick .av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
-.mj-pick select { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 550; color: var(--ink); padding: 4px 2px; cursor: pointer; outline: none; }
-.mj-pick select:focus-visible { box-shadow: 0 0 0 2px #6355ff55; border-radius: 6px; }
 
 /* The expanded view of a carousel with a draft: the ovid engine's carousel action box (audit-editor.css),
    on Assembly's white page. */

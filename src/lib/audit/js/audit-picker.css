@@ -1,0 +1,34 @@
+/* Create's creator picker (audit-picker.js): a quiet trigger in the composer's foot, and a menu that grows
+   out of it. Shadows and spacing, no borders; no stagger on the rows, since it is opened often. */
+.cp { --cp-ease: cubic-bezier(.23, 1, .32, 1); position: relative; display: inline-flex; }
+.cp-av { display: inline-flex; flex: none; }
+.cp-av .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+.cp-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.cp-trig { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 5px; margin-left: -5px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 550; letter-spacing: -.01em; cursor: pointer; outline: none; transition: background-color .15s ease, transform .16s var(--cp-ease); }
+.cp-trig:active { transform: scale(.97); }
+.cp-trig:focus-visible { box-shadow: 0 0 0 2px rgba(91,76,255,.35); }
+.cp.open .cp-trig { background: rgba(22,22,26,.05); }
+.cp-chev { width: 14px; height: 14px; color: var(--ink3); transition: transform .2s var(--cp-ease); }
+.cp.open .cp-chev { transform: rotate(180deg); }
+@media (hover: hover) and (pointer: fine) { .cp-trig:hover { background: rgba(22,22,26,.05); } }
+
+/* Closed, it is still there, faded and a touch small, so opening and closing can turn around mid-way. */
+.cp-pop { position: absolute; top: calc(100% + 6px); left: -6px; z-index: 30; width: 248px; padding: 5px; border-radius: 14px; background: rgba(255,255,255,.98); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 18px 48px -14px rgba(20,20,40,.28), 0 4px 12px -6px rgba(20,20,40,.12), 0 0 0 .5px rgba(0,0,0,.06); opacity: 0; transform: scale(.96); visibility: hidden; pointer-events: none; transition: opacity .12s ease-out, transform .12s ease-out, visibility 0s .12s; }
+.cp.open .cp-pop { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity .18s var(--cp-ease), transform .18s var(--cp-ease), visibility 0s; }
+
+.cp-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; }
+.cp-o { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px 0 7px; border-radius: 9px; font-size: 13px; color: var(--ink); cursor: pointer; user-select: none; transition: transform .12s var(--cp-ease); }
+.cp-o .cp-n { flex: 1; }
+.cp-o.active { background: rgba(22,22,26,.05); }
+.cp-o:active { transform: scale(.98); background: rgba(22,22,26,.08); }
+.cp-o[aria-selected="true"] { font-weight: 600; }
+.cp-tick { width: 14px; height: 14px; flex: none; color: var(--acc); opacity: 0; }
+.cp-o[aria-selected="true"] .cp-tick { opacity: 1; }
+.cp-list:focus-visible .cp-o.active { box-shadow: inset 0 0 0 1.5px rgba(91,76,255,.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-pop, .cp.open .cp-pop { transform: none; }
+  .cp-trig:active, .cp-o:active { transform: none; }
+  .cp-chev { transition: none; }
+}

@@ -558,7 +558,7 @@ function jobsView() {
   return `<section class="wide sbx jobs">
     <form class="mj-bar" id="mj-form" autocomplete="off">
       <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should they post about?" aria-label="Prompt"></textarea>
-      <div class="mj-foot"><label class="mj-pick"><span class="mj-pick-av">${avatarImg(pick)}</span><select id="mj-h" aria-label="Creator">${SANDBOX_CREATORS().map((h) => `<option value="${esc(h)}" ${h === pick ? "selected" : ""}>${esc(nameOf(h))}</option>`).join("")}</select></label><span class="sp"></span><kbd>↵</kbd>
+      <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}<span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
     <div class="mj-under"><span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
@@ -584,12 +584,6 @@ const jobsShown = (e) => {
 };
 document.addEventListener("load", jobsShown, true);
 document.addEventListener("error", jobsShown, true);
-document.addEventListener("change", (e) => {
-  if (e.target.id !== "mj-h") return;
-  state.jobsFor = e.target.value;
-  const av = $(".mj-pick-av");
-  if (av) av.innerHTML = thumbify(avatarImg(state.jobsFor));
-});
 /* While Jobs is open: the queue keeps its rows live, and a carousel that finishes moves into the list. */
 async function jobsPoll(prevQ) {
   const finished = state.queue.some((x) => x.status === "done" && prevQ.find((y) => y.id === x.id)?.status !== "done");
