@@ -1,0 +1,92 @@
+/* The frame around every page: a sidebar on the left (as in Midjourney) and a slim bar over the page.
+   The sidebar slides away and comes back on transform alone; on a phone it is a sheet over the page. */
+:root { --nav-w: 248px; --nav-ease: cubic-bezier(.23, 1, .32, 1); --nav-dur: 220ms; }
+
+#nav { position: fixed; top: 0; bottom: 0; left: 0; z-index: 34; width: var(--nav-w); display: flex; flex-direction: column; background: #fbfbfc; border-right: 1px solid rgba(22,22,26,.06); transform: translateX(0); }
+html.nav-ready #nav { transition: transform var(--nav-dur) var(--nav-ease), box-shadow var(--nav-dur) var(--nav-ease); }
+html.nav-closed #nav { transform: translateX(-100%); }
+#shell { padding-left: var(--nav-w); min-width: 0; }
+html.nav-closed #shell { padding-left: 0; }
+
+.nav-top { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 10px 0 18px; flex: none; }
+.nav-mark { font-size: 15px; font-weight: 650; letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
+.nav-ib { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 9px; background: none; color: var(--ink2); cursor: pointer; transition: background .15s, color .15s, transform .12s; }
+.nav-ib:hover { background: rgba(22,22,26,.06); color: var(--ink); }
+.nav-ib:active { transform: scale(.94); }
+.nav-ib:focus-visible, .nv:focus-visible { outline: 2px solid rgba(91,76,255,.5); outline-offset: 1px; }
+.nav-ib svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+#nav-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 10px 24px; scrollbar-width: thin; }
+.nh { margin: 18px 10px 6px; font-size: 11.5px; font-weight: 550; color: var(--ink3); }
+.nv { position: relative; display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--ink2); text-decoration: none; transition: background .15s, color .15s; }
+.nv:hover { background: rgba(22,22,26,.045); color: var(--ink); }
+.nv.on { background: rgba(22,22,26,.07); color: var(--ink); font-weight: 600; }
+.nv:active { background: rgba(22,22,26,.09); }
+.nl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ni { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.nc { height: 34px; }
+.nc .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; font-size: 8.5px !important; }
+.nc .dot { display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none; animation: breathe 1.6s ease-out infinite; }
+.nc.live .dot { display: block; }
+/* Create's count: carousels being made or waiting. */
+.nb { display: none; min-width: 20px; padding: 2px 6px; border-radius: 999px; background: var(--acc); color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.nb.on { display: inline-block; }
+
+/* The bar over the page: the sidebar's button when it is away, the page's name, and a creator's three pages. */
+#bar { position: sticky; top: 0; z-index: 30; height: 56px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 22px 0 18px; background: rgba(255,255,255,.8); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
+.bar-l { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+#nav-btn { display: none; margin-left: -6px; }
+html.nav-closed #nav-btn { display: inline-grid; }
+#who { display: inline-flex; align-items: center; gap: 9px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+#who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#who .av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; font-size: 9px !important; }
+#views { justify-self: center; display: inline-flex; border: 0; background: rgba(0,0,0,.05); border-radius: 999px; padding: 3px; position: relative; overflow: visible; }
+#views[hidden] { display: none; }
+#views a { position: relative; z-index: 1; padding: 6px 18px; border-radius: 999px; font-size: 13px; font-weight: 550; color: var(--ink2); text-decoration: none; transition: color .2s; }
+#views a.on { color: var(--ink); }
+#views .seg-bg { background: #fff; border-radius: 999px; top: 3px; bottom: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.1), 0 0 0 .5px rgba(0,0,0,.04); }
+
+#nav-scrim { display: none; }
+
+/* A phone: the sidebar is a sheet that slides over the page, with a veil behind it. */
+@media (max-width: 860px) {
+  #shell, html.nav-closed #shell { padding-left: 0; }
+  #nav, html.nav-closed #nav { width: min(300px, 84vw); transform: translateX(-102%); border-right: 0; border-radius: 0 18px 18px 0; background: #fff; }
+  html.nav-open #nav { transform: translateX(0); box-shadow: 0 30px 80px -20px rgba(20,20,40,.35); }
+  #nav-x svg { display: none; }
+  #nav-x::before { content: "×"; font-size: 22px; line-height: 1; }
+  #nav-scrim { display: block; position: fixed; inset: 0; z-index: 33; background: rgba(15,15,20,.32); opacity: 0; pointer-events: none; }
+  html.nav-ready #nav-scrim { transition: opacity var(--nav-dur) var(--nav-ease); }
+  html.nav-open #nav-scrim { opacity: 1; pointer-events: auto; }
+  #nav-btn, html.nav-closed #nav-btn { display: inline-grid; }
+  #bar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 0 10px; }
+  #bar:has(#views:not([hidden])) #who > span { display: none; }
+  #views a { padding: 6px 10px; }
+  .nv { height: 40px; }
+}
+
+/* Recycle: the original and the cleaned copy side by side, every creator, as wide as the window allows. */
+main:has(#view[data-view="recycle"]) { padding: 18px 44px 96px 16px; }
+#view[data-view="recycle"] > * { max-width: none; }
+.rc-top { margin: 6px 0 6px; }
+.rc-top .sub { max-width: 760px; }
+.rc-c { margin-top: 30px; }
+h2.rc-h { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; font-size: 17px; font-weight: 650; letter-spacing: -.015em; scroll-margin-top: 68px; }
+h2.rc-h::after { display: none; }
+.rc-h a { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; }
+.rc-h a:hover span { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.rc-h .av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; font-size: 9px !important; }
+.rc-h small { font-size: 12.5px; font-weight: 450; color: var(--ink3); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.rc-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px 8px; }
+.rc-p { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 6px; overflow: hidden; }
+.rc-p img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--soft); transition: opacity .2s; }
+.rc-p:hover img { opacity: .88; }
+.rc-p:focus-visible { outline: 2px solid rgba(91,76,255,.5); outline-offset: 2px; }
+@media (max-width: 860px) {
+  main:has(#view[data-view="recycle"]) { padding: 12px 10px 80px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.nav-ready #nav, html.nav-ready #nav-scrim { transition: none; }
+  .nc .dot { animation: none; }
+}
