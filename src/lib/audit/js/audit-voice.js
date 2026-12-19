@@ -59,6 +59,7 @@ function voiceView(h) {
     ${sig?.slides?.words?.length || sig?.formulas?.length ? `<h3>Their words</h3><div class="v-words">
       ${sig.slides.words.slice(0, 14).map((w) => `<span title="${w.count} times in ${plural(w.carousels, "carousel")}">${esc(w.term)}<small>${w.count}</small></span>`).join("")}
       ${sig.formulas.slice(0, 6).map((f) => `<span class="f" title="${plural(f.carousels, "carousel")}">${esc(f.phrase)}<small>${f.carousels}</small></span>`).join("")}</div>` : ""}
+    ${v.series?.length ? `<h3>By series</h3><div class="v-series">${v.series.map((x) => seriesRow(x)).join("")}</div>` : ""}
     ${dims(v.voice?.slides, "On the slides")}
     ${patList(pats("slides"))}
     ${dims(v.voice?.captions, "In captions")}
@@ -77,4 +78,13 @@ function dimRow(d) {
       <span class="v-track"><small>${esc(d.poles[0])}</small><span class="v-bar">${dots}</span><small>${esc(d.poles[1])}</small></span>
     </summary>
     <div class="v-dx"><p>${esc(d.verdict)}</p>${d.disagreement ? `<p class="v-split">${esc(d.disagreement)}</p>` : ""}${vQuotes(d.evidence)}<p class="lt-m">${vHolds(d.holds)}${d.thin ? " · thin" : ""}</p></div></details>`;
+}
+
+/* One series' own voice, folded: its sample, its summary and its rules. */
+function seriesRow(x) {
+  const p = x.profile, s = p.sample, B = p.brief;
+  const list = (rs) => `<ul class="v-rules">${rs.map((r) => `<li><details><summary>${esc(r.rule)}${r.holds ? `<small>${vHolds(r.holds)}</small>` : ""}</summary>${vQuotes(r.evidence)}</details></li>`).join("")}</ul>`;
+  return `<details class="v-ser"><summary>${esc(x.name)}<small>${plural(s.carousels, "carousel")} · ${esc({ deep: "Deep", usable: "Usable", thin: "Thin", none: "None" }[s.level] || s.level)}</small></summary>
+    ${B?.summary ? `<p class="v-sum">${esc(B.summary)}</p>` : ""}
+    ${B ? `<div class="v-brief">${B.do?.length ? `<div><h3>Do</h3>${list(B.do)}</div>` : ""}${B.dont?.length ? `<div><h3>Never</h3>${list(B.dont)}</div>` : ""}</div>` : ""}</details>`;
 }
