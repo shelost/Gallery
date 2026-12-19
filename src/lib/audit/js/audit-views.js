@@ -379,5 +379,6 @@ function reelsView(d) {
       actions: `${r.notes ? modalBtn("Notes", r.title || "Notes", `<p>${esc(r.notes)}</p>`) : ""}<a class="btn" href="${esc(r.url)}" target="_blank" rel="noreferrer">Instagram ↗</a>`,
       title: r.title || r.code, slides: r.frames.map((f, i) => slide(f.src, `${i + 1} · ${reelTime(f.t)}`, "", "tall")).join(""), after: caption(r.caption),
     })).join("")}
-    <h2 id="generations" data-toc>Generations</h2>${genCars(d.handle) || `<p class="empty">None finished yet: the queue is still running on the sandbox.</p>`}`;
+    <h2 id="generations" data-toc>Generations</h2>${genCars(d.handle) || `<p class="empty">None finished yet: the queue is still running on the sandbox.</p>`}
+    ${stanSection(d.handle)}`;
 }
