@@ -14,6 +14,7 @@ function afterCreator() {
   if ($("#lay-part")) segMove($("#lay-part"), true);
   if ($("#lib-f")) segMove($("#lib-f"), true);
   if ($("#acct-f")) segMove($("#acct-f"), true);
+  if ($("#ser-f")) segMove($("#ser-f"), true);
   if ($(".heat-g") && !afterCreator.seen?.has(cur.h)) {
     (afterCreator.seen ??= new Set()).add(cur.h);
     heatIn();
@@ -82,7 +83,7 @@ const acctChip = (a) => {
 };
 const acctOf = (h, p) => (isHandle(p.sourceAccount) ? p.sourceAccount : h);
 /* Their posts, newest first, from the account picked above them (all of them unless one is). */
-const postsFor = (h, A) => sortedPosts(A).filter(([, p]) => !state.acct[h] || acctOf(h, p) === state.acct[h]);
+const postsFor = (h, A) => sortedPosts(A).filter(([id, p]) => (!state.acct[h] || acctOf(h, p) === state.acct[h]) && (!state.ser[h] || serOf(h, id) === state.ser[h]));
 /* The picker over their posts: All, then each account with posts here. Only when more than one has any. */
 function acctSeg(h, A) {
   const n = {};
@@ -94,14 +95,47 @@ function acctSeg(h, A) {
   const total = Object.values(n).reduce((a, b) => a + b, 0);
   return `<div class="seg seg-sm" id="acct-f" role="group" aria-label="Account">${[["", "All", total], ...accts.map((x) => [x, `@${x}`, n[x]])].map(([id, l, c]) => `<button type="button" class="${id === on ? "on" : ""}" data-acct="${esc(id)}" aria-pressed="${id === on}">${esc(l)} <small>${c}</small></button>`).join("")}</div>`;
 }
-/* Picking an account redraws only the list and its count; the picker's highlight glides over. The page stays where it is. */
-document.addEventListener("click", (e) => {
-  const b = e.target.closest("#acct-f [data-acct]");
-  if (!b || b.classList.contains("on")) return;
-  state.acct[cur.h] = b.dataset.acct;
-  for (const x of $$("[data-acct]", b.parentElement)) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }
-  segMove(b.parentElement);
-  b.scrollIntoView({ block: "nearest", inline: "nearest", behavior: RM ? "auto" : "smooth" });
+
+/* ---------- Series ----------
+   The kinds of carousel a creator makes (<h>/series.json, from daydream's scripts/ovid-series.ts): each a name, what it is,
+   its carousels and a cover for each. "other" holds what fits no series of three or more. */
+const OTHER_SERIES = "other";
+/* Their series with carousels, Other last. */
+const seriesOf = (h) => (state.series?.[h] || [])
+  .filter((s) => s && typeof s.id === "string" && Array.isArray(s.carouselIds) && s.carouselIds.length)
+  .sort((a, b) => (a.id === OTHER_SERIES) - (b.id === OTHER_SERIES));
+function serOf(h, id) {
+  const at = (state.serAt ??= {});
+  if (!at[h] || at[h].list !== state.series?.[h]) at[h] = { list: state.series?.[h], of: new Map(seriesOf(h).flatMap((s) => s.carouselIds.map((c) => [c, s.id]))) };
+  return at[h].of.get(id) || OTHER_SERIES;
+}
+const serName = (s) => (s.id === OTHER_SERIES ? "Other" : s.name);
+/* The picker over their posts by series: All, each series, Other. Only when their posts fall in more than one. */
+function serSeg(h, A) {
+  const n = {};
+  for (const [id] of sortedPosts(A)) n[serOf(h, id)] = (n[serOf(h, id)] || 0) + 1;
+  const list = seriesOf(h).filter((s) => n[s.id]);
+  if (list.length < 2) return "";
+  const on = list.some((s) => s.id === state.ser[h]) ? state.ser[h] : "";
+  const total = Object.values(n).reduce((a, b) => a + b, 0);
+  return `<div class="seg seg-sm" id="ser-f" role="group" aria-label="Series">${[["", "All", total], ...list.map((s) => [s.id, serName(s), n[s.id]])].map(([id, l, c]) => `<button type="button" class="${id === on ? "on" : ""}" data-ser="${esc(id)}" aria-pressed="${id === on}">${esc(l)} <small>${c}</small></button>`).join("")}</div>`;
+}
+/* Each series as a card: its name, how many carousels, what it is, and three of its covers. A card picks that series below. */
+function seriesSection(h, A) {
+  const list = seriesOf(h);
+  if (!list.length || (list.length === 1 && list[0].id === OTHER_SERIES)) return "";
+  const card = (s) => {
+    const covers = s.carouselIds.filter((id) => A?.posts?.[id]).slice(0, 3)
+      .map((id) => s.covers?.[id] || A.posts[id].slides?.[0]).filter(Boolean);
+    return `<button type="button" class="ser-c" data-ser-card="${esc(s.id)}">
+      <span class="ser-n">${esc(serName(s))}<small>${plural(s.carouselIds.length, "carousel")}</small></span>
+      <span class="ser-d">${esc(String(s.description || "").split(/(?<=\.)\s/)[0])}</span>
+      <span class="ser-i">${covers.map((f) => `<img loading="lazy" src="${esc(src(EXF(f, h)))}" alt="">`).join("")}</span></button>`;
+  };
+  return `<section class="blk"><h2 id="series-h" data-toc>Series</h2><div class="sers">${list.map(card).join("")}</div></section>`;
+}
+/* Redraws only their posts and the count under a picker; the page stays where it is. */
+function redrawPosts() {
   const tmp = document.createElement("div");
   tmp.innerHTML = thumbify(render());
   for (const sel of ["#ex", "#ig-old", "#posts .count"]) {
@@ -109,6 +143,26 @@ document.addEventListener("click", (e) => {
     if (now && next) now.replaceWith(next);
   }
   for (const img of $$("#ex img[data-full], #ig-old img[data-full]")) if (img.complete && img.naturalWidth) img.classList.add("in");
+}
+/* Picking in a picker glides its highlight over and redraws the list. */
+function pick(b, attr) {
+  for (const x of $$(`[${attr}]`, b.parentElement)) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }
+  segMove(b.parentElement);
+  b.scrollIntoView({ block: "nearest", inline: "nearest", behavior: RM ? "auto" : "smooth" });
+  redrawPosts();
+}
+document.addEventListener("click", (e) => {
+  const acct = e.target.closest("#acct-f [data-acct]");
+  if (acct && !acct.classList.contains("on")) { state.acct[cur.h] = acct.dataset.acct; pick(acct, "data-acct"); return; }
+  const ser = e.target.closest("#ser-f [data-ser]");
+  if (ser && !ser.classList.contains("on")) { state.ser[cur.h] = ser.dataset.ser; pick(ser, "data-ser"); return; }
+  /* A series card picks that series in the list and goes down to it. */
+  const card = e.target.closest("[data-ser-card]");
+  const to = card && $(`#ser-f [data-ser="${CSS.escape(card.dataset.serCard)}"]`);
+  if (to) {
+    if (!to.classList.contains("on")) { state.ser[cur.h] = to.dataset.ser; pick(to, "data-ser"); }
+    $("#posts")?.scrollIntoView({ block: "start", behavior: RM ? "auto" : "smooth" });
+  }
 });
 
 /* ---------- Analysis ---------- */
@@ -118,6 +172,7 @@ function analysisPage(h, A, d) {
   return `${hero(h)}${trained(h, A)}
     <div class="prog" id="prog">${progressView(h)}</div>
     <section class="blk"><h2 id="style" data-toc>Style</h2>${terse(styles(A, d))}</section>
+    ${seriesSection(h, A)}
     <section class="blk"><h2 id="uses-h" data-toc>What Assembly uses</h2>${usesBento(h)}</section>
     <section class="blk"><h2 id="cov-h" data-toc>Coverage</h2>${coverageView(h)}</section>
     ${stanSection(h)}
@@ -205,6 +260,7 @@ function postsSection(h, A, measured) {
   const legend = Object.entries(ROLE).filter(([k]) => A.roles?.[k]).map(([, r]) => `<span><i style="background:${r.c}"></i>${r.name}</span>`).join("") + `<span><i style="background:#bbb"></i>Centre line</span><span><i class="face-k"></i>Face</span>`;
   return `<section class="wide"><div class="wide-h"><h3 id="posts" data-toc>${what} on Instagram <small class="count">${posts.length}</small></h3>
       ${acctSeg(h, A)}
+      ${serSeg(h, A)}
       ${measured ? `<div class="bar-row"><label class="switch"><input type="checkbox" ${state.overlay ? "checked" : ""} onchange="setOverlay(this.checked)">Overlay</label><div class="legend">${legend}</div></div>` : ""}</div>
     <div id="ex" class="mj ${state.overlay && measured ? "analysis" : ""}">${posts.map(([id, p]) => postRow(h, A, id, p, measured)).join("")}</div></section>`;
 }
@@ -294,6 +350,7 @@ function sandboxPage(h, A) {
     ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}">${esc(day)}</h3>${js.map((j) => genRow(j, !seen.has(j.id))).join("")}`).join("")}
     <h3 class="mj-day" id="older" data-toc>Earlier, on Instagram</h3>
     ${acctSeg(h, A)}
+    ${serSeg(h, A)}
     <div class="mj" id="ig-old">${postsFor(h, A).map(([id, p]) => postRow(h, A, id, p, false)).join("")}</div>
   </section>`;
 }
