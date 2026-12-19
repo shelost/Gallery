@@ -199,7 +199,7 @@ function render() {
   const a = accts.find((x) => x.handle === t);
   if (a) return account(a);
   // A creator the pipeline knows but hasn't analysed yet: where their run is, until it is.
-  if (isCreator(t) && state.loaded) return `<h1>${esc(nameOf(t))}</h1><p class="sub">Not analysed yet.</p>${state.progress?.[t]?.steps ? `<div class="prog" id="prog">${progressView(t)}</div>` : ""}`;
+  if (isCreator(t) && state.loaded) return `<h1>${esc(nameOf(t))}</h1><p class="sub">Not analysed yet.</p>${state.progress?.[t]?.steps ? `<div class="prog" id="prog">${progressView(t)}</div>` : ""}${stanSection(t)}`;
   return `<h1>${esc(nameOf(t))}</h1><p class="empty">${state.loaded ? "There is no page here." : "Loading…"}</p>`;
 }
 function accounts() {
