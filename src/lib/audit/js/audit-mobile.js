@@ -54,6 +54,13 @@ document.addEventListener("submit", (e) => {
   if (e.target.id === "mj-form" && COARSE.matches) requestAnimationFrame(() => $("#mj-in")?.blur());
 });
 
+/* A carousel being assembled keeps its newest slide in view (audit-sandbox.js), but not under a finger that is
+   swiping along it: the rail remembers when it was last touched. */
+document.addEventListener("touchstart", (e) => {
+  const rail = e.target.closest?.(".mj-row.pend .rail");
+  if (rail) rail.dataset.touched = String(Date.now());
+}, { passive: true });
+
 /* ---------- The sidebar sheet: drag it shut ----------
    While the finger is down the sheet is the finger (1:1, the veil fading with it); let go and it either finishes
    closing or springs back, on the sheet's own CSS transition, from wherever it is. A fast flick closes it too. */
