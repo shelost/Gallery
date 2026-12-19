@@ -95,7 +95,7 @@ function genRow(j, fresh, who) {
   return `<article class="mj-row ${fresh ? "fresh" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-flip-id="${rowFid(j.handle, j.id)}">
     <div class="mj-s rail" data-act="open">${shots}</div>
     <aside class="mj-m">${who ? whoTag(j.handle) : ""}<p class="mj-p">${esc(cap1(j.prompt))}</p>
-      <div class="mj-x">${g?.grade ? `<span class="mj-g">${g.grade}/5</span>` : ""}${(() => { const v = versionAt(madeAt(j)); return v ? `<a class="mj-ver" href="/carousel/changelog#v${esc(v)}" title="Made on engine v${esc(v)}">v${esc(v)}</a>` : ""; })()}${j.carousel ? "" : `<span class="mj-baked" title="Made before drafts were kept: its slides are pictures">Pictures</span>`}<span class="sp"></span>${iconBtn("feedback", "note", "Leave feedback").replace("<button", '<button aria-expanded="false"')}${iconBtn("open", "open", "Open")}${iconBtn("zip", "zip", "Download slides as PNGs")}${iconBtn("again", "again", j.carousel ? "Run again" : "Run again as a live carousel")}<i class="mj-x-sep"></i>${iconBtn("remove", "remove", "Remove from Jobs")}</div>
+      <div class="mj-x">${g?.grade ? `<span class="mj-g">${g.grade}/5</span>` : ""}${(() => { const v = versionAt(madeAt(j)); return v ? `<a class="mj-ver" href="/carousel/changelog#v${esc(v)}" title="Made on engine v${esc(v)}${clName(v) ? `, ${esc(clName(v))}` : ""}">v${esc(v)}${clName(v) ? `<span>${esc(clName(v))}</span>` : ""}</a>` : ""; })()}${j.carousel ? "" : `<span class="mj-baked" title="Made before drafts were kept: its slides are pictures">Pictures</span>`}<span class="sp"></span>${iconBtn("feedback", "note", "Leave feedback").replace("<button", '<button aria-expanded="false"')}${iconBtn("open", "open", "Open")}${iconBtn("zip", "zip", "Download slides as PNGs")}${iconBtn("again", "again", j.carousel ? "Run again" : "Run again as a live carousel")}<i class="mj-x-sep"></i>${iconBtn("remove", "remove", "Remove from Jobs")}</div>
       ${fbHtml()}${notesHtml(j)}
     </aside></article>`;
 }
@@ -524,14 +524,16 @@ function queueKeep() {
   try { localStorage.setItem(QUEUE_H, String(h)); } catch {}
 }
 function jobsView() {
-  const jobs = (state.gens?.jobs || []).filter((j) => !j.status || j.status === "done").sort((a, b) => madeAt(b) - madeAt(a)).slice(0, 60);
+  const done = (state.gens?.jobs || []).filter((j) => !j.status || j.status === "done");
+  const kept = done.filter(cfMatch);
+  const jobs = kept.sort((a, b) => madeAt(b) - madeAt(a)).slice(0, 60);
   const groups = [];
   for (const j of jobs) {
     const day = DAY(j.createdAt);
     (groups.at(-1)?.[0] === day ? groups.at(-1)[1] : groups[groups.push([day, []]) - 1][1]).push(j);
   }
   const pick = SANDBOX_CREATORS().includes(state.jobsFor) ? state.jobsFor : "jayhoovy";
-  return `<section class="wide sbx jobs">
+  return `<section class="wide sbx jobs${cf.ov ? " ov-on" : ""}">
     <form class="mj-bar" id="mj-form" autocomplete="off">
       <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should they post about?" aria-label="Prompt"></textarea>
       <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}${seriesPick(pick)}<span class="sp"></span><kbd>↵</kbd>
@@ -541,11 +543,14 @@ function jobsView() {
     <p class="mj-sum" id="mj-count">${jobsCount()}</p>
     <div id="mj-run"${queueHold()}>${runningTable()}</div>
     <div id="mj-pending">${pendingRows(null)}</div>
+    ${done.length ? cfBar(done, kept.length) : ""}
+    ${done.length && !kept.length ? cfNone() : ""}
     ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}" data-flip-id="${fid(`d-${day}`)}">${esc(day)}</h3>${js.map((j) => genRow(j, false, true)).join("")}`).join("")}
   </section>`;
 }
 function jobsAfter() {
   sandboxRowsAfter();
+  ovWatch();
   queueKeep();
   // A picture seen before is shown at once on a redraw; only a first arrival fades up.
   for (const img of $$('.mj-row[data-job] .mj-s img')) if (img.complete || jobsSeen.has(img.currentSrc || img.src)) img.classList.add("in");

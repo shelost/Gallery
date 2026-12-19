@@ -1,6 +1,6 @@
 // Records a release of the Ovid engine on the audit page's Changelog (audit/_changelog.json in the private store).
 //
-//   node --env-file=.env.blob scripts/audit-release.mjs --version 0.0.4 --title "Readable covers" \
+//   node --env-file=.env.blob scripts/audit-release.mjs --version 0.0.4 --title "Readable covers" --name "Master Plan" \
 //     --summary "What changed, in plain words." --change "One change" --change "Another" \
 //     --numbers "Logic 0.72 → 0.88" --before handle/jobId --after handle/jobId [--at ISO]
 //     [--show handle/jobId[::note]]...                       a key creator's carousel on this version
@@ -48,6 +48,7 @@ const release = {
 	version,
 	at: opt('at') || new Date().toISOString(),
 	title: opt('title') || `v${version}`,
+	...(opt('name') ? { name: opt('name') } : {}), // its two-word name, shown beside the number
 	...(args.includes('--major') ? { major: true } : {}),
 	summary: opt('summary') || '',
 	changes: all('change'),

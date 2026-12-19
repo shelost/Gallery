@@ -39,7 +39,7 @@ const VW_ICON = {
 /* The full-screen view's own chrome: whose and what on the left, the quiet actions on the right, Photo under the slide. */
 const viewerChrome = (j) => `<div class="cx-bg"></div><div class="cx-ed"></div>
   <header class="cx-top"><span class="cx-who">${thumbify(avatarImg(j.handle))}<b>${esc(nameOf(j.handle))}</b></span><span class="cx-prompt" title="${esc(cap1(j.prompt))}">${esc(cap1(j.prompt))}</span><span class="sp"></span>
-    <button type="button" class="cx-btn txt" data-lay="open">Overlay</button><button type="button" class="cx-btn" data-cxa="download" aria-label="Download slides as PNGs" title="Download slides as PNGs">${VW_ICON.download}</button><button type="button" class="cx-btn" data-cxa="close" aria-label="Close" title="Close (Esc)">${VW_ICON.close}</button></header>
+    <button type="button" class="cx-btn txt ov-t${cf.ov ? " on" : ""}" data-lay="toggle" aria-pressed="${cf.ov}" title="Overlay, here and on every carousel in Create">Overlay</button><button type="button" class="cx-btn" data-cxa="download" aria-label="Download slides as PNGs" title="Download slides as PNGs">${VW_ICON.download}</button><button type="button" class="cx-btn" data-cxa="close" aria-label="Close" title="Close (Esc)">${VW_ICON.close}</button></header>
   <button type="button" class="cx-photo" data-cxa="photo" aria-label="Swap this slide's photo">${VW_ICON.photo}<span>Photo</span></button>`;
 
 async function openCx(j, at = 0) {
@@ -75,7 +75,10 @@ async function openCx(j, at = 0) {
         action: { label: "Download", icon: "download", onClick: () => cxDownload() },
         onClose: closeCx,
       });
-      return viewerReveal(el, j);
+      viewerReveal(el, j);
+      // Overlay is one setting for the whole page: on, every carousel opens on it.
+      if (cf.ov) layOpen();
+      return;
     }
     gsap.killTweensOf($$("#cx *"));
   }
@@ -86,6 +89,7 @@ async function openCx(j, at = 0) {
   cxSide();
   if (cx.d) layButton();
   el.classList.add("on");
+  if (cx.d && cf.ov) layOpen();
   document.documentElement.style.overflow = "hidden";
   cxIn(el, cx.from);
 }
