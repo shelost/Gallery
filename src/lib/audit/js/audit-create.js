@@ -1,4 +1,4 @@
-/* Create: filters over the finished carousels (creator, engine version, status), and one Overlay for every carousel
+/* Create: filters over the finished carousels (creator, engine version, series, status), and one Overlay for every carousel
    on the page and in the full-screen view. Both are remembered on this device.
    With Overlay on, each carousel with a draft gets the measured overlay the creator pages draw (text blocks by role,
    type size, line height, the subject band, the frame their words sit in), measured by the editor's own renderer
@@ -10,9 +10,9 @@ const cf = (() => {
   const saved = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   let f = {};
   try { f = JSON.parse(saved(CF_KEY) || "{}") || {}; } catch {}
-  return { who: f.who || "", ver: f.ver || "", st: f.st || "", ov: saved(OV_KEY) === "1" };
+  return { who: f.who || "", ver: f.ver || "", ser: f.ser || "", st: f.st || "", ov: saved(OV_KEY) === "1" };
 })();
-const cfSave = () => { try { localStorage.setItem(CF_KEY, JSON.stringify({ who: cf.who, ver: cf.ver, st: cf.st })); localStorage.setItem(OV_KEY, cf.ov ? "1" : "0"); } catch {} };
+const cfSave = () => { try { localStorage.setItem(CF_KEY, JSON.stringify({ who: cf.who, ver: cf.ver, ser: cf.ser, st: cf.st })); localStorage.setItem(OV_KEY, cf.ov ? "1" : "0"); } catch {} };
 
 /* ---------- Filters ---------- */
 const CF_STATUS = [["", "Any status"], ["graded", "Graded"], ["ungraded", "Not graded"], ["notes", "With notes"], ["live", "Editable"], ["pictures", "Pictures only"]];
@@ -24,20 +24,32 @@ const cfStatus = {
   pictures: (j) => !j.carousel,
 };
 const cfVer = (j) => versionAt(madeAt(j));
-const cfOn = () => !!(cf.who || cf.ver || cf.st);
+/* The series a carousel was written in, as "<handle>/<series id>" (series ids are each creator's own). A run
+   records it as an id or as {id, name}; runs from before series were recorded have none. */
+const cfSerId = (j) => (typeof j.series === "string" ? j.series : j.series?.id) || "";
+const cfSer = (j) => (cfSerId(j) ? `${j.handle}/${cfSerId(j)}` : "");
+const cfSerName = (j) => j.series?.name || state.series?.[j.handle]?.find((s) => s.id === cfSerId(j))?.name || cfSerId(j);
+const cfOn = () => !!(cf.who || cf.ver || cf.ser || cf.st);
 function cfMatch(j) {
-  return (!cf.who || j.handle === cf.who) && (!cf.ver || cfVer(j) === cf.ver) && (!cf.st || !cfStatus[cf.st] || cfStatus[cf.st](j));
+  return (!cf.who || j.handle === cf.who) && (!cf.ver || cfVer(j) === cf.ver) && (!cf.ser || cfSer(j) === cf.ser) && (!cf.st || !cfStatus[cf.st] || cfStatus[cf.st](j));
 }
 /* The bar over the list: a quiet select per filter, each option with how many carousels it holds, then Overlay. */
 function cfBar(all, shown) {
   const count = (pred) => all.filter(pred).length;
   const who = [...new Set(all.map((j) => j.handle))].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   const vers = clReleases().map((r) => r.version).filter((v) => all.some((j) => cfVer(j) === v));
+  /* Series show once runs record them, for the creator picked (else everyone's, each with whose it is). */
+  const sers = new Map();
+  for (const j of all) if (cfSer(j) && (!cf.who || j.handle === cf.who)) sers.set(cfSer(j), (sers.get(cfSer(j)) || 0) + 1);
+  const serLabel = (k) => { const j = all.find((x) => cfSer(x) === k); return cf.who ? cfSerName(j) : `${cfSerName(j)} · ${nameOf(j.handle)}`; };
+  /* A status nobody's carousels have yet (no grades so far, say) isn't offered, unless it is the one picked. */
+  const sts = CF_STATUS.filter(([v]) => !v || v === cf.st || count(cfStatus[v]));
   const sel = (id, label, cur, opts) => `<select class="cf-s${cur ? " on" : ""}" data-cf="${id}" aria-label="${label}">${opts.map(([v, l, n]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(l)}${n != null ? ` (${n})` : ""}</option>`).join("")}</select>`;
   return `<div class="cf" id="cf">
     ${sel("who", "Creator", cf.who, [["", "All creators"], ...who.map((h) => [h, nameOf(h), count((j) => j.handle === h)])])}
     ${sel("ver", "Engine version", cf.ver, [["", "All versions"], ...vers.map((v) => [v, `v${v}${clName(v) ? ` ${clName(v)}` : ""}`, count((j) => cfVer(j) === v)])])}
-    ${sel("st", "Status", cf.st, CF_STATUS.map(([v, l]) => [v, l, v ? count(cfStatus[v]) : null]))}
+    ${sers.size || cf.ser ? sel("ser", "Series", cf.ser, [["", "Any series"], ...[...sers].sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, serLabel(k), n])]) : ""}
+    ${sel("st", "Status", cf.st, sts.map(([v, l]) => [v, l, v ? count(cfStatus[v]) : null]))}
     ${cfOn() ? `<span class="cf-n">${shown} of ${all.length}</span><button type="button" class="cf-x" data-cf-clear>Clear</button>` : ""}
     <span class="sp"></span>
     <label class="switch cf-ov" title="Overlay on every carousel here and in the full-screen view"><input type="checkbox" id="cf-ov"${cf.ov ? " checked" : ""}>Overlay</label>
@@ -48,6 +60,8 @@ document.addEventListener("change", (e) => {
   const s = e.target.closest?.("#cf [data-cf]");
   if (s) {
     cf[s.dataset.cf] = s.value;
+    // A series belongs to one creator: picking someone else lets it go.
+    if (s.dataset.cf === "who" && cf.ser && cf.who && !cf.ser.startsWith(`${cf.who}/`)) cf.ser = "";
     cfSave();
     return jobsRedraw();
   }
@@ -55,7 +69,7 @@ document.addEventListener("change", (e) => {
 });
 document.addEventListener("click", (e) => {
   if (!e.target.closest("[data-cf-clear]")) return;
-  Object.assign(cf, { who: "", ver: "", st: "" });
+  Object.assign(cf, { who: "", ver: "", ser: "", st: "" });
   cfSave();
   jobsRedraw();
 });
@@ -93,6 +107,8 @@ async function ovRow(row) {
   const svgs = d?.slides ? await ovOf(j, d) : null;
   const rail = $(".rail", row);
   if (!svgs || !rail?.isConnected || !cf.ov) return delete row.dataset.ov;
+  // A cloud run has no pictures of its own: its slides are drawn from the draft, so make sure they are there to lay over.
+  if ($$("figure", rail).length < d.slides.length) fillRail(rail, d, false);
   if (known) rail.classList.add("analysis");
   $$("figure", rail).forEach((fig, i) => {
     $$(".ov, .scan", fig).forEach((x) => x.remove());
