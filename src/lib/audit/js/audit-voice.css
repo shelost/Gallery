@@ -1,15 +1,88 @@
-/* The little things and Voice (audit-voice.js). */
-.lt { list-style: none; margin: 0; padding: 0; max-width: 680px; }
-.lt > li { border-top: 1px solid var(--line); }
-.lt > li:first-child { border-top: 0; }
-.lt summary { display: grid; grid-template-columns: 74px 1fr; gap: 12px; padding: 12px 0; cursor: pointer; list-style: none; }
-.lt summary::-webkit-details-marker { display: none; }
-.lt-k { font-size: 11.5px; color: var(--ink3); padding-top: 2px; }
-.lt-k.inf { font-style: italic; }
-.lt-t { font-size: 15px; line-height: 1.5; color: var(--ink); }
-.lt summary:hover .lt-t { color: #000; }
-.lt-ev { margin: -4px 0 14px 86px; font-size: 12.5px; color: var(--ink2); }
-.lt-ev p { margin: 4px 0; }
+/* The top of a creator's analysis page, the little things, their words and Voice (audit-creator.js, audit-voice.js,
+   audit-cloud.js). */
+
+/* The top: who, then a row of numbers, and the pipeline in one line at its end. */
+.p-stats { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--s3) var(--s6); margin: var(--s6) 0 0; }
+.p-stats > div { display: grid; gap: 2px; }
+.p-stats b { font-size: 26px; line-height: 1; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.p-stats span { font-size: var(--t-cap); color: var(--ink3); }
+.p-run { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px 0 10px; border-radius: 999px; background: var(--tile); color: var(--ink2); font-size: var(--t-cap); font-weight: 550; text-decoration: none; transition: background-color var(--dur-1) ease; }
+.p-run i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.p-run.on { color: var(--acc-ink); background: var(--acc-soft); }
+.p-run.on i { background: var(--acc); animation: breathe 1.6s ease-out infinite; }
+.p-run.bad { color: var(--bad); }
+.p-run.bad i { background: var(--bad); }
+.p-run small { font-size: var(--t-micro); font-weight: 450; color: var(--ink3); }
+@media (hover: hover) and (pointer: fine) { .p-run:hover { background: var(--soft); } }
+.p-run:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+/* The little things: a bento of tiles, each with the slides it was drawn from. Four columns; the tiles' spans come
+   in blocks that fill them exactly (audit-voice.js ltSizes). */
+.ltb { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(124px, auto); grid-auto-flow: dense; gap: 12px; }
+.ltb-t { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; border-radius: var(--r-l); background: var(--tile); box-shadow: inset 0 0 0 1px rgba(22,22,26,.035); color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow: hidden; transition: background-color var(--dur-2) ease, transform var(--dur-1) var(--ease-out); }
+.ltb-t:active { transform: scale(.985); }
+.ltb-t:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.ltb-xl { grid-column: span 2; grid-row: span 3; }
+.ltb-tall { grid-row: span 3; }
+.ltb-wide { grid-column: span 2; grid-row: span 2; flex-direction: row; }
+.ltb-full { grid-column: span 4; grid-row: span 2; flex-direction: row; }
+.ltb-p { display: flex; gap: 6px; flex: none; padding: 10px 10px 0; }
+.ltb-p img { display: block; flex: 1; min-width: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; border-radius: 12px; background: #e9e9ed; transition: transform .6s var(--ease); }
+.ltb-xl .ltb-p { height: 232px; }
+.ltb-tall .ltb-p { height: 168px; }
+.ltb-wide .ltb-p, .ltb-full .ltb-p { width: 34%; padding: 10px 0 10px 10px; }
+.ltb-wide .ltb-p img, .ltb-full .ltb-p img { height: auto; }
+.ltb-full .ltb-p { width: 30%; }
+.ltb-b { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; padding: 14px 18px 16px; }
+.ltb-k { font-size: var(--t-cap); font-weight: 600; color: var(--ink3); }
+.ltb-k.inf { font-style: italic; }
+.ltb-h { margin-top: auto; font-size: var(--t-micro); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.ltb-x { font-size: 13.5px; line-height: 1.48; letter-spacing: -.004em; }
+.ltb-tall .ltb-x { font-size: 13px; }
+.ltb-xl .ltb-x { font-size: var(--t-lede); line-height: 1.45; letter-spacing: -.012em; }
+.ltb-full .ltb-x { font-size: 15px; max-width: 620px; }
+@media (hover: hover) and (pointer: fine) {
+  .ltb-t:hover { background: #f1f1f4; }
+  .ltb-t:hover .ltb-p img { transform: scale(1.03); }
+}
+.lt-mx { font-size: var(--t-lede); line-height: 1.5; margin: 0 0 14px; max-width: 720px; }
+.lt-mr { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+.lt-mr .sl { flex: none; }
+.lt-mb > p { font-size: var(--t-small); color: var(--ink2); margin: 6px 0; }
+.lt-mb > p.lt-mx { color: var(--ink); }
+.ltb-w { container-type: inline-size; }
+@container (max-width: 760px) {
+  .ltb { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }
+  .ltb-t, .ltb-xl, .ltb-tall, .ltb-wide, .ltb-full { grid-row: auto; }
+  .ltb-wide, .ltb-full { grid-column: span 2; }
+  .ltb-tall .ltb-p { height: auto; }
+  .ltb-tall .ltb-p img { aspect-ratio: 4 / 5; }
+  .ltb-xl .ltb-p { height: 200px; }
+}
+
+/* In their words: the floating cloud. Its words are placed by audit-cloud.js; until then (or without d3) they wrap. */
+.wc { position: relative; height: 380px; border-radius: var(--r-l); background: radial-gradient(ellipse at 50% 50%, var(--acc-soft), transparent 70%), var(--paper-2); box-shadow: inset 0 0 0 1px rgba(22,22,26,.035); overflow: hidden; user-select: none; -webkit-user-select: none; }
+.wc-w { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1; padding: 3px; font-weight: 560; letter-spacing: -.02em; color: var(--ink); cursor: grab; touch-action: none; opacity: 0; will-change: transform; transition: opacity .5s ease var(--d, 0s), color var(--dur-2) ease; }
+.wc-w.lg { font-weight: 680; letter-spacing: -.035em; }
+.wc-w.sm { color: var(--ink2); font-weight: 500; }
+.wc-w.ph { font-family: var(--serif); font-style: italic; font-weight: 500; letter-spacing: -.01em; }
+.wc.on .wc-w { opacity: 1; }
+.wc.on:hover .wc-w { opacity: .5; }
+.wc.on .wc-w:hover, .wc.on .wc-w.held { opacity: 1; color: var(--acc-ink); }
+.wc.drag, .wc.drag .wc-w { cursor: grabbing; }
+.wc.flat { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 6px 14px; height: auto; padding: 28px; }
+.wc.flat .wc-w { position: static; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .wc-w, .ltb-t, .ltb-p img { transition: none; }
+  .ltb-t:hover .ltb-p img, .ltb-t:active { transform: none; }
+  .p-run.on i { animation: none; }
+}
+@media (max-width: 640px) {
+  .wc { height: 320px; }
+  .p-stats { gap: var(--s3) var(--s5); }
+  .p-run { margin-left: 0; }
+}
+
 .lt-m { font-size: 11.5px; color: var(--ink3); }
 .lt-m a, .v-q a { color: inherit; }
 .v-q { list-style: none; margin: 6px 0; padding: 0; }

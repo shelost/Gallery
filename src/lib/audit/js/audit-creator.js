@@ -10,7 +10,7 @@ function creatorView(h, d) {
   return analysisPage(h, A, d);
 }
 function afterCreator() {
-  if (state.view === "analysis") { afterDeep(); summaryIn(); }
+  if (state.view === "analysis") { afterDeep(); summaryIn(); cloudMount(cur.h); }
   if ($("#lay-part")) segMove($("#lay-part"), true);
   if ($("#lib-f")) segMove($("#lib-f"), true);
   if ($("#acct-f")) segMove($("#acct-f"), true);
@@ -50,6 +50,12 @@ function trained(h, A) {
   const S = johnStats(A), lib = state.libs?.[h] || {}, reels = isReels(A);
   const photos = (lib.converted || []).length;
   return `<p class="trained">Trained on <b>${plural(S.posts, reels ? "reel" : "carousel")}</b>, <b>${plural(S.slides, reels ? "frame" : "slide")}</b> and <b>${plural(S.lines, "line")}</b> of text${photos ? `, with <b>${plural(photos, "photo")}</b> cleaned of words for Assembly to use` : ""}.</p>`;
+}
+/* The analysis page's top: the few numbers worth a glance, and the pipeline in one line (its timeline is further down). */
+function heroStats(h, A) {
+  const S = johnStats(A), reels = isReels(A), photos = (state.libs?.[h]?.converted || []).length;
+  const n = (v, label) => `<div><b>${v.toLocaleString("en-US")}</b><span>${label}</span></div>`;
+  return `<div class="p-stats">${n(S.posts, reels ? "reels" : "carousels")}${n(S.slides, reels ? "frames" : "slides")}${n(S.lines, "lines read")}${photos ? n(photos, "clean photos") : ""}${progChip(h)}</div>`;
 }
 function hero(h, size = 72) {
   const me = P(h), accts = accountsOf(h);
@@ -169,13 +175,16 @@ document.addEventListener("click", (e) => {
 function analysisPage(h, A, d) {
   if (!state.uses?.[h]) getJson(`${h}/uses.json`).then((u) => { if (u) { (state.uses ??= {})[h] = u; if (cur.h === h && state.view === "analysis" && $("#uses")) $("#uses").outerHTML = usesBento(h); } });
   if (!(h in (state.coverage ??= {}))) getJson(`${h}/coverage.json`).then((c) => { state.coverage[h] = c; if (cur.h === h && state.view === "analysis" && $("#cov")) $("#cov").outerHTML = coverageView(h); });
-  return `${hero(h)}${trained(h, A)}
-    <div class="prog" id="prog">${progressView(h)}</div>
-    ${voiceSections(h)}
+  voiceLoad(h);
+  return `<div class="p-top">${hero(h)}${heroStats(h, A)}</div>
+    <section class="blk"><h2 id="little-h" data-toc>The little things</h2>${littleView(h)}</section>
+    <section class="blk"><h2 id="cloud-h" data-toc>In their words</h2>${cloudView(h)}</section>
     <section class="blk"><h2 id="style" data-toc>Style</h2>${terse(styles(A, d))}</section>
+    <section class="blk"><h2 id="voice-h" data-toc>Voice</h2>${voiceView(h)}</section>
     ${seriesSection(h, A)}
     <section class="blk"><h2 id="uses-h" data-toc>What Assembly uses</h2>${usesBento(h)}</section>
     <section class="blk"><h2 id="cov-h" data-toc>Coverage</h2>${coverageView(h)}</section>
+    ${state.progress?.[h]?.steps ? `<section class="blk"><h2 id="prog-h" data-toc>Pipeline</h2><div class="prog" id="prog">${progressView(h)}</div></section>` : ""}
     ${stanSection(h)}
     ${postsSection(h, A, true)}
     <details class="more blk"><summary>More<small>Layouts and notes</small></summary>

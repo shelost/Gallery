@@ -1,15 +1,15 @@
 /* Voice (voice.json): how they write, judged in layers, and the little things it noticed. Read from the private store at runtime; nothing of theirs is in this repo. */
 
-function voiceSections(h) {
-  if (!(h in (state.voice ??= {}))) {
-    state.voice[h] = undefined;
-    getJson(`${h}/voice.json`).then((v) => {
-      state.voice[h] = v;
-      for (const el of $$("[data-voice]")) if (el.dataset.h === h) el.outerHTML = el.dataset.voice === "little" ? littleView(h) : voiceView(h);
-    });
-  }
-  return `<section class="blk"><h2 id="little-h" data-toc>The little things</h2>${littleView(h)}</section>
-    <section class="blk"><h2 id="voice-h" data-toc>Voice</h2>${voiceView(h)}</section>`;
+/* voice.json is asked for once per creator; when it lands, each part of the page drawn from it is drawn again where it stands. */
+function voiceLoad(h) {
+  if (h in (state.voice ??= {})) return;
+  state.voice[h] = undefined;
+  getJson(`${h}/voice.json`).then((v) => {
+    state.voice[h] = v;
+    const redraw = { little: littleView, voice: voiceView, cloud: cloudView };
+    for (const el of $$("[data-voice]")) if (el.dataset.h === h) el.outerHTML = thumbify(redraw[el.dataset.voice](h));
+    if (cur?.h === h && state.view === "analysis") cloudMount(h);
+  });
 }
 
 const vAt = (h, kind) => `data-voice="${kind}" data-h="${esc(h)}"`;
@@ -19,21 +19,68 @@ const vQuote = (e) => `<li><q>${esc(e.quote)}</q><small>${e.source === "caption"
 const vQuotes = (ev) => (ev?.length ? `<ul class="v-q">${ev.map(vQuote).join("")}</ul>` : "");
 const vRange = (d) => (!d ? "—" : d.p25 === d.p75 ? `${d.median}` : `${Math.round(d.p25)}–${Math.round(d.p75)}`);
 
+/* The little things, as a bento: each tile shows the slides it was drawn from and opens to its evidence.
+   Tiles come in blocks that fill the four columns exactly (a big one beside two tall ones, then two wide, then
+   the first block mirrored), so the grid stays tidy however many there are; a short last block widens to fill its row. */
+const LT_KIND = { habit: "Habit", effort: "Effort", change: "Over time", goal: "Inferred", word: "Words" };
+const LT_BLOCKS = [["xl", "tall", "tall"], ["wide", "wide"], ["tall", "tall", "xl"], ["wide", "wide"]];
+const LT_PICS = { xl: 3, tall: 1, wide: 1, full: 2 };
+/* The pictures a little thing points at: its slides ("<post>#<n>"), then the covers of its carousels. */
+function ltPics(h, t) {
+  const posts = state.deep?.[h]?.posts || {};
+  const at = (ref) => { const [id, n] = String(ref).split("#"); return posts[id]?.slides?.[(+n || 1) - 1]; };
+  const files = [...(t.slides || []).map(at), ...(t.carousels || []).map((id) => posts[id]?.slides?.[0])].filter(Boolean);
+  return [...new Set(files)].map((f) => EXF(f, h));
+}
+/* Each little thing with its tile size. In a block, the big tile goes to the one with the most pictures. */
+function ltSizes(items) {
+  const out = [];
+  for (let i = 0, b = 0; i < items.length; b++) {
+    const block = LT_BLOCKS[b % LT_BLOCKS.length], left = items.length - i;
+    const sizes = left >= block.length ? block : left === 1 ? ["full"] : ["wide", "wide"];
+    const group = items.slice(i, i + sizes.length);
+    const xl = sizes.indexOf("xl");
+    if (xl >= 0) {
+      const best = group.reduce((m, t) => (t.pics.length > m.pics.length ? t : m), group[0]);
+      const rest = group.filter((t) => t !== best);
+      rest.splice(xl, 0, best);
+      group.splice(0, group.length, ...rest);
+    }
+    group.forEach((t, k) => out.push([t, sizes[k]]));
+    i += sizes.length;
+  }
+  return out;
+}
 function littleView(h) {
   const v = state.voice?.[h];
   if (v === undefined) return `<div ${vAt(h, "little")}><p class="empty">Loading…</p></div>`;
-  const items = v?.littleThings || [];
+  const items = (v?.littleThings || []).map((t, i) => ({ ...t, i, pics: ltPics(h, t) }));
   if (!items.length) return `<div ${vAt(h, "little")}><p class="empty">${v ? "Too few carousels to say." : "Not studied yet."}</p></div>`;
-  const KIND = { habit: "Habit", effort: "Effort", change: "Over time", goal: "Inferred", word: "Words" };
-  return `<ol ${vAt(h, "little")} class="lt">${items.map((t) => `<li><details>
-      <summary><span class="lt-k${t.inference ? " inf" : ""}">${KIND[t.kind] || "Habit"}</span><span class="lt-t">${esc(t.text)}</span></summary>
-      <div class="lt-ev">
-        ${t.quote ? vQuotes([t.quote]) : ""}
-        ${t.detail ? `<p>${esc(t.detail)}</p>` : ""}
-        <p class="lt-m">${t.holds ? `${vHolds(t.holds)} · ` : ""}${t.carousels.map((id) => `<a href="https://www.instagram.com/p/${esc(id)}/" target="_blank" rel="noreferrer">${esc(id)}</a>`).join(" ")}${t.slides?.length ? ` · slides ${t.slides.map((s) => esc(s.split("#")[1] || s)).join(", ")}` : ""}</p>
-        <p class="lt-m">Seen by ${esc(vModel(t.by))}; ${esc(vModel(t.check?.model))} ${t.check?.verdict === "supported" ? "agreed" : "agreed in part"}${t.check?.note ? `: ${esc(t.check.note)}` : ""}</p>
-      </div></details></li>`).join("")}</ol>`;
+  return `<div ${vAt(h, "little")} class="ltb-w"><div class="ltb">${ltSizes(items).map(([t, size]) => {
+    const pics = t.pics.slice(0, LT_PICS[size]);
+    return `<button type="button" class="ltb-t ltb-${size}${pics.length ? "" : " bare"}" data-lt="${t.i}">
+      ${pics.length ? `<span class="ltb-p">${pics.map((p) => `<img loading="lazy" src="${esc(src(p))}" alt="">`).join("")}</span>` : ""}
+      <span class="ltb-b"><span class="ltb-k${t.inference ? " inf" : ""}">${esc(LT_KIND[t.kind] || "Habit")}</span>
+      <span class="ltb-x">${esc(t.text)}</span>${t.holds ? `<span class="ltb-h">${esc(vHolds(t.holds))}</span>` : ""}</span></button>`;
+  }).join("")}</div></div>`;
 }
+/* A tile opens to what it rests on: every slide it points at, the quote, the detail, and who saw it and who checked. */
+function ltOpen(tile) {
+  const h = cur.h, t = state.voice?.[h]?.littleThings?.[+tile.dataset.lt];
+  if (!t) return;
+  const pics = ltPics(h, t);
+  modal(LT_KIND[t.kind] || "Habit", `<div class="lt-mb">
+    <p class="lt-mx">${esc(t.text)}</p>
+    ${pics.length ? `<div class="rail lt-mr" data-group>${pics.map((p) => slide(p)).join("")}</div>` : ""}
+    ${t.quote ? vQuotes([t.quote]) : ""}
+    ${t.detail ? `<p>${esc(t.detail)}</p>` : ""}
+    <p class="lt-m">${t.holds ? `${esc(vHolds(t.holds))} · ` : ""}${(t.carousels || []).map((id) => `<a href="https://www.instagram.com/p/${esc(id)}/" target="_blank" rel="noreferrer">${esc(id)}</a>`).join(" ")}</p>
+    <p class="lt-m">Seen by ${esc(vModel(t.by))}; ${esc(vModel(t.check?.model))} ${t.check?.verdict === "supported" ? "agreed" : "agreed in part"}${t.check?.note ? `: ${esc(t.check.note)}` : ""}</p></div>`, tile, "wide lt-modal");
+}
+document.addEventListener("click", (e) => {
+  const tile = e.target.closest(".ltb [data-lt]");
+  if (tile) ltOpen(tile);
+});
 
 function voiceView(h) {
   const v = state.voice?.[h];
