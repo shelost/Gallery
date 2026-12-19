@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { get, list, put } from '@vercel/blob';
+import { readJson, recount, writeJson } from './audit-spend.mjs';
 
 const SAHASRA = process.env.SAHASRA_DIR;
 if (!SAHASRA) throw new Error('Set SAHASRA_DIR to the sahasra checkout that runs the sandbox.');
@@ -112,9 +113,29 @@ async function writeFeedback(handle) {
 	await writeFile(file, JSON.stringify({ notes, removed }, null, 1));
 }
 
+/*
+ * What a job's own model calls cost (the plan, the logic check): audit-cost-tap.mjs, preloaded into
+ * generate.ts, writes each reply's cost to <tap>; it is kept in _spend/scripts.json under the job, and the
+ * Mac's spending is counted again (audit-spend.mjs), with Stanley's calls from the sandbox's ledger.
+ */
+const TAP = join(import.meta.dirname, 'audit-cost-tap.mjs');
+const tapFile = (item) => join(FILES, '_spend', 'taps', `${item.id}.jsonl`);
+async function keepCost(item, jobId) {
+	const lines = (await readFile(tapFile(item), 'utf8').catch(() => '')).split('\n').filter(Boolean).map((l) => JSON.parse(l));
+	await rm(tapFile(item), { force: true });
+	const scripts = (await readJson('_spend/scripts.json', token)) || {};
+	if (lines.length) {
+		const cost = lines.reduce((n, l) => n + (l.cost || 0), 0);
+		scripts[`${item.handle}/${jobId || item.id}`] = { at: lines[0].at, cost, calls: lines.length, unpriced: lines.filter((l) => l.cost == null).length };
+		await writeJson('_spend/scripts.json', scripts, token);
+	}
+	await recount({ sahasra: SAHASRA, audit: AUDIT, token });
+}
+
 function generate(item) {
 	return new Promise((ok) => {
-		const child = spawn('bun', ['scripts/assembly-audit/generate.ts', item.handle, item.prompt], { cwd: SAHASRA, env: { ...process.env, CONDUCTOR_PORT: PORT, AUDIT_DIR: AUDIT, PARALLEL: '1' } });
+		const env = { ...process.env, CONDUCTOR_PORT: PORT, AUDIT_DIR: AUDIT, PARALLEL: '1', OVID_COST_FILE: join(process.cwd(), tapFile(item)) };
+		const child = spawn('bun', ['--preload', TAP, 'scripts/assembly-audit/generate.ts', item.handle, item.prompt], { cwd: SAHASRA, env });
 		let out = '';
 		let showing = false;
 		child.stdout.on('data', (d) => {
@@ -128,7 +149,8 @@ function generate(item) {
 		child.stderr.on('data', (d) => (out += d));
 		child.on('close', () => {
 			const done = out.match(/^DONE \S+\/gens\/(\S+)/m), fail = out.match(/^FAIL \S+\/gens\/\S+ (.*)$/m);
-			ok(done ? { id: done[1] } : { error: (fail?.[1] || crashReason(out)).slice(0, 200) });
+			const started = [...out.matchAll(/^START \S+\/gens\/(\S+)$/gm)].at(-1)?.[1];
+			ok(done ? { id: done[1] } : { error: (fail?.[1] || crashReason(out)).slice(0, 200), started });
 		});
 	});
 }
@@ -143,6 +165,8 @@ async function take(item) {
 	await save(item);
 	await progress(item.handle, 'running', item.prompt.slice(0, 80));
 	await writeFeedback(item.handle).catch((e) => console.log(item.handle, 'feedback not read:', e.message));
+	await mkdir(dirname(tapFile(item)), { recursive: true });
+	await rm(tapFile(item), { force: true });
 	const r = await generate(item);
 	if (r.id) {
 		const from = join(AUDIT, item.handle, 'gens', r.id), to = join(FILES, item.handle, 'gens', r.id);
@@ -164,6 +188,7 @@ async function take(item) {
 		await progress(item.handle, 'failed', r.error);
 	}
 	await save(item);
+	await inOrder(() => keepCost(item, r.id || r.started)).catch((e) => console.log(item.handle, 'cost not counted:', e.message));
 	console.log(item.handle, item.status, item.jobId || item.error || '');
 }
 
@@ -174,6 +199,8 @@ for (const item of await queued(['running']).catch(() => [])) {
 	Object.assign(item, { status: 'queued', live: undefined, jobId: undefined });
 	await save(item);
 }
+// What the Mac has spent so far, counted again at start, so a restart picks up runs made while it was off.
+await recount({ sahasra: SAHASRA, audit: AUDIT, token }).catch((e) => console.log('spending not counted:', e.message));
 console.log(`Waiting for sandbox requests, up to ${MAX} at once…`);
 // A sandbox that is down or restarting is waited for, rather than failing every request in the queue.
 const sandboxUp = () => fetch(`http://127.0.0.1:${PORT}/`, { signal: AbortSignal.timeout(10_000) }).then(() => true, () => false);
