@@ -41,7 +41,7 @@ function changelogView() {
   if (cl.doc === undefined) return `<section class="cl wide"><div class="eg-state"><i class="eg-spin"></i><p>Loading the changelog…</p></div></section>`;
   const rs = clReleases();
   return `<section class="cl wide"><div class="cl-in">
-    <header class="cl-head"><h1>Changelog</h1><p class="sub">Every version of the engine, with John, Jess, Amanda and Rana in each.</p></header>
+    <header class="cl-head"><h1>Changelog</h1></header>
     ${rs.length ? rs.map(clRelease).join("") : `<p class="empty">No releases yet.</p>`}
   </div></section>`;
 }

@@ -167,7 +167,7 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; position: relative; }
 .seg button { flex: 1; border: 0; background: none; font-size: 11.5px; padding: 6px 0; cursor: pointer; color: var(--ink2); position: relative; z-index: 1; transition: color .2s; }
 .seg button.on { color: #fff; }
-.seg .seg-bg { position: absolute; top: 0; bottom: 0; background: var(--ink); border-radius: 7px; z-index: 0; }
+.seg .seg-bg { position: absolute; top: 0; bottom: 0; left: 0; background: var(--ink); border-radius: 7px; z-index: 0; transition: transform .28s cubic-bezier(.23, 1, .32, 1), width .28s cubic-bezier(.23, 1, .32, 1), opacity .15s ease; }
 .score { font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 
 /* Side by side rows */
@@ -339,7 +339,7 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .prog-t { margin-left: auto; color: var(--ink3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .prog-l { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); margin: 12px 0 0; padding: 0; list-style: none; }
 .prog-l::before, .prog-l::after { content: ""; position: absolute; top: 5px; left: 6.25%; right: 6.25%; height: 2px; border-radius: 1px; background: var(--line); }
-.prog-l::after { right: auto; width: calc(87.5% * var(--done)); background: var(--ink); transition: width .6s var(--ease); }
+.prog-l::after { background: var(--ink); transform-origin: left; transform: scaleX(var(--done)); transition: transform .6s var(--ease); }
 .prog-l li { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--ink3); text-align: center; }
 .prog-l li i { width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--line); }
 .prog-l li.done { color: var(--ink); }
@@ -349,7 +349,8 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .prog-l li.running { color: #4b3fe0; }
 .prog-l li.running i { background: #6355ff; animation: breathe 1.6s ease-out infinite; }
 .prog-l li small { font-size: 10px; color: var(--ink3); font-variant-numeric: tabular-nums; min-height: 12px; }
-@keyframes breathe { 0% { box-shadow: 0 0 0 0 rgba(99,85,255,.45); } 100% { box-shadow: 0 0 0 9px rgba(99,85,255,0); } }
+/* A pulse fades in place (opacity, on the compositor) rather than repainting a growing shadow ring every frame. */
+@keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .prog-l li.running i { animation: none; } .prog-l::after { transition: none; } }
 
 /* ---------- A creator's pages ---------- */
@@ -872,3 +873,57 @@ body:has(#view[data-view="changelog"]) { background: #fff; }
 .cl-r.major .cl-body h2 { font-size: 30px; }
 .cl-ch { color: var(--ink); font-size: 14px; }
 @media (max-width: 760px) { .cl-r { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Loading and motion that stay on the compositor ---------- */
+/* A thumbnail stays out of sight until it has arrived, then fades up (the .sl transition), instead of painting in halves. */
+#view img[data-full]:not(.in) { opacity: 0; }
+#view[data-view="jobs"] .mj-s .sl img { transition: transform .6s var(--ease-out), opacity .3s ease, filter .3s ease; }
+/* Waiting slides shimmer with a light band that slides across (transform), not a gradient repainted every frame. */
+.sl.lv.ph, .mj-row.pend .sl.ph, #view[data-view="jobs"] .mj-row.pend .sl.ph, #view[data-view="jobs"] .sl.lv.ph { background: #f2f2f4; animation: none; }
+.sl.lv.ph::after, .mj-row.pend .sl.ph::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.6) 50%, transparent 70%); transform: translateX(-100%); animation: sweep 1.6s linear infinite; }
+.mj-row.pend.failed .sl.ph::after { animation: none; opacity: 0; }
+@keyframes sweep { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .sl.lv.ph::after, .mj-row.pend .sl.ph::after { animation: none; opacity: 0; } }
+
+/* ---------- Calm: smaller headings, more room, less chrome ---------- */
+/* Plain paper: no glow, no dot grid. The sidebar sits on it with no fill or rule of its own (audit-shell.css). */
+body { background: #fff; }
+h1 { font-size: 26px; line-height: 1.15; font-weight: 650; letter-spacing: -.022em; }
+h2 { font-size: 19px; line-height: 1.25; font-weight: 600; letter-spacing: -.014em; }
+h2::after { display: none; }
+h3 { font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }
+.car-t { font-size: 17px; font-weight: 650; letter-spacing: -.015em; }
+.big { font-size: 26px; font-weight: 650; }
+.score { font-size: 22px; }
+.sb-num b, .sb-place b { font-size: 24px; }
+.sb-ph .big { font-size: 30px; }
+.cl-head h1 { font-size: 26px; font-weight: 650; letter-spacing: -.022em; }
+.cl-body h2, .cl-r.major .cl-body h2 { font-size: 19px; font-weight: 600; letter-spacing: -.014em; }
+.cl-r { padding-top: 52px; }
+/* Tiles: no gradient rims, no hover lift. */
+.sb-t { border: 0; background: var(--tile); transition: none; }
+@media (hover: hover) { .sb-t:hover { transform: none; box-shadow: none; } }
+
+/* Study pages (Fonts, Device test): room around the page and between its sections. */
+main:has(#view[data-view="study"]) { padding: 64px 72px 160px; }
+#view[data-view="study"] > h2 { margin: 80px 0 20px; }
+#view[data-view="study"] > h1 + h2 { margin-top: 44px; }
+.fontcard { padding: 32px 36px 30px; margin: 16px 0 0; gap: 40px; border-radius: 18px; }
+.fontcard .spec-big { font-size: 44px; letter-spacing: -.02em; margin: 0 0 14px; }
+.fontcard .spec-line { font-size: 18px; }
+.fontcard .weights { font-size: 16px; gap: 14px; margin-top: 14px; }
+.fontcard .spec-glyphs { font-size: 13px; margin-top: 14px; }
+.fontcard .rank { display: block; margin-bottom: 14px; }
+.fontcard .uses .big { font-size: 30px; }
+.seen { gap: 16px; margin: 0; }
+.seen div { padding: 20px 22px; border-radius: 14px; }
+.seen b { font-size: 20px; margin-bottom: 8px; }
+.specs { margin-top: 80px; }
+.spec { gap: 24px; padding: 32px 0; }
+@media (max-width: 860px) {
+  h1, .cl-head h1 { font-size: 22px; } h2 { font-size: 17px; }
+  main:has(#view[data-view="study"]) { padding: 32px 20px 120px; }
+  #view[data-view="study"] > h2, .specs { margin-top: 56px; }
+  .fontcard { padding: 22px; gap: 20px; } .fontcard .spec-big { font-size: 34px; }
+}
+

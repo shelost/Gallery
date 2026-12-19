@@ -41,7 +41,11 @@ function addCreators(progress, manifest) {
 }
 
 async function load() {
+  // Carousels on Jobs and the Sandbox are drawn by the renderer: fetch it while the data comes in, not after.
+  if (state.tab === "jobs" || state.view === "sandbox") RENDER().catch(() => {});
   // The page's own edits to jobs (removed, feedback) come with the first paint, so a removed job never flashes in.
+  // The queue comes behind the first paint; Create holds its last height for it meanwhile (queueHold).
+  const live = livePoll(true);
   const [j, m, an, gens, clean, progress, , , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), fetch("/audit/progress", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null), loadJobEdits(), clLoad(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
   Object.assign(state, { john: j, manifest: m, gens, clean: clean || {}, collected: c.filter(Boolean) });
   if (progress) state.progress = progress;
@@ -66,7 +70,7 @@ async function load() {
       h === "jayhoovy" ? null : fetch(src(`${h}/examples/avatar.png`), { method: "HEAD" }).then((r) => (state.avatars[h] = r.ok), () => {}),
     ]),
     gradesLoad(),
-    livePoll(true),
+    live,
   ]);
   state.loaded = true;
   draw(true, true);
@@ -79,7 +83,7 @@ const pageName = (t) => (isCreator(t) ? nameOf(t) : PAGES.find(([id]) => id === 
 /* The bar over the page: its name, and a creator's three pages. */
 function drawBar() {
   const t = state.tab, creator = isCreator(t);
-  $("#who").innerHTML = `${creator ? avatarImg(t) : ""}<span>${esc(pageName(t))}</span>`;
+  $("#who").innerHTML = thumbify(`${creator ? avatarImg(t) : ""}<span>${esc(pageName(t))}</span>`);
   document.title = `${pageName(t)} · Carousel`;
   const views = $("#views");
   const pages = creator && (state.deep[t] || !state.loaded);
@@ -112,7 +116,7 @@ function drawNav() {
     <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}
     <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
   const list = $("#nav-list");
-  if (list.dataset.html !== html) { list.innerHTML = html; list.dataset.html = html; }
+  if (list.dataset.html !== html) { list.innerHTML = thumbify(html); list.dataset.html = html; }
 }
 
 /* Open and close the sidebar. On a computer it slides away and the page follows it; the choice is remembered.
@@ -195,7 +199,7 @@ function render() {
   const a = accts.find((x) => x.handle === t);
   if (a) return account(a);
   // A creator the pipeline knows but hasn't analysed yet: where their run is, until it is.
-  if (isCreator(t) && state.loaded) return `<h1>${esc(nameOf(t))}</h1><p class="sub">Not analysed yet. This page fills in when the analysis lands.</p>${state.progress?.[t]?.steps ? `<div class="prog" id="prog">${progressView(t)}</div>` : ""}`;
+  if (isCreator(t) && state.loaded) return `<h1>${esc(nameOf(t))}</h1><p class="sub">Not analysed yet.</p>${state.progress?.[t]?.steps ? `<div class="prog" id="prog">${progressView(t)}</div>` : ""}`;
   return `<h1>${esc(nameOf(t))}</h1><p class="empty">${state.loaded ? "There is no page here." : "Loading…"}</p>`;
 }
 function accounts() {
@@ -206,14 +210,18 @@ function accounts() {
   });
 }
 
-let drawing = null;
-/* Swap the page: the old one drifts up and out, the new one rises in. quiet: redraw in place, keeping the scroll. */
+let drawing = null, drawn = "";
+/* Swap the page: the old one fades out where it is, the new one rises in as one piece. quiet: redraw in place, keeping the scroll.
+   A quiet redraw that would draw exactly what is there is skipped, so drawn slides and loaded pictures stay. */
 function draw(first, quiet) {
   const v = $("#view");
   const y = scrollY;
   const swap = () => {
+    const html = thumbify(render());
+    if (quiet && html === drawn && v.childElementCount) return;
+    drawn = html;
     const restore = quiet ? keepInputs() : null;
-    v.innerHTML = render();
+    v.innerHTML = html;
     v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "engine", "changelog"].includes(state.tab) ? state.tab : state.tab === "detext" ? "recycle" : "study";
     after();
     if (quiet) { restore(); scrollTo(0, y); return; }
@@ -223,12 +231,14 @@ function draw(first, quiet) {
     gsap.set(v, { opacity: 1, y: 0 });
     if (state.tab === "jobs") return jobsEnter(v);
     if (state.tab === "engine") return;
-    gsap.from(v.children, { opacity: 0, y: 12, duration: 0.55, ease: "expo.out", stagger: { each: 0.025, from: "start" }, clearProps: "opacity,transform" });
+    /* One entrance for the page as a whole: moving between pages is frequent, so nothing inside it waits its turn. */
+    drawing = gsap.fromTo(v, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.24, ease: "expo.out", overwrite: true, clearProps: "transform" });
   };
   drawBar();
   if (first || quiet) return swap();
   drawing?.kill();
-  drawing = gsap.to(v, { opacity: 0, y: -6, duration: T(0.14), ease: "power2.in", onComplete: swap });
+  /* The old page fades where it is (no drift), quickly, so the new one is not kept waiting. */
+  drawing = gsap.to(v, { opacity: 0, duration: T(0.09), ease: "power1.out", overwrite: true, onComplete: swap });
 }
 function after() {
   const v = $("#view");
@@ -241,6 +251,7 @@ function after() {
   if (state.tab === "devices") fillShots();
   if (state.tab === "detext") detextAfter();
   buildOutline();
+  for (const img of $$("img[data-full]", v)) if (img.complete && img.naturalWidth) img.classList.add("in");
   reveal(v);
 }
 
@@ -259,7 +270,9 @@ function outlineActive() {
   const cur = heads.filter((h) => h.getBoundingClientRect().top < innerHeight * 0.3).pop() || heads[0];
   for (const el of $$("#outline [data-to]")) el.classList.toggle("on", el.dataset.to === cur?.id);
 }
-addEventListener("scroll", outlineActive, { passive: true });
+/* Scrolling asks once a frame, not once per event: the headings' positions are read in one batch. */
+let olFrame = 0;
+addEventListener("scroll", () => { if (!olFrame) olFrame = requestAnimationFrame(() => { olFrame = 0; outlineActive(); }); }, { passive: true });
 document.addEventListener("click", (e) => {
   const a = e.target.closest("#outline [data-to]");
   if (!a) return;
