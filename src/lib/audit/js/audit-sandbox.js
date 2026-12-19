@@ -105,11 +105,13 @@ const whoTag = (h) => `<a class="mj-who" href="${esc(pathOf(h, "sandbox"))}">${a
 const scopeH = () => (state.tab === "jobs" ? null : cur?.h);
 /* On Jobs a failed request stays for three hours, so one bad afternoon does not bury what is running. */
 const inScope = (q, h = scopeH()) => (h ? q.handle === h : q.status !== "failed" || Date.now() - Date.parse(q.endedAt || q.at) < 108e5);
-/* The Mac sandbox's own requests, in the order its runner takes them: a batch re-run (`redo`) after
-   someone waiting on the page, then oldest first (scripts/audit-runner.mjs). */
+/* The Mac sandbox's own requests, in the order its runner takes them (src/lib/audit/queue-order.js, the same rule):
+   a prompt typed on this page before anything a script queued, then a batch re-run (`redo`) after the rest, oldest first. */
 const onMac = (q) => q.engine !== "cloud";
 const macOnline = () => !!state.mac && Date.now() - Date.parse(state.mac.at) < 9e4;
-const macWaiting = () => state.queue.filter((q) => onMac(q) && q.status === "queued").sort((a, b) => !!a.redo - !!b.redo || (a.at || "").localeCompare(b.at || ""));
+const isManual = (q) => q?.source === "manual";
+const takeOrder = (a, b) => isManual(b) - isManual(a) || !!a.redo - !!b.redo || (a.at || "").localeCompare(b.at || "");
+const macWaiting = () => state.queue.filter((q) => onMac(q) && q.status === "queued").sort(takeOrder);
 function macQueued(q) {
   if (!macOnline()) return "Queued on the Mac · its sandbox is offline";
   const n = macWaiting().findIndex((w) => w.id === q.id) + 1, max = state.mac.max;
@@ -170,7 +172,7 @@ const waitLine = (q) => (q.status === "running" ? clock(elapsed(q)) : `waiting $
 function runningTable() {
   const open = state.queue
     .filter((q) => q.status === "running" || q.status === "queued")
-    .sort((a, b) => (a.status === b.status ? (a.at || "").localeCompare(b.at || "") : a.status === "running" ? -1 : 1));
+    .sort((a, b) => (a.status !== b.status ? (a.status === "running" ? -1 : 1) : a.status === "queued" ? takeOrder(a, b) : (a.at || "").localeCompare(b.at || "")));
   if (!open.length) return "";
   return `<table class="mj-tab"><thead><tr><th>Creator</th><th>Prompt</th><th>Stage</th><th>Progress</th><th class="t">Time</th></tr></thead><tbody>${open
     .map((q) => `<tr data-run="${esc(q.id)}" class="${esc(q.status)}"><td>${whoTag(q.handle)}</td><td class="p">${esc(cap1(q.prompt))}</td><td class="st">${esc(stageOf(q))}${onMac(q) && q.status === "running" ? '<span class="mac"> · Mac</span>' : ""}</td><td class="pr"><span class="mj-eta"><i style="--p:${(q.status === "running" ? etaPart(q) : 0).toFixed(3)}"></i></span></td><td class="t">${waitLine(q)}</td></tr>`)

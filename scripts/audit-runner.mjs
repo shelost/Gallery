@@ -4,14 +4,18 @@
 // and the local audit-data/ too), runs scripts/assembly-audit/generate.ts in the sahasra checkout against
 // the sandbox on SANDBOX_PORT (default 8810), copies the carousel into audit-data/, adds it to
 // _gens/state.json, uploads both, and marks the request done. _runner.json says it is online.
+// A request typed on the page goes before anything a script queued (src/lib/audit/queue-order.js).
+// --dry-run prints the queue in the order it would be taken, and changes nothing.
 import { spawn } from 'node:child_process';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { get, list, put } from '@vercel/blob';
+import { takeOrder } from '../src/lib/audit/queue-order.js';
 
+const DRY = process.argv.includes('--dry-run');
 const SAHASRA = process.env.SAHASRA_DIR;
-if (!SAHASRA) throw new Error('Set SAHASRA_DIR to the sahasra checkout that runs the sandbox.');
-const AUDIT = process.env.AUDIT_DIR || join(SAHASRA, '.context/audit');
+if (!SAHASRA && !DRY) throw new Error('Set SAHASRA_DIR to the sahasra checkout that runs the sandbox.');
+const AUDIT = process.env.AUDIT_DIR || join(SAHASRA || '.', '.context/audit');
 const PORT = process.env.SANDBOX_PORT || '8810';
 const FILES = 'audit-data/files';
 const token = process.env.BLOB_READ_WRITE_TOKEN;
@@ -40,8 +44,8 @@ async function queued(statuses = ['queued']) {
 			if (i) items.push({ ...i, from: 'blob' });
 		}
 	}
-	// Someone waiting on the page goes before a batch re-run (`redo`), then oldest first.
-	return items.filter((i) => statuses.includes(i.status)).sort((a, b) => !!a.redo - !!b.redo || a.at.localeCompare(b.at));
+	// A prompt typed on the page first, then the scripts' requests in their order (src/lib/audit/queue-order.js).
+	return items.filter((i) => statuses.includes(i.status)).sort(takeOrder);
 }
 
 const MAX = Math.max(1, Number(process.env.CONCURRENCY) || 3);
@@ -167,6 +171,13 @@ async function take(item) {
 	console.log(item.handle, item.status, item.jobId || item.error || '');
 }
 
+if (DRY) {
+	// What the runner would take next, in order, without taking it: nothing is written.
+	const order = await queued();
+	for (const [n, i] of order.entries()) console.log(`${n + 1}. ${i.source === 'manual' ? 'manual' : 'script'} ${i.at} ${i.from} ${i.id} ${i.handle}: ${String(i.prompt).slice(0, 60)}`);
+	if (!order.length) console.log('Nothing queued.');
+	process.exit(0);
+}
 setInterval(() => heartbeat().catch(() => {}), 20000);
 await heartbeat();
 // A request left running by a runner that stopped mid-carousel goes back in the queue.
