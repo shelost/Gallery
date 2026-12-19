@@ -333,7 +333,7 @@ function egPanelHtml(s) {
       ${s.language ? `<dt>Written in</dt><dd>${esc(s.language)}</dd>` : ""}
       ${tm.text ? `<dt>Time</dt><dd>${esc(tm.text)}<small>${tm.kind === "measured" ? "Measured" : "Estimate"}${tm.note ? `. ${esc(tm.note)}` : ""}</small></dd>` : ""}
       ${s.method ? `<dt>Call</dt><dd><code>${esc(s.method)}</code></dd>` : ""}
-      ${s.plannedNote ? `<dt>Planned</dt><dd>${esc(s.plannedNote)}</dd>` : ""}
+      ${s.plannedNote ? `<dt>Not live</dt><dd>${esc(s.plannedNote)}</dd>` : ""}
     </dl>
     ${sec("In", s.input?.length ? egList(s.input) : "")}
     ${sec("Out", s.output?.length ? egList(s.output) : "")}
