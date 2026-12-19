@@ -68,16 +68,25 @@ function hookOf(A, p) {
 }
 
 function overlay(file) {
-  const f = AN()?.fits?.[file];
+  return overlaySvg(AN()?.fits?.[file], state.faces?.[cur.h]?.[file.replace(/\.png$/, ".jpg")] || []);
+}
+/* The measured overlay for one slide: `f` is its lines and size (a fits.json entry, or a Jobs slide measured
+   by the editor's renderer), `faces` boxes the words keep clear of, `frame` where the creator's words sit. */
+function overlaySvg(f, faces = [], frame = null) {
   if (!f?.lines?.length) return "";
   const R = (1000 * f.h) / f.w;
   let k = 0;
   const d = () => `style="--d:${Math.min(0.9, 0.05 + k++ * 0.045).toFixed(2)}s"`;
   const parts = [`<rect class="veil" x="0" y="0" width="1000" height="${R}" fill="rgba(0,0,0,.22)"/>`, `<line class="g" pathLength="1" x1="500" y1="0" x2="500" y2="${R}" stroke="rgba(255,255,255,.75)" stroke-width="1" ${d()}/>`];
   /* The faces the describe model found: words that keep clear of them are the point. */
-  for (const fc of state.faces?.[cur.h]?.[file.replace(/\.png$/, ".jpg")] || []) {
+  for (const fc of faces) {
     const x = fc.x * 1000, y = fc.y * R, w = fc.w * 1000, h = fc.h * R;
-    parts.push(`<rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" rx="14" ${d()}/>`, `<g class="t" ${d()}><text class="lbl" x="${x + 10}" y="${y + h - 14}" fill="#fff" style="font-size:24px;letter-spacing:.06em;paint-order:stroke;stroke:rgba(0,0,0,.5);stroke-width:5px">FACE</text></g>`);
+    parts.push(`<rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" rx="14" ${d()}/>`, `<g class="t" ${d()}><text class="lbl" x="${x + 10}" y="${y + h - 14}" fill="#fff" style="font-size:24px;letter-spacing:.06em;paint-order:stroke;stroke:rgba(0,0,0,.5);stroke-width:5px">${esc(fc.label || "FACE")}</text></g>`);
+  }
+  /* Where their words sit, measured on their own slides: how far down they start, how far up they end, how wide a block runs. */
+  if (frame) {
+    const t = frame.top * R, b = (1 - frame.bottom) * R, l = (0.5 - frame.width / 2) * 1000, r = (0.5 + frame.width / 2) * 1000;
+    parts.push(`<path class="fr" d="M0 ${t}H1000M0 ${b}H1000M${l} ${t}V${b}M${r} ${t}V${b}" ${d()}/>`);
   }
   const taken = [], blocks = blocksOf(f.lines);
   for (const b of blocks) {

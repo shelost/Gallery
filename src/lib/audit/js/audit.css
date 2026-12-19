@@ -661,6 +661,30 @@ main:has(#view[data-view="library"]) { padding: 24px 24px 100px; }
 #cx.ed { display: none; background: #fff; color: var(--ink); backdrop-filter: none; -webkit-backdrop-filter: none; }
 #cx.ed.on { display: block; }
 #cx .cx-ed { height: 100%; }
+/* Overlay on a Jobs carousel (audit-layout.js): Stanley's slide and theirs, measured the same way, side by side. */
+.cx-lay-btn { position: absolute; left: 16px; bottom: 16px; z-index: 5; }
+.cx-lay-btn, .cx-lay .pill { border: 0; border-radius: 999px; padding: 7px 14px; font: 500 12.5px/1 Inter, system-ui, sans-serif; background: #17171c; color: #f2f2f5; box-shadow: 0 0 0 1px rgba(255,255,255,.16); cursor: pointer; transition: background .15s, transform .15s var(--ease); }
+.cx-lay-btn:hover, .cx-lay .pill:hover { background: #2a2a33; }
+.cx-lay-btn:active, .cx-lay .pill:active { transform: scale(.96); }
+.cx-lay .ib { color: rgba(242,242,245,.75); background: rgba(255,255,255,.06); font-size: 18px; }
+.cx-lay .ib:hover { background: rgba(255,255,255,.14); color: #fff; }
+.cx-lay { position: absolute; inset: 0; z-index: 6; display: none; flex-direction: column; gap: 14px; padding: 18px 24px 20px; background: rgba(12,12,18,.96); color: #f2f2f5; overflow: auto; }
+.cx-lay.on { display: flex; }
+#cx:has(.cx-lay.on) .cx-lay-btn { visibility: hidden; }
+.cx-lay-head { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.cx-lay-head .sp { flex: 1; }
+.cx-lay-pair { flex: 1; min-height: 0; display: flex; justify-content: center; gap: 28px; }
+.cx-lay-pair figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; }
+.cx-lay-pair .sl { width: auto; height: min(100%, 74vh); aspect-ratio: 4 / 5; border-radius: 10px; }
+.cx-lay-pair .sl img { cursor: default; }
+.cx-lay-pair figcaption { font-size: 12px; opacity: .75; }
+.cx-lay-pair .none { justify-content: center; width: min(40vw, 420px); font-size: 13px; opacity: .7; }
+.cx-lay-nums { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin: 0; font-size: 13px; }
+.cx-lay-nums i { font-style: normal; opacity: .55; }
+.cx-lay-nums small { flex-basis: 100%; text-align: center; font-size: 11px; opacity: .55; }
+.ov .fr { fill: none; stroke: #a99cff; stroke-width: 1.5; stroke-dasharray: 4 6; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity .45s ease var(--d, 0s); }
+.analysis .ov .fr { opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .ov .fr { transition: none; } }
 
 /* Jobs: what is running right now, one line each (creator, prompt, stage, progress, time). */
 #mj-run { max-width: 900px; margin: 0 auto 18px; }

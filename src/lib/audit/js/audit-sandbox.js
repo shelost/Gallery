@@ -363,12 +363,14 @@ async function openCx(j, at = 0) {
       action: download(false),
       onClose: closeCx,
     });
+    layButton();
   } else {
     el = cxShell(`<div class="cx-main"><div class="cx-stage"><img alt=""></div><div class="cx-strip"></div></div><aside class="cx-side"></aside><button type="button" class="cx-x" aria-label="Close">×</button>`);
     el.classList.remove("ed");
     cx.side = $(".cx-side", el);
     cxDraw();
     cxSide();
+    if (cx.d) layButton();
   }
   el.classList.add("on");
   document.documentElement.style.overflow = "hidden";
@@ -386,6 +388,7 @@ function cxDrop() {
 function closeCx() {
   const el = $("#cx");
   if (!el?.classList.contains("on") || !cx.j) return;
+  layClose();
   flushSave();
   const row = $(`.mj-row[data-job="${CSS.escape(cx.j.id)}"]`);
   if (row && cx.ed) fillRail($(".rail", row), cx.d, false);
