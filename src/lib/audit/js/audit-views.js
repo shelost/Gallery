@@ -55,21 +55,6 @@ function library(handle) {
     ${photos.length ? `<div class="lib-grid" data-group>${photos.map((p) => fig(p, false)).join("")}</div>` : ""}${groups}`;
 }
 
-/* Comparison: the same carousel as Assembly drew it on Dec 15 and as it draws it now. */
-function comparisonView(data) {
-  if (!data) return `<h1>Comparison</h1><p class="empty">Loading…</p>`;
-  const grid = (list) => `<div class="lib-grid" style="grid-template-columns:repeat(3,1fr)">${list.map((p, i) => slide(p, i + 1)).join("")}</div>`;
-  return `<h1>Comparison</h1>
-    <p class="sub">Each account's carousel as Assembly drew it on Dec 15 and as it draws it now: same captions, so only the photos and type differ.</p>
-    <p class="note">Dec 15: the library held uploads only (no uploads meant blank slides), and the look had no measured size, spacing or box. Now: the library adds plain photos from their posts, and the look carries the measured type.</p>
-    ${data.accounts.map((a) => `<article class="car" data-group id="cmp-${esc(a.handle)}">
-      <div class="car-k"><span>@${esc(a.handle)}${a.name ? ` · ${esc(a.name)}` : ""}</span></div>
-      <h3 class="car-t" data-toc-title="@${esc(a.handle)}">${esc(a.topic)}</h3>
-      <div class="pair"><div><h4 style="color:var(--bad)">Dec 15</h4>${grid(a.yesterday.slides)}<p class="note">${esc(a.yesterday.note)}</p></div>
-      <div><h4 style="color:var(--ok)">Now</h4>${grid(a.now.slides)}<p class="note">${esc(a.now.note)}</p></div></div>
-      ${a.their?.length ? `<h4 class="note" style="margin-top:4px">Their post</h4><div class="rail">${a.their.map((p, i) => slide(p, i + 1)).join("")}</div>` : ""}</article>`).join("")}`;
-}
-
 /* Fonts: what Assembly sets most, large, with real counts; then each creator's face, theirs beside ours. */
 const SEEN = [
   { family: "Allison", css: "'Allison', cursive", where: "@bakingforbusiness labels", note: "closest to an unidentified signature script" },
@@ -84,6 +69,46 @@ function linkFont(family, spec) {
   l.rel = "stylesheet"; l.dataset.f = family;
   l.href = `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}${spec || ""}&display=swap`;
   document.head.appendChild(l);
+}
+/* Creators the manifest has no measured font for (everyone analysed since): their look is read off the newest carousel
+   Assembly made for them, its cover's words as set in the editor. Loaded when the Fonts page opens. */
+const EDITOR_FAMILY = { TikTokSans: "TikTok Sans", InstagramSans: "Instagram Sans" };
+const EDITOR_WEIGHT = { Thin: 100, ExtraLight: 200, Light: 300, Regular: 400, Medium: 500, SemiBold: 600, Bold: 700, ExtraBold: 800, Black: 900 };
+function editorFont(style) {
+  const [, base, w, it] = /^(.*?)(Thin|ExtraLight|Light|Regular|Medium|SemiBold|ExtraBold|Bold|Black)?(Italic)?$/.exec(style?.fontFamily || "") || [];
+  if (!base) return null;
+  const family = EDITOR_FAMILY[base] || base.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2");
+  return { family, weight: +(style.weight ?? EDITOR_WEIGHT[w] ?? 400), italic: !!(style.italic || it) };
+}
+const lookCreators = (accts) => CREATORS.filter((h) => h !== "jayhoovy" && !accts.some((a) => a.handle === h && a.evaluation?.font?.family) && genJobs(h).length);
+function looksLoad(accts) {
+  const want = lookCreators(accts).filter((h) => !(h in state.looks));
+  if (!want.length) return;
+  Promise.all(want.map((h) => {
+    const j = genJobs(h).slice().sort((a, b) => (b.endedAt || b.createdAt || "").localeCompare(a.endedAt || a.createdAt || ""))[0];
+    return getJson(`${h}/gens/${j.id}/carousel.json`).then((c) => {
+      const s = c?.slides?.[0], item = s?.textItems?.find((t) => t.text?.trim() && editorFont(t.textStyle));
+      state.looks[h] = item ? { style: item.textStyle, scale: item.transform?.scale ?? 1, text: item.text.split("\n")[0], photo: s.photoUri || s.originalPhotoUri || null } : null;
+    }, () => (state.looks[h] = null));
+  })).then(() => state.tab === "fonts" && draw(false, true));
+}
+const theirCover = (h) => {
+  const posts = Object.values(state.deep[h]?.posts || {}).filter((p) => p.slides?.length);
+  return posts.length ? `${h}/examples/${posts[0].slides[0]}` : null;
+};
+function lookSpecimen(h) {
+  const L = state.looks[h], t = L.style, f = editorFont(t);
+  return specimen({
+    handle: h, name: `@${h}`, mode: t.backdropStyle || "transparent", real: theirCover(h), plate: L.photo, text: L.text,
+    note: "From the newest carousel Assembly made for them: its cover, on the photo it used",
+    rules: {
+      "font-family": `"${f.family}", ${/serif|playfair|crimson|lora|garamond/i.test(f.family) && !/sans/i.test(f.family) ? "serif" : "sans-serif"}`, "font-weight": f.weight, "font-style": f.italic ? "italic" : null,
+      "font-size": t.size ? `${(t.size * L.scale * 100).toFixed(1)}cqw` : null, "line-height": t.lineHeight, "letter-spacing": PX(t.letterSpacing),
+      "text-transform": t.textCase && t.textCase !== "none" ? t.textCase : null,
+      ...modeRules(t.backdropStyle, { color: t.color, edge: t.outlineColor, padY: t.boxPadY, padX: t.boxPadX, radius: t.boxRadius }),
+      "text-align": t.textAlign,
+    },
+  });
 }
 function fontUsage(john, accts) {
   const use = {};
@@ -106,18 +131,26 @@ function fontUsage(john, accts) {
     const q = genJobs(a.handle), c = cmp(a.handle);
     add({ ...f, italic: a.handle === "bakingforbusiness" || f.italic }, a.handle, q.length + (c ? 1 : 0), q.reduce((n, x) => n + x.slides.length, 0) + (c?.now.slides.length || 0), c?.topic || cap1(q[0]?.prompt));
   }
+  for (const h of lookCreators(accts)) {
+    const L = state.looks[h];
+    if (!L) continue;
+    const q = genJobs(h);
+    add(editorFont(L.style), h, q.length, q.reduce((n, x) => n + x.slides.length, 0), L.text);
+  }
   const list = Object.values(use).sort((x, y) => y.handles.size - x.handles.size || y.slides - x.slides);
   const total = list.reduce((n, u) => n + u.slides, 0);
-  return { list, total };
+  const looks = new Set(list.flatMap((u) => [...u.handles])).size;
+  return { list, total, looks };
 }
 function fontsView(john, accts) {
-  const { list, total } = fontUsage(john, accts);
+  looksLoad(accts);
+  const { list, total, looks } = fontUsage(john, accts);
   for (const s of SEEN) linkFont(s.family, s.weight ? `:wght@${s.weight}` : "");
   const big = list.map((u, i) => {
     const css = /playfair|serif/i.test(u.family) ? "serif" : "sans-serif";
     const ws = [...u.weights].sort();
     return `<div class="fontcard"><div>
-        <span class="rank">#${i + 1} · ${u.handles.size} of ${accts.length + 1} looks · ${[...u.handles].map((h) => `@${esc(h)}`).join(", ")}</span>
+        <span class="rank">#${i + 1} · ${u.handles.size} of ${looks} looks · ${[...u.handles].map((h) => `@${esc(h)}`).join(", ")}</span>
         <p class="spec-big" style="font-family:'${esc(u.family)}',${css};font-weight:${ws[ws.length - 1] || 500}">${esc(u.family)}</p>
         <p class="spec-line" style="font-family:'${esc(u.family)}',${css};font-weight:${ws[0] || 400}">${esc(u.samples[0] || "The quick brown fox")}</p>
         <div class="weights">${ws.map((w) => `<span style="font-family:'${esc(u.family)}',${css};font-weight:${w}">Aa ${w}</span>`).join("")}${u.italic ? `<span style="font-family:'${esc(u.family)}',${css};font-style:italic">Aa italic</span>` : ""}</div>
@@ -128,9 +161,10 @@ function fontsView(john, accts) {
   const specs = [
     john && specimen({ handle: "jayhoovy", name: "John Hu", mode: "rectangle", real: "jayhoovy/examples/Dg83tllkS6-_03.jpg", bgOrig: "jayhoovy/examples/Dg83tllkS6-_03.jpg", text: "I realized no one was coming to save me", rules: johnRules(john) }),
     ...accts.filter((a) => a.evaluation?.font?.family).map((a) => accountSpecimen(a)),
+    ...lookCreators(accts).filter((h) => state.looks[h]).map(lookSpecimen),
   ].filter(Boolean).join("");
   return `<h1>Fonts</h1>
-    <p class="sub">The faces Assembly sets most: ranked by how many of the ${accts.length + 1} creators' looks use them, then by the slides it drew in them on this page.</p>
+    <p class="sub">The faces Assembly sets most: ranked by how many of the ${looks} creators' looks use them, then by the slides it drew in them on this page.</p>
     <h2 id="most-used" data-toc>Most used</h2>${big}
     <h2 id="seen" data-toc>Seen in their posts, not used yet</h2><p class="note">Second faces from the study notes. Closest free match shown.</p><div class="seen">${seen}</div>
     <h2 id="theirs-ours" data-toc>Theirs and ours</h2>
@@ -173,17 +207,17 @@ function accountSpecimen(a) {
   });
 }
 const MODES = { outline: "Outline", rectangle: "Box", transparent: "Plain" };
-function specimen({ handle, name, real, text, rules, bgOrig, plate, mode }) {
+function specimen({ handle, name, real, text, rules, bgOrig, plate, mode, note }) {
   const family = /"([^"]+)"/.exec(rules["font-family"] || "")?.[1];
   if (family) linkFont(family, `:ital,wght@0,${rules["font-weight"] || 400};1,${rules["font-weight"] || 400}`);
   const clean = state.clean?.[bgOrig];
   const bg = clean ? clean.src : plate;
-  const tag = clean ? (clean.face ? `<span class="tag warn">Text removed: it sat over a face, so part of the face was redrawn by the model</span>` : `<span class="tag ok">Text removed, nothing invented</span>`) : plate ? `<span class="tag warn">Text painted out (blurred): removing it cleanly would invent part of a face</span>` : "";
+  const tag = note ? `<span class="tag">${esc(note)}</span>` : clean ? (clean.face ? `<span class="tag warn">Text removed: it sat over a face, so part of the face was redrawn by the model</span>` : `<span class="tag ok">Text removed, nothing invented</span>`) : plate ? `<span class="tag warn">Text painted out (blurred): removing it cleanly would invent part of a face</span>` : "";
   const inline = Object.entries(rules).filter(([, v]) => v != null && v !== "").map(([k, v]) => `${k}:${v}`).join(";");
   const cssText = Object.entries(rules).filter(([, v]) => v != null && v !== "").map(([k, v]) => `  ${k}: ${v};`).join("\n");
   return `<div class="spec" data-group>
-    <figure><span class="who">${handle === "jayhoovy" ? `<img src="${esc(src(AVATAR.john))}" alt="">` : avTxt(handle, 18)}${esc(name)} <small>their post</small></span><div class="frame">${real ? `<img loading="lazy" src="${esc(src(real))}" alt="" data-z>` : ""}</div></figure>
-    <figure><span class="who stanley"><img src="${esc(src(AVATAR.stanley))}" alt="">Ours <small>live CSS</small></span><div class="frame"><div class="slide" style="${bg ? `background-image:url('${esc(src(bg))}')` : ""}"><span style="${esc(inline)}">${esc(text)}</span></div></div>${tag}</figure>
+    <figure><span class="who">${handle === "jayhoovy" ? `<img src="${esc(src(AVATAR.john))}" alt="">` : avTxt(handle, 18)}${esc(name)} <small>their post</small></span><div class="frame">${real ? `<img loading="lazy" src="${esc(src(real))}" alt="" data-z>` : `<p class="note">No post read yet.</p>`}</div></figure>
+    <figure><span class="who stanley"><img src="${esc(src(AVATAR.stanley))}" alt="">Ours <small>live CSS</small></span><div class="frame"><div class="slide" style="${bg ? `background-image:url('${esc(src(bg))}');` : ""}${real ? "" : "aspect-ratio:4 / 5"}"><span style="${esc(inline)}">${esc(text)}</span></div></div>${tag}</figure>
     <div><span class="tag">Text mode: ${esc(MODES[mode] || "Plain")}</span><pre>.caption {\n${esc(cssText)}\n}</pre></div></div>`;
 }
 function fontsAfter(v) {
@@ -256,40 +290,36 @@ function devicePick(scenario, size) {
 document.addEventListener("change", (e) => { if (e.target.id === "dv-sc") devicePick(e.target.value); if (e.target.id === "dv-sz") devicePick(null, e.target.value); });
 document.addEventListener("click", (e) => { const c = e.target.closest("[data-pick]"); if (!c || !c.classList.contains("on")) return; const [sc, sz] = c.dataset.pick.split("|"); devicePick(sc, sz); gsap.to(window, { scrollTo: { y: "#shots", offsetY: 10 }, duration: T(0.7), ease: "expo.inOut" }); });
 
-/* Text removal: the full page built for it (detext/page, its own images and lightbox), sized to its content. */
+/* Recycle: every photo that had its words taken off so it could go back into its creator's library, original then cleaned,
+   creator by creator. It reads each creator's library (library.json lists what it converted), so a new creator shows up on its own. */
+function recyclePairs(h) {
+  const conv = state.libs[h]?.converted;
+  if (Array.isArray(conv) && conv.length) return conv.filter((c) => c?.src && c.original).map((c) => ({ h, o: c.original, c: c.src, face: !!c.nearFace, name: c.name || "" }));
+  // Older runs cleaned photos before libraries listed them: clean/index.json, original to cleaned.
+  return Object.entries(state.clean || {}).filter(([o, c]) => o.startsWith(`${h}/`) && !o.includes("/examples/") && c?.src).map(([o, c]) => ({ h, o, c: c.src, face: !!c.face, name: "" }));
+}
 function detextView() {
-  return `<h1>Text removal</h1>
-    <p class="sub">Every photo run through text removal, account by account: which ones are clean, which had text on a face, and which were cleaned but left out.</p>
-    <iframe id="dt-frame" class="dt-frame" src="${F}detext/page/index.html" title="Text removal" loading="eager"></iframe>`;
+  const groups = CREATORS.map((h) => [h, recyclePairs(h)]).filter(([, ps]) => ps.length);
+  const total = groups.reduce((n, [, ps]) => n + ps.length, 0);
+  dt.pairs = groups.flatMap(([, ps]) => ps);
+  let i = 0;
+  const pair = (p) => `<button class="rc-p" type="button" data-i="${i++}" aria-label="${esc(`${nameOf(p.h)}: ${p.name || "photo"}, original and cleaned`)}"><img loading="lazy" decoding="async" src="${esc(src(p.o))}" alt=""><img loading="lazy" decoding="async" src="${esc(src(p.c))}" alt=""></button>`;
+  const group = ([h, ps]) => {
+    const faces = ps.filter((p) => p.face).length;
+    return `<section class="rc-c"><h2 class="rc-h" data-toc data-toc-title="${esc(nameOf(h))}" id="rc-${esc(h)}"><a href="${esc(pathOf(h, "library"))}">${avatarImg(h)}<span>${esc(nameOf(h))}</span></a><small>${ps.length} photo${ps.length > 1 ? "s" : ""}${faces ? ` · ${faces} near a face` : ""}</small></h2>
+      <div class="rc-g">${ps.map(pair).join("")}</div></section>`;
+  };
+  return `<section class="rc"><header class="rc-top"><h1>Recycle</h1><p class="sub">Photos from creators' posts with the words taken off, so they can go back into their libraries: each pair is the original, then the cleaned copy.${total ? ` ${total} photos from ${groups.length} creator${groups.length > 1 ? "s" : ""}.` : ""}</p></header>
+    ${groups.length ? groups.map(group).join("") : `<p class="empty">${state.loaded ? "No cleaned photos yet." : "Loading…"}</p>`}</section>`;
 }
-function detextAfter() {
-  const f = $("#dt-frame");
-  if (!f) return;
-  const fit = () => { try { const d = f.contentDocument; if (d?.body) f.style.height = `${d.documentElement.scrollHeight}px`; } catch {} };
-  f.addEventListener("load", () => {
-    fit();
-    new ResizeObserver(fit).observe(f.contentDocument.documentElement);
-    // The frame is as tall as its page, so its own dialog centres in the frame, not the window:
-    // a pair opens in the page's dialog instead, over the whole window.
-    f.contentDocument.addEventListener("click", (e) => {
-      const btn = e.target.closest?.(".pair");
-      if (!btn) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      dtOpen(f, btn);
-    }, true);
-  });
-}
+function detextAfter() {}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".rc-p");
+  if (b) dtOpen(b);
+});
 
-/* A text-removal pair, original and cleaned side by side, over the whole window. */
+/* A recycled photo, original and cleaned side by side, over the whole window. */
 const dt = { el: null, pairs: [], i: 0 };
-function dtPairs(f) {
-  const big = (src) => src.replace(/_([oc])_s(\.\w+)$/, "_$1$2");
-  return [...f.contentDocument.querySelectorAll(".pair")].map((b) => {
-    const [o, c] = b.querySelectorAll("img");
-    return { o: big(o.src), c: big(c.src), label: b.getAttribute("aria-label") || "" };
-  });
-}
 function dtEl() {
   if (dt.el) return dt.el;
   const el = document.createElement("dialog");
@@ -313,19 +343,18 @@ function dtEl() {
 function dtShow(i) {
   dt.i = (i + dt.pairs.length) % dt.pairs.length;
   const p = dt.pairs[dt.i], [o, c] = dt.el.querySelectorAll("img");
-  o.src = p.o; c.src = p.c;
-  dt.el.querySelector(".dt-bar").textContent = `${p.label}  ·  ${dt.i + 1} / ${dt.pairs.length}`;
+  o.src = src(p.o); c.src = src(p.c);
+  dt.el.querySelector(".dt-bar").textContent = `${nameOf(p.h)}${p.face ? "  ·  near a face" : ""}  ·  ${dt.i + 1} / ${dt.pairs.length}`;
 }
-function dtOpen(f, btn) {
+function dtOpen(btn) {
   const el = dtEl();
-  dt.pairs = dtPairs(f);
-  dtShow([...f.contentDocument.querySelectorAll(".pair")].indexOf(btn));
+  dtShow(+btn.dataset.i);
   el.showModal();
   document.documentElement.style.overflow = "hidden";
-  // Grow out of the clicked pair: its place in the frame, plus the frame's place in the window.
-  const frame = f.getBoundingClientRect(), r = btn.getBoundingClientRect(), pair = el.querySelector(".dt-pair");
+  // Grow out of the clicked pair.
+  const r = btn.getBoundingClientRect(), pair = el.querySelector(".dt-pair");
   const to = pair.getBoundingClientRect(), s = Math.max(r.width / to.width, r.height / to.height);
-  const dx = frame.left + r.left + r.width / 2 - (to.left + to.width / 2), dy = frame.top + r.top + r.height / 2 - (to.top + to.height / 2);
+  const dx = r.left + r.width / 2 - (to.left + to.width / 2), dy = r.top + r.height / 2 - (to.top + to.height / 2);
   gsap.fromTo(el, { "--dt-a": 0 }, { "--dt-a": 1, duration: T(0.35), ease: "power2.out" });
   gsap.fromTo(pair, { x: dx, y: dy, scale: s, opacity: 0.4 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: T(0.5), ease: "expo.out" });
   gsap.fromTo(el.querySelectorAll(".dt-b, .dt-bar"), { opacity: 0 }, { opacity: 1, duration: T(0.3), delay: T(0.15) });

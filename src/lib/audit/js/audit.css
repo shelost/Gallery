@@ -11,40 +11,7 @@ a { color: inherit; }
 button { font: inherit; color: inherit; }
 img { display: block; }
 
-/* Layout: a translucent bar on top, one column under it; wide sections use the whole width. */
-#bar { position: sticky; top: 0; z-index: 30; height: 56px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 22px; background: rgba(255,255,255,.78); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid rgba(0,0,0,.06); }
-#bar .mark { display: none; }
-#who { justify-self: start; display: inline-flex; align-items: center; gap: 9px; border: 0; background: none; padding: 5px 10px 5px 5px; border-radius: 999px; cursor: pointer; font-size: 14px; font-weight: 600; letter-spacing: -.01em; transition: background .2s; }
-#who:hover { background: rgba(0,0,0,.05); }
-#who:active { transform: scale(.98); }
-#who .av { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; font-size: 10px; }
-#who .av-study { display: inline-block; background: linear-gradient(135deg, #e6e6ea, #cfcfd6); }
-#who svg { width: 12px; height: 12px; color: var(--ink3); }
-#views { justify-self: center; display: inline-flex; border: 0; background: rgba(0,0,0,.05); border-radius: 999px; padding: 3px; position: relative; overflow: visible; }
-#views[hidden] { display: none; }
-#views a { position: relative; z-index: 1; padding: 6px 18px; border-radius: 999px; font-size: 13px; font-weight: 550; color: var(--ink2); text-decoration: none; transition: color .2s; }
-#views a.on { color: var(--ink); }
-#views .seg-bg { background: #fff; border-radius: 999px; top: 3px; bottom: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.1), 0 0 0 .5px rgba(0,0,0,.04); }
-.bar-r { justify-self: end; grid-column: 3; display: inline-flex; align-items: center; gap: 18px; }
-#eng, #clog { font-size: 12px; font-weight: 550; color: var(--ink2); text-decoration: none; transition: color .2s; }
-#eng:hover, #clog:hover { color: var(--ink); }
-#live { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 550; color: #4b3fe0; }
-#live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #6355ff; animation: breathe 1.6s ease-out infinite; }
-#picker { position: fixed; top: 60px; left: 16px; z-index: 35; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 80px); overflow: auto; padding: 14px; border-radius: 18px; background: rgba(255,255,255,.92); backdrop-filter: saturate(180%) blur(24px); box-shadow: 0 24px 60px -18px rgba(20,20,40,.28), 0 0 0 .5px rgba(0,0,0,.08); transform-origin: 40px 0; display: none; }
-#picker.on { display: block; }
-.pk-h { font-size: 11.5px; font-weight: 600; color: var(--ink3); margin: 4px 6px 8px; }
-.pk-g { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-bottom: 12px; }
-.pk { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; text-decoration: none; transition: background .15s; }
-.pk:hover { background: rgba(0,0,0,.04); }
-.pk.on { background: rgba(0,0,0,.06); }
-.pk .av { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: none; }
-.pk b { display: block; font-size: 13px; font-weight: 600; }
-.pk small { display: block; color: var(--ink3); font-size: 11.5px; }
-.pk .dot { display: none; position: absolute; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: #6355ff; animation: breathe 1.6s ease-out infinite; }
-.pk.live .dot { display: block; }
-.pk-s { display: flex; flex-wrap: wrap; gap: 4px; }
-.pk-s a { padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.04); font-size: 12.5px; text-decoration: none; color: var(--ink2); }
-.pk-s a:hover, .pk-s a.on { color: var(--ink); background: rgba(0,0,0,.08); }
+/* Layout: one column under the bar (audit-shell.css draws the sidebar and the bar); wide sections use the whole width. */
 main { min-width: 0; padding: 44px 56px 140px; }
 #view > * { max-width: var(--w); margin-left: auto; margin-right: auto; }
 #view > .wide { max-width: none; }
@@ -275,8 +242,6 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 #modal ol { padding-left: 18px; margin: 0; } #modal li { margin: 0 0 6px; }
 
 @media (max-width: 900px) {
-  #bar { padding: 0 12px; grid-template-columns: auto 1fr; } #views { justify-self: end; } .bar-r { display: none; }
-  #views a { padding: 6px 11px; }
   main { padding: 26px 16px 90px; }
   #outline { display: none; }
   .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -287,7 +252,6 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .ov .g, .ov .t, .ov .veil, .sl img { transition: none; } }
 
-.dt-frame { display: block; width: 100%; min-height: 70vh; border: 0; margin-top: 18px; background: transparent; }
 /* A text-removal pair opened large: a dialog in the top layer, so it covers the whole window. */
 .dt-zoom { --dt-a: 1; position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(10,10,10, calc(.88 * var(--dt-a))); overflow: hidden; }
 .dt-zoom::backdrop { background: transparent; }
@@ -386,7 +350,7 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .prog-l li.running i { background: #6355ff; animation: breathe 1.6s ease-out infinite; }
 .prog-l li small { font-size: 10px; color: var(--ink3); font-variant-numeric: tabular-nums; min-height: 12px; }
 @keyframes breathe { 0% { box-shadow: 0 0 0 0 rgba(99,85,255,.45); } 100% { box-shadow: 0 0 0 9px rgba(99,85,255,0); } }
-@media (prefers-reduced-motion: reduce) { .prog-l li.running i, #live::before, .pk .dot { animation: none; } .prog-l::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .prog-l li.running i { animation: none; } .prog-l::after { transition: none; } }
 
 /* ---------- A creator's pages ---------- */
 .hero { display: flex; align-items: center; gap: 20px; }
@@ -582,8 +546,6 @@ body { background:
   radial-gradient(1200px 420px at 50% -180px, rgba(91,76,255,.075), transparent 70%),
   radial-gradient(circle at 1px 1px, rgba(22,22,26,.045) 1px, transparent 0) 0 0 / 22px 22px fixed,
   var(--bg); }
-#bar { border-bottom: 0; }
-#bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(91,76,255,.28) 30%, rgba(22,22,26,.08) 55%, transparent); }
 h2 { font-size: 30px; letter-spacing: -.035em; }
 h2::after { content: ""; display: block; width: 28px; height: 2px; margin-top: 12px; border-radius: 1px; background: linear-gradient(90deg, var(--acc), rgba(91,76,255,0)); }
 .sb { gap: 10px; }
@@ -667,10 +629,6 @@ main:has(#view[data-view="library"]) { padding: 24px 24px 100px; }
 .sb-notes li::marker { color: var(--ink3); font-variant-numeric: tabular-nums; }
 
 /* Jobs: every creator's sandbox carousels in one list. */
-#live:not(.on) { color: var(--ink2); text-decoration: none; }
-#live:not(.on)::before { display: none; }
-#live { text-decoration: none; }
-#live.here { color: var(--ink); }
 .mj-who { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 550; color: var(--ink2); text-decoration: none; }
 .mj-who .av { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 .mj-who:hover { color: var(--ink); }
@@ -864,17 +822,6 @@ body:has(#view[data-view="changelog"]) { background: #fff; }
 .mj-ver { font: 550 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink3); padding: 3px 6px; border-radius: 999px; background: var(--soft); text-decoration: none; margin-left: 6px; transition: color .15s, background .15s; }
 .mj-ver:hover { color: var(--ink); background: #ececef; }
 
-/* Jobs, Engine and Changelog stay in the bar on a phone. Beside a creator's Analysis / Resources / Sandbox switch only Jobs fits. */
-@media (max-width: 900px) {
-  #bar { grid-template-columns: auto 1fr auto; }
-  .bar-r { display: inline-flex; grid-column: 3; gap: 14px; }
-  #bar:has(#views:not([hidden])) :is(#eng, #clog) { display: none; }
-  #bar:has(#views:not([hidden])) :is(#who > span, #live small) { display: none; }
-  #views a { padding: 6px 8px; font-size: 13px; }
-  #live::before { display: none; }
-  #bar { gap: 8px; padding: 0 10px; }
-}
-#live small { margin-left: 6px; min-width: 18px; padding: 2px 6px; border-radius: 999px; background: #efedff; color: #4b3fe0; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
 
 /* Changelog: slide strips scroll inside their column, never the page. Major releases carry a quiet mark. */
 .cl-body, .cl-ba, .cl-side { min-width: 0; }

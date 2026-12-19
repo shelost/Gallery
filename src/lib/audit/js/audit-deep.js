@@ -122,16 +122,16 @@ function progressView(h) {
       return `<li class="${st.status || "pending"}" title="${esc(st.note || "")}"><i></i><span>${label}</span><small>${st.status === "done" || st.status === "failed" ? ago(st.at) : st.status === "running" ? "now" : ""}</small></li>`;
     }).join("")}</ol>`;
 }
-/* The bar's badge and the picker's dots: who has something running. */
+/* The sidebar's live marks: how many carousels are being made or wait their turn, beside Create, and a dot on each creator with something running. */
 function liveBadge() {
-  const n = CREATORS.filter(running).length;
+  const n = state.queue.filter((q) => q.status === "queued" || q.status === "running").length;
   const el = $("#live");
-  el.classList.toggle("on", !!n);
-  el.classList.toggle("here", state.tab === "jobs");
-  // The word stays, so Jobs is always findable; the count of running carousels rides beside it.
-  el.innerHTML = n ? `Jobs<small>${n}</small>` : "Jobs";
-  el.title = n ? `${n} running` : "";
-  for (const a of $$("#picker .pk")) a.classList.toggle("live", running(a.dataset.h));
+  if (el) {
+    el.classList.toggle("on", !!n);
+    el.textContent = n ? String(n) : "";
+    el.title = n ? `${n} carousel${n > 1 ? "s" : ""} being made` : "";
+  }
+  for (const a of $$("#nav .nc")) a.classList.toggle("live", running(a.dataset.h));
 }
 
 /* Polled every few seconds while the page is open: the pipelines' progress and the sandbox's queue.
