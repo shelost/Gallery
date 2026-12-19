@@ -237,5 +237,6 @@
 .eg-mdl { display: grid; gap: 1px; max-width: 100%; margin-top: 3px; }
 .eg-n .eg-mdl small { font-size: 10px; line-height: 1.35; color: var(--ink3); white-space: normal; overflow-wrap: anywhere; }
 .eg-mdl i { font-style: normal; color: var(--ink2); margin-right: 4px; }
+.eg-mdl .eg-idle { font-style: italic; }
 .egp-models b { display: block; font-weight: 500; }
 .egp-models b + b { margin-top: 4px; }
