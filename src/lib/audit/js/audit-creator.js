@@ -64,6 +64,7 @@ function analysisPage(h, A, d) {
     <section class="blk"><h2 id="style" data-toc>Style</h2>${terse(styles(A, d))}</section>
     <section class="blk"><h2 id="uses-h" data-toc>What Assembly uses</h2>${usesBento(h)}</section>
     <section class="blk"><h2 id="cov-h" data-toc>Coverage</h2>${coverageView(h)}</section>
+    ${stanSection(h)}
     ${postsSection(h, A, true)}
     <details class="more blk"><summary>More<small>Layouts and notes</small></summary>
       ${quiet(`${study(h)}${layoutView(h)}${notesView(h)}`)}</details>`;
@@ -119,6 +120,27 @@ function coverageView(h) {
     <details class="doc"><summary>Sources <small class="count">${ok.length}${left.length ? ` + ${left.length} left out` : ""}</small></summary>
       <ul class="cov-src">${ok.map(row).join("")}${left.map(row).join("")}</ul></details>
     <p class="note">${esc(c.rubric || "")}</p>
+  </div>`;
+}
+/* Their Stan Store (stanstore.json): the link and what it sells, or plainly that none could be confirmed as theirs. */
+function stanSection(h) {
+  if (!(h in (state.stan ??= {}))) {
+    state.stan[h] = undefined;
+    getJson(`${h}/stanstore.json`).then((s) => { state.stan[h] = s; for (const el of $$("#stan")) if (el.dataset.h === h) el.outerHTML = stanView(h); });
+  }
+  return `<section class="blk"><h2 id="stan-h" data-toc>Stan Store</h2>${stanView(h)}</section>`;
+}
+function stanView(h) {
+  const s = state.stan?.[h], at = `id="stan" data-h="${esc(h)}"`;
+  if (s === undefined) return `<div ${at}><p class="empty">Loading…</p></div>`;
+  if (!s) return `<div ${at}><p class="empty">Not checked yet.</p></div>`;
+  if (!s.found) return `<div ${at} class="stan"><p class="stan-none">No Stan Store could be confirmed.</p></div>`;
+  const money = (n) => (n ? new Intl.NumberFormat("en-US", { style: "currency", currency: s.currency || "USD", maximumFractionDigits: n % 1 ? 2 : 0 }).format(n) : "Free");
+  return `<div ${at} class="stan">
+    <p class="stan-a"><a href="${esc(s.url)}" target="_blank" rel="noreferrer" title="${esc(s.confirmedBy)}">${esc(s.url.replace(/^https?:\/\//, ""))} ↗</a></p>
+    ${s.headline ? `<p class="stan-h">${esc(s.headline)}</p>` : ""}
+    ${s.products?.length ? `<ul class="stan-p">${s.products.map((p) => `<li><span>${esc(p.title)}</span><b>${p.sale != null ? `${money(p.sale)}<s>${money(p.price)}</s>` : money(p.price)}</b></li>`).join("")}</ul>` : ""}
+    ${s.links?.length ? `<p class="stan-l">${plural(s.links.length, "link")} · ${s.links.map(esc).join(" · ")}</p>` : ""}
   </div>`;
 }
 /* Their carousels in the sandbox's layout: slides across, the hook and facts beside them. measured: with the overlay switch. */

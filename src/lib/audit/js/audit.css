@@ -380,6 +380,16 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .cov-src a:hover { text-decoration: underline; }
 .cov-src small, .cov-src span { font-size: 12px; color: var(--ink3); }
 .cov .doc summary .count { margin-left: 8px; }
+.stan { display: grid; gap: 10px; max-width: 560px; }
+.stan p { margin: 0; }
+.stan-a a { color: var(--ink); font-weight: 560; text-decoration: none; overflow-wrap: anywhere; }
+.stan-a a:hover { text-decoration: underline; }
+.stan-h, .stan-none { color: var(--ink2); }
+.stan-p { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.stan-p li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.stan-p b { font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stan-p s { margin-left: 6px; font-weight: 400; color: var(--ink3); }
+.stan-l { font-size: 12px; color: var(--ink3); }
 .blk { margin-top: 72px !important; }
 .blk > h2 + * { margin-top: 18px; }
 .wide { margin-top: 72px; padding: 0 12px; }
