@@ -359,7 +359,23 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .hero-sub a { text-decoration: none; color: var(--ink); font-weight: 550; }
 .trained { font-size: 17px; line-height: 1.5; letter-spacing: -.012em; color: var(--ink2); margin-top: 22px !important; }
 .trained b { color: var(--ink); font-weight: 600; }
-.blk { margin-top: 72px !important; }
+/* Coverage: the grade, the counts, what's thin, the sources. */
+.cov { display: grid; gap: 14px; max-width: 760px; }
+.cov-g { display: flex; align-items: center; gap: 14px; }
+.cov-g b { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; font-size: 26px; font-weight: 650; background: var(--soft); color: var(--ink); }
+.cov-g b.g-A { background: var(--ink); color: #fff; }
+.cov-g span { font-size: 15px; font-weight: 550; font-variant-numeric: tabular-nums; }
+.cov-g small, .cov-n small { display: block; font-size: 12px; font-weight: 400; color: var(--ink3); }
+.cov-n { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 18px; margin: 0; }
+.cov-n dt { grid-row: 1; font-size: 12px; font-weight: 600; color: var(--ink3); }
+.cov-n dd { grid-row: 2; margin: 4px 0 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cov-gaps { margin: 0; padding-left: 18px; color: var(--ink2); }
+.cov-gaps li + li { margin-top: 4px; }
+.cov-src { list-style: none; margin: 0; padding: 0 16px 14px; display: grid; gap: 8px; }
+.cov-src li { display: grid; gap: 1px; }
+.cov-src a { color: var(--ink); font-weight: 520; text-decoration: none; overflow-wrap: anywhere; }
+.cov-src a:hover { text-decoration: underline; }
+.cov-src small, .cov-src span { font-size: 12px; color: var(--ink3); }.blk { margin-top: 72px !important; }
 .blk > h2 + * { margin-top: 18px; }
 .wide { margin-top: 72px; padding: 0 12px; }
 .wide-h { max-width: var(--w); margin: 0 auto 18px; }
