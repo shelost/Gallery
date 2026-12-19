@@ -16,10 +16,14 @@ function versionAt(ms) {
 const clDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 const clTime = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 function clStrip(side, label) {
-  if (!side?.slides?.length) return "";
-  const shots = side.slides.map((f, i) => `<figure class="sl"><img loading="lazy" decoding="async" src="${esc(src(`${side.handle}/gens/${side.id}/${f}`))}" alt="${esc(label)} slide ${i + 1}"></figure>`).join("");
-  return `<div class="cl-side"><p class="cl-lab">${esc(label)}<span>${esc(nameOf(side.handle))}${side.note ? ` · ${esc(side.note)}` : ""}</span></p><div class="cl-strip">${shots}</div></div>`;
+  const files = (side?.files || (side?.slides || []).map((f) => `${side.handle}/gens/${side.id}/${f}`)).filter(Boolean);
+  if (!files.length) return "";
+  const shots = files.map((f, i) => `<figure class="sl"><img loading="lazy" decoding="async" src="${esc(src(f))}" alt="${esc(label)} slide ${i + 1}"></figure>`).join("");
+  return `<div class="cl-side"><p class="cl-lab">${esc(label)}<span>${side.prompt ? esc(side.prompt) : ""}${side.prompt && side.note ? " · " : ""}${side.note ? esc(side.note) : ""}</span></p><div class="cl-strip">${shots}</div></div>`;
 }
+/* The key creators, in the same order in every release, so a creator's carousels line up version to version. */
+const CL_ORDER = ["jayhoovy", "sugar.sparrow", "bakingforbusiness", "ranastudies_"];
+const clShows = (r) => (r.shows || []).slice().sort((a, b) => CL_ORDER.indexOf(a.handle) - CL_ORDER.indexOf(b.handle));
 function clRelease(r, i) {
   return `<article class="cl-r${i === 0 ? " latest" : ""}" id="v${esc(r.version)}">
     <aside class="cl-when"><span class="cl-v">v${esc(r.version)}</span><time datetime="${esc(r.at)}">${esc(clDate(r.at))}<br>${esc(clTime(r.at))}</time></aside>
@@ -29,7 +33,7 @@ function clRelease(r, i) {
       ${r.changes?.length ? `<ul class="cl-ch">${r.changes.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
       ${r.numbers ? `<p class="cl-num">${esc(r.numbers)}</p>` : ""}
       ${r.before || r.after ? `<div class="cl-ba">${clStrip(r.before, "Before")}${clStrip(r.after, "After")}</div>` : ""}
-      ${r.example ? `<div class="cl-ba">${clStrip(r.example, "Example")}</div>` : ""}
+      ${r.shows?.length ? `<div class="cl-ba">${clShows(r).map((x) => clStrip(x, nameOf(x.handle))).join("")}</div>` : ""}
     </div>
   </article>`;
 }
@@ -37,7 +41,7 @@ function changelogView() {
   if (cl.doc === undefined) return `<section class="cl wide"><div class="eg-state"><i class="eg-spin"></i><p>Loading the changelog…</p></div></section>`;
   const rs = clReleases();
   return `<section class="cl wide"><div class="cl-in">
-    <header class="cl-head"><h1>Changelog</h1><p class="sub">Every update to the Ovid engine, newest first. The same carousel before and after each change.</p></header>
+    <header class="cl-head"><h1>Changelog</h1><p class="sub">Every version of the engine, newest first, back to Assembly before the audit. Each one shows John, Jess, Amanda and Rana, on the same prompts where the version could be run again.</p></header>
     ${rs.length ? rs.map(clRelease).join("") : `<p class="empty">No releases yet.</p>`}
   </div></section>`;
 }
