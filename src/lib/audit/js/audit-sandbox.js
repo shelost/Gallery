@@ -130,8 +130,8 @@ function pendingRows(h) {
     const st = q.status === "running" ? runningLine(q) : q.status === "failed" ? `Didn't finish: ${esc(q.error || "the sandbox stopped")}` : q.engine === "cloud" ? "Waiting for a free worker" : macQueued(q);
     // A failed request is one line with its reason, not a row of empty slides.
     if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed" data-flip-id="${fid(`q-${q.id}`)}"><p class="mj-fail">${h ? "" : `${esc(nameOf(q.handle))} · `}<b>${esc(cap1(q.prompt))}</b> ${st}</p></article>`;
-    return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}" data-flip-id="${fid(`q-${q.id}`)}"><div class="mj-s rail">${Array.from({ length: PH }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`).join("")}</div>
-      <aside class="mj-m">${h ? "" : whoTag(q.handle)}<p class="mj-p">${esc(cap1(q.prompt))}</p><div class="mj-x"><span class="mj-st">${st}</span></div>${q.status === "running" ? `<div class="mj-eta"><i style="--p:${etaPart(q).toFixed(3)}"></i></div>` : ""}</aside></article>`;
+    return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}" data-flip-id="${fid(`q-${q.id}`)}"${q.plan ? ' data-plan="1"' : ""}><div class="mj-s rail">${Array.from({ length: q.plan?.slides || PH }, (_, i) => phSlide(i)).join("")}</div>
+      <aside class="mj-m">${h ? "" : whoTag(q.handle)}<p class="mj-p">${esc(cap1(q.prompt))}</p>${q.plan ? angleHtml(q) : ""}<div class="mj-x"><span class="mj-st">${st}</span></div>${q.status === "running" ? `<div class="mj-eta"><i style="--p:${etaPart(q).toFixed(3)}"></i></div>` : ""}</aside></article>`;
   }).join("");
 }
 /* How long a carousel takes, from the runs already done: the time until Stanley's first draft
@@ -148,12 +148,12 @@ const elapsed = (q) => Math.max(0, (Date.now() - Date.parse(q.startedAt || q.at)
 /* What a request is doing now, in a few words. */
 function stageOf(q) {
   if (q.status === "queued") return q.engine === "cloud" ? "Waiting for a cloud worker" : macQueued(q);
-  if (!q.live) return "Planning";
+  if (!q.live) return q.plan ? `Planned ${q.plan.slides} slides` : "Planning";
   return q.slides ? `Writing slide ${q.slides + 1}` : "Writing the slides";
 }
 function runningLine(q) {
   const { total, plan } = typical(), t = elapsed(q), left = Math.max(0, total - t);
-  const stage = q.live ? stageOf(q) : `Planning, usually ~${clock(plan)}`;
+  const stage = q.live || q.plan ? stageOf(q) : `Planning, usually ~${clock(plan)}`;
   return `${stage} · ${clock(t)}${left > 5 ? ` · about ${Math.ceil(left / 60)} min left` : " · finishing"}`;
 }
 /* How far along: slides written out of the usual count once they are coming, else time against the usual run. */
@@ -165,7 +165,148 @@ function drawLive(q) {
   const rail = $(`[data-q="${CSS.escape(q.id)}"] .rail`);
   if (!rail || !q.live || liveSeen[q.id] === q.live) return;
   liveSeen[q.id] = q.live;
-  getJson(`${q.handle}/gens/${q.jobId}/live.json`).then(placed).then((d) => d?.slides && fillRail(rail, d, true));
+  getJson(`${q.handle}/gens/${q.jobId}/live.json`).then(placed).then((d) => d?.slides && assemble(q, rail, d)).catch(() => {});
+}
+
+/* ---------- A carousel being assembled, as in the editor, from what the run has really done ----------
+   Nothing here is staged: each beat is a change the runner reported. The plan lands (the rail takes its
+   slide count, the angle shows under the prompt), then each new draft is compared with the one shown,
+   slide by slide: a photo that was picked drops into its slide, and each line Stanley wrote or moved
+   appears where it was placed, in the editor's selection frame for a moment. Every layer is the editor's
+   own renderer; when a beat ends the slide is one picture again. A newer draft that comes mid-beat stacks
+   on top and plays from there, so nothing waits and nothing jumps. */
+const phSlide = (i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`;
+const angleHtml = (q) => `<p class="mj-angle">${esc(q.plan.claim)}</p>`;
+/* A strong ease-out, as cubic-bezier(.23, 1, .32, 1) reads: every beat starts at once and settles. */
+const asmEase = (t) => 1 - Math.pow(1 - t, 3.2);
+
+/* The rail holds `want` slides: empty ones come in at the end, empty extras go. Slides with something on them stay. */
+function railSlots(rail, want, animate) {
+  const figs = $$("figure", rail);
+  const added = [];
+  for (let i = figs.length; i < want; i++) {
+    rail.insertAdjacentHTML("beforeend", phSlide(i));
+    added.push(rail.lastElementChild);
+  }
+  const extra = figs.slice(want).filter((f) => f.classList.contains("ph") && !$(".asm", f));
+  if (!animate || RM) {
+    extra.forEach((f) => f.remove());
+    return;
+  }
+  // The new ones arrive as one short wave, gaps shrinking; the empties that aren't needed leave together.
+  added.forEach((f, k) => gsap.fromTo(f, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.22, ease: asmEase, delay: Math.min(0.12, 0.05 * Math.sqrt(k)), clearProps: "opacity,transform" }));
+  extra.forEach((f) => gsap.to(f, { opacity: 0, scale: 0.96, duration: 0.16, ease: asmEase, onComplete: () => f.remove() }));
+}
+
+/* The plan arriving: the slide count it set, and its angle under the prompt. */
+function planIn(row, q) {
+  if (!q.plan || row.dataset.plan) return;
+  row.dataset.plan = "1";
+  const rail = $(".rail", row);
+  const drawn = $$("figure", rail).filter((f) => $(".asm", f)).length;
+  railSlots(rail, Math.max(q.plan.slides, drawn), true);
+  $(".mj-p", row)?.insertAdjacentHTML("afterend", angleHtml(q));
+  const a = $(".mj-angle", row);
+  if (a && !RM) gsap.fromTo(a, { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: 0.24, ease: asmEase, clearProps: "opacity,transform" });
+}
+
+/* What a slide shows, to tell a new draft from the last: its photo, and each line with its look and place. */
+const asmShown = {}; // "<request id>:<slide>" -> { photo, texts: Map(id -> key) }
+const asmGen = new WeakMap(); // figure -> the newest beat started on it
+const lineKey = (t) => JSON.stringify([t.text, t.textStyle, t.transform]);
+const linesOf = (sl) => new Map((sl.textItems || []).filter((t) => String(t.text || "").trim()).map((t) => [t.id, lineKey(t)]));
+const withLines = (draft, i, keep) => ({ ...draft, slides: draft.slides.map((s, j) => (j === i ? { ...s, textItems: (s.textItems || []).filter((t) => keep(t)) } : s)) });
+
+function asmLayer(box, url, clip) {
+  const img = document.createElement("img");
+  img.alt = "";
+  img.decoding = "async";
+  img.src = url;
+  if (clip) img.style.clipPath = clip;
+  box.append(img);
+  return img;
+}
+const insetOf = (b, pad = 0.015) => `inset(${Math.max(0, (b.cy - b.h / 2 - pad) * 100)}% ${Math.max(0, (1 - b.cx - b.w / 2 - pad) * 100)}% ${Math.max(0, (1 - b.cy - b.h / 2 - pad) * 100)}% ${Math.max(0, (b.cx - b.w / 2 - pad) * 100)}%)`;
+
+async function assemble(q, rail, draft) {
+  const n = draft.slides.length;
+  railSlots(rail, Math.max(q.plan?.slides || 0, n, q.plan ? 0 : Math.max(PH, n + 1)), true);
+  const figs = $$("figure", rail);
+  let lead = -1;
+  const beats = [];
+  for (let i = 0; i < n; i++) {
+    const fig = figs[i], sl = draft.slides[i], key = `${q.id}:${i}`;
+    const was = asmShown[key];
+    const photo = sl.photoUri || "";
+    const lines = linesOf(sl);
+    if (!was && !photo && !lines.size) continue; // a slide not started yet stays an empty slot
+    const fresh = !$(".asm", fig); // a slide the page hasn't drawn yet (or a redrawn row)
+    const photoNew = !was || was.photo !== photo;
+    const newLines = [...lines].filter(([id, k]) => was?.texts.get(id) !== k).map(([id]) => id);
+    const gone = was ? [...was.texts.keys()].some((id) => !lines.has(id)) : false;
+    if (!fresh && !photoNew && !newLines.length && !gone) continue;
+    asmShown[key] = { photo, texts: lines };
+    // A row drawn again (another request changed) shows what it already showed, still.
+    beats.push({ fig, i, still: fresh && was && !photoNew && !newLines.length && !gone, photoNew, newLines });
+    lead = i;
+  }
+  if (!beats.length) return;
+  const R = await RENDER();
+  for (const b of beats) {
+    const { fig, i } = b;
+    const keep = new Set(b.newLines);
+    const [full, base] = await Promise.all([slideUrl(draft, i), b.still || !keep.size ? null : slideUrl(withLines(draft, i, (t) => !keep.has(t.id)), i)]).catch(() => [null, null]);
+    if (!full || !fig.isConnected) continue;
+    const gen = (asmGen.get(fig) || 0) + 1;
+    asmGen.set(fig, gen);
+    let box = $(".asm", fig);
+    if (!box) {
+      fig.insertAdjacentHTML("afterbegin", `<div class="asm"></div>`);
+      box = $(".asm", fig);
+    }
+    fig.classList.remove("ph");
+    const tweens = [];
+    const collapse = () => {
+      if (asmGen.get(fig) !== gen) return; // a newer beat owns the slide now
+      const last = asmLayer(box, full);
+      [...box.children].forEach((c) => c !== last && c.tagName === "IMG" && c.remove());
+    };
+    if (b.still || RM) {
+      // Reduced motion: each change simply appears, the slide as it now is.
+      if (RM && !b.still) tweens.push(gsap.fromTo(asmLayer(box, full), { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }));
+      else asmLayer(box, full);
+    } else {
+      // The photo is the lead: it drops into its slide, the slide's other lines riding on it.
+      const under = base || full;
+      if (b.photoNew) tweens.push(gsap.fromTo(asmLayer(box, under), { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.24, ease: asmEase }));
+      else if (base) tweens.push(gsap.fromTo(asmLayer(box, base), { opacity: 0 }, { opacity: 1, duration: 0.14, ease: asmEase }));
+      // Each new line lands where it was placed, just after its photo, with the editor's selection frame on it.
+      const at = b.photoNew ? 0.1 : 0;
+      const frames = R.textBoxes(draft, i);
+      b.newLines.forEach((id, k) => {
+        const f = frames.find((x) => x.id === id);
+        if (!f) return;
+        const delay = at + 0.06 * Math.sqrt(k);
+        tweens.push(gsap.fromTo(asmLayer(box, full, insetOf(f)), { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: 0.22, ease: asmEase, delay }));
+        const sel = document.createElement("i");
+        sel.className = "asm-sel";
+        Object.assign(sel.style, { left: `${(f.cx - f.w / 2) * 100}%`, top: `${(f.cy - f.h / 2) * 100}%`, width: `${f.w * 100}%`, height: `${f.h * 100}%` });
+        box.append(sel);
+        gsap.timeline({ delay, onComplete: () => sel.remove() })
+          .fromTo(sel, { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: 0.22, ease: asmEase })
+          .to(sel, { opacity: 0, duration: 0.18, ease: asmEase }, "+=0.6");
+      });
+    }
+    if (tweens.length) Promise.all(tweens.map((t) => t.then())).then(collapse);
+    else collapse();
+  }
+  // The slide being worked on is the selected one, as in the editor's filmstrip, and kept in view.
+  figs.forEach((f, i) => f.classList.toggle("at", i === lead));
+  const fig = figs[lead];
+  if (fig && !rail.matches(":hover")) {
+    const r = fig.getBoundingClientRect(), box = rail.getBoundingClientRect();
+    if (r.left < box.left || r.right > box.right) rail.scrollTo({ left: rail.scrollLeft + r.left - box.left - 8, behavior: RM ? "auto" : "smooth" });
+  }
 }
 /* Jobs: every request not back yet, one line each, so a glance says what the workers are doing. */
 const waitLine = (q) => (q.status === "running" ? clock(elapsed(q)) : `waiting ${clock(elapsed(q))}`);
@@ -214,6 +355,7 @@ function sandboxPending() {
     if (st && q.status === "running") st.textContent = runningLine(q);
     const bar = $(".mj-eta i", row);
     if (bar) bar.style.setProperty("--p", etaPart(q).toFixed(3));
+    planIn(row, q);
     drawLive(q);
   }
   queueKeep();
