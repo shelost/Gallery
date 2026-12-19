@@ -209,6 +209,9 @@ export const writeGrades = async (grades) => {
 	await mirrorToCloud('_grades.json', grades);
 };
 
+/* The engine page's description: one document kept only in the private store, never in the site's source. */
+export const readEngine = () => readStore('_engine.json');
+
 /* Progress: each creator's pipeline steps as the local runs report them (scripts/audit-progress.mjs). */
 export const readProgress = () => readStore('_progress.json');
 
