@@ -348,14 +348,15 @@
 		z-index: 2;
 		left: clamp(1.2rem, 4vw, 3.5rem);
 		top: clamp(1.4rem, 5vh, 3.2rem);
-		max-width: min(30rem, 80vw);
+		max-width: min(19rem, 70vw);
 		pointer-events: none;
 		text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7);
 	}
 	.title h1 {
 		margin: 0;
-		font: 300 clamp(2.3rem, 1.4rem + 4.2vw, 4.6rem) / 1 'Newsreader', Georgia, serif;
+		font: 300 clamp(1.9rem, 1.2rem + 2.2vw, 3rem) / 1 'Newsreader', Georgia, serif;
 		letter-spacing: -0.02em;
+		color: #f4ead6;
 	}
 	.title p {
 		margin: 0.7rem 0 0;
@@ -380,7 +381,8 @@
 	.down {
 		position: absolute;
 		z-index: 2;
-		right: clamp(1rem, 3vw, 2.4rem);
+		left: 50%;
+		transform: translateX(-50%);
 		bottom: 0.9rem;
 		padding: 0.4rem 0.2rem;
 		font: 600 0.8rem/1 'DM Sans', system-ui, sans-serif;
