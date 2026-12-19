@@ -186,8 +186,6 @@ function entranceLunette(side) {
 	};
 }
 
-const PIER = (k) => k / 6; // seers and small scenes sit over pier k = 1..5
-const WIN = (j) => (j - 0.5) / 6; // large scenes and spandrels over window j
 
 /** A point on the floor under vault position (u, v), pulled to the far side. */
 function under(u, v, across = 0) {
@@ -208,20 +206,28 @@ function vaultRect(kind, u0, u1, v0, v1, across = 0) {
 	};
 }
 
-const smallScene = (k) => vaultRect('vault', 0.44, 0.56, PIER(k) - 0.021, PIER(k) + 0.021);
-const largeScene = (j) => vaultRect('vault', 0.37, 0.63, WIN(j) - 0.034, WIN(j) + 0.034);
-const ignudiAround = (k) => vaultRect('vault', 0.32, 0.68, PIER(k) - 0.045, PIER(k) + 0.045);
+// Where each field falls in the whole-ceiling photograph (ceiling.webp), measured
+// on the image: v runs from the altar wall. The painted bays are not evenly
+// spaced, so these are tables, not a formula. READING, to about 0.005.
+const SMALL_V = { 1: [0.165, 0.215], 2: [0.335, 0.375], 3: [0.51, 0.548], 4: [0.665, 0.7], 5: [0.822, 0.858] };
+const LARGE_V = { 2: [0.245, 0.31], 3: [0.405, 0.49], 4: [0.565, 0.625], 5: [0.735, 0.8] };
+const IGNUDI_V = { 1: [0.125, 0.235], 2: [0.31, 0.4], 3: [0.49, 0.56], 4: [0.64, 0.71], 5: [0.8, 0.89] };
+const smallScene = (k) => vaultRect('vault', 0.4, 0.59, ...SMALL_V[k]);
+const largeScene = (j) => vaultRect('vault', 0.31, 0.68, ...LARGE_V[j]);
+const ignudiAround = (k) => vaultRect('vault', 0.3, 0.7, ...IGNUDI_V[k]);
 // South seers are seen best from the north side of the floor, and vice versa.
 const seer = (side, k) =>
 	side === 's'
-		? vaultRect('vault', 0.04, 0.26, PIER(k) - 0.045, PIER(k) + 0.045, 2.5)
-		: vaultRect('vault', 0.74, 0.96, PIER(k) - 0.045, PIER(k) + 0.045, -2.5);
+		? vaultRect('vault', 0.04, 0.26, ...IGNUDI_V[k], 2.5)
+		: vaultRect('vault', 0.74, 0.96, ...IGNUDI_V[k], -2.5);
+// The spandrels fill the gaps between the seers' thrones, over the windows.
+const SPANDREL_V = { 2: [0.237, 0.308], 3: [0.402, 0.488], 4: [0.562, 0.638], 5: [0.712, 0.798] };
 const spandrel = (side, j) =>
 	side === 's'
-		? vaultRect('spandrel', 0.0, 0.2, WIN(j) - 0.03, WIN(j) + 0.03, 3.0)
-		: vaultRect('spandrel', 0.8, 1.0, WIN(j) - 0.03, WIN(j) + 0.03, -3.0);
+		? vaultRect('spandrel', 0.0, 0.2, ...SPANDREL_V[j], 3.0)
+		: vaultRect('spandrel', 0.8, 1.0, ...SPANDREL_V[j], -3.0);
 const pendentive = (end, side) => {
-	const [v0, v1] = end === 'altar' ? [0, 0.115] : [0.885, 1];
+	const [v0, v1] = end === 'altar' ? [0, 0.115] : [0.89, 1];
 	const [u0, u1] = side === 's' ? [0, 0.3] : [0.7, 1];
 	const r = vaultRect('pendentive', u0, u1, v0, v1, side === 's' ? 2.5 : -2.5);
 	r.view.z = end === 'altar' ? -14.0 : 14.0;

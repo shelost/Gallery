@@ -18,7 +18,7 @@
 		return 1.35;
 	});
 
-	const lo = $derived(record.image.replace('/frescoes/', '/lo/'));
+	const lo = $derived(record.image.replace('/frescoes/', '/frescoes/lo/'));
 	const commonsUrl = $derived(
 		'https://commons.wikimedia.org/wiki/' + encodeURIComponent(record.commons.replace(/ /g, '_'))
 	);
