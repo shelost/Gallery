@@ -128,7 +128,9 @@ function liveBadge() {
   const el = $("#live");
   el.classList.toggle("on", !!n);
   el.classList.toggle("here", state.tab === "jobs");
-  el.textContent = n ? `${n} running` : "Jobs";
+  // The word stays, so Jobs is always findable; the count of running carousels rides beside it.
+  el.innerHTML = n ? `Jobs<small>${n}</small>` : "Jobs";
+  el.title = n ? `${n} running` : "";
   for (const a of $$("#picker .pk")) a.classList.toggle("live", running(a.dataset.h));
 }
 

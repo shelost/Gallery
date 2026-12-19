@@ -864,3 +864,15 @@ body:has(#view[data-view="changelog"]) { background: #fff; }
 /* The release a job was made on, beside its grade. */
 .mj-ver { font: 550 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink3); padding: 3px 6px; border-radius: 999px; background: var(--soft); text-decoration: none; margin-left: 6px; transition: color .15s, background .15s; }
 .mj-ver:hover { color: var(--ink); background: #ececef; }
+
+/* Jobs, Engine and Changelog stay in the bar on a phone. Beside a creator's Analysis / Resources / Sandbox switch only Jobs fits. */
+@media (max-width: 900px) {
+  #bar { grid-template-columns: auto 1fr auto; }
+  .bar-r { display: inline-flex; grid-column: 3; gap: 14px; }
+  #bar:has(#views:not([hidden])) :is(#eng, #clog) { display: none; }
+  #bar:has(#views:not([hidden])) :is(#who > span, #live small) { display: none; }
+  #views a { padding: 6px 8px; font-size: 13px; }
+  #live::before { display: none; }
+  #bar { gap: 8px; padding: 0 10px; }
+}
+#live small { margin-left: 6px; min-width: 18px; padding: 2px 6px; border-radius: 999px; background: #efedff; color: #4b3fe0; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
