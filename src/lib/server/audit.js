@@ -175,6 +175,36 @@ export async function readCloudQueue() {
 	return cloud('/jobs').then((r) => (r.ok ? r.json() : null), () => null);
 }
 
+/*
+ * What carousels have cost, today (the UTC day, as the cloud's cap counts it) and all time, Mac and cloud apart.
+ * The Mac's comes from _spend/mac.json, which the runner counts from each call's own price (scripts/audit-spend.mjs).
+ * The cloud reports only today's spending, so each day it reports is kept in _spend/cloud.json as it grows.
+ */
+export async function readSpend() {
+	const [mac, kept, live] = await Promise.all([readStore('_spend/mac.json'), readStore('_spend/cloud.json'), readCloudQueue()]);
+	const today = new Date().toISOString().slice(0, 10);
+	let days = kept.days ?? {};
+	const now = Number(live?.spentToday);
+	if (Number.isFinite(now) && now > (days[today] ?? 0)) {
+		days = await updateStore('_spend/cloud.json', (s) => {
+			s.days ??= {};
+			s.days[today] = Math.max(s.days[today] ?? 0, now);
+			s.since ??= today;
+			return s.days;
+		}).catch(() => ({ ...days, [today]: now }));
+	}
+	const sum = (xs) => Math.round(xs.reduce((n, x) => n + (Number(x) || 0), 0) * 100) / 100;
+	const macDays = mac.days ?? {};
+	const since = kept.since ?? (Number.isFinite(now) ? today : null);
+	const named = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+	return {
+		day: today,
+		mac: mac.updatedAt ? { today: sum([macDays[today]?.stanley, macDays[today]?.scripts]), all: sum(Object.values(macDays).flatMap((d) => [d.stanley, d.scripts])), at: mac.updatedAt } : null,
+		cloud: since ? { today: sum([days[today]]), all: sum(Object.values(days)), since } : null,
+		notCounted: [...(mac.notCounted ?? (mac.updatedAt ? [] : ['Mac runs (not counted yet)'])), ...(since ? [`Cloud before ${named(since)}`] : [])]
+	};
+}
+
 /** A visitor as the cloud's limits see them: their address, hashed with a secret so it can't be read back. */
 export const visitorOf = (address) => createHmac('sha256', env.AUDIT_PASSWORD || 'local').update(`visitor:${address}`).digest('hex').slice(0, 24);
 
