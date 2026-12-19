@@ -25,8 +25,8 @@ function clStrip(side, label) {
 const CL_ORDER = ["jayhoovy", "sugar.sparrow", "bakingforbusiness", "ranastudies_"];
 const clShows = (r) => (r.shows || []).slice().sort((a, b) => CL_ORDER.indexOf(a.handle) - CL_ORDER.indexOf(b.handle));
 function clRelease(r, i) {
-  return `<article class="cl-r${i === 0 ? " latest" : ""}" id="v${esc(r.version)}">
-    <aside class="cl-when"><span class="cl-v">v${esc(r.version)}</span><time datetime="${esc(r.at)}">${esc(clDate(r.at))}<br>${esc(clTime(r.at))}</time></aside>
+  return `<article class="cl-r${i === 0 ? " latest" : ""}${r.major ? " major" : ""}" id="v${esc(r.version)}">
+    <aside class="cl-when"><span class="cl-v">v${esc(r.version)}</span>${r.major ? `<span class="cl-major">Major release</span>` : ""}<time datetime="${esc(r.at)}">${esc(clDate(r.at))} <br>${esc(clTime(r.at))}</time></aside>
     <div class="cl-body">
       <h2 data-toc data-toc-title="v${esc(r.version)}">${esc(r.title)}</h2>
       ${r.summary ? `<p class="cl-sum">${esc(r.summary)}</p>` : ""}
@@ -41,7 +41,7 @@ function changelogView() {
   if (cl.doc === undefined) return `<section class="cl wide"><div class="eg-state"><i class="eg-spin"></i><p>Loading the changelog…</p></div></section>`;
   const rs = clReleases();
   return `<section class="cl wide"><div class="cl-in">
-    <header class="cl-head"><h1>Changelog</h1><p class="sub">Every version of the engine, newest first, back to Assembly before the audit. Each one shows John, Jess, Amanda and Rana, on the same prompts where the version could be run again.</p></header>
+    <header class="cl-head"><h1>Changelog</h1><p class="sub">Every version of the engine, with John, Jess, Amanda and Rana in each.</p></header>
     ${rs.length ? rs.map(clRelease).join("") : `<p class="empty">No releases yet.</p>`}
   </div></section>`;
 }

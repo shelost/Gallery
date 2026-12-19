@@ -48,6 +48,7 @@ const release = {
 	version,
 	at: opt('at') || new Date().toISOString(),
 	title: opt('title') || `v${version}`,
+	...(args.includes('--major') ? { major: true } : {}),
 	summary: opt('summary') || '',
 	changes: all('change'),
 	...(opt('numbers') ? { numbers: opt('numbers') } : {}),
