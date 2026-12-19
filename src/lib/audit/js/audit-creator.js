@@ -341,7 +341,7 @@ function sandboxPage(h, A) {
   return `<section class="wide sbx">
     <form class="mj-bar" id="mj-form" autocomplete="off">
       <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should ${esc(shortName(h))} post about?" aria-label="Prompt"></textarea>
-      <div class="mj-foot">${avatarImg(h)}<span class="mj-for">${esc(nameOf(h))}</span><span class="sp"></span><kbd>↵</kbd>
+      <div class="mj-foot">${avatarImg(h)}<span class="mj-for">${esc(nameOf(h))}</span>${seriesPick(h)}<span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
     <div class="mj-under">${ideas.map((p) => `<button type="button" class="idea" data-idea="${esc(p)}">${esc(cap1(p))}</button>`).join("")}<span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
@@ -415,7 +415,7 @@ document.addEventListener("submit", async (e) => {
   if (!prompt) return i.focus();
   const go = $(".mj-go");
   go.disabled = true;
-  const r = await ask($("#mj-h")?.value || cur.h, prompt);
+  const r = await ask($("#mj-h")?.value || cur.h, prompt, $("#mj-ser")?.value || "");
   go.disabled = false;
   if (!r) return gsap.fromTo("#mj-form", { x: -6 }, { x: 0, duration: T(0.4), ease: "elastic.out(1, .3)" });
   i.value = "";

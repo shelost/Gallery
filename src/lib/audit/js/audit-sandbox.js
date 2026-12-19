@@ -133,11 +133,13 @@ function macLine() {
   if (!run && !wait) return "";
   return ` · Mac: ${[run && `${run} writing`, wait && `${wait} waiting`].filter(Boolean).join(", ")}${macOnline() ? "" : " (offline)"}`;
 }
+/* A creator the cloud is still studying: their requests wait and run once the study lands. */
+const studying = (h) => `${esc(nameOf(h))} is still being studied. Carousels will be ready once that's done.`;
 /* Asked for and not back yet: grey slides at once, then the carousel as Stanley writes it. */
 function pendingRows(h) {
   const mine = state.queue.filter((q) => inScope(q, h) && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   return mine.map((q) => {
-    const st = q.status === "running" ? runningLine(q) : q.engine === "cloud" ? "Waiting for a free worker" : macQueued(q);
+    const st = q.status === "running" ? runningLine(q) : q.status === "waiting" ? studying(q.handle) : q.engine === "cloud" ? "Waiting for a free worker" : macQueued(q);
     // A failed request is one quiet line, not a row of empty slides: what was asked, that it didn't finish
     // (why, on hover), Try again, and × to put it away.
     if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed" data-flip-id="${fid(`q-${q.id}`)}"><p class="mj-fail">${h ? "" : `<span class="mj-fail-who">${esc(nameOf(q.handle))}</span>`}<b>${esc(cap1(q.prompt))}</b><span class="mj-fail-st" title="${esc(failWhy(q))}">Couldn't finish this one</span><span class="sp"></span><button type="button" class="mj-fail-b" data-qa="again">Try again</button><button type="button" class="mj-fail-x" data-qa="dismiss" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></p></article>`;
@@ -159,6 +161,7 @@ const elapsed = (q) => Math.max(0, (Date.now() - Date.parse(q.startedAt || q.at)
 /* What a request is doing now, in a few words. */
 function stageOf(q) {
   if (q.status === "queued") return q.engine === "cloud" ? "Waiting for a cloud worker" : macQueued(q);
+  if (q.status === "waiting") return "Waiting for their study";
   if (!q.live) return q.plan ? `Planned ${q.plan.slides} slides` : "Planning";
   return q.slides ? `Writing slide ${q.slides + 1}` : "Writing the slides";
 }
@@ -412,22 +415,23 @@ const REFUSED = {
   "visitor-busy": "You already have carousels being written. Try again when one finishes.",
   "visitor-hourly": "That's the hourly limit for one visitor. Try again in a little while.",
   "queue-full": "The queue is full right now. Try again in a minute.",
-  "no-profile": "This creator isn't set up in the cloud yet.",
+  "no-profile": "This creator is still being studied. Carousels will be ready once that's done.",
   offline: "The generator didn't answer. Try again in a minute.",
 };
-function refused(reason) {
+function refused(reason, h) {
   const el = $("#mj-runner");
   if (!el) return;
-  el.innerHTML = `<i class="dot warn"></i>${esc(REFUSED[reason] || REFUSED.offline)}`;
+  el.innerHTML = `<i class="dot warn"></i>${reason === "no-profile" && h ? studying(h) : esc(REFUSED[reason] || REFUSED.offline)}`;
   clearTimeout(refused.t);
   refused.t = setTimeout(() => (el.innerHTML = runnerLine()), 8000);
 }
-async function ask(h, prompt) {
-  const r = await fetch("/audit/queue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: h, prompt }) }).then(
+/* `series` is the one picked beside the prompt; without one the engine picks it from the prompt. */
+async function ask(h, prompt, series) {
+  const r = await fetch("/audit/queue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: h, prompt, ...(series ? { series } : {}) }) }).then(
     async (x) => (x.ok ? x.json() : { refused: (await x.json().catch(() => ({}))).reason || "offline" }),
     () => ({ refused: "offline" }),
   );
-  if (r?.refused) refused(r.refused);
+  if (r?.refused) refused(r.refused, h);
   if (!r?.id) return null;
   state.queue = [r, ...state.queue];
   sandboxPending();
@@ -502,7 +506,8 @@ const madeAt = (j) => (typeof j.createdAt === "number" ? j.createdAt : Date.pars
 const SANDBOX_CREATORS = () => CREATORS.filter((h) => !REELS.includes(h));
 function jobsCount() {
   const run = state.queue.filter((q) => q.status === "running").length, wait = state.queue.filter((q) => q.status === "queued").length;
-  return [run && `${run} writing`, wait && `${wait} queued`].filter(Boolean).join(" · ") || "Nothing running";
+  const study = state.queue.filter((q) => q.status === "waiting").length;
+  return [run && `${run} writing`, wait && `${wait} queued`, study && `${study} waiting for a study`].filter(Boolean).join(" · ") || "Nothing running";
 }
 /* Create's running and waiting rows sit above the finished carousels, and the queue arrives after the first paint. Until it
    does, the space they took last time is held open, so the carousels below don't jump down a screen when it lands. */
@@ -529,7 +534,7 @@ function jobsView() {
   return `<section class="wide sbx jobs">
     <form class="mj-bar" id="mj-form" autocomplete="off">
       <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should they post about?" aria-label="Prompt"></textarea>
-      <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}<span class="sp"></span><kbd>↵</kbd>
+      <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}${seriesPick(pick)}<span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
     <div class="mj-under"><span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
@@ -582,5 +587,5 @@ document.addEventListener("click", (e) => {
   if (b.dataset.qa === "dismiss") { dismissFail(q.id); return sandboxPending(); }
   // Tried again, the new request takes its place; refused (the sandbox offline), it stays, and the runner line says why.
   b.disabled = true;
-  ask(q.handle, q.prompt).then((r) => { b.disabled = false; if (r) { dismissFail(q.id); sandboxPending(); } });
+  ask(q.handle, q.prompt, q.series).then((r) => { b.disabled = false; if (r) { dismissFail(q.id); sandboxPending(); } });
 });

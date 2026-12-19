@@ -15,6 +15,16 @@ function creatorPicker(pick, list) {
   </div>`);
 }
 
+/* The series a carousel is written in: theirs from series.json, or the engine's own pick from the prompt
+   ("Any series"). The value of #mj-ser goes with the prompt. Their own creator page starts on the series
+   it is showing. */
+function seriesPick(h) {
+  const list = (state.series?.[h] || []).filter((s) => s.id && s.id !== "other");
+  if (!list.length) return `<select id="mj-ser" class="mj-ser" hidden aria-label="Series"><option value=""></option></select>`;
+  const on = list.some((s) => s.id === state.ser?.[h]) ? state.ser[h] : "";
+  return `<select id="mj-ser" class="mj-ser" aria-label="Series"><option value="">Any series</option>${list.map((s) => `<option value="${esc(s.id)}"${s.id === on ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>`;
+}
+
 const cpEls = () => ({ root: $(".cp"), trig: $("#cp-trig"), list: $("#cp-list"), opts: $$("#cp-list .cp-o") });
 const cpOpen = () => !!$(".cp.open");
 
@@ -62,6 +72,8 @@ function cpPick(h) {
   $(".cp-av", trig).innerHTML = thumbify(avatarImg(h));
   $(".cp-n", trig).textContent = nameOf(h);
   trig.setAttribute("aria-label", `Creator: ${nameOf(h)}`);
+  $("#mj-ser")?.insertAdjacentHTML("afterend", seriesPick(h));
+  $("#mj-ser")?.remove();
   cpHide();
 }
 

@@ -25,18 +25,20 @@ export async function GET({ cookies }) {
 }
 
 /*
- * Ask for a carousel: { handle, prompt, engine? }. It goes to the cloud when that is set up, unless
+ * Ask for a carousel: { handle, prompt, engine?, series? }. It goes to the cloud when that is set up, unless
  * `engine: 'mac'` asks for the Mac sandbox (its batches keep going through the Blob queue). A cloud
  * refusal comes back as 429 { reason }: 'daily-cap', 'visitor-busy', 'visitor-hourly', 'queue-full'.
  */
 export async function POST({ request, cookies, getClientAddress }) {
 	if (!allowed(cookies)) return new Response('Not found', { status: 404 });
-	const { handle, prompt, engine } = await request.json().catch(() => ({}));
+	const { handle, prompt, engine, series } = await request.json().catch(() => ({}));
 	if (typeof handle !== 'string' || !/^[\w.]{1,40}$/.test(handle)) return new Response('Bad handle', { status: 400 });
 	const text = typeof prompt === 'string' ? prompt.trim().slice(0, 600) : '';
 	if (!text) return new Response('Empty prompt', { status: 400 });
 	if (engine === 'mac' || !cloudReady()) return json(await addToQueue(handle, text), { headers: NO_STORE });
-	const got = await addCloudJob(handle, text, visitorOf(getClientAddress()));
+	/* The series picked beside the prompt (an id from their series.json); none lets the engine pick. */
+	const picked = typeof series === 'string' && /^[a-z0-9-]{1,40}$/.test(series) ? series : null;
+	const got = await addCloudJob(handle, text, visitorOf(getClientAddress()), picked);
 	if (got.item) return json(got.item, { headers: NO_STORE });
 	return json({ reason: got.reason }, { status: 429, headers: NO_STORE });
 }
