@@ -214,6 +214,7 @@ function sandboxPending() {
     if (bar) bar.style.setProperty("--p", etaPart(q).toFixed(3));
     drawLive(q);
   }
+  queueKeep();
 }
 /* Rows with a draft redraw from it as they scroll into view, so edits show and nothing is a stale picture. */
 const rowSeen = new IntersectionObserver((es) => {
@@ -529,6 +530,20 @@ function jobsCount() {
   const run = state.queue.filter((q) => q.status === "running").length, wait = state.queue.filter((q) => q.status === "queued").length;
   return [run && `${run} writing`, wait && `${wait} queued`].filter(Boolean).join(" · ") || "Nothing running";
 }
+/* Create's running and waiting rows sit above the finished carousels, and the queue arrives after the first paint. Until it
+   does, the space they took last time is held open, so the carousels below don't jump down a screen when it lands. */
+const QUEUE_H = "carousel:queue-h";
+function queueHold() {
+  if (state.queueIn) return "";
+  let h = 0;
+  try { h = +localStorage.getItem(QUEUE_H) || 0; } catch {}
+  return h ? ` style="min-height:${Math.min(h, 4000)}px"` : "";
+}
+function queueKeep() {
+  if (!state.queueIn || state.tab !== "jobs") return;
+  const h = ($("#mj-run")?.offsetHeight || 0) + ($("#mj-pending")?.offsetHeight || 0);
+  try { localStorage.setItem(QUEUE_H, String(h)); } catch {}
+}
 function jobsView() {
   const jobs = (state.gens?.jobs || []).filter((j) => !j.status || j.status === "done").sort((a, b) => madeAt(b) - madeAt(a)).slice(0, 60);
   const groups = [];
@@ -545,13 +560,14 @@ function jobsView() {
     </form>
     <div class="mj-under"><span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
     <p class="mj-sum" id="mj-count">${jobsCount()}</p>
-    <div id="mj-run">${runningTable()}</div>
+    <div id="mj-run"${queueHold()}>${runningTable()}</div>
     <div id="mj-pending">${pendingRows(null)}</div>
     ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}" data-flip-id="${fid(`d-${day}`)}">${esc(day)}</h3>${js.map((j) => genRow(j, false, true)).join("")}`).join("")}
   </section>`;
 }
 function jobsAfter() {
   sandboxRowsAfter();
+  queueKeep();
   // A picture seen before is shown at once on a redraw; only a first arrival fades up.
   for (const img of $$('.mj-row[data-job] .mj-s img')) if (img.complete || jobsSeen.has(img.currentSrc || img.src)) img.classList.add("in");
 }

@@ -44,10 +44,9 @@ async function load() {
   // Carousels on Jobs and the Sandbox are drawn by the renderer: fetch it while the data comes in, not after.
   if (state.tab === "jobs" || state.view === "sandbox") RENDER().catch(() => {});
   // The page's own edits to jobs (removed, feedback) come with the first paint, so a removed job never flashes in.
-  // On Create and a sandbox, so does the queue: its running and waiting rows sit above the finished carousels, and arriving
-  // later they pushed them down the page. Elsewhere the first paint doesn't wait for it.
+  // The queue comes behind the first paint; Create holds its last height for it meanwhile (queueHold).
   const live = livePoll(true);
-  const [j, m, an, gens, clean, progress, , , , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), fetch("/audit/progress", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null), loadJobEdits(), clLoad(), state.tab === "jobs" || state.view === "sandbox" ? live : null, ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
+  const [j, m, an, gens, clean, progress, , , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), fetch("/audit/progress", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null), loadJobEdits(), clLoad(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
   Object.assign(state, { john: j, manifest: m, gens, clean: clean || {}, collected: c.filter(Boolean) });
   if (progress) state.progress = progress;
   addCreators(progress, m);

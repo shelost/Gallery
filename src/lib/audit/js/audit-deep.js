@@ -144,7 +144,7 @@ async function livePoll(first) {
   ]);
   const prev = state.progress || {}, prevQ = state.queue;
   if (next) state.progress = next;
-  if (q) Object.assign(state, { queue: q.items || [], runner: q.runner || null, mac: q.mac || null, cloud: q.cloud || null });
+  if (q) Object.assign(state, { queue: q.items || [], runner: q.runner || null, mac: q.mac || null, cloud: q.cloud || null, queueIn: true });
   if (first) return;
   liveBadge();
   if (state.tab === "jobs") return jobsPoll(prevQ);
