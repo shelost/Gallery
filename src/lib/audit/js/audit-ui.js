@@ -145,8 +145,12 @@ function segMove(seg, instant) {
   let bg = $(".seg-bg", seg);
   if (!bg) { bg = document.createElement("i"); bg.className = "seg-bg"; seg.prepend(bg); }
   const on = $(":scope > .on", seg);
-  if (!on) return gsap.set(bg, { opacity: 0 });
-  gsap.to(bg, { left: on.offsetLeft, width: on.offsetWidth, opacity: 1, duration: instant ? 0 : T(0.4), ease: "expo.out" });
+  if (!on) { bg.style.opacity = 0; return; }
+  // A CSS transition on transform: it glides on the compositor even while the new page is being built, and retargets mid-way.
+  bg.style.transition = instant || RM ? "none" : "";
+  bg.style.transform = `translateX(${on.offsetLeft}px)`;
+  bg.style.width = `${on.offsetWidth}px`;
+  bg.style.opacity = 1;
 }
 
 /* Entrances: sections and tiles rise in as they scroll into view; numbers count up; bars grow. */

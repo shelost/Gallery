@@ -167,7 +167,7 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; position: relative; }
 .seg button { flex: 1; border: 0; background: none; font-size: 11.5px; padding: 6px 0; cursor: pointer; color: var(--ink2); position: relative; z-index: 1; transition: color .2s; }
 .seg button.on { color: #fff; }
-.seg .seg-bg { position: absolute; top: 0; bottom: 0; background: var(--ink); border-radius: 7px; z-index: 0; }
+.seg .seg-bg { position: absolute; top: 0; bottom: 0; left: 0; background: var(--ink); border-radius: 7px; z-index: 0; transition: transform .28s cubic-bezier(.23, 1, .32, 1), width .28s cubic-bezier(.23, 1, .32, 1), opacity .15s ease; }
 .score { font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 
 /* Side by side rows */
