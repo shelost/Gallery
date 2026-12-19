@@ -505,7 +505,19 @@ function jobsView() {
 }
 function jobsAfter() {
   sandboxRowsAfter();
+  // A picture seen before is shown at once on a redraw; only a first arrival fades up.
+  for (const img of $$('.mj-row[data-job] .mj-s img')) if (img.complete || jobsSeen.has(img.currentSrc || img.src)) img.classList.add("in");
 }
+/* Slides fade up as their pictures arrive, instead of popping into the grey. */
+const jobsSeen = new Set();
+const jobsShown = (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.closest('.mj-row[data-job] .mj-s')) return;
+  jobsSeen.add(img.currentSrc || img.src);
+  img.classList.add("in");
+};
+document.addEventListener("load", jobsShown, true);
+document.addEventListener("error", jobsShown, true);
 document.addEventListener("change", (e) => {
   if (e.target.id !== "mj-h") return;
   state.jobsFor = e.target.value;

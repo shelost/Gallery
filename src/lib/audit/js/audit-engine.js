@@ -36,7 +36,8 @@ function egBody() {
       <div class="eg-key">
         ${(d.phases || []).map((p, i) => `<span><i class="eg-c${i % 8}"></i>${esc(p)}</span>`).join("")}
         ${kinds.has("estimate") ? `<span class="eg-k2"><em class="eg-tag est">Estimate</em><em class="eg-tag ms">Measured</em></span>` : ""}
-        ${egStages().some((s) => s.status) ? `<span><em class="eg-tag wip">In progress</em></span>` : ""}
+        ${egStages().some((s) => s.status && egTagKind(s) === "mac") ? `<span><em class="eg-tag mac">Not on Cloudflare yet</em></span>` : ""}
+        ${egStages().some((s) => s.status && egTagKind(s) === "wip") ? `<span><em class="eg-tag wip">In progress</em></span>` : ""}
       </div>
       <div class="eg-acts">${d.tour?.length ? `<button class="btn eg-play" type="button" data-eg-play><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2v7.6L10 6z" fill="currentColor"/></svg>Trace a run</button>` : ""}</div>
     </header>
@@ -47,15 +48,17 @@ function egBody() {
 }
 
 /* The steps' short place line under each name: where it runs and in what. */
-const egPlace = (s) => [String(s.where?.runs || "").split(/[,(]/)[0].trim(), String(s.language || "").split(/[ (+]/)[0]].filter(Boolean).join(" · ");
+const egPlace = (s) => [String(s.where?.runs || "").split(/[,(;:]/)[0].replace(/^Cloudflare /, "CF ").replace(/^The viewer's /, "").trim(), String(s.language || "").split(/[ (+]/)[0]].filter(Boolean).join(" · ");
+/* A step still on the Mac (or another stopgap) until its cloud home is live: tagged apart from work in progress. */
+const egTagKind = (s) => (/today/i.test(s.status || "") ? "mac" : "wip");
 
 function egNode(s) {
-  return `<button type="button" class="eg-n${s.status ? " wip" : ""}" data-eg-id="${esc(s.id)}" aria-label="${esc(s.label)}: details">
-    <i class="eg-c${egPhaseIx(s.phase) % 8}"></i><b>${esc(s.label)}</b><small>${esc(egPlace(s))}</small>${s.status ? `<em class="eg-tag wip">${esc(s.status)}</em>` : ""}</button>`;
+  return `<button type="button" class="eg-n${s.status ? ` ${egTagKind(s)}` : ""}" data-eg-id="${esc(s.id)}" aria-label="${esc(s.label)}: details">
+    <i class="eg-c${egPhaseIx(s.phase) % 8}"></i><b>${esc(s.label)}</b><small>${esc(egPlace(s))}</small>${s.status ? `<em class="eg-tag ${egTagKind(s)}" title="${esc(s.status)}">${esc(s.status)}</em>` : ""}</button>`;
 }
 
 /* ---------- The graph ---------- */
-const EG_ROW = 96, EG_NODE_H = 60;
+const EG_ROW = 78, EG_NODE_H = 48;
 function egBuild(animate) {
   const flow = $("[data-eg-flow]");
   if (!flow) return;
@@ -67,7 +70,7 @@ function egBuild(animate) {
   const stages = egStages();
   const maxX = Math.max(1, ...stages.map((s) => +s.x || 0));
   const maxY = Math.max(0, ...stages.map((s) => +s.y || 0));
-  const nodeW = Math.round(Math.min(196, Math.max(140, W * 0.165)));
+  const nodeW = Math.round(Math.min(184, Math.max(132, W * 0.155)));
   const colW = (W - nodeW - 24) / maxX;
   const H = Math.round(maxY * EG_ROW + EG_NODE_H + 30);
   flow.className = "eg-flow graph";
@@ -234,10 +237,11 @@ function egPanelHtml(s) {
   const all = egStages(), i = all.indexOf(s), prev = all[i - 1], next = all[i + 1];
   const tm = s.time || {};
   return `<div class="egp-h"><span class="egp-ph"><i class="eg-c${egPhaseIx(s.phase) % 8}"></i>${esc(s.phase || "")}</span><button type="button" class="egp-x" data-eg-close aria-label="Close">×</button></div>
-    <h2 id="eg-p-title">${esc(s.label)}${s.status ? ` <em class="eg-tag wip">${esc(s.status)}</em>` : ""}</h2>
+    <h2 id="eg-p-title">${esc(s.label)}${s.status ? ` <em class="eg-tag ${egTagKind(s)}">${esc(s.status)}</em>` : ""}</h2>
     ${s.short ? `<p class="egp-short">${esc(s.short)}</p>` : ""}
     <dl class="egp-dl">
       ${s.where ? `<dt>Where</dt><dd><code>${esc(s.where.path || "")}</code><small>${esc([s.where.repo, s.where.runs].filter(Boolean).join(" · "))}</small></dd>` : ""}
+      ${s.cloudNote ? `<dt>To the cloud</dt><dd>${esc(s.cloudNote)}</dd>` : ""}
       ${s.language ? `<dt>Written in</dt><dd>${esc(s.language)}</dd>` : ""}
       ${tm.text ? `<dt>Time</dt><dd>${esc(tm.text)} <em class="eg-tag ${tm.kind === "measured" ? "ms" : "est"}">${tm.kind === "measured" ? "Measured" : "Estimate"}</em>${tm.note ? `<small>${esc(tm.note)}</small>` : ""}</dd>` : ""}
       ${s.method ? `<dt>Engine call</dt><dd><code>${esc(s.method)}</code></dd>` : ""}
