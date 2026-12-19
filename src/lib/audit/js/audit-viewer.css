@@ -43,8 +43,7 @@
 #cx.ed .ovid-action-box, #cx.ed .assembly, #cx.ed .create, #cx.ed .canvas, #cx.ed .sheet, #cx.ed .piece-stage, #cx.ed .deck, #cx.ed .deck-stage { background: transparent; box-shadow: none; }
 #cx.ed .ovid-action-box { position: absolute; inset: 0; color-scheme: dark; } /* Ovid's app root is fixed to the window; here it fills the view. */
 #cx.ed .ovid-action-box [data-component="assembly"].assembly { padding: 0; margin: 0; }
-/* At a phone's width the action box stacks its chat over the canvas: here there is no chat, so the slide gets the whole height. */
-#cx.ed .canvas-bar, #cx.ed .cz-anchor--bottom, #cx.ed .canvas-foot .go, #cx.ed .create > .chat { display: none; }
+#cx.ed .canvas-bar, #cx.ed .cz-anchor--bottom, #cx.ed .canvas-foot .go { display: none; }
 #cx.ed .canvas-foot { position: absolute; left: 18px; bottom: 16px; padding: 0; pointer-events: none; }
 #cx.ed .canvas-foot .save-tag { pointer-events: auto; }
 
@@ -60,12 +59,6 @@
 #cx.ed .deck button.cz-nav { opacity: 1; width: 40px; height: 40px; background: rgba(255,255,255,.07); color: rgba(242,242,245,.8); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 #cx.ed .deck button.cz-nav--prev { left: -64px; }
 #cx.ed .deck button.cz-nav--next { right: -64px; }
-/* A phone has no room outside the slide: the arrows sit just inside its edges, on darker glass. */
-@media (max-width: 700px) {
-  #cx.ed .deck button.cz-nav { width: 34px; height: 34px; background: rgba(10,10,16,.42); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #fff; }
-  #cx.ed .deck button.cz-nav--prev { left: 8px; }
-  #cx.ed .deck button.cz-nav--next { right: 8px; }
-}
 @media (hover: hover) and (pointer: fine) { #cx.ed .deck button.cz-nav:hover { background: rgba(255,255,255,.14); color: #fff; } }
 
 /* Closing: the arrows, the text bar, the size slider and the photo panel step aside before the slide flies home. */
