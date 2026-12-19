@@ -545,9 +545,201 @@ def save_image(name, arr, fmt='JPEG', quality=88, path=None):
 
 
 
+def _noise(h, w, scale, seed):
+    """Smooth value noise, 0..1, about `scale` pixels per cell."""
+    rng = np.random.default_rng(seed)
+    gh, gw = h // scale + 2, w // scale + 2
+    g = rng.random((gh, gw))
+    yy = np.linspace(0, gh - 1.001, h)
+    xx = np.linspace(0, gw - 1.001, w)
+    y0, x0 = yy.astype(int), xx.astype(int)
+    fy, fx = (yy - y0)[:, None], (xx - x0)[None, :]
+    fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
+    a = g[y0][:, x0]
+    b = g[y0][:, x0 + 1]
+    c = g[y0 + 1][:, x0]
+    d = g[y0 + 1][:, x0 + 1]
+    return a * (1 - fx) * (1 - fy) + b * fx * (1 - fy) + c * (1 - fx) * fy + d * fx * fy
+
+
+def _fbm(h, w, seed, scales=(64, 24, 8)):
+    out = np.zeros((h, w))
+    amp = 0.5
+    for k, sc in enumerate(scales):
+        out += amp * _noise(h, w, sc, seed + k)
+        amp *= 0.5
+    return out / sum(0.5 ** (k + 1) for k in range(len(scales)))
+
+
+def _mix(a, b, t):
+    t = np.clip(t, 0, 1)[..., None]
+    return np.asarray(a) * (1 - t) + np.asarray(b) * t
+
+
+def tex_plaster():
+    n = 256
+    v = _fbm(n, n, 3)
+    return _mix((0.76, 0.69, 0.56), (0.86, 0.80, 0.68), v)
+
+
+def tex_hangings():
+    """One bay of the lowest tier: two painted curtains, gold and silver damask, hung from a rod,
+    with folds, a fringe and a dark skirting. READING (scheme) / INVENTION (motif)."""
+    h, w = 512, 640
+    y, x = np.mgrid[0:h, 0:w] / np.array([h, w])[:, None, None]  # y 0 top (5.42 m) .. 1 floor
+    half = (x >= 0.5)
+    xl = (x * 2) % 1.0
+    gold = np.array((0.70, 0.58, 0.38))
+    silver = np.array((0.67, 0.66, 0.63))
+    ground = np.where(half[..., None], silver, gold)
+    motif_col = np.where(half[..., None], gold * 0.95, silver * 1.05)
+    # damask: an ogee lattice with a pomegranate-ish boss in each cell
+    cx, cy = (xl * 11) % 1.0, (y * 15 + 0.5 * ((xl * 11) // 1 % 2)) % 1.0
+    ogee = np.abs(np.abs(cx - 0.5) - 0.32 * np.sin(np.pi * cy)) < 0.045
+    boss = ((cx - 0.5) ** 2 / 0.03 + (cy - 0.5) ** 2 / 0.05) < 1
+    leaf = ((cx - 0.5) ** 2 / 0.006 + (cy - 0.25) ** 2 / 0.02) < 1
+    m = (ogee | boss | leaf).astype(float)
+    img = _mix(ground, motif_col, m * 0.4)
+    # folds: soft vertical shading, deeper toward the curtain edges
+    folds = 0.9 + 0.1 * np.cos(2 * np.pi * xl * 7) * (0.6 + 0.4 * y)
+    img = img * folds[..., None]
+    edge = np.minimum(xl, 1 - xl)
+    img = img * (0.75 + 0.25 * np.clip(edge * 25, 0, 1))[..., None]
+    # rod and rings at the top, fringe near the hem, skirting below
+    img[(y < 0.035)] = (0.42, 0.3, 0.16)
+    rings = (y >= 0.035) & (y < 0.06) & ((x * 64) % 1 < 0.35)
+    img[rings] = (0.55, 0.42, 0.2)
+    fringe = (y > 0.86) & (y < 0.92)
+    img[fringe] = _mix((0.7, 0.55, 0.28), (0.45, 0.33, 0.15), ((x[fringe] * 200) % 1 > 0.5).astype(float))
+    img[y >= 0.92] = (0.5, 0.46, 0.4)
+    img[(y >= 0.92) & (y < 0.93)] = (0.35, 0.3, 0.25)
+    grain = _fbm(h, w, 5, scales=(32, 8))
+    return img * (0.9 + 0.15 * grain)[..., None]
+
+
+def tex_panelwall():
+    """One bay of the narrative tier (5.42-9.6 m): plaster ground between the panels, a fictive
+    pilaster at each bay edge with a candelabrum grotesque, a gilt frame line round the panel zone."""
+    h, w = 256, 512
+    y, x = np.mgrid[0:h, 0:w] / np.array([h, w])[:, None, None]
+    img = _mix((0.74, 0.67, 0.53), (0.84, 0.78, 0.65), _fbm(h, w, 7, scales=(32, 8)))
+    xd = np.minimum(x, 1 - x) * BAY  # metres from the bay edge
+    pil = xd < 0.33
+    img[pil] = (0.80, 0.76, 0.66)
+    img[(xd > 0.3) & (xd < 0.33)] = (0.45, 0.38, 0.28)  # pilaster edge
+    cand = pil & (np.abs(xd - 0.0) < 0.12) & (((y * 14) % 1) < 0.7)
+    img[cand] = (0.55, 0.45, 0.3)
+    flute = pil & (xd > 0.15) & (xd < 0.28) & ((xd * 40) % 1 < 0.3)
+    img[flute] = img[flute] * 0.85
+    img[(y > 0.0) & (y < 0.03)] = (0.6, 0.5, 0.32)
+    return img
+
+
+def tex_floor():
+    """The opus alexandrinum pavement, seen from above, altar end at the top, south on the left
+    (READING): a processional band of porphyry and serpentine roundels in white guilloche chains,
+    rectangular fields of small coloured stone either side, a plain border by the walls."""
+    ppm = 48  # pixels per metre
+    h, w = int(L * ppm), int(W * ppm)
+    Z, X = np.mgrid[0:h, 0:w] / ppm
+    xc = X - W / 2
+    white = np.array((0.90, 0.88, 0.83))
+    vein = _fbm(h, w, 11, scales=(48, 12, 4))
+    img = _mix((0.80, 0.78, 0.73), white, vein)
+    porph, serp, giallo = np.array((0.44, 0.19, 0.16)), np.array((0.22, 0.29, 0.22)), np.array((0.72, 0.61, 0.4))
+    # border by the walls
+    border = (np.abs(xc) > W / 2 - 0.45)
+    img[border] = _mix((0.62, 0.6, 0.56), (0.7, 0.68, 0.64), vein[border])
+    # side fields: rectangles of small stone (triangles in a checker), framed in white
+    side = (np.abs(xc) > 2.25) & ~border
+    fx = ((np.abs(xc) - 2.25) % 2.0)
+    fz = (Z % 2.6)
+    frame = (fx < 0.14) | (fz < 0.14)
+    cell = 0.22
+    tx, tz = (np.abs(xc) % cell) / cell, (Z % cell) / cell
+    diamond = (np.abs(tx - 0.5) + np.abs(tz - 0.5)) < 0.42
+    fieldsel = ((np.abs(xc) - 2.25) // 2.0 + Z // 2.6) % 2
+    c1 = np.where(fieldsel[..., None] > 0, porph, serp)
+    pat = np.where(diamond[..., None], c1, white * 0.95)
+    sel = side & ~frame
+    img[sel] = pat[sel] * (0.9 + 0.12 * vein[sel])[..., None]
+    img[side & frame] = white
+    # the processional band: dark border strips
+    strip = (np.abs(xc) > 2.05) & (np.abs(xc) <= 2.25)
+    sq = (((Z * 6) // 1 + (np.abs(xc) * 6) // 1) % 2).astype(bool)
+    img[strip] = np.where(sq[strip][..., None], porph, white)
+    band = np.abs(xc) <= 2.05
+    # roundels down the axis, 3.4 m apart, alternating porphyry and serpentine
+    pitch = 3.4
+    k = np.round((Z - 1.7) / pitch)
+    zc = 1.7 + k * pitch
+    r = np.hypot(xc, Z - zc)
+    big = band & (r < 1.15)
+    col = np.where((k % 2 == 0)[..., None], porph, serp)
+    img[big] = col[big] * (0.85 + 0.25 * vein[big])[..., None]
+    ring = band & (r >= 1.15) & (r < 1.55)
+    ang = np.arctan2(Z - zc, xc)
+    teeth = ((ang / (2 * np.pi) * 48) % 1 < 0.5)
+    ringcol = np.where(teeth[..., None], giallo, serp)
+    img[ring] = ringcol[ring]
+    wb = band & (((r >= 1.08) & (r < 1.18)) | ((r >= 1.52) & (r < 1.66)))
+    img[wb] = white
+    # guilloche: two white bands weaving between the roundels, small discs in the eyes
+    ph = (Z - 1.7) / pitch * np.pi
+    for sgn in (-1, 1):
+        g = band & (r >= 1.66) & (np.abs(xc - sgn * 1.75 * np.abs(np.sin(ph))) < 0.09)
+        img[g] = white
+    small = band & (np.hypot(xc, Z - (zc + pitch / 2 * np.sign(Z - zc + 1e-6))) < 0.38)
+    img[small] = giallo * 0.9
+    return img
+
+
+def tex_stars():
+    """The 1483 vault: ultramarine with gold eight-pointed stars in a quincunx, image x = u (unrolled
+    across), y = v (altar at the top). After Piermatteo d'Amelia's design (READING / INVENTION)."""
+    h = 2048
+    w = int(round(h * ARC / L))
+    V, U = np.mgrid[0:h, 0:w]
+    mz, mx = V / h * L, U / w * ARC  # metres along and across (arc length)
+    base = _mix((0.05, 0.10, 0.34), (0.10, 0.18, 0.50), _fbm(h, w, 21, scales=(96, 24, 6)))
+    pitch = 1.1
+    img = base.copy()
+    for ox, oz in ((0, 0), (pitch / 2, pitch / 2)):
+        dx = ((mx - ox) % pitch) - pitch / 2
+        dz = ((mz - oz) % pitch) - pitch / 2
+        rr = np.hypot(dx, dz)
+        th = np.arctan2(dz, dx)
+        R0 = 0.2 * (0.42 + 0.58 * np.abs(np.cos(4 * th)) ** 6)
+        star = rr < R0
+        core = rr < 0.05
+        img[star] = _mix((0.72, 0.52, 0.18), (0.95, 0.8, 0.42), 1 - rr[star] / 0.2)
+        img[core] = (1.0, 0.88, 0.5)
+    # painted borders along the springings and at the ends (INVENTION)
+    edge = np.minimum(np.minimum(mx, ARC - mx), np.minimum(mz, L - mz))
+    img[edge < 0.35] = (0.55, 0.22, 0.14)
+    img[(edge >= 0.35) & (edge < 0.42)] = (0.88, 0.72, 0.36)
+    return img
+
+
 def bake_all():
-    """Textures for the architecture and the 1483 starry vault. Returns {key: bpy image}."""
-    return {}
+    """Textures for the architecture (embedded in the GLB) and the 1483 starry vault (written next to
+    the fresco photographs). Returns {key: bpy image}."""
+    out = {
+        'plaster': save_image('plaster', tex_plaster(), quality=80),
+        'hangings': save_image('hangings', tex_hangings(), quality=82),
+        'panelwall': save_image('panelwall', tex_panelwall(), quality=82),
+        'floor': save_image('floor', tex_floor(), quality=84),
+    }
+    stars = tex_stars()
+    fdir = os.path.join(ROOT, 'static/sistine/frescoes')
+    os.makedirs(os.path.join(fdir, 'lo'), exist_ok=True)
+    save_image('starry-ceiling', stars, fmt='WEBP', quality=82, path=os.path.join(fdir, 'starry-ceiling.webp'))
+    h, w = stars.shape[:2]
+    lo_h, lo_w = 256, max(1, round(256 * w / h))
+    # box-filter down: average over each block
+    small = stars[:h // lo_h * lo_h, :w // lo_w * lo_w].reshape(lo_h, h // lo_h, lo_w, w // lo_w, 3).mean((1, 3))
+    save_image('starry-ceiling-lo', small, fmt='WEBP', quality=70, path=os.path.join(fdir, 'lo', 'starry-ceiling.webp'))
+    return out
 
 
 MATS = {
@@ -652,7 +844,7 @@ def render_preview(objs, path):
             ob.hide_render = True
             continue
         f = os.path.join(fdir, rec['id'] + '.webp')
-        if os.path.exists(f) and not vaulted:
+        if os.path.exists(f) and not vaulted and rec['cycle'] != 'popes':  # one pope per photo: skip
             ob.data.materials.clear()
             ob.data.materials.append(image_mat(name, f, PREVIEW_EMIT))
 
