@@ -241,16 +241,37 @@ function sandboxPage(h, A) {
 }
 function runnerLine() {
   const r = state.runner;
-  /* The cloud writes several at once and is always on; the line says so, and what today has cost against its cap.
+  /* The cloud writes several at once and is always on; the line says so, and what carousels have cost.
      Requests sent to the Mac sandbox wait for it, not the cloud: while there are any, the line says that too. */
   if (r?.engine === "cloud") {
-    const c = state.cloud, run = state.queue.filter((q) => q.engine === "cloud" && q.status === "running").length;
-    const spend = c ? ` · $${Number(c.spentToday || 0).toFixed(2)} of $${c.capUsd} today` : "";
-    return `<i class="dot"></i>${run ? `Cloud writing ${run} at once` : "Cloud ready"}${spend}${macLine()}`;
+    const run = state.queue.filter((q) => q.engine === "cloud" && q.status === "running").length;
+    return `<i class="dot"></i>${run ? `Cloud writing ${run} at once` : "Cloud ready"}${spendLine()}${macLine()}`;
   }
-  if (!r) return `<i class="dot off"></i>Sandbox offline`;
+  if (!r) return `<i class="dot off"></i>Sandbox offline${spendLine()}`;
   const fresh = Date.now() - Date.parse(r.at) < 9e4;
-  return `<i class="dot ${fresh ? "" : "off"}"></i>${fresh ? (r.busy ? "Sandbox writing" : "Sandbox ready") : `Sandbox last seen ${ago(r.at)}`}`;
+  return `<i class="dot ${fresh ? "" : "off"}"></i>${fresh ? (r.busy ? "Sandbox writing" : "Sandbox ready") : `Sandbox last seen ${ago(r.at)}`}${spendLine()}`;
+}
+/* What carousels have cost, from each model call's own price (/audit/spend): today and all time, the Mac and the
+   cloud apart on hover, with what isn't counted, so the sum never reads as complete when it isn't. Asked for when
+   the line is first drawn, then every minute while the page is in view. */
+const usd = (n) => `$${Number(n || 0).toFixed(2)}`;
+let spendTimer = 0;
+async function loadSpend() {
+  if (document.visibilityState !== "visible" && state.spend) return;
+  const s = await fetch("/audit/spend", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
+  if (!s) return;
+  state.spend = s;
+  const el = $("#mj-runner");
+  if (el && !$(".dot.warn", el)) el.innerHTML = runnerLine();
+}
+function spendLine() {
+  if (!spendTimer) (spendTimer = setInterval(loadSpend, 60000)), loadSpend();
+  const s = state.spend;
+  if (!s?.mac && !s?.cloud) return "";
+  const part = (name, p) => p && `${name}: ${usd(p.today)} today · ${usd(p.all)} all time`;
+  const hover = [part("Mac", s.mac), part("Cloud", s.cloud), "Days are UTC", s.notCounted?.length && `Not counted: ${s.notCounted.join("; ")}`].filter(Boolean).join("\n");
+  const sum = (k) => (s.mac?.[k] || 0) + (s.cloud?.[k] || 0);
+  return ` · <span class="mj-spend" title="${esc(hover)}">${usd(sum("today"))} today · ${usd(sum("all"))} all time</span>`;
 }
 function sandboxAfter() {
   sandboxRowsAfter();
