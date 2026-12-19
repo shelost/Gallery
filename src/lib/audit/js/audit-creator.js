@@ -58,10 +58,12 @@ function hero(h, size = 72) {
 /* ---------- Analysis ---------- */
 function analysisPage(h, A, d) {
   if (!state.uses?.[h]) getJson(`${h}/uses.json`).then((u) => { if (u) { (state.uses ??= {})[h] = u; if (cur.h === h && state.view === "analysis" && $("#uses")) $("#uses").outerHTML = usesBento(h); } });
+  if (!(h in (state.coverage ??= {}))) getJson(`${h}/coverage.json`).then((c) => { state.coverage[h] = c; if (cur.h === h && state.view === "analysis" && $("#cov")) $("#cov").outerHTML = coverageView(h); });
   return `${hero(h)}${trained(h, A)}
     <div class="prog" id="prog">${progressView(h)}</div>
     <section class="blk"><h2 id="style" data-toc>Style</h2>${terse(styles(A, d))}</section>
     <section class="blk"><h2 id="uses-h" data-toc>What Assembly uses</h2>${usesBento(h)}</section>
+    <section class="blk"><h2 id="cov-h" data-toc>Coverage</h2>${coverageView(h)}</section>
     ${postsSection(h, A, true)}
     <details class="more blk"><summary>More<small>Layouts and notes</small></summary>
       ${quiet(`${study(h)}${layoutView(h)}${notesView(h)}`)}</details>`;
@@ -96,6 +98,27 @@ function usesBento(h) {
       <div class="keys">${room.map(([k, l]) => `<span><i class="r-${k.replace(/\W+/g, "-")}"></i>${l} ${ph.room[k]}</span>`).join("")}</div></div>` : ""}
     ${f?.notes?.length ? `<div class="sb-t sb-notes"><p class="k">Rules</p><ol>${f.notes.map((n) => `<li>${esc(n.split(/(?<=[.:])\s/)[0])}</li>`).join("")}</ol></div>` : ""}
     <div class="sb-t sb-col">${palette(A).slice(0, 4).map(([c, label]) => `<div><i style="background:${esc(c)}"></i><b>${esc(c)}</b><small>${esc(label)}</small></div>`).join("")}</div>
+  </div>`;
+}
+/* How much the audit holds on them (coverage.json): a grade, what it counted, what's thin, and every source, each confirmed as them. */
+function coverageView(h) {
+  const c = state.coverage?.[h];
+  if (c === undefined) return `<div id="cov"><p class="empty">Loading…</p></div>`;
+  if (!c) return `<div id="cov"><p class="empty">Not graded yet.</p></div>`;
+  const n = c.counts || {}, ok = (c.sources || []).filter((s) => s.confirmedBy), left = (c.sources || []).filter((s) => !s.confirmedBy);
+  const row = (s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noreferrer">${esc(s.title || s.url)}</a>${s.publisher ? ` <small>${esc(s.publisher)}</small>` : ""}<span>${esc(s.confirmedBy || "not confirmed as them, left out")}</span></li>`;
+  return `<div id="cov" class="cov">
+    <div class="cov-g"><b class="g-${esc(c.grade)}">${esc(c.grade)}</b><span>${c.score} of 100<small>${esc(dateOf(c.gradedAt))}</small></span></div>
+    <dl class="cov-n">
+      <dt>Carousels</dt><dd>${n.carousels ?? 0}<small>${plural(n.slides ?? 0, "slide")}</small></dd>
+      <dt>Photos</dt><dd>${n.usablePhotos ?? 0}<small>usable, ${n.cleaned ?? 0} cleaned</small></dd>
+      <dt>Their words</dt><dd>${(n.captions ?? 0) + (n.portfolioCarousels ?? 0)}<small>${plural(n.captions ?? 0, "caption")}, ${n.portfolioCarousels ?? 0} carousels read</small></dd>
+      <dt>Research</dt><dd>${n.confirmedFacts ?? 0}<small>facts from ${plural(ok.length, "confirmed source")}</small></dd>
+    </dl>
+    ${c.gaps?.length ? `<ul class="cov-gaps">${c.gaps.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
+    <details class="doc"><summary>Sources <small class="count">${ok.length}${left.length ? ` + ${left.length} left out` : ""}</small></summary>
+      <ul class="cov-src">${ok.map(row).join("")}${left.map(row).join("")}</ul></details>
+    <p class="note">${esc(c.rubric || "")}</p>
   </div>`;
 }
 /* Their carousels in the sandbox's layout: slides across, the hook and facts beside them. measured: with the overlay switch. */

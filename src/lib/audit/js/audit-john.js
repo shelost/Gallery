@@ -21,6 +21,8 @@ const PEOPLE = {
   bakingforbusiness: { name: "Amanda Schonberg", bio: "Baking for Business, bakery business mentor" },
   ranastudies_: { name: "Rana Zaky", bio: "UC Berkeley student, study motivation, building @youlearn.ai" },
   "parth_jairam.exe": { name: "Parth Jairam" },
+  trainwithcharan: { name: "Charan Singh", bio: "fitness coach and content creator on Stan, Hyrox and running" },
+  miahniycole: { name: "Miah Niycole", bio: "filmmaker and photographer, travel and creator business" },
 };
 const P = (h = cur.h) => PEOPLE[h] || {};
 const nameOf = (h = cur.h) => P(h).name || `@${h}`;
