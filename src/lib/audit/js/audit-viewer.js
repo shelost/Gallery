@@ -105,6 +105,9 @@ function closeCx() {
   const at = cx.ed ? cx.d.selectedSlideIndex ?? cx.i : cx.i;
   const back = row && $(`figure[data-i="${at}"]`, row);
   const editing = el.classList.contains("ed"); // the full-screen view, editor mounted or still on its way
+  // A phone's rail shows a slide and a half: the one it ends on is brought into view, under the dark, to land in.
+  const rail = back?.closest(".rail");
+  if (editing && rail && !inRail(back)) rail.scrollLeft += back.getBoundingClientRect().left - rail.getBoundingClientRect().left;
   cx.j = null;
   const done = () => {
     if (cx.j) return; // another carousel opened meanwhile
@@ -222,7 +225,10 @@ function viewerOut(el, to, done) {
   const a = to && inRail(to) ? to.getBoundingClientRect() : null;
   // Mid-open, the flying copy is what is on screen: it turns around from where it is.
   const mover = ghost && gsap.getProperty(ed, "opacity") < 0.5 ? ghost : ed;
-  const b = (mover === ghost ? null : activeSlot(el)?.getBoundingClientRect()) || ghost?.getBoundingClientRect();
+  // A view pulled down on a phone (audit-mobile.js) closes from where the finger left it: measure the slide as if unmoved.
+  const ox = gsap.getProperty(ed, "x") || 0, oy = gsap.getProperty(ed, "y") || 0;
+  const at = mover === ghost ? null : activeSlot(el)?.getBoundingClientRect();
+  const b = (at && { left: at.left - ox, top: at.top - oy, width: at.width, height: at.height }) || ghost?.getBoundingClientRect();
   gsap.to(bg, { opacity: 0, duration: VW_OUT, ease: "power2.out" });
   if (!a || !b?.width) return gsap.to(mover, { opacity: 0, scale: 0.97, duration: 0.18, ease: "power2.out", onComplete: finish });
   if (mover === ghost) {
