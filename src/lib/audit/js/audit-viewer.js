@@ -46,7 +46,7 @@ async function openCx(j, at = 0) {
   if (!state.libs?.[j.handle]) getJson(`${j.handle}/library/library.json`).then((l) => { if (l) { state.libs[j.handle] = l; cx.j === j && cx.ed?.update({ photos: libraryPhotos(j.handle) }); } });
   flushSave();
   cxDrop();
-  Object.assign(cx, { j, d: null, i: Math.max(0, Math.min(at, j.slides.length - 1)), dirty: false, side: null });
+  Object.assign(cx, { j, d: null, i: Math.max(0, j.slides.length ? Math.min(at, j.slides.length - 1) : at), dirty: false, side: null });
   let el;
   if (j.carousel) {
     /* A carousel with a draft: the view and the flight out of the clicked slide start at once, while the draft

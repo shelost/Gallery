@@ -1,0 +1,88 @@
+/* /carousel/remix: a reel beside the carousel made from it. On a computer the reel stands on the left and the
+   carousel, the reel's words and the carousel's words fill the right; on a phone they stack, reel first. */
+.rx-page { max-width: 1480px; margin: 0 auto; }
+.rx-top .sub { margin-top: 8px; }
+.rx-bar { position: sticky; top: 56px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 20px 0 0; padding: 10px 0; background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border-bottom: 1px solid var(--line); }
+.rx-f { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+.rx-p { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--soft); color: var(--ink2); font: inherit; font-size: 13px; cursor: pointer; transition: background-color var(--dur-1) ease, color var(--dur-1) ease; }
+.rx-p:has(.av, .av-txt) { padding-left: 5px; }
+.rx-p .av, .rx-p .av-txt { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; font-size: 10px; flex: none; }
+.rx-p span { font-size: 12px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.rx-p.on { background: var(--ink); color: #fff; }
+.rx-p.on span { color: rgba(255,255,255,.6); }
+.rx-p:focus-visible { outline: none; box-shadow: var(--focus); }
+@media (hover: hover) and (pointer: fine) { .rx-p:not(.on):hover { background: #ececef; color: var(--ink); } }
+.rx-key { display: flex; gap: 14px; margin: 0; font-size: var(--t-cap); color: var(--ink3); }
+.rx-key .rx-l { margin: 0; padding-left: 9px; }
+
+.rx-g[hidden] { display: none; }
+.rx-gh { display: flex; align-items: center; gap: 10px; margin: 36px 0 0; font-size: var(--t-h2); letter-spacing: -.02em; }
+.rx-gh a { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.rx-gh .av, .rx-gh .av-txt { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+.rx-gh small { font-size: var(--t-small); font-weight: 500; color: var(--ink3); letter-spacing: 0; }
+
+/* One reel and its carousel. */
+.mj-row.rx { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-areas: "reel head" "reel car" "reel cols"; grid-template-rows: auto auto 1fr; gap: 14px 32px; padding: 28px 0; border-top: 1px solid var(--line); scroll-margin-top: 120px; }
+.rx-g .mj-row.rx:first-of-type { border-top: 0; padding-top: 16px; }
+.rx-reel { grid-area: reel; align-self: start; }
+.rx-reel iframe { display: block; width: 100%; height: 560px; border: 0; border-radius: var(--r-m); background: var(--soft); box-shadow: var(--e1); }
+.rx-h { grid-area: head; min-width: 0; }
+.rx-t:empty { min-height: 1.25em; border-radius: var(--r-xs); background: var(--soft); width: 60%; }
+.rx-t { margin: 0; font-size: var(--t-h2); line-height: 1.25; font-weight: 650; letter-spacing: -.02em; text-wrap: balance; }
+.rx-m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 0; font-size: var(--t-small); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.rx-m b { color: var(--ink); font-weight: 600; }
+.rx-m a { color: var(--ink2); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
+.rx-m a:hover { color: var(--ink); text-decoration-color: currentColor; }
+.rx-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink3); opacity: .6; }
+.rx-car { grid-area: car; margin: 0; }
+.rx-car .sl { width: clamp(150px, 13vw, 210px); }
+.rx-car .sl.hl { box-shadow: 0 0 0 2px var(--ink); }
+
+.rx-cols { grid-area: cols; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.rx-k { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: var(--t-small); font-weight: 600; color: var(--ink); }
+.rx-own { margin-left: auto; font-weight: 500; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.rx-wait { margin: 0; color: var(--ink3); font-size: var(--t-small); }
+
+/* The reel's words, closed past a few lines. */
+.rx-tx-w + .rx-tx-w { margin-top: 16px; }
+.rx-tx-w h4 { margin: 0 0 4px; font-size: var(--t-cap); font-weight: 500; color: var(--ink3); }
+.rx-tx { margin: 0; white-space: pre-wrap; font-size: var(--t-small); line-height: 1.6; color: var(--ink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
+.rx-tx-w.cap .rx-tx { -webkit-line-clamp: 3; color: var(--ink2); }
+.rx-tx.open { display: block; -webkit-line-clamp: unset; }
+.rx-more { margin: 4px 0 0; padding: 2px 0; border: 0; background: none; font: inherit; font-size: var(--t-cap); color: var(--ink2); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
+.rx-more:hover { color: var(--ink); text-decoration-color: currentColor; }
+.rx-more:focus-visible { outline: none; border-radius: 4px; box-shadow: var(--focus); }
+
+/* The carousel's words, a row per slide; a bar marks a line taken from the reel. */
+.rx-sc { list-style: none; margin: 0; padding: 0; }
+.rx-sc li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 7px 8px; margin: 0 -8px; border-radius: var(--r-xs); cursor: pointer; transition: background-color var(--dur-1) ease; }
+.rx-sc li:hover { background: var(--soft); }
+.rx-n { font-size: var(--t-cap); color: var(--ink3); padding-top: 2px; font-variant-numeric: tabular-nums; }
+.rx-l { position: relative; margin: 0; padding-left: 10px; font-size: var(--t-small); line-height: 1.5; color: var(--ink); }
+.rx-l + .rx-l { margin-top: 3px; }
+.rx-l::before { content: ""; position: absolute; left: 0; top: .3em; bottom: .3em; width: 2px; border-radius: 1px; background: transparent; }
+.rx-l.own::before { background: var(--acc); }
+.rx-l.near::before { background: var(--acc); opacity: .35; }
+.rx-l.new::before { background: var(--line); }
+.rx-l.none { color: var(--ink3); }
+.rx-key .rx-l { margin: 0; font-size: var(--t-cap); color: var(--ink3); }
+
+@media (max-width: 1180px) {
+  .mj-row.rx { grid-template-columns: 260px minmax(0, 1fr); gap: 14px 24px; }
+  .rx-cols { grid-template-columns: 1fr; gap: 22px; }
+}
+@media (max-width: 860px) {
+  .rx-bar { position: static; margin: 14px 0 0; }
+  .rx-f { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .rx-f::-webkit-scrollbar { display: none; }
+  .rx-p { flex: none; }
+  .rx-key { width: 100%; }
+  .rx-gh { margin-top: 28px; }
+  .mj-row.rx { container-type: inline-size; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "reel" "car" "cols"; gap: 14px; padding: 22px 0 28px; }
+  .rx-reel { width: min(100%, 360px); justify-self: center; }
+  .rx-car { scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 10px; scroll-padding: 0 16px; }
+  .rx-car .sl { width: 66cqw; }
+  .rx-car .sl .n { opacity: 1; }
+  .rx-t { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .rx-p, .rx-sc li { transition: none; } }
