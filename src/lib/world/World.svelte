@@ -4,7 +4,7 @@
 
 	/**
 	 * The world, in more than one setting: what really happened, from the first cities to now,
-	 * and the Kaliphate, a fiction set after it.
+	 * and Koryo, a fiction set after it.
 	 */
 	let setting = $state(/** @type {'history' | 'kaliphate'} */ ('history'));
 </script>
@@ -15,7 +15,7 @@
 		<span>Every year, 3400 BC to 2024</span>
 	</button>
 	<button type="button" role="tab" aria-selected={setting === 'kaliphate'} onclick={() => (setting = 'kaliphate')}>
-		<strong>The Kaliphate</strong>
+		<strong>Koryo</strong>
 		<span>A fiction, 2030 to 2079</span>
 	</button>
 </div>

@@ -75,12 +75,12 @@
 	 * ones, shown once you zoom in.
 	 */
 	const NAMES = [
-		{ id: 'north', lon: 106, lat: 45.5, text: 'The Kaliphate', script: '삼한', sphere: true, power: true, crown: true },
+		{ id: 'north', lon: 106, lat: 45.5, text: 'Koryo', script: '삼한', sphere: true, power: true, crown: true },
 		{ id: 'usa', lon: -99, lat: 40, text: 'America', script: 'United States · Estados Unidos', sphere: true, power: true, crown: true },
 		{ id: 'turkic', lon: 64, lat: 41, text: 'Turan', script: 'Turan · Тұран · توران', sphere: true },
 		{ id: 'china', lon: 103.5, lat: 31.5, text: 'China', script: '中国 · 중국', sphere: true },
 		{ id: 'europe', lon: 14, lat: 49, text: 'Europe', script: 'Europa · Europe · Ευρώπη', sphere: true },
-		{ id: 'india', lon: 78, lat: 22, text: 'India', script: 'भारत · ভারত · இந்தியா', sphere: true },
+		{ id: 'india', lon: 78, lat: 22, text: 'Bharat', script: 'भारत · ভারত · பாரதம்', sphere: true },
 		{ id: 'tibet', lon: 91, lat: 33, text: 'Tibet', script: 'བོད་ · 藏', sphere: true, min: 3 },
 		{ id: 'arab', lon: 22, lat: 26, text: 'Arab League', script: 'الجامعة العربية', sphere: true },
 		{ id: 'asean', lon: 108, lat: 8, text: 'ASEAN', script: 'Đông Nam Á · Asia Tenggara · อาเซียน', sphere: true },
@@ -534,7 +534,7 @@
 					if (show && tag.kind === 'name' && tag.id && REGION[tag.id]?.kaliphate) {
 						show = Boolean(STAGES[index].fills[tag.id]) && (tag.id !== 'south' || near);
 					}
-					// Lands the Kaliphate has swallowed lose their own names: it is one blue mass.
+					// Lands Koryo has swallowed lose their own names: it is one blue mass.
 					if (show && tag.kind === 'name' && tag.id && tag.id !== 'north' && tag.id !== 'japan' && !REGION[tag.id]?.kaliphate && STAGES[index].fills[tag.id]?.color === INK.blue) show = false;
 					if (show && tag.kind === 'city' && !tag.top) show = tag.big ? dist < 3.6 : dist < 2.4;
 					if (show && tag.nation) show = dist < 3.4;
@@ -563,7 +563,7 @@
 						}
 					}
 					if (show && tag.city?.ko) {
-						// Kaliphate cities take Korean names once they are taken.
+						// Koryo cities take Korean names once they are taken.
 						const korean = index >= (tag.city.koFrom ?? 0);
 						const text = korean ? tag.city.ko : tag.city.name;
 						if (tag.span.textContent !== text) {
@@ -613,7 +613,7 @@
 		<strong>{stage.name}</strong>
 		<p>{stage.line}</p>
 		<p class="twin">{stage.twin}</p>
-		<p class="capital">{#if stage.capital}Kaliphate capital: {stage.capital}{" · "}{/if}American capital: {AMERICAN_CAPITAL}</p>
+		<p class="capital">{#if stage.capital}Koryo capital: {stage.capital}{" · "}{/if}American capital: {AMERICAN_CAPITAL}</p>
 	</header>
 
 	<aside class="card panel" aria-live="polite">
@@ -647,8 +647,8 @@
 
 	{#if showKey}
 		<ul class="legend panel">
-			<li class="head">America vs the Kaliphate</li>
-			<li><i style:background={INK.blue}></i>The Kaliphate and Japan</li>
+			<li class="head">America vs Koryo</li>
+			<li><i style:background={INK.blue}></i>Koryo and Japan</li>
 			<li><i style:background={INK.emirate}></i>Northern Emirate, after 2079</li>
 			<li><i style:background={INK.red}></i>America, Canada, Greenland, Cuba</li>
 			<li><i style:background="#c49aa0"></i>American clients: Australia, the Pacific</li>
@@ -656,14 +656,14 @@
 			<li><i style:background={INK.gold}></i>China</li>
 			<li><i class="shades e"></i>Europe, Russia included, country by country</li>
 			<li><i style:background={INK.turan}></i>Turan: Turks, Mongols, and Iranians</li>
-			<li><i style:background={INK.india}></i>India</li>
-			<li><i class="hatch"></i>Nepal, between India and Tibet</li>
+			<li><i style:background={INK.india}></i>Bharat</li>
+			<li><i class="hatch"></i>Nepal, between Bharat and Tibet</li>
 			<li><i style:background={INK.arab}></i>Arab League</li>
 			<li><i style:background={INK.asean}></i>ASEAN</li>
 			<li><i style:background={INK.africa}></i>African Union</li>
 			<li><i style:background={INK.latam}></i>Latin America</li>
 			<li><i style:background={INK.tibet}></i>Tibet</li>
-			<li><i class="dash k"></i>Kaliphate roads</li>
+			<li><i class="dash k"></i>Koryo roads</li>
 			<li><i class="dash a"></i>American roads</li>
 		</ul>
 	{/if}
@@ -715,7 +715,7 @@
 					<li><i style:background={g.color}></i>{g.name}</li>
 				{/each}
 			</ul>
-			<p class="note">Ancestry in broad census-style groups, shifting with each country’s immigration. People projected to {stage.year} from today’s birth rates and migration, after the UN’s medium path: East Asia, Russia, and most of Europe shrink, Africa and South Asia grow, and immigrant countries like America, Canada, Australia, and the Gulf keep growing. Output per head grows 1% a year at the frontier and faster the further behind a country starts, the way Japan, Korea, and China caught up, with 0.8% a year more for land the Kaliphate holds after unification. Dollars are 2019 dollars. Totalled by who holds each country and province in {stage.year}.</p>
+			<p class="note">Ancestry in broad census-style groups, shifting with each country’s immigration. People projected to {stage.year} from today’s birth rates and migration, after the UN’s medium path: East Asia, Russia, and most of Europe shrink, Africa and South Asia grow, and immigrant countries like America, Canada, Australia, and the Gulf keep growing. Output per head grows 1% a year at the frontier and faster the further behind a country starts, the way Japan, Korea, and China caught up, with 0.8% a year more for land Koryo holds after unification. Dollars are 2019 dollars. Totalled by who holds each country and province in {stage.year}.</p>
 		</section>
 	{/if}
 

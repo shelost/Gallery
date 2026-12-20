@@ -305,7 +305,7 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 	ctx.fillStyle = INK.land;
 	ctx.fill(s.land, 'evenodd');
 
-	// Everyone else first, then the Kaliphate's bands of influence, then the two great powers on
+	// Everyone else first, then Koryo's bands of influence, then the two great powers on
 	// top, each wrapped in a glow so they read as the world's two powers.
 	// Conquered China sits just above the rest; Tibet, East Turkestan, and the western grass,
 	// which are cut from China's outline, sit above it.
@@ -315,7 +315,7 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 	/** @param {import('./story.js').Region} r @param {import('./story.js').Fill} f */
 	const great = (r, f) => (r.kaliphate || r.power) && !r.ring && !f.hatch && f.alpha >= 0.5;
 
-	/** The Kaliphate's own blues, painted as one solid mass. */
+	/** Koryo's own blues, painted as one solid mass. */
 	const blue = (/** @type {import('./story.js').Fill | undefined} */ f) =>
 		Boolean(f && (f.color === INK.blue || f.color === INK.emirate) && f.alpha >= 0.5 && !f.hatch);
 	/** Diagonal lines over a path: the mark for influence, not rule. */
@@ -400,9 +400,9 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 	ctx.lineWidth = 1.1 * px;
 	for (const border of s.borders) ctx.stroke(border);
 
-	// One solid Kaliphate: repaint its lands over the province and country lines inside them,
+	// One solid Koryo: repaint its lands over the province and country lines inside them,
 	// outlined once around the outside. Conquered China goes first, then the lands cut out of
-	// it, then the rest of the Kaliphate.
+	// it, then the rest of Koryo.
 	const solid = order.filter((r) => blue(stage.fills[r.id]));
 	const first = solid.filter((r) => rank(r) < 1);
 	const rest = solid.filter((r) => rank(r) >= 1);

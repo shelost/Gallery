@@ -3,8 +3,8 @@ series: History
 type: blog
 title: The World
 subtitle: All of recorded history, on a globe
-description: Who held what in every year from 3400 BC to 2024, on a globe and a flat map you can scrub through. And one fictional future, the Kaliphate.
-blurb: "Every state and empire, year by year from 3400 BC to 2024, on a globe you can turn, with a timeline to scrub. The Kaliphate is one more setting."
+description: Who held what in every year from 3400 BC to 2024, on a globe and a flat map you can scrub through. And one fictional future, Koryo.
+blurb: "Every state and empire, year by year from 3400 BC to 2024, on a globe you can turn, with a timeline to scrub. Koryo is one more setting."
 card: null
 preview: null
 date: '2026-12-20'
@@ -30,7 +30,7 @@ Drag the timeline to move through five thousand years, one year at a time. Turn 
 
 **Recorded history** is what actually happened, as well as anyone can map it: every year from 3400 BC, when the first city-states rose in Sumer, to 2024. Over five thousand years it tracks more than sixteen hundred polities, from Akkad to the Soviet Union, each with the years its borders held.
 
-**The Kaliphate** is a fiction: a united Korea that rises like the early Caliphate and races America for the Arctic. It has [its own page](/kaliphate), and it sits here as one more setting, a future after the last real map.
+**Koryo** is a fiction: a united Korea that rises like the early Caliphate and races America for the Arctic. It has [its own page](/kaliphate), and it sits here as one more setting, a future after the last real map.
 
 ## Where the borders come from
 

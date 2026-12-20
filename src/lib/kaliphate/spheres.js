@@ -23,14 +23,14 @@ export const GROUPS = [
 
 /** @type {{ key: string, name: string, color: string, hatch?: boolean }[]} */
 export const SPHERES = [
-	{ key: 'kaliphate', name: 'The Kaliphate', color: INK.blue },
+	{ key: 'kaliphate', name: 'Koryo', color: INK.blue },
 	{ key: 'emirate', name: 'Northern Emirate', color: INK.emirate },
 	{ key: 'america', name: 'America', color: INK.red },
 	{ key: 'clients', name: 'American clients', color: '#c49aa0' },
 	{ key: 'china', name: 'China', color: INK.gold },
 	{ key: 'europe', name: 'Europe', color: INK.europe },
 	{ key: 'turan', name: 'Turan', color: INK.turan },
-	{ key: 'india', name: 'India', color: INK.india },
+	{ key: 'india', name: 'Bharat', color: INK.india },
 	{ key: 'arab', name: 'Arab League', color: INK.arab },
 	{ key: 'asean', name: 'ASEAN', color: INK.asean },
 	{ key: 'africa', name: 'African Union', color: INK.africa },
@@ -82,7 +82,7 @@ const MIGRANT_MIX = /** @type {any} */ (STATS.migrantMix);
 /** Output per head at the frontier, 2019 dollars: America's in 2019, growing 1% a year. */
 const FRONTIER = COUNTRIES.USA[1] / COUNTRIES.USA[0];
 /**
- * The fiction's one thumb on the scale: land the Kaliphate holds grows faster per head, from
+ * The fiction's one thumb on the scale: land Koryo holds grows faster per head, from
  * unification on, with Korean capital, Korean firms, and one market from Busan to the Arctic.
  */
 const KALIPHATE_DIVIDEND = 0.008;

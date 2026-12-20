@@ -1,6 +1,6 @@
 /**
  * The fiction behind the globe: who holds what at each step, the gazetteer entries, the
- * cities, and the roads across the Arctic. Colors match the Kaliphate essay: the same color
+ * cities, and the roads across the Arctic. Colors match Koryo essay: the same color
  * means the same role.
  */
 
@@ -86,7 +86,7 @@ export const REGIONS = [
 		twin: 'Mecca',
 		seat: 'Seoul',
 		joined: '2041',
-		text: 'The money and the screens came from here. When the capital moved north, Seoul kept the shrines, the universities, and the pilgrims, and lost the power. Its people are the richest in the Kaliphate and complain about it more than anyone.',
+		text: 'The money and the screens came from here. When the capital moved north, Seoul kept the shrines, the universities, and the pilgrims, and lost the power. Its people are the richest in Koryo and complain about it more than anyone.',
 		units: ['KOR:Seoul', 'KOR:Gyeonggi', 'KOR:Incheon', 'KOR:Gangwon', 'KOR:North Chungcheong', 'KOR:South Chungcheong', 'KOR:Daejeon', 'KOR:Sejong']
 	},
 	{
@@ -97,7 +97,7 @@ export const REGIONS = [
 		twin: 'Jeddah and the Red Sea ports',
 		seat: 'Busan',
 		joined: '2041',
-		text: 'The shipyards and chip plants that built the Kaliphate’s navy and its robots. Every pilgrim lands at Busan, and the Northern Sea Road starts at its docks.',
+		text: 'The shipyards and chip plants that built Koryo’s navy and its robots. Every pilgrim lands at Busan, and the Northern Sea Road starts at its docks.',
 		units: ['KOR:Busan', 'KOR:Ulsan', 'KOR:Daegu', 'KOR:North Gyeongsang', 'KOR:South Gyeongsang', 'KOR:North Jeolla', 'KOR:South Jeolla', 'KOR:Gwangju', 'KOR:Jeju']
 	},
 	{
@@ -108,7 +108,7 @@ export const REGIONS = [
 		twin: 'Medina',
 		seat: 'Pyongyang',
 		joined: '2041',
-		text: 'The zeal came from here. Pyongyang was the first capital of the united state, and the founders are buried there. It is still the strictest place in the Kaliphate.',
+		text: 'The zeal came from here. Pyongyang was the first capital of the united state, and the founders are buried there. It is still the strictest place in Koryo.',
 		units: ['PRK:P\'yŏngyang', 'PRK:P\'yŏngan-bukto', 'PRK:P\'yŏngan-namdo', 'PRK:Hwanghae-bukto', 'PRK:Hwanghae-namdo', 'PRK:Kangwŏn-do', 'PRK:Chagang-do', 'PRK:Hamgyŏng-namdo']
 	},
 	{
@@ -119,7 +119,7 @@ export const REGIONS = [
 		twin: 'The hills around Jerusalem',
 		seat: 'Hyesan',
 		joined: '2041',
-		text: 'The road to Paektu. Half the crater lake was Korean before unification, and the other half came with Manchuria in 2044. Every border fight in the Kaliphate’s history began with someone saying they were protecting the mountain.',
+		text: 'The road to Paektu. Half the crater lake was Korean before unification, and the other half came with Manchuria in 2044. Every border fight in Koryo’s history began with someone saying they were protecting the mountain.',
 		units: ['PRK:Ryanggang', 'PRK:Hamgyŏng-bukto', 'PRK:Rasŏn']
 	},
 	{
@@ -130,7 +130,7 @@ export const REGIONS = [
 		twin: 'Syria',
 		seat: 'Asadal',
 		joined: '2044',
-		text: 'The first conquest and the first real capital. The founding house ran the Kaliphate from Asadal for thirty-five years, the way the Umayyads ran theirs from Damascus. Korean firms rebuilt the rust-belt factories, and the Chinese engineers who were already there ran them.',
+		text: 'The first conquest and the first real capital. The founding house ran Koryo from Asadal for thirty-five years, the way the Umayyads ran theirs from Damascus. Korean firms rebuilt the rust-belt factories, and the Chinese engineers who were already there ran them.',
 		units: ['CHN:Liaoning', 'CHN:Jilin', 'CHN:Heilongjiang']
 	},
 	{
@@ -153,7 +153,7 @@ export const REGIONS = [
 		seat: 'Hailar',
 		joined: '2047',
 		share: [['CHN:Inner Mongol', 0.45, 0.4]],
-		text: 'The grass that runs down into Manchuria, and the rail lines across it. The Kaliphate took only what guards its flank and its coal. The open steppe west of it went to the Mongols.',
+		text: 'The grass that runs down into Manchuria, and the rail lines across it. Koryo took only what guards its flank and its coal. The open steppe west of it went to the Mongols.',
 		inside: 'CHN',
 		ring: [
 			[114.5, 54],
@@ -216,7 +216,7 @@ export const REGIONS = [
 		twin: 'The Kurdish and Bedouin marches',
 		seat: 'Hohhot',
 		joined: '2070',
-		text: 'When Beijing fell, the banners of the western grass went north to Ulaanbaatar instead of east. Coal, rare earths, and wind farms, taxed by Mongols for twenty years, until the Kaliphate took all of it in 2070.',
+		text: 'When Beijing fell, the banners of the western grass went north to Ulaanbaatar instead of east. Coal, rare earths, and wind farms, taxed by Mongols for twenty years, until Koryo took all of it in 2070.',
 		units: ['CHN:Inner Mongol']
 	},
 	{
@@ -226,7 +226,7 @@ export const REGIONS = [
 		twin: 'The Turco-Mongol khanates',
 		seat: 'Ulaanbaatar',
 		joined: '2056',
-		text: 'Courted by Asadal and never conquered. In 2056 the khans chose the steppe instead: one market and one army council with the Turks and the Iranians, from Anatolia to the Khingan. For fourteen years the grass was Turan’s. In 2070, with China gone, Ulaanbaatar bent the knee to Asadal, and the whole steppe east of the Altai became the Kaliphate’s.',
+		text: 'Courted by Asadal and never conquered. In 2056 the khans chose the steppe instead: one market and one army council with the Turks and the Iranians, from Anatolia to the Khingan. For fourteen years the grass was Turan’s. In 2070, with China gone, Ulaanbaatar bent the knee to Asadal, and the whole steppe east of the Altai became Koryo’s.',
 		countries: ['MNG']
 	},
 	{
@@ -237,7 +237,7 @@ export const REGIONS = [
 		twin: 'Ifriqiya',
 		seat: 'Vladivostok',
 		joined: '2056',
-		text: 'Nearly empty by the 2050s, and bought more than taken. Vladivostok became the navy’s home port, the Kaliphate’s Kairouan: a garrison city at the edge of the known world.',
+		text: 'Nearly empty by the 2050s, and bought more than taken. Vladivostok became the navy’s home port, Koryo’s Kairouan: a garrison city at the edge of the known world.',
 		units: ['RUS:Primor\'ye', 'RUS:Khabarovsk', 'RUS:Yevrey', 'RUS:Amur', 'RUS:Sakhalin']
 	},
 	{
@@ -248,7 +248,7 @@ export const REGIONS = [
 		twin: 'Al-Andalus',
 		seat: 'Irkutsk',
 		joined: '2063',
-		text: 'Too cold and too empty for settlers, so the Kaliphate sent machines. Robot towns mine, farm under glass, and run the Arctic ports. When Beijing’s officials took the court at Asadal in 2079, the last of the founding house fled to Irkutsk and set up a rival court, the way the Umayyads did in Córdoba. Its coast is the front line with America.',
+		text: 'Too cold and too empty for settlers, so Koryo sent machines. Robot towns mine, farm under glass, and run the Arctic ports. When Beijing’s officials took the court at Asadal in 2079, the last of the founding house fled to Irkutsk and set up a rival court, the way the Umayyads did in Córdoba. Its coast is the front line with America.',
 		units: ['RUS:Irkutsk', 'RUS:Buryat', 'RUS:Chita', 'RUS:Sakha (Yakutia)', 'RUS:Maga Buryatdan', 'RUS:Kamchatka', 'RUS:Chukchi Autonomous Okrug', 'RUS:Krasnoyarsk', 'RUS:Tuva', 'RUS:Khakass', 'RUS:Omsk', 'RUS:Novosibirsk', 'RUS:Tomsk', 'RUS:Kemerovo', 'RUS:Altay', 'RUS:Gorno-Altay', "RUS:Tyumen'", 'RUS:Khanty-Mansiy', 'RUS:Yamal-Nenets']
 	},
 	{
@@ -259,7 +259,7 @@ export const REGIONS = [
 		twin: 'The Volga trade road, where Arab silver reached the Baltic',
 		seat: 'Murmansk',
 		joined: '2066',
-		text: 'Still Russian on paper. Kaliphate companies lease the ports, run the icebreakers, and keep the Northern Sea Road open all the way to Murmansk. It is a strip a few hundred kilometres wide, but it puts Korean influence on the border of Finland, and so on the border of Europe.',
+		text: 'Still Russian on paper. Koryo companies lease the ports, run the icebreakers, and keep the Northern Sea Road open all the way to Murmansk. It is a strip a few hundred kilometres wide, but it puts Korean influence on the border of Finland, and so on the border of Europe.',
 		// Wide where it leaves the Emirate, then tapering smoothly west to the Finnish border.
 		ring: smoothBand(
 			[
@@ -290,7 +290,7 @@ export const REGIONS = [
 		real: 'The United States, Alaska included',
 		twin: 'Eastern Rome',
 		seat: 'San Francisco',
-		text: 'Still the richest state on Earth, and past its peak. It fought China to a draw, watched the Kaliphate rise behind China’s back, and turned north to hold the Arctic.',
+		text: 'Still the richest state on Earth, and past its peak. It fought China to a draw, watched Koryo rise behind China’s back, and turned north to hold the Arctic.',
 		countries: ['USA', 'PRI', 'GUM', 'MNP', 'ASM', 'VIR', 'UMI']
 	},
 	{
@@ -331,7 +331,7 @@ export const REGIONS = [
 		twin: 'Persia, conquered and then running the empire’s offices',
 		seat: 'Tokyo',
 		joined: '2056',
-		text: 'An American client from 1945 until the 2050s. Once the Kaliphate held the coast across the sea and Korean firms owned its shipyards, Tokyo came over. The American bases closed one by one. Japanese engineers now run half the Kaliphate’s shipyards and robot towns, the way Persian clerks ran the Caliph’s treasury.',
+		text: 'An American client from 1945 until the 2050s. Once Koryo held the coast across the sea and Korean firms owned its shipyards, Tokyo came over. The American bases closed one by one. Japanese engineers now run half Koryo’s shipyards and robot towns, the way Persian clerks ran the Caliph’s treasury.',
 		countries: ['JPN']
 	},
 	{
@@ -341,7 +341,7 @@ export const REGIONS = [
 		twin: 'Persia',
 		seat: 'Chongqing',
 		joined: '2070',
-		text: 'It lost its north in 2047 and held the Yellow River for twenty years, keeping its language, its cooking, and its claim to be the real China. Taiwan went its own way, south, into ASEAN. In 2070 the line broke and Chongqing surrendered, the way Persia fell to the Caliphs at last. Kaliphate officials still learn to write its characters, the way Arab officials learned Persian.',
+		text: 'It lost its north in 2047 and held the Yellow River for twenty years, keeping its language, its cooking, and its claim to be the real China. Taiwan went its own way, south, into ASEAN. In 2070 the line broke and Chongqing surrendered, the way Persia fell to the Caliphs at last. Koryo officials still learn to write its characters, the way Arab officials learned Persian.',
 		countries: ['CHN', 'HKG', 'MAC']
 	},
 	{
@@ -351,7 +351,7 @@ export const REGIONS = [
 		twin: 'The Khazars, and the steppe khanates after them',
 		seat: 'Moscow, among others',
 		fragments: true,
-		text: 'Russia came apart in the 2050s, after it sold its Pacific coast. Muscovy, Ingria, Idel-Ural, the Don, the Urals, and the rest each have a flag, and each sells something to someone. Together they still stopped the Kaliphate at the Urals.',
+		text: 'Russia came apart in the 2050s, after it sold its Pacific coast. Muscovy, Ingria, Idel-Ural, the Don, the Urals, and the rest each have a flag, and each sells something to someone. Together they still stopped Koryo at the Urals.',
 		countries: ['RUS']
 	},
 	{
@@ -372,7 +372,7 @@ export const REGIONS = [
 		twin: 'Armenia between the empires',
 		seat: 'Lhasa',
 		joined: '2047',
-		text: 'Independent since the year Beijing fell, and whole again: Lhasa’s Ü-Tsang, Amdo around Lake Qinghai, and Kham down to the Yunnan border. China could no longer hold the plateau, and the Kaliphate never wanted it. A buffer state that both sides court and neither trusts, like Armenia between Rome and the Caliphs.',
+		text: 'Independent since the year Beijing fell, and whole again: Lhasa’s Ü-Tsang, Amdo around Lake Qinghai, and Kham down to the Yunnan border. China could no longer hold the plateau, and Koryo never wanted it. A buffer state that both sides court and neither trusts, like Armenia between Rome and the Caliphs.',
 		units: ['CHN:Xizang', 'CHN:Qinghai']
 	},
 	{
@@ -392,7 +392,7 @@ export const REGIONS = [
 		real: 'Guangdong, Guangxi, Hainan, Fujian, Zhejiang, Jiangxi, Hunan, and Guizhou',
 		twin: 'Baiyue, the hundred Yue peoples of the southern coast',
 		seat: 'Guangzhou',
-		text: 'The old lands of the hundred Yue, from the Min River to the Red River, which the northern dynasties took one by one. When the north fell, Canton, Nanning, and Fuzhou looked south instead, joined ASEAN together, and wrote their names in the old Vietnamese way. Hong Kong and Macau stayed with the Kaliphate, as its ports.',
+		text: 'The old lands of the hundred Yue, from the Min River to the Red River, which the northern dynasties took one by one. When the north fell, Canton, Nanning, and Fuzhou looked south instead, joined ASEAN together, and wrote their names in the old Vietnamese way. Hong Kong and Macau stayed with Koryo, as its ports.',
 		units: ['CHN:Guangdong', 'CHN:Guangxi', 'CHN:Hainan', 'CHN:Fujian', 'CHN:Zhejiang', 'CHN:Jiangxi', 'CHN:Hunan', 'CHN:Guizhou']
 	},
 	{
@@ -470,20 +470,20 @@ export const REGIONS = [
 	},
 	{
 		id: 'india',
-		name: 'India',
+		name: 'Bharat',
 		real: 'India',
 		twin: 'India, which the Caliphate barely touched',
 		seat: 'New Delhi',
-		text: 'The most populous country on Earth, and neither side’s client. It buys American chips and Kaliphate robots and lets both think they are winning it over.',
+		text: 'The most populous country on Earth, and neither side’s client. It buys American chips and Koryo robots and lets both think they are winning it over.',
 		countries: ['IND', 'KAS']
 	},
 	{
 		id: 'punjab',
-		name: 'India',
+		name: 'Bharat',
 		real: 'Punjab and Sindh, once eastern Pakistan',
 		twin: 'Sind, which the Caliphate took and India took back',
 		seat: 'New Delhi',
-		text: 'Pakistan split along the Indus hills in the 2050s. The plains of the Punjab and Sindh joined a federal India, with their own languages and courts; the mountains and the desert went west.',
+		text: 'Pakistan split along the Indus hills in the 2050s. The plains of the Punjab and Sindh joined a federal Bharat, with their own languages and courts; the mountains and the desert went west.',
 		units: ['PAK:Punjab', 'PAK:Sind', 'PAK:F.C.T.', 'PAK:Azad Kashmir']
 	},
 	{
@@ -501,7 +501,7 @@ export const REGIONS = [
 		real: 'Nepal and Bhutan',
 		twin: 'The Caucasus princes, between Rome and Persia',
 		seat: 'Kathmandu',
-		text: 'Between India and Tibet, and courted by both: Hindi on the radio, Tibetan in the monasteries, and roads from both sides that meet in Kathmandu.',
+		text: 'Between Bharat and Tibet, and courted by both: Hindi on the radio, Tibetan in the monasteries, and roads from both sides that meet in Kathmandu.',
 		countries: ['NPL', 'BTN']
 	},
 	{
@@ -555,7 +555,7 @@ export const REGIONS = [
 		real: 'Mexico, Central and South America, and the Caribbean',
 		twin: 'The lands beyond the Pillars of Hercules',
 		seat: 'Brasília',
-		text: 'America’s backyard, as it has been for two centuries. Kaliphate container ships call at its ports anyway.',
+		text: 'America’s backyard, as it has been for two centuries. Koryo container ships call at its ports anyway.',
 		countries: ['MEX', 'GTM', 'BLZ', 'HND', 'SLV', 'NIC', 'CRI', 'PAN', 'HTI', 'DOM', 'JAM', 'BHS', 'TTO', 'BRB', 'GRD', 'VCT', 'LCA', 'ATG', 'DMA', 'KNA', 'COL', 'VEN', 'GUY', 'SUR', 'ECU', 'PER', 'BOL', 'BRA', 'PRY', 'URY', 'ARG', 'CHL']
 	},
 	{
@@ -564,7 +564,7 @@ export const REGIONS = [
 		real: 'Papua New Guinea, Fiji, the Solomons, Vanuatu, Samoa, Tonga, Micronesia, Kiribati, Polynesia',
 		twin: 'The Aegean islands, which the fleets fought over',
 		seat: 'Suva',
-		text: 'Small states on a very big ocean, and every one of them has a harbor somebody wants. America pays for the ports and the cables; Kaliphate trawlers fish just outside their waters.',
+		text: 'Small states on a very big ocean, and every one of them has a harbor somebody wants. America pays for the ports and the cables; Koryo trawlers fish just outside their waters.',
 		countries: ['PNG', 'FJI', 'SLB', 'VUT', 'NCL', 'WSM', 'TON', 'KIR', 'TUV', 'NRU', 'MHL', 'FSM', 'PLW', 'PYF', 'COK', 'NIU', 'WLF', 'PCN', 'NFK', 'TKL']
 	},
 	{
@@ -709,7 +709,7 @@ const steps = [
 	{
 		year: '2063',
 		name: 'The Arctic',
-		line: 'Robots settle Siberia to the Urals, and Kaliphate ports run along the Arctic coast to Finland. America looks north.',
+		line: 'Robots settle Siberia to the Urals, and Koryo ports run along the Arctic coast to Finland. America looks north.',
 		twin: 'Al-Andalus, 711. The strait is the Bering, and nobody has crossed it yet.',
 		capital: 'Asadal',
 		view: [175, 62, 4.9],
@@ -721,7 +721,7 @@ const steps = [
 	{
 		year: '2070',
 		name: 'Peak',
-		line: 'The Yellow River line breaks. Chongqing surrenders, and China down to the southern hills, Mongolia, and Inner Mongolia are blue. The Kaliphate has never been larger.',
+		line: 'The Yellow River line breaks. Chongqing surrenders, and China down to the southern hills, Mongolia, and Inner Mongolia are blue. Koryo has never been larger.',
 		twin: 'Persia, 651, and the Caliphate at its height under the Umayyads.',
 		capital: 'Asadal',
 		view: [112, 44, 4.6],
@@ -782,7 +782,7 @@ export const CITIES = [
 	{ name: 'Seoul', top: true, lon: 126.98, lat: 37.57, note: 'The Southern Sanctuary. Mecca.', side: 'k', big: true },
 	{ name: 'Pyongyang', lon: 125.75, lat: 39.03, note: 'The Northern Sanctuary. Medina.', side: 'k', big: true },
 	{ name: 'Shenyang', ko: 'Simyang', koFrom: 2, lon: 123.43, lat: 41.8, note: 'The old Manchu capital, and the first garrison. Kufa.', from: 2, side: 'k' },
-	{ name: 'Asadal', lon: 126.63, lat: 45.75, note: 'Harbin, renamed for the first capital of the Korean founding myth. Capital of the Kaliphate from 2044. Damascus.', from: 2, side: 'k', big: true, top: true, capital: true },
+	{ name: 'Asadal', lon: 126.63, lat: 45.75, note: 'Harbin, renamed for the first capital of the Korean founding myth. Capital of Koryo from 2044. Damascus.', from: 2, side: 'k', big: true, top: true, capital: true },
 	{ name: 'Beijing', ko: 'Bukgyeong', koFrom: 3, top: true, lon: 116.41, lat: 39.9, note: 'Seat of the civil service, which took over the court in 2079. Baghdad.', side: 'c', big: true },
 	{ name: 'Shanghai', lon: 121.47, lat: 31.23, note: 'China’s richest city, just south of the line until 2070.', side: 'c', big: true },
 	{ name: 'Vladivostok', ko: 'Haesamwi', koFrom: 5, lon: 131.89, lat: 43.12, note: 'The navy’s home port, under its old Korean name. Kairouan.', side: 'k' },
@@ -792,7 +792,7 @@ export const CITIES = [
 	{ name: 'Murmansk', ko: 'Seojin', koFrom: 6, lon: 33.08, lat: 68.97, note: '“West Ford.” The western end of the Northern Sea Road.', from: 6, side: 'k' },
 	{ name: 'Chongqing', lon: 106.55, lat: 29.56, note: 'China’s capital behind the Yellow River line, until it surrendered in 2070. Isfahan.', side: 'c', big: true },
 	{ name: 'Tokyo', ko: 'Donggyeong', koFrom: 5, lon: 139.69, lat: 35.68, note: 'The eastern capital, in Seoul’s orbit. Athens.', side: 'k', big: true },
-	{ name: 'San Francisco', top: true, lon: -122.42, lat: 37.77, note: 'The American capital, moved to the Pacific in the 2040s to face the Kaliphate. Constantinople.', side: 'a', big: true, capital: true },
+	{ name: 'San Francisco', top: true, lon: -122.42, lat: 37.77, note: 'The American capital, moved to the Pacific in the 2040s to face Koryo. Constantinople.', side: 'a', big: true, capital: true },
 	{ name: 'Washington', lon: -77.04, lat: 38.91, note: 'The old capital, left behind on the wrong ocean. Rome itself.', side: 'a', big: true },
 	{ name: 'Anchorage', lon: -149.9, lat: 61.22, note: 'America’s Arctic command.', side: 'a' },
 	{ name: 'Nuuk', lon: -51.72, lat: 64.18, note: 'Capital of American Greenland.', side: 'a' },
@@ -800,7 +800,7 @@ export const CITIES = [
 	{ name: 'North Pole', lon: 0, lat: 90, note: 'Claimed by both. Held by neither.', top: true, pole: true },
 	{ name: 'South Pole', lon: 0, lat: -90, note: 'Nobody’s. Both powers keep a station there.', top: true, pole: true },
 	{ name: 'Ankara', lon: 32.85, lat: 39.93, note: 'Seat of Turan, the Turco-Mongol-Iranic sphere.', top: true, capital: true },
-	{ name: 'New Delhi', lon: 77.21, lat: 28.61, note: 'Capital of India. Courted by both.', top: true, capital: true },
+	{ name: 'New Delhi', lon: 77.21, lat: 28.61, note: 'Capital of Bharat, as India now calls itself. Courted by both.', top: true, capital: true },
 	{ name: 'Damascus', lon: 36.29, lat: 33.51, note: 'Capital of the Arab League, back where the Umayyads ruled.', top: true, capital: true },
 	{ name: 'Warsaw', lon: 21.01, lat: 52.23, note: 'Capital of Europe, the Union’s seat once it moved east.', top: true, capital: true },
 	{ name: 'Lhasa', lon: 91.11, lat: 29.65, note: 'Capital of Greater Tibet.', top: true, capital: true },
