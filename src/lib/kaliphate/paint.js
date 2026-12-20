@@ -307,7 +307,10 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 
 	// Everyone else first, then the Kaliphate's bands of influence, then the two great powers on
 	// top, each wrapped in a glow so they read as the world's two powers.
-	const rank = (/** @type {import('./story.js').Region} */ r) => (r.kaliphate ? (r.ring ? 1 : 2) : r.power ? 2 : 0);
+	// Conquered China sits just above the rest; Tibet, East Turkestan, and the western grass,
+	// which are cut from China's outline, sit above it.
+	const rank = (/** @type {import('./story.js').Region} */ r) =>
+		r.kaliphate ? (r.ring ? 1 : 2) : r.power ? 2 : r.over ? 0.7 : stage.fills[r.id]?.color === INK.blue ? 0.5 : 0;
 	const order = [...REGIONS].sort((a, b) => rank(a) - rank(b));
 	/** @param {import('./story.js').Region} r @param {import('./story.js').Fill} f */
 	const great = (r, f) => (r.kaliphate || r.power) && !r.ring && !f.hatch && f.alpha >= 0.5;

@@ -40,7 +40,8 @@ export const INK = {
  *   power?: boolean,
  *   ring?: [number, number][],
  *   inside?: string,
- *   fragments?: boolean
+ *   fragments?: boolean,
+ *   over?: boolean
  * }} Region
  */
 
@@ -166,7 +167,19 @@ export const REGIONS = [
 		]
 	},
 	{
+		id: 'emongol',
+		kaliphate: true,
+		name: 'The Eastern Banners',
+		real: 'Eastern Mongolia: Dornod, Sükhbaatar, and Khentii',
+		twin: 'Armenia, taken at last',
+		seat: 'Choibalsan',
+		joined: '2070',
+		text: 'The open grass east of Ulaanbaatar, where the rail runs to Manchuria. Taken in the same year as China, to straighten the frontier with Turan.',
+		units: ['MNG:Dornod', 'MNG:Sühbaatar', 'MNG:Hentiy']
+	},
+	{
 		id: 'smongol',
+		over: true,
 		name: 'Southern Mongolia',
 		real: 'Inner Mongolia, west of the Greater Khingan',
 		twin: 'The Kurdish and Bedouin marches',
@@ -286,10 +299,11 @@ export const REGIONS = [
 	{
 		id: 'china',
 		name: 'China',
-		real: 'China and Taiwan, without its north, Tibet, or Xinjiang',
+		real: 'China and Taiwan, without Tibet, Xinjiang, or the western grass',
 		twin: 'Persia',
 		seat: 'Chongqing',
-		text: 'Never taken. It lost its north and kept its language, its cooking, and its claim to be the real China. Taiwan came back to it in the 2040s, once America had a colder sea to watch. Kaliphate officials still learn to write its characters, the way Arab officials learned Persian.',
+		joined: '2070',
+		text: 'It lost its north in 2047 and held the Yellow River for twenty years, keeping its language, its cooking, and its claim to be the real China. Taiwan came back to it in the 2040s, once America had a colder sea to watch. In 2070 the line broke and Chongqing surrendered, the way Persia fell to the Caliphs at last. Kaliphate officials still learn to write its characters, the way Arab officials learned Persian.',
 		countries: ['CHN', 'HKG', 'MAC', 'TWN']
 	},
 	{
@@ -314,6 +328,7 @@ export const REGIONS = [
 	},
 	{
 		id: 'tibet',
+		over: true,
 		name: 'Tibet',
 		real: 'Greater Tibet: Ü-Tsang, Amdo, and Kham',
 		twin: 'Armenia between the empires',
@@ -324,6 +339,7 @@ export const REGIONS = [
 	},
 	{
 		id: 'kham',
+		over: true,
 		name: 'Tibet',
 		real: 'Kham and Amdo: western Sichuan, southern Gansu, and northwest Yunnan',
 		twin: 'Armenia between the empires',
@@ -349,6 +365,7 @@ export const REGIONS = [
 	},
 	{
 		id: 'eturk',
+		over: true,
 		name: 'East Turkestan',
 		real: 'Xinjiang',
 		twin: 'Khorasan and Transoxiana',
@@ -573,13 +590,13 @@ const steps = [
 			eturk: { color: INK.turan, alpha: 0.6 },
 			smongol: { color: INK.turan, alpha: 0.6 },
 			plain: { color: INK.blue, alpha: OUTER },
-			grass: { color: INK.blue, alpha: OUTER }
+			grass: { color: INK.blue, alpha: 1 }
 		}
 	},
 	{
 		year: '2050',
 		name: 'The line',
-		line: 'The armies stop at the Yellow River. Shandong, Henan, and Shanghai stay Chinese, and the line holds for good.',
+		line: 'The armies stop at the Yellow River. Shandong, Henan, and Shanghai stay Chinese, and the line holds for twenty years.',
 		twin: 'Constantinople, 674–678: the walls that did not fall.',
 		capital: 'Shenyang',
 		view: [118, 36, 3.9],
@@ -609,6 +626,18 @@ const steps = [
 		add: {
 			emirate: { color: INK.blue, alpha: OUTER },
 			shore: { color: INK.blue, alpha: 1 }
+		}
+	},
+	{
+		year: '2070',
+		name: 'Peak',
+		line: 'The Yellow River line breaks. Chongqing surrenders, and all of China and Taiwan, and the eastern Mongol banners, are blue. The Kaliphate has never been larger.',
+		twin: 'Persia, 651, and the Caliphate at its height under the Umayyads.',
+		capital: 'Shenyang',
+		view: [112, 44, 4.6],
+		add: {
+			china: { color: INK.blue, alpha: 1 },
+			emongol: { color: INK.blue, alpha: 1 }
 		}
 	},
 	{

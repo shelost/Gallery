@@ -612,7 +612,7 @@
 				{#if info.seat}<dt>Seat</dt><dd>{info.seat}</dd>{/if}
 				{#if info.joined}
 					<dt>Joined</dt>
-					<dd>{owner && info.kaliphate ? info.joined : `${info.joined} (not yet)`}</dd>
+					<dd>{owner && (info.kaliphate || owner.color === INK.blue) ? info.joined : `${info.joined} (not yet)`}</dd>
 				{/if}
 			</dl>
 			<p>{info.text}</p>
