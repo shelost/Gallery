@@ -16,4 +16,12 @@ const EG_MODELS = [
   { ids: ["generate"], labels: ["write · mac"], only: "mac", mac: "Stanley's chat model", macNote: "The account's chat model; John's sandbox account is set to anthropic/claude-opus-4-6." },
   { ids: ["cloud"], labels: ["write · cloud"], only: "cloud", cloud: "google/gemini-3.8-flash" },
   { ids: ["judge", "score"], labels: ["judge", "score"], same: "anthropic/claude-sonnet-5.5" },
+  // Cloud-only steps on ovid-next (daydream workers/ovid-cloud).
+  { ids: ["transcribe"], labels: ["transcribe reels"], only: "cloud", cloud: "@cf/openai/whisper-large-v3-turbo", cloudNote: "Workers AI Whisper, on Stanley's agent worker (sahasra src/agent/transcribe.ts)" },
+  { ids: ["faces"], labels: ["who's them"], only: "cloud", cloud: "google/gemini-3.8-flash", cloudNote: "READ_MODEL: finds photos of the creator and checks each against their face (who.ts)" },
+  { ids: ["remix"], labels: ["remix plan"], only: "cloud", cloud: "anthropic/claude-sonnet-5.5", cloudNote: "PLAN_MODEL, else STUDY_MODEL" },
+  { ids: ["slide-review"], labels: ["script review"], only: "cloud", cloud: "anthropic/claude-sonnet-5.5", cloudNote: "The final judge and the line-by-line fact check; the writer (gemini-3.8-flash) makes the rewrite" },
+  { ids: ["readability"], labels: ["readability"], none: "measured from pixels" },
+  { ids: ["quality"], labels: ["quality gate"], only: "cloud", cloud: "anthropic/claude-sonnet-5.5", cloudNote: "Its voice and coherence verdict comes from the final judge read; the other checks are measured" },
+  { ids: ["comments"], labels: ["comments in"], same: "anthropic/claude-sonnet-5.5", note: "Distils the team's notes into standing rules" },
 ];
