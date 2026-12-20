@@ -49,10 +49,16 @@ async function placed(d) {
   const out = await r.settle(d, d.cloud.place, d.cloud.subjects || []);
   return { ...out, cloud: { ...d.cloud, placed: true } };
 }
+/* A carousel's draft, kept once it is in. A load that fails isn't kept: the next ask tries again, so one slow
+   answer (the Remix page asks for twenty at once) can't leave a carousel in the picture view for the visit. */
 async function draftOf(j) {
   const k = jobKey(j);
-  if (!(k in drafts)) drafts[k] = j.carousel ? await placed(await getJson(`${j.handle}/gens/${j.id}/carousel.json`)) : null;
-  return drafts[k];
+  if (k in drafts) return drafts[k];
+  if (!j.carousel) return (drafts[k] = null);
+  const path = `${j.handle}/gens/${j.id}/carousel.json`;
+  const d = await placed((await getJson(path).catch(() => null)) ?? (await getJson(path).catch(() => null)));
+  if (!d?.slides) return null;
+  return (drafts[k] = d);
 }
 
 /* Fill a rail with a draft's slides; while it is still being written, grey slides stand for the rest. */

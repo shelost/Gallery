@@ -12,7 +12,7 @@
    each with when it comes, so the two sequences read against each other (Heewon, Dec 20). They are the audit's
    <handle>/reels/<code>/moments.json and its jpgs, made off the page by scripts/audit-reel-moments.mjs. */
 
-const rx = { src: {}, asked: {}, who: "", q: {}, qAsked: {}, rules: undefined, mo: {}, moAsked: {} };
+const rx = { src: {}, asked: {}, who: "", q: {}, qAsked: {}, rules: undefined, mo: {}, moAsked: {}, noDraft: {} };
 const rxKey = (j) => `${j.handle}/${j.id}`;
 const rxCode = (url) => String(url || "").match(/instagram\.com\/(?:reels?|p)\/([\w-]{5,40})/)?.[1] || "";
 const rxReels = () => (state.gens?.jobs || []).filter((j) => (!j.status || j.status === "done") && j.remix?.kind === "reel" && REEL_URL.test(String(j.remix.url || "")));
@@ -114,7 +114,7 @@ const rxKind = (s) => (!s.n ? "" : s.hit / s.n >= 0.7 ? "own" : s.hit / s.n >= 0
 const rxLines = (sl) => (sl?.textItems || []).map((t) => String(t.text || "").trim()).filter(Boolean);
 function rxScript(j) {
   const d = drafts[rxKey(j)], src = rx.src[rxKey(j)];
-  if (!d?.slides) return { html: `<p class="rx-wait">${d === null ? "This carousel has no words saved." : "Loading…"}</p>`, share: null };
+  if (!d?.slides) return { html: `<p class="rx-wait">${rx.noDraft[rxKey(j)] ? "This carousel didn't load. Open it to try again." : "Loading…"}</p>`, share: null };
   const ref = src ? rxPairs(src) : null;
   let n = 0, hit = 0;
   const last = d.slides.length - 1;
@@ -176,6 +176,7 @@ function rxCard(j) {
   </article>`;
 }
 
+const RX_FIRST = "jayhoovy";
 /* One card per reel: its newest carousel that passed the five checks, else its newest, unless page.json keeps the reel off the page. */
 function rxPick(all) {
   const byReel = new Map();
@@ -198,7 +199,8 @@ function remixView() {
   const shown = rxPick(all);
   const by = new Map();
   for (const j of shown) (by.get(j.handle) || by.set(j.handle, []).get(j.handle)).push(j);
-  const groups = [...by].map(([h, js]) => [h, js.sort((a, b) => rxPlays(b) - rxPlays(a))]).sort((a, b) => rxPlays(b[1][0]) - rxPlays(a[1][0]));
+  /* John's first (Heewon, Dec 20), then the rest by their best reel's plays. */
+  const groups = [...by].map(([h, js]) => [h, js.sort((a, b) => rxPlays(b) - rxPlays(a))]).sort((a, b) => (b[0] === RX_FIRST) - (a[0] === RX_FIRST) || rxPlays(b[1][0]) - rxPlays(a[1][0]));
   if (rx.who && !by.has(rx.who)) rx.who = "";
   const reels = shown.length;
   const pill = (h, label, count) => `<button type="button" class="rx-p${rx.who === h ? " on" : ""}" data-rx="who" data-who="${esc(h)}" aria-pressed="${rx.who === h}">${label}<span>${count}</span></button>`;
@@ -227,7 +229,8 @@ async function rxFill(card) {
   if (!card.isConnected) return;
   $(".rx-said", card).innerHTML = rxSaid(j);
   rxClamp(card);
-  const d = await draftOf(j).catch(() => (drafts[k] = null));
+  const d = await draftOf(j).catch(() => null);
+  if (!d) rx.noDraft[k] = true;
   if (!card.isConnected) return;
   if (d?.slides) {
     fillRail($(".rx-car", card), d, false);

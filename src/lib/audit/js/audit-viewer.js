@@ -80,6 +80,13 @@ async function openCx(j, at = 0) {
       if (cf.ov) layOpen();
       return;
     }
+    /* Its draft didn't come (the editor's bundle did): say so on the dark, rather than a picture view with no pictures. */
+    if (box && !cx.d?.slides) {
+      await landed;
+      if (cx.j !== j) return;
+      $(".cx-ed", el).innerHTML = `<p class="cx-fail">This carousel didn't load. Close it and open it again.</p>`;
+      return;
+    }
     gsap.killTweensOf($$("#cx *"));
   }
   el = cxShell(`<div class="cx-main"><div class="cx-stage"><img alt=""></div><div class="cx-strip"></div></div><aside class="cx-side"></aside><button type="button" class="cx-x" aria-label="Close">×</button>`);
@@ -328,10 +335,13 @@ document.addEventListener("click", (e) => {
   if (!$("#cx.on")) return;
   // On the dark sheet around the slide, a click closes, as on Midjourney.
   if ($("#cx.ed")) {
-    if ((t.classList.contains("deck-stage") || t.classList.contains("cx-bg")) && !$("#cx .library-open, #cx .tb")) closeCx();
+    const dark = t.id === "cx" || ["deck-stage", "cx-bg", "cx-ed", "deck", "cx-fail"].some((c) => t.classList.contains(c));
+    // Even with the photo library or a text bar open: edits are kept as they are made, and closing saves the last.
+    if (dark) closeCx();
     return;
   }
-  if (t.closest(".cx-x") || t.id === "cx") return closeCx();
+  // Anywhere but the picture, its strip and the notes beside it.
+  if (t.closest(".cx-x") || !t.closest(".cx-stage img, .cx-strip, .cx-side")) return closeCx();
   const thumb = t.closest("[data-cx]");
   if (thumb) { cx.i = Number(thumb.dataset.cx); cxDraw(); }
 });
