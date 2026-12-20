@@ -22,23 +22,27 @@ function postedAt(code) {
 }
 const dayOf = (d) => (d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
 
-/* Each line of the carousel against the reel: how much of it is the reel's own words (word pairs it shares with
-   what was said, shown or captioned). Mostly theirs reads as "from the reel"; little of it, "rewritten". */
+/* Each line of the carousel against the reel: how much of it is the reel's own words, said in their order.
+   A word counts only inside a run of RUN words that appears as is in what was said, shown or captioned (a
+   shorter line, only when all of it does). Counting word pairs scored slogans stitched from two-word fragments
+   of the reel as the creator's own words. Mostly theirs reads as "from the reel"; little of it, "rewritten". */
+const RUN = 4;
 const rxWords = (s) => String(s || "").toLowerCase().replace(/[’']/g, "").match(/[\p{L}\p{N}$£€%]+/gu) || [];
 function rxPairs(src) {
-  const pairs = new Set(), words = new Set();
+  /* Every run of 1 to RUN words, by length. */
+  const runs = Array.from({ length: RUN + 1 }, () => new Set());
   for (const part of [src?.transcript, src?.screen, src?.caption]) {
     const w = rxWords(part);
-    w.forEach((x, i) => { words.add(x); if (i) pairs.add(`${w[i - 1]} ${x}`); });
+    for (let k = 1; k <= RUN; k++) for (let i = 0; i + k <= w.length; i++) runs[k].add(w.slice(i, i + k).join(" "));
   }
-  return { pairs, words };
+  return { runs };
 }
 function rxShare(text, ref) {
   const w = rxWords(text);
   if (!w.length) return { n: 0, hit: 0 };
-  if (w.length === 1) return { n: 1, hit: ref.words.has(w[0]) ? 1 : 0 };
+  if (w.length < RUN) return { n: w.length, hit: ref.runs[w.length].has(w.join(" ")) ? w.length : 0 };
   const hit = new Array(w.length).fill(false);
-  for (let i = 1; i < w.length; i++) if (ref.pairs.has(`${w[i - 1]} ${w[i]}`)) hit[i - 1] = hit[i] = true;
+  for (let i = 0; i + RUN <= w.length; i++) if (ref.runs[RUN].has(w.slice(i, i + RUN).join(" "))) for (let j = i; j < i + RUN; j++) hit[j] = true;
   return { n: w.length, hit: hit.filter(Boolean).length };
 }
 const rxKind = (s) => (!s.n ? "" : s.hit / s.n >= 0.7 ? "own" : s.hit / s.n >= 0.35 ? "near" : "new");
