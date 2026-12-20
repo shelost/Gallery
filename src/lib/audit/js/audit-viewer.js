@@ -38,7 +38,7 @@ const VW_ICON = {
 };
 /* The full-screen view's own chrome: whose and what on the left, the quiet actions on the right, Photo under the slide. */
 const viewerChrome = (j) => `<div class="cx-bg"></div><div class="cx-ed"></div>
-  <header class="cx-top"><span class="cx-who">${thumbify(avatarImg(j.handle))}<b>${esc(nameOf(j.handle))}</b></span><span class="cx-prompt" title="${esc(cap1(j.prompt))}">${esc(cap1(j.prompt))}</span><span class="sp"></span>
+  <header class="cx-top"><span class="cx-who">${thumbify(avatarImg(j.handle))}<b>${esc(nameOf(j.handle))}</b></span><span class="cx-prompt" title="${esc(cap1(j.prompt))}">${esc(cap1(j.prompt))}</span>${reelLink(j, "cx-reel")}<span class="sp"></span>
     <button type="button" class="cx-btn txt ov-t${cf.ov ? " on" : ""}" data-lay="toggle" aria-pressed="${cf.ov}" title="Overlay, here and on every carousel in Create">Overlay</button><button type="button" class="cx-btn" data-cxa="download" aria-label="Download slides as PNGs" title="Download slides as PNGs">${VW_ICON.download}</button><button type="button" class="cx-btn" data-cxa="close" aria-label="Close" title="Close (Esc)">${VW_ICON.close}</button></header>
   <button type="button" class="cx-photo" data-cxa="photo" aria-label="Swap this slide's photo">${VW_ICON.photo}<span>Photo</span></button>`;
 
