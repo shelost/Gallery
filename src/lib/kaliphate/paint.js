@@ -264,7 +264,7 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 	ctx.fillStyle = INK.sea;
 	ctx.fillRect(0, 0, W, H);
 
-	ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+	ctx.strokeStyle = 'rgba(70,120,170,0.18)';
 	ctx.lineWidth = 1.2 * px;
 	ctx.beginPath();
 	for (let lon = -180; lon <= 180; lon += 15) {
@@ -283,20 +283,20 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 		ctx.moveTo(0, y);
 		ctx.lineTo(W, y);
 	};
-	ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+	ctx.strokeStyle = 'rgba(50,100,150,0.5)';
 	ctx.setLineDash([10 * px, 8 * px]);
 	ctx.beginPath();
 	parallel(66.56);
 	parallel(-66.56);
 	ctx.stroke();
-	ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+	ctx.strokeStyle = 'rgba(50,100,150,0.35)';
 	ctx.setLineDash([4 * px, 8 * px]);
 	ctx.beginPath();
 	parallel(23.44);
 	parallel(-23.44);
 	ctx.stroke();
 	ctx.setLineDash([]);
-	ctx.strokeStyle = 'rgba(255,248,230,0.85)';
+	ctx.strokeStyle = 'rgba(40,85,135,0.7)';
 	ctx.lineWidth = 2.4 * px;
 	ctx.beginPath();
 	parallel(0);
@@ -390,7 +390,7 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 	ctx.strokeStyle = 'rgba(60,45,30,0.16)';
 	ctx.lineWidth = 0.8 * px;
 	ctx.stroke(s.provinces);
-	ctx.strokeStyle = 'rgba(52,40,28,0.55)';
+	ctx.strokeStyle = 'rgba(40,36,30,0.6)';
 	ctx.lineWidth = 1.1 * px;
 	for (const border of s.borders) ctx.stroke(border);
 

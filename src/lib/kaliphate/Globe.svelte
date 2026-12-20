@@ -68,7 +68,7 @@
 		{ id: 'europe', lon: 14, lat: 49, text: 'Europe' },
 		{ id: 'japan', lon: 140.5, lat: 38.5, text: 'Japan' },
 		{ id: 'shore', lon: 58, lat: 69.2, text: 'Arctic Shore' },
-		{ id: 'tibet', lon: 88, lat: 32.2, text: 'Tibet', min: 3 },
+		{ id: 'tibet', lon: 91, lat: 33, text: 'Tibet', min: 3 },
 		{ id: 'eturk', lon: 84, lat: 41.2, text: 'East Turkestan', min: 3 },
 		{ id: 'turkey', lon: 35, lat: 39, text: 'Turkey' },
 		{ id: 'iran', lon: 54, lat: 32.5, text: 'Iran' },
@@ -504,7 +504,7 @@
 						show = Boolean(STAGES[index].fills[tag.id]) && (tag.id !== 'south' || near);
 					}
 					if (show && tag.kind === 'city' && !tag.top) show = tag.big ? dist < 3.6 : dist < 2.4;
-					if (show && tag.kind === 'name' && !tag.id?.match(/arctic|pacific|equator|north|iran|usa|canada|greenland|emirate|russia|china|india|arab|africa|latam|turkic|asean/)) show = dist < 4.4;
+					if (show && tag.kind === 'name' && !tag.id?.match(/arctic|pacific|equator|north|iran|tibet|usa|canada|greenland|emirate|russia|china|india|arab|africa|latam|turkic|asean/)) show = dist < 4.4;
 					if (show && flat) {
 						let x = tag.lon / 90;
 						while (x - map.target.x > 2) x -= 4;
@@ -803,7 +803,7 @@
 	}
 
 	.overlay :global(.name.ocean) {
-		color: rgba(240, 246, 255, 0.85);
+		color: rgba(40, 85, 135, 0.75);
 		text-shadow: none;
 		letter-spacing: 0.3em;
 	}

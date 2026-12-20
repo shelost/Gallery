@@ -5,25 +5,25 @@
  */
 
 export const INK = {
-	green: '#1e7a46',
-	emirate: '#2b8c86',
-	red: '#8e1028',
+	green: '#4a8c2a',
+	emirate: '#2f8a6e',
+	red: '#b0122f',
 	pink: '#f0b4b8',
-	gold: '#d4890f',
+	gold: '#d6a43a',
 	steppe: '#6e6256',
 	star: '#e6c36a',
-	land: '#e2d3bc',
-	sea: '#9cb7d1',
-	turkic: '#1d9bb5',
-	india: '#8e5bb0',
-	arab: '#c79a5a',
-	asean: '#6f7fc4',
-	africa: '#9c8db0',
-	latam: '#b07a5a',
-	tibet: '#7d7a8c',
-	europe: '#d9a3b0',
-	russia: '#b48f9c',
-	iran: '#2d4f9e'
+	land: '#f6dca6',
+	sea: '#cfe7f5',
+	turkic: '#2fa7d6',
+	india: '#c56fc8',
+	arab: '#e58a3a',
+	asean: '#6c7ee0',
+	africa: '#b9a07a',
+	latam: '#9fcf6a',
+	tibet: '#fbfaf4',
+	europe: '#e79ab0',
+	russia: '#bf86a8',
+	iran: '#3346b8'
 };
 
 /**
@@ -295,12 +295,37 @@ export const REGIONS = [
 	{
 		id: 'tibet',
 		name: 'Tibet',
-		real: 'The Tibet Autonomous Region',
+		real: 'Greater Tibet: Ü-Tsang, Amdo, and Kham',
 		twin: 'Armenia between the empires',
 		seat: 'Lhasa',
 		joined: '2047',
-		text: 'Independent since the year Beijing fell. China could no longer hold the plateau, and the Kaliphate never wanted it. A buffer state that both sides court and neither trusts.',
-		units: ['CHN:Xizang']
+		text: 'Independent since the year Beijing fell, and whole again: Lhasa’s Ü-Tsang, Amdo around Lake Qinghai, and Kham down to the Yunnan border. China could no longer hold the plateau, and the Kaliphate never wanted it. A buffer state that both sides court and neither trusts, like Armenia between Rome and the Caliphs.',
+		units: ['CHN:Xizang', 'CHN:Qinghai']
+	},
+	{
+		id: 'kham',
+		name: 'Tibet',
+		real: 'Kham and Amdo: western Sichuan, southern Gansu, and northwest Yunnan',
+		twin: 'Armenia between the empires',
+		seat: 'Lhasa',
+		joined: '2047',
+		text: 'The eastern half of Greater Tibet, Kham and Amdo, which China had split into the provinces around the plateau. It went back to Lhasa in 2047 with the rest.',
+		inside: 'CHN',
+		ring: [
+			[96.5, 36.6],
+			[101.5, 36.4],
+			[103.6, 35.4],
+			[104.2, 34.0],
+			[103.4, 32.6],
+			[103.2, 31.2],
+			[102.4, 29.6],
+			[101.6, 27.8],
+			[100.2, 26.9],
+			[98.8, 27.3],
+			[97.6, 28.4],
+			[96.2, 30.5],
+			[96.5, 36.6]
+		]
 	},
 	{
 		id: 'eturk',
@@ -428,19 +453,19 @@ const WORLD = {
 	canada: { color: INK.red, alpha: 1 },
 	cuba: { color: INK.red, alpha: 1 },
 	japan: { color: INK.red, alpha: 0.5 },
-	europe: { color: INK.europe, alpha: 0.85, fragments: true },
+	europe: { color: INK.europe, alpha: 0.95, fragments: true },
 	china: { color: INK.gold, alpha: 1 },
-	russia: { color: INK.russia, alpha: 0.85 },
-	iran: { color: INK.iran, alpha: 0.75 },
-	iranic: { color: INK.iran, alpha: 0.38 },
-	turkey: { color: INK.turkic, alpha: 0.85 },
-	turkic: { color: INK.turkic, alpha: 0.4 },
-	india: { color: INK.india, alpha: 0.6 },
-	arab: { color: INK.arab, alpha: 0.6 },
-	asean: { color: INK.asean, alpha: 0.45 },
+	russia: { color: INK.russia, alpha: 0.95 },
+	iran: { color: INK.iran, alpha: 0.95 },
+	iranic: { color: INK.iran, alpha: 0.55 },
+	turkey: { color: INK.turkic, alpha: 1 },
+	turkic: { color: INK.turkic, alpha: 0.6 },
+	india: { color: INK.india, alpha: 0.9 },
+	arab: { color: INK.arab, alpha: 0.85 },
+	asean: { color: INK.asean, alpha: 0.7 },
 	africa: { color: INK.africa, alpha: 0.35 },
-	latam: { color: INK.latam, alpha: 0.35 },
-	anzac: { color: INK.red, alpha: 0.28 }
+	latam: { color: INK.latam, alpha: 0.6 },
+	anzac: { color: INK.red, alpha: 0.3 }
 };
 
 const KOREA = {
@@ -488,12 +513,13 @@ const steps = [
 	{
 		year: '2047',
 		name: 'The Plain',
-		line: 'Beijing falls in a season, and the grasslands with it. Tibet and East Turkestan break free.',
+		line: 'Beijing falls in a season, and the grasslands with it. Greater Tibet and East Turkestan break free.',
 		twin: 'Iraq and Ctesiphon, 636–637.',
 		capital: 'Shenyang',
 		view: [118, 42, 3.9],
 		add: {
-			tibet: { color: INK.tibet, alpha: 0.6 },
+			tibet: { color: INK.tibet, alpha: 1 },
+			kham: { color: INK.tibet, alpha: 1 },
 			eturk: { color: INK.turkic, alpha: 0.5 },
 			plain: { color: INK.green, alpha: OUTER },
 			grass: { color: INK.green, alpha: OUTER }
@@ -519,7 +545,7 @@ const steps = [
 			sea: { color: INK.green, alpha: OUTER },
 			khan: { color: INK.green, alpha: 1 },
 			japan: { color: INK.green, alpha: 1 },
-			russia: { color: INK.russia, alpha: 0.85, fragments: true }
+			russia: { color: INK.russia, alpha: 0.95, fragments: true }
 		}
 	},
 	{
