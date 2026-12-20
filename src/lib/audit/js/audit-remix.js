@@ -4,7 +4,7 @@
    the groups and the cards in each ordered by plays, so the reels that did best come first.
    Nothing of theirs is in this repo: the list is /gens, the reel and its transcript are the run's own
    source.json and the words are its carousel.json, all read at runtime behind the password.
-   Each reel shows its newest carousel, with the engine's five checks on it (its quality.json: voice,
+   Each reel shows its newest carousel that passed, else its newest, with the engine's five checks on it (its quality.json: voice,
    coherence, layout, look, photos) and, where one failed, what it found. Reels kept off the page are listed
    in the audit's own remix/page.json ({ "hide": [reel codes] }), not here; until that file is read, or if it
    can't be, no card shows (Heewon, Dec 20). */
@@ -152,10 +152,14 @@ function rxCard(j) {
   </article>`;
 }
 
-/* One card per reel: its newest carousel, unless page.json keeps the reel off the page. */
+/* One card per reel: its newest carousel that passed the five checks, else its newest, unless page.json keeps the reel off the page. */
 function rxPick(all) {
   const byReel = new Map();
-  for (const j of all.slice().sort((a, b) => madeAt(b) - madeAt(a))) if (!rx.rules.hide.has(rxCode(j.remix.url)) && !byReel.has(j.remix.url)) byReel.set(j.remix.url, j);
+  for (const j of all.slice().sort((a, b) => madeAt(b) - madeAt(a))) {
+    if (rx.rules.hide.has(rxCode(j.remix.url))) continue;
+    const had = byReel.get(j.remix.url);
+    if (!had || (rxQ(j)?.passed === true && rxQ(had)?.passed !== true)) byReel.set(j.remix.url, j);
+  }
   return [...byReel.values()];
 }
 
@@ -165,8 +169,9 @@ function remixView() {
   const top = `<div class="rx-top"><h1>Remix</h1><p class="sub">Each creator's best reels, remade as carousels in their style. The reel and what was said in it, beside the carousel and its words.</p></div>`;
   if (rx.rules === undefined) return `<section class="wide rx-page">${top}<p class="empty">Loading…</p></section>`;
   if (!rx.rules) return `<section class="wide rx-page">${top}<p class="empty">Couldn't load which reels to show. Try again in a moment.</p></section>`;
+  /* Every run's record first: which one a reel shows depends on which passed. */
+  if (all.some((j) => !rx.rules.hide.has(rxCode(j.remix.url)) && rxQ(j) === undefined)) return `<section class="wide rx-page">${top}<p class="empty">Checking each carousel…</p></section>`;
   const shown = rxPick(all);
-  if (shown.some((j) => rxQ(j) === undefined)) return `<section class="wide rx-page">${top}<p class="empty">Checking each carousel…</p></section>`;
   const by = new Map();
   for (const j of shown) (by.get(j.handle) || by.set(j.handle, []).get(j.handle)).push(j);
   const groups = [...by].map(([h, js]) => [h, js.sort((a, b) => rxPlays(b) - rxPlays(a))]).sort((a, b) => rxPlays(b[1][0]) - rxPlays(a[1][0]));
