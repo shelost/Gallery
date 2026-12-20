@@ -14,6 +14,13 @@
 @media (hover: hover) and (pointer: fine) { .rx-p:not(.on):hover { background: #ececef; color: var(--ink); } }
 .rx-key { display: flex; gap: 14px; margin: 0; font-size: var(--t-cap); color: var(--ink3); }
 .rx-key .rx-l { margin: 0; padding-left: 9px; }
+/* Passed / Didn't pass: the quality checks' two lists. */
+.rx-ss { display: inline-flex; flex: none; padding: 2px; border-radius: 999px; background: var(--soft); }
+.rx-s { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink2); font: inherit; font-size: 13px; cursor: pointer; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, box-shadow var(--dur-1) ease; }
+.rx-s span { font-size: 12px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.rx-s.on { background: var(--bg); color: var(--ink); box-shadow: var(--e1); }
+.rx-s:focus-visible { outline: none; box-shadow: var(--focus); }
+@media (hover: hover) and (pointer: fine) { .rx-s:not(.on):hover { color: var(--ink); } }
 
 .rx-g[hidden] { display: none; }
 .rx-gh { display: flex; align-items: center; gap: 10px; margin: 36px 0 0; font-size: var(--t-h2); letter-spacing: -.02em; }
@@ -34,6 +41,18 @@
 .rx-m a { color: var(--ink2); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
 .rx-m a:hover { color: var(--ink); text-decoration-color: currentColor; }
 .rx-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink3); opacity: .6; }
+/* The five checks: a mark for each, and what the failed ones found. */
+.rx-q { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; font-size: var(--t-cap); color: var(--ink2); }
+.rx-c { display: inline-flex; align-items: center; gap: 5px; }
+.rx-c::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.rx-c.no { color: var(--bad); }
+.rx-c.no::before { background: var(--bad); }
+.rx-c.none { color: var(--ink3); }
+.rx-c.none::before { background: var(--line); }
+.rx-qp { list-style: none; margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r-xs); background: var(--soft); font-size: var(--t-small); line-height: 1.5; color: var(--ink); }
+.rx-qp > li + li { margin-top: 8px; }
+.rx-qp b { font-weight: 600; }
+.rx-qp ul { margin: 2px 0 0; padding-left: 16px; }
 .rx-car { grid-area: car; margin: 0; }
 .rx-car .sl { width: clamp(150px, 13vw, 210px); }
 .rx-car .sl.hl { box-shadow: 0 0 0 2px var(--ink); }
@@ -85,4 +104,4 @@
   .rx-car .sl .n { opacity: 1; }
   .rx-t { font-size: 18px; }
 }
-@media (prefers-reduced-motion: reduce) { .rx-p, .rx-sc li { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rx-p, .rx-s, .rx-sc li { transition: none; } }
