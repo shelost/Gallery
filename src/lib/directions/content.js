@@ -190,6 +190,20 @@ export const WORKS = [
 		credit: 'Read in the drawer.'
 	},
 	{
+		id: 'chatbots',
+		section: 'writing',
+		kind: 'Essay',
+		title: 'I Hate AI Chatbots',
+		year: '2026',
+		date: '2026-12-19',
+		kicker: 'Essay',
+		blurb: 'Most of what we understand, we understand visually. So why are we still typing at AI? From my Inflection Fellowship talk.',
+		href: '/chatbots',
+		media: { kind: 'image', src: '/blog/inflection/brain.jpg', alt: 'Slide: 80-90% of the information processed by the brain is visual' },
+		medium: 'Essay.',
+		credit: 'Read in the drawer.'
+	},
+	{
 		id: 'tribalism',
 		section: 'writing',
 		kind: 'Essay',
