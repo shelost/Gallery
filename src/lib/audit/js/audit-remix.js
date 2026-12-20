@@ -4,10 +4,12 @@
    the groups and the cards in each ordered by plays, so the reels that did best come first.
    Nothing of theirs is in this repo: the list is /gens, the reel and its transcript are the run's own
    source.json and the words are its carousel.json, all read at runtime behind the password.
-   Only a carousel that passed the engine's five checks shows (its quality.json: voice, coherence, layout,
-   look, photos). A reel with no passing carousel is kept under "Didn't pass", with what each check found. */
+   Each reel shows its newest carousel, with the engine's five checks on it (its quality.json: voice,
+   coherence, layout, look, photos) and, where one failed, what it found. Reels kept off the page are listed
+   in the audit's own remix/page.json ({ "hide": [reel codes] }), not here; until that file is read, or if it
+   can't be, no card shows (Heewon, Dec 20). */
 
-const rx = { src: {}, asked: {}, who: "", q: {}, qAsked: {}, show: "passed" };
+const rx = { src: {}, asked: {}, who: "", q: {}, qAsked: {}, rules: undefined };
 const rxKey = (j) => `${j.handle}/${j.id}`;
 const rxCode = (url) => String(url || "").match(/instagram\.com\/(?:reels?|p)\/([\w-]{5,40})/)?.[1] || "";
 const rxReels = () => (state.gens?.jobs || []).filter((j) => (!j.status || j.status === "done") && j.remix?.kind === "reel" && REEL_URL.test(String(j.remix.url || "")));
@@ -25,7 +27,6 @@ function postedAt(code) {
 /* The quality gate's record for one run: undefined while it loads, null for a run made before the gate. */
 const RX_CHECKS = [["voice", "Voice"], ["coherence", "Coherence"], ["layout", "Layout"], ["look", "Look"], ["photos", "Photos"]];
 const rxQ = (j) => rx.q[rxKey(j)];
-const rxPassed = (j) => rxQ(j)?.passed === true;
 /* The ovid's quality.json, as the page reads it: five checks, each with what it found. */
 function rxQuality(q) {
   if (!q || typeof q !== "object" || !q.checks || typeof q.checks !== "object") return null;
@@ -39,6 +40,12 @@ function rxQuality(q) {
 }
 /* Every remix's record, a few at a time; the page draws again once they're in. */
 async function rxLoadQuality() {
+  if (rx.rules === undefined && !rx.rulesAsked) {
+    rx.rulesAsked = true;
+    const r = await getJson("remix/page.json").catch(() => null);
+    rx.rules = r && Array.isArray(r.hide) ? { hide: new Set(r.hide.map(String)) } : null;
+    if (state.tab === "remix") draw(false, true);
+  }
   const todo = rxReels().filter((j) => !(rxKey(j) in rx.qAsked));
   if (!todo.length) return;
   for (const j of todo) rx.qAsked[rxKey(j)] = true;
@@ -145,39 +152,31 @@ function rxCard(j) {
   </article>`;
 }
 
-/* One card per reel: its newest carousel that passed, or, under "Didn't pass", the newest of a reel with none. */
+/* One card per reel: its newest carousel, unless page.json keeps the reel off the page. */
 function rxPick(all) {
   const byReel = new Map();
-  for (const j of all.slice().sort((a, b) => madeAt(b) - madeAt(a))) (byReel.get(j.remix.url) || byReel.set(j.remix.url, []).get(j.remix.url)).push(j);
-  const passed = [], not = [];
-  for (const js of byReel.values()) {
-    const ok = js.find(rxPassed);
-    if (ok) passed.push(ok);
-    else not.push(js[0]);
-  }
-  return { passed, not };
+  for (const j of all.slice().sort((a, b) => madeAt(b) - madeAt(a))) if (!rx.rules.hide.has(rxCode(j.remix.url)) && !byReel.has(j.remix.url)) byReel.set(j.remix.url, j);
+  return [...byReel.values()];
 }
 
 function remixView() {
   const all = rxReels();
   if (!all.length) return `<h1>Remix</h1><p class="empty">${state.loaded || state.gens ? "No carousels have been remade from a reel yet." : "Loading…"}</p>`;
   const top = `<div class="rx-top"><h1>Remix</h1><p class="sub">Each creator's best reels, remade as carousels in their style. The reel and what was said in it, beside the carousel and its words.</p></div>`;
-  if (all.some((j) => rxQ(j) === undefined)) return `<section class="wide rx-page">${top}<p class="empty">Checking each carousel…</p></section>`;
-  const picked = rxPick(all);
-  if (!picked.not.length) rx.show = "passed";
-  const shown = rx.show === "not" ? picked.not : picked.passed;
+  if (rx.rules === undefined) return `<section class="wide rx-page">${top}<p class="empty">Loading…</p></section>`;
+  if (!rx.rules) return `<section class="wide rx-page">${top}<p class="empty">Couldn't load which reels to show. Try again in a moment.</p></section>`;
+  const shown = rxPick(all);
+  if (shown.some((j) => rxQ(j) === undefined)) return `<section class="wide rx-page">${top}<p class="empty">Checking each carousel…</p></section>`;
   const by = new Map();
   for (const j of shown) (by.get(j.handle) || by.set(j.handle, []).get(j.handle)).push(j);
   const groups = [...by].map(([h, js]) => [h, js.sort((a, b) => rxPlays(b) - rxPlays(a))]).sort((a, b) => rxPlays(b[1][0]) - rxPlays(a[1][0]));
   if (rx.who && !by.has(rx.who)) rx.who = "";
   const reels = shown.length;
   const pill = (h, label, count) => `<button type="button" class="rx-p${rx.who === h ? " on" : ""}" data-rx="who" data-who="${esc(h)}" aria-pressed="${rx.who === h}">${label}<span>${count}</span></button>`;
-  const seg = (v, label, count) => `<button type="button" class="rx-s${rx.show === v ? " on" : ""}" data-rx="show" data-show="${v}" aria-pressed="${rx.show === v}">${label}<span>${count}</span></button>`;
-  const toggle = picked.not.length ? `<div class="rx-ss" role="group" aria-label="Quality checks">${seg("passed", "Passed", picked.passed.length)}${seg("not", "Didn't pass", picked.not.length)}</div>` : "";
-  const none = rx.show === "not" ? "" : `<p class="empty">No carousel has passed all five checks yet.</p>`;
+  const none = `<p class="empty">No carousels to show yet.</p>`;
   return `<section class="wide rx-page">
     ${top}
-    <div class="rx-bar">${toggle}<div class="rx-f" role="group" aria-label="Creator">${pill("", "All", reels)}${groups.map(([h, js]) => pill(h, `${avatarImg(h)}${esc(nameOf(h))}`, js.length)).join("")}</div>
+    <div class="rx-bar"><div class="rx-f" role="group" aria-label="Creator">${pill("", "All", reels)}${groups.map(([h, js]) => pill(h, `${avatarImg(h)}${esc(nameOf(h))}`, js.length)).join("")}</div>
       <p class="rx-key"><span class="rx-l own">From the reel</span><span class="rx-l near">Partly</span><span class="rx-l new">Rewritten</span></p></div>
     ${groups.length ? "" : none}
     ${groups.map(([h, js]) => `<div class="rx-g" data-who="${esc(h)}"${rx.who && rx.who !== h ? " hidden" : ""}>
@@ -236,12 +235,6 @@ document.addEventListener("click", (e) => {
     if (!j || e.target.closest("a")) return;
     cx.from = $(`.rx-car .sl[data-i="${b.dataset.i}"]`, card) || $(".rx-car .sl", card);
     return openCx(j, Number(b.dataset.i));
-  }
-  if (b.dataset.rx === "show") {
-    if (rx.show === b.dataset.show) return;
-    rx.show = b.dataset.show;
-    rx.who = "";
-    return draw(false, true);
   }
   if (b.dataset.rx === "who") {
     rx.who = b.dataset.who;
