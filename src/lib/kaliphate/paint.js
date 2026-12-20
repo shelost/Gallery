@@ -359,7 +359,7 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 			if (fill.hatch) {
 				ctx.save();
 				ctx.clip(clip, 'evenodd');
-				hatch(band, fill.color);
+				hatch(band, fill.stripe ?? fill.color);
 				ctx.restore();
 			}
 			continue;
@@ -384,7 +384,7 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 		// The two great powers are flat, solid color: no fading toward the land.
 		ctx.fillStyle = great(region, fill) ? fill.color : mix(fill.color, fill.alpha);
 		ctx.fill(path, 'evenodd');
-		if (fill.hatch) hatch(path, fill.color);
+		if (fill.hatch) hatch(path, fill.stripe ?? fill.color);
 	}
 
 	ctx.strokeStyle = 'rgba(60,45,30,0.16)';
@@ -419,7 +419,7 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 	if (opts.roads) {
 		for (const route of ROUTES) {
 			if (stageIndex < route.from) continue;
-			const color = route.side === 'k' ? '#0f4d2a' : INK.red;
+			const color = route.side === 'k' ? '#163a7a' : INK.red;
 			const sea = route.id === 'nsr' || route.id === 'nwp';
 			ctx.strokeStyle = 'rgba(255,255,255,0.75)';
 			ctx.lineWidth = (sea ? 7 : 5.5) * px;

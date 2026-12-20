@@ -5,8 +5,8 @@
  */
 
 export const INK = {
-	green: '#4a8c2a',
-	emirate: '#2f8a6e',
+	blue: '#2b5fc2',
+	emirate: '#7ea7e2',
 	red: '#b0122f',
 	pink: '#f0b4b8',
 	gold: '#d6a43a',
@@ -14,16 +14,15 @@ export const INK = {
 	star: '#e6c36a',
 	land: '#f6dca6',
 	sea: '#cfe7f5',
-	turkic: '#2fa7d6',
-	india: '#c56fc8',
-	arab: '#e58a3a',
-	asean: '#6c7ee0',
+	turan: '#1b9e94',
+	india: '#ec8a2c',
+	arab: '#4f9a3c',
+	asean: '#a77bd6',
 	africa: '#b9a07a',
-	latam: '#9fcf6a',
+	latam: '#c9cf6a',
 	tibet: '#fbfaf4',
 	europe: '#e79ab0',
-	russia: '#bf86a8',
-	iran: '#3346b8'
+	russia: '#bf86a8'
 };
 
 /**
@@ -147,22 +146,43 @@ export const REGIONS = [
 		id: 'grass',
 		kaliphate: true,
 		name: 'The Grass Marches',
-		real: 'Inner Mongolia',
+		real: 'Eastern Inner Mongolia: Hulunbuir, Hinggan, and the Khorchin',
 		twin: 'The Jazira',
+		seat: 'Hailar',
+		joined: '2047',
+		text: 'The grass that runs down into Manchuria, and the rail lines across it. The Kaliphate took only what guards its flank and its coal. The open steppe west of it went to the Mongols.',
+		inside: 'CHN',
+		ring: [
+			[114.5, 54],
+			[136, 54],
+			[136, 41],
+			[117.6, 41.2],
+			[117.3, 42.6],
+			[118.4, 44.2],
+			[117.4, 45.6],
+			[115.6, 46.6],
+			[114.5, 47.6],
+			[114.5, 54]
+		]
+	},
+	{
+		id: 'smongol',
+		name: 'Southern Mongolia',
+		real: 'Inner Mongolia, west of the Greater Khingan',
+		twin: 'The Kurdish and Bedouin marches',
 		seat: 'Hohhot',
 		joined: '2047',
-		text: 'Grassland, coal, rare earths, and wind farms. A frontier province that changed hands three times and was taxed by every one of them.',
+		text: 'When Beijing fell, the banners of the western grass went north to Ulaanbaatar instead of east to Shenyang. Coal, rare earths, and wind farms, now taxed by Mongols.',
 		units: ['CHN:Inner Mongol']
 	},
 	{
 		id: 'khan',
-		kaliphate: true,
-		name: 'The Khan’s Protectorate',
-		real: 'Mongolia',
-		twin: 'Armenia',
+		name: 'Mongolia',
+		real: 'Mongolia, with the grass of Inner Mongolia',
+		twin: 'The Turco-Mongol khanates',
 		seat: 'Ulaanbaatar',
 		joined: '2056',
-		text: 'Never conquered. The khans signed a treaty, kept their own monasteries and their own army, and paid in copper.',
+		text: 'Courted by Shenyang and never conquered. In 2056 the khans chose the steppe instead: one market and one army council with the Turks and the Iranians, from Anatolia to the Khingan. The Kaliphate holds the coast; the grass is Turan’s.',
 		countries: ['MNG']
 	},
 	{
@@ -290,7 +310,7 @@ export const REGIONS = [
 		twin: 'Western Rome',
 		seat: 'Brussels',
 		text: 'Older, richer, crowded, and no longer the center of anything. The Union loosened into a few dozen states that agree on trade and little else. Each sells to both sides.',
-		countries: ['GBR', 'IRL', 'FRA', 'ESP', 'PRT', 'DEU', 'ITA', 'NLD', 'BEL', 'LUX', 'CHE', 'AUT', 'DNK', 'NOR', 'SWE', 'FIN', 'ISL', 'POL', 'CZE', 'SVK', 'HUN', 'SVN', 'HRV', 'ROU', 'BGR', 'GRC', 'CYP', 'MLT', 'EST', 'LVA', 'LTU', 'BIH', 'SRB', 'MNE', 'MKD', 'ALB', 'KOS', 'FRO', 'AND', 'MCO', 'SMR', 'VAT', 'LIE', 'IMN', 'JEY', 'GGY', 'ALD', 'UKR', 'MDA']
+		countries: ['BLR', 'GBR', 'IRL', 'FRA', 'ESP', 'PRT', 'DEU', 'ITA', 'NLD', 'BEL', 'LUX', 'CHE', 'AUT', 'DNK', 'NOR', 'SWE', 'FIN', 'ISL', 'POL', 'CZE', 'SVK', 'HUN', 'SVN', 'HRV', 'ROU', 'BGR', 'GRC', 'CYP', 'MLT', 'EST', 'LVA', 'LTU', 'BIH', 'SRB', 'MNE', 'MKD', 'ALB', 'KOS', 'FRO', 'AND', 'MCO', 'SMR', 'VAT', 'LIE', 'IMN', 'JEY', 'GGY', 'ALD', 'UKR', 'MDA']
 	},
 	{
 		id: 'tibet',
@@ -348,8 +368,8 @@ export const REGIONS = [
 	},
 	{
 		id: 'turkic',
-		name: 'The Turkic States',
-		real: 'Azerbaijan, Kazakhstan, Uzbekistan, Kyrgyzstan, Turkmenistan, and East Turkestan',
+		name: 'Turan: the Turkic states',
+		real: 'Azerbaijan, Kazakhstan, Uzbekistan, Kyrgyzstan, and Turkmenistan',
 		twin: 'The Turkic khaganates',
 		seat: 'Ankara, informally',
 		text: 'A loose league that follows Turkey’s lead. Not an empire: a common language family, a common market, and a common worry about the two great powers on either side.',
@@ -365,6 +385,33 @@ export const REGIONS = [
 		countries: ['IND', 'KAS']
 	},
 	{
+		id: 'punjab',
+		name: 'India',
+		real: 'Punjab and Sindh, once eastern Pakistan',
+		twin: 'Sind, which the Caliphate took and India took back',
+		seat: 'New Delhi',
+		text: 'Pakistan split along the Indus hills in the 2050s. The plains of the Punjab and Sindh joined a federal India, with their own languages and courts; the mountains and the desert went west.',
+		units: ['PAK:Punjab', 'PAK:Sind', 'PAK:F.C.T.', 'PAK:Azad Kashmir']
+	},
+	{
+		id: 'pakwest',
+		name: 'Turan: the frontier',
+		real: 'Balochistan, Khyber Pakhtunkhwa, and Gilgit-Baltistan, once western Pakistan',
+		twin: 'Khorasan’s mountain marches',
+		seat: 'Peshawar',
+		text: 'Pashtun and Baloch country, with the Karakoram above it. It went to its cousins across the Durand Line and the Iranian border, and into Turan with them.',
+		units: ['PAK:Baluchistan', 'PAK:K.P.', 'PAK:F.A.T.A.', 'PAK:Northern Areas']
+	},
+	{
+		id: 'nepal',
+		name: 'Nepal',
+		real: 'Nepal and Bhutan',
+		twin: 'The Caucasus princes, between Rome and Persia',
+		seat: 'Kathmandu',
+		text: 'Between India and Tibet, and courted by both: Hindi on the radio, Tibetan in the monasteries, and roads from both sides that meet in Kathmandu.',
+		countries: ['NPL', 'BTN']
+	},
+	{
 		id: 'iran',
 		name: 'Iran',
 		real: 'Iran',
@@ -375,7 +422,7 @@ export const REGIONS = [
 	},
 	{
 		id: 'iranic',
-		name: 'The Iranic sphere',
+		name: 'Turan: the Iranic states',
 		real: 'Afghanistan and Tajikistan',
 		twin: 'Khorasan and the Persianate east',
 		seat: 'Tehran, informally',
@@ -432,7 +479,7 @@ export const REGIONS = [
 export const REGION = Object.fromEntries(REGIONS.map((region) => [region.id, region]));
 
 /**
- * @typedef {{ color: string, alpha: number, hatch?: boolean, fragments?: boolean }} Fill
+ * @typedef {{ color: string, alpha: number, hatch?: boolean, stripe?: string, fragments?: boolean }} Fill
  * @typedef {{
  *   year: string,
  *   name: string,
@@ -456,11 +503,14 @@ const WORLD = {
 	europe: { color: INK.europe, alpha: 0.95, fragments: true },
 	china: { color: INK.gold, alpha: 1 },
 	russia: { color: INK.russia, alpha: 0.95 },
-	iran: { color: INK.iran, alpha: 0.95 },
-	iranic: { color: INK.iran, alpha: 0.55 },
-	turkey: { color: INK.turkic, alpha: 1 },
-	turkic: { color: INK.turkic, alpha: 0.6 },
+	iran: { color: INK.turan, alpha: 0.9 },
+	iranic: { color: INK.turan, alpha: 0.6 },
+	turkey: { color: INK.turan, alpha: 0.9 },
+	turkic: { color: INK.turan, alpha: 0.6 },
 	india: { color: INK.india, alpha: 0.9 },
+	punjab: { color: INK.india, alpha: 0.9 },
+	pakwest: { color: INK.turan, alpha: 0.6 },
+	nepal: { color: INK.tibet, alpha: 1, hatch: true, stripe: INK.india },
 	arab: { color: INK.arab, alpha: 0.85 },
 	asean: { color: INK.asean, alpha: 0.7 },
 	africa: { color: INK.africa, alpha: 0.35 },
@@ -469,10 +519,10 @@ const WORLD = {
 };
 
 const KOREA = {
-	south: { color: INK.green, alpha: 1 },
-	foundry: { color: INK.green, alpha: 1 },
-	north: { color: INK.green, alpha: 1 },
-	crater: { color: INK.green, alpha: 1 }
+	south: { color: INK.blue, alpha: 1 },
+	foundry: { color: INK.blue, alpha: 1 },
+	north: { color: INK.blue, alpha: 1 },
+	crater: { color: INK.blue, alpha: 1 }
 };
 
 /** Each step adds to the last. */
@@ -495,7 +545,7 @@ const steps = [
 	{
 		year: '2041',
 		name: 'Unification',
-		line: 'North and south become one green. Pyongyang brings the zeal, Seoul the factories.',
+		line: 'North and south become one blue. Pyongyang brings the zeal, Seoul the factories.',
 		twin: 'The Arabs, united, 632.',
 		capital: 'Pyongyang',
 		view: [128, 40, 3.6],
@@ -508,21 +558,22 @@ const steps = [
 		twin: 'Syria and Jerusalem, 636–638. The Umayyads rule from Damascus.',
 		capital: 'Shenyang',
 		view: [126, 44, 3.8],
-		add: { mukden: { color: INK.green, alpha: OUTER } }
+		add: { mukden: { color: INK.blue, alpha: OUTER } }
 	},
 	{
 		year: '2047',
 		name: 'The Plain',
-		line: 'Beijing falls in a season, and the grasslands with it. Greater Tibet and East Turkestan break free.',
+		line: 'Beijing falls in a season, and the eastern grass with it. Greater Tibet, East Turkestan, and the western grass break free.',
 		twin: 'Iraq and Ctesiphon, 636–637.',
 		capital: 'Shenyang',
 		view: [118, 42, 3.9],
 		add: {
 			tibet: { color: INK.tibet, alpha: 1 },
 			kham: { color: INK.tibet, alpha: 1 },
-			eturk: { color: INK.turkic, alpha: 0.5 },
-			plain: { color: INK.green, alpha: OUTER },
-			grass: { color: INK.green, alpha: OUTER }
+			eturk: { color: INK.turan, alpha: 0.6 },
+			smongol: { color: INK.turan, alpha: 0.6 },
+			plain: { color: INK.blue, alpha: OUTER },
+			grass: { color: INK.blue, alpha: OUTER }
 		}
 	},
 	{
@@ -537,14 +588,14 @@ const steps = [
 	{
 		year: '2056',
 		name: 'Sea and grass',
-		line: 'Russia sells its Pacific coast and breaks apart. Mongolia and Japan come over.',
+		line: 'Russia sells its Pacific coast and breaks apart. Japan comes over; Mongolia goes to the Turks.',
 		twin: 'North Africa, 670, and Armenia.',
 		capital: 'Shenyang',
 		view: [125, 48, 4.3],
 		add: {
-			sea: { color: INK.green, alpha: OUTER },
-			khan: { color: INK.green, alpha: 1 },
-			japan: { color: INK.green, alpha: 1 },
+			sea: { color: INK.blue, alpha: OUTER },
+			khan: { color: INK.turan, alpha: 0.6 },
+			japan: { color: INK.blue, alpha: 1 },
 			russia: { color: INK.russia, alpha: 0.95, fragments: true }
 		}
 	},
@@ -556,8 +607,8 @@ const steps = [
 		capital: 'Shenyang',
 		view: [175, 62, 4.9],
 		add: {
-			emirate: { color: INK.green, alpha: OUTER },
-			shore: { color: INK.green, alpha: 1 }
+			emirate: { color: INK.blue, alpha: OUTER },
+			shore: { color: INK.blue, alpha: 1 }
 		}
 	},
 	{
@@ -623,9 +674,9 @@ export const CITIES = [
 	{ name: 'Moscow', top: true, lon: 37.62, lat: 55.76, note: 'Capital of Muscovy, the largest of Russia’s successors.', side: 'c', big: true },
 	{ name: 'North Pole', lon: 0, lat: 90, note: 'Claimed by both. Held by neither.', top: true, pole: true },
 	{ name: 'South Pole', lon: 0, lat: -90, note: 'Nobody’s. Both powers keep a station there.', top: true, pole: true },
-	{ name: 'Ankara', lon: 32.85, lat: 39.93, note: 'Seat of the Turkic world.' },
+	{ name: 'Ankara', lon: 32.85, lat: 39.93, note: 'Seat of Turan, the Turco-Mongol-Iranic sphere.' },
 	{ name: 'New Delhi', lon: 77.21, lat: 28.61, note: 'Courted by both.' },
-	{ name: 'Tehran', lon: 51.39, lat: 35.69, note: 'Seat of the Iranic sphere.' }
+	{ name: 'Tehran', lon: 51.39, lat: 35.69, note: 'Turan’s second capital, and its Persian heart.' }
 ];
 
 /**

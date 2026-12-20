@@ -13,7 +13,7 @@ import { writeFileSync } from 'node:fs';
 import { naturalEarth } from './natural-earth.js';
 
 const OUT = new URL('../src/lib/kaliphate/atlas.json', import.meta.url);
-const CARVED = ['CHN', 'RUS', 'KOR', 'PRK', 'MNG'];
+const CARVED = ['CHN', 'RUS', 'KOR', 'PRK', 'MNG', 'PAK'];
 
 /** @param {any} geometry @returns {number[][][]} */
 function ringsOf(geometry) {

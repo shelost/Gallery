@@ -452,7 +452,9 @@
 		};
 		/** @param {PointerEvent} e */
 		const onDown = (e) => {
-			canvas.setPointerCapture(e.pointerId);
+			try {
+				canvas.setPointerCapture(e.pointerId);
+			} catch {}
 			pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 			if (pointers.size === 1) down = { x: e.clientX, y: e.clientY };
 			if (pointers.size === 2) {
