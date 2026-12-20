@@ -1,7 +1,7 @@
 <script>
 	import Atlas from './Atlas.svelte';
 	import { PANELS, kmPerPx, project } from './panels.js';
-	import { BELIEF, BRANCHES, EU, FAITH, LANGUAGES, POCKETS, SACRED, SPOKEN } from './data.js';
+	import { BELIEF, BRANCHES, FAITH, LANGUAGES, POCKETS, SACRED, SPOKEN } from './data.js';
 
 	/** @type {{ kind: 'languages' | 'families' | 'sacred' | 'isles' | 'china' | 'steppe', caption?: string }} */
 	let { kind, caption = '' } = $props();
@@ -115,14 +115,13 @@
 	const scale = (/** @type {keyof typeof PANELS} */ name, /** @type {number} */ km) =>
 		`${((km / kmPerPx(PANELS[name])) / PANELS[name].px[0]) * 100}%`;
 
-	let ghost = $state(false);
-
-	/** Moves the EU so its middle (near Würzburg) sits on the subcontinent's (near Nagpur). */
-	const euShift = (() => {
-		const [ex, ey] = project(PANELS.europe, 9.9, 49.8);
-		const [ix, iy] = project(PANELS.india, 79.1, 21.1);
-		return /** @type {[number, number]} */ ([ix - ex, iy - ey]);
-	})();
+	/** Which of Europe's outlines lies over South Asia, at true size. */
+	let ghost = $state(/** @type {'eu' | 'europe' | null} */ (null));
+	const overlays = /** @type {const} */ ([
+		[null, 'Off'],
+		['eu', 'European Union'],
+		['europe', 'Europe to the Urals']
+	]);
 
 	/** Legend entries for the families map, in order, only those the maps use. */
 	const familyKeys = /** @type {(keyof typeof BRANCHES)[]} */ ([
@@ -145,17 +144,18 @@
 					label="South Asia, each state coloured by its main language"
 					fill={byLanguage}
 					labels={endonyms('india')}
-					ghost={ghost ? 'europe' : null}
-					ghostOnly={(id) => EU.has(id)}
-					ghostShift={euShift}
+					{ghost}
 				/>
 			</div>
 		</div>
 		<div class="foot">
 			<div class="scale" style:--w={scale('europe', 1000)}><span></span>1,000 km on both maps</div>
-			<button type="button" class="toggle" aria-pressed={ghost} onclick={() => (ghost = !ghost)}>
-				{ghost ? 'Take the EU off' : 'Lay the EU over South Asia'}
-			</button>
+			<div class="overlay" role="group" aria-label="Lay Europe over South Asia">
+				<span>Lay over South Asia</span>
+				{#each overlays as [key, text] (text)}
+					<button type="button" class="toggle" aria-pressed={ghost === key} onclick={() => (ghost = key)}>{text}</button>
+				{/each}
+			</div>
 		</div>
 	{:else if kind === 'families'}
 		<div class="maps">
@@ -370,8 +370,21 @@
 		border-top: 0;
 	}
 
+	.overlay {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		color: var(--ink-3);
+		font-size: 0.8rem;
+	}
+
+	.overlay span {
+		margin-right: 0.2rem;
+	}
+
 	.toggle {
-		padding: 0.45rem 0.85rem;
+		padding: 0.4rem 0.8rem;
 		border: 1px solid var(--rule);
 		border-radius: 999px;
 		background: var(--card, transparent);
@@ -384,6 +397,11 @@
 	.toggle:hover,
 	.toggle[aria-pressed='true'] {
 		border-color: #7a2e1f;
+	}
+
+	.toggle[aria-pressed='true'] {
+		background: #7a2e1f;
+		color: #fff;
 	}
 
 	.toggle:focus-visible {

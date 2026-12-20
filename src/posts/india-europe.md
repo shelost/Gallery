@@ -21,6 +21,7 @@ published: true
   import Figure from '$lib/india-europe/Figure.svelte'
   import Gods from '$lib/india-europe/Gods.svelte'
   import Words from '$lib/india-europe/Words.svelte'
+  import Compare from '$lib/india-europe/Compare.svelte'
 </script>
 
 Describe a place to me. It's a big peninsula hanging off the bottom of Asia. Dozens of peoples live on it, each with its own language, its own alphabet and a long list of grudges against its neighbours. They have spent most of recorded history fighting each other. And yet all of them will tell you, if you ask, that they belong to one civilization, with one old sacred language, one set of epics and one map of holy places. Off its coast there's an island that has always considered itself a little apart.
@@ -38,9 +39,9 @@ Let's dive in.
 
 Here are the two, drawn at the same scale. Every country in Europe, and every state of India, is coloured by the language most of its people speak at home, and labelled in that language's own script.
 
-<Figure kind="languages" caption="Each region takes its majority language. Hindi covers several states, the way German covers Germany, Austria and most of Switzerland. Press the button to lay the European Union over the subcontinent at true scale, centre on centre." />
+<Figure kind="languages" caption="Each region takes its majority language. Hindi covers several states, the way German covers Germany, Austria and most of Switzerland. The buttons lay the European Union, or all of Europe as far as the Urals, over the subcontinent. Each is slid across the globe without stretching, so its size and shape stay true." />
 
-The European Union has 24 official languages. India's constitution lists 22. The EU covers about 4.2 million square kilometres; India, Pakistan, Bangladesh, Nepal, Bhutan and Sri Lanka together cover about 4.5 million. Lay one over the other and they're the same size.
+The European Union has 24 official languages. India's constitution lists 22. The EU covers about 4.2 million square kilometres; India, Pakistan, Bangladesh, Nepal, Bhutan and Sri Lanka together cover about 4.4 million. Lay one over the other and they're the same size. All of Europe up to the Urals is more than twice that, close to 10 million, but most of the difference is Russian forest and tundra, where few people live.
 
 The obvious objection is that India is one country and Europe isn't. That's true today, but look at how India's states are drawn. Since the 1950s most of them have followed language lines: Tamil Nadu is where Tamil is spoken, Gujarat is where Gujarati is spoken, West Bengal is the Indian half of Bengali. Each has its own literature, its own film industry, and a sense of itself that is older than the republic. A Tamil and a Punjabi are about as far apart as a Portuguese and a Pole.
 
@@ -62,8 +63,6 @@ Both also have a sacred geography that no single kingdom ever owned. Europe's me
 These routes still pull crowds. About half a million people a year now finish the Camino. The Kumbh Mela at Prayagraj in 2025 drew a crowd that officials put in the hundreds of millions.
 
 Both societies also sorted people into the same three jobs. Medieval Europe's writers spoke of those who pray, those who fight and those who work. India's oldest texts describe Brahmins, Kshatriyas and Vaishyas: priests, warriors and producers. The French scholar Georges Dumézil spent his career arguing that this three-part scheme is older than either Europe or India, and that both inherited it. India added a fourth group below the three and hardened the whole thing into caste, which Europe never did, and that's a real difference. But the outline is the same.
-
-And everybody knows the same stories. A European who has never read Homer still knows about Troy, the horse, Achilles' heel and Odysseus getting home. An Indian who has never read Valmiki knows Rama, Sita, Hanuman and the bridge to Lanka. The Mahabharata and the Iliad are both about a great war fought from chariots, with heroes who are half divine and gods who take sides.
 
 
 ## The same family
@@ -90,6 +89,17 @@ Because the languages come from one ancestor, so do some of the gods. The cleare
 <Gods />
 
 The difference between the two is what happened next. Europe converted. Its old gods were demoted to poetry and the names of the days of the week, and Christianity came in from the Levant. India never converted. The Vedic gods faded into the background of a much larger Hinduism, but Agni is still the fire at a Hindu wedding, and Sanskrit hymns to him are still recited in the same words used three thousand years ago. If you want to see what Europe's religion might have looked like if Rome had stayed pagan, India is the closest thing we have.
+
+
+## The same stories
+
+A European who has never read Homer still knows about Troy, the wooden horse, Achilles' heel and Odysseus getting home. An Indian who has never read Valmiki knows Rama, Sita, Hanuman and the bridge to Lanka. Each civilization has two great epics at its root, one about a great war fought from chariots and one about a hero who loses his wife and gets her back. The two pairs match more closely than they have any right to.
+
+<Compare table="epics" />
+
+Some of this is coincidence. Plenty of cultures tell stories about stolen wives and archery contests. But the oldest layer is shared in a way that is hard to explain otherwise. Both traditions were sung by professional bards long before they were written down, and they share stock phrases. The best known is "imperishable fame": *kléos áphthiton* in Homer, *śrávas ákṣitam* in the Rigveda, the same two words in the same order for the same idea. The thing a hero fights for had a name before Greek and Sanskrit split.
+
+The two pairs of epics were also used the same way. Every European vernacular wanted its own Troy, so the French, the English and the Italians retold it, and medieval Britons claimed a Trojan founder. Every Indian vernacular wanted its own Ramayana, so the Tamils, the Bengalis and the Hindi-speaking north each got one, and the version most north Indians know is Tulsidas's, not Valmiki's Sanskrit. When a TV series of the Ramayana aired on Sunday mornings in 1987 and 1988, streets across India emptied for it.
 
 
 ## The same words
@@ -122,13 +132,15 @@ They're not the same size. Great Britain is about three times as big as Sri Lank
 
 All of this might sound like a stretch. Any two big regions will have something in common if you look hard enough. So here's the control group: China, at the same scale.
 
-<Figure kind="china" caption="Same scale on all three maps, coloured by majority language as in the first figure. China's spoken varieties, Mandarin, Cantonese, Wu and Min, are as different as Spanish and Italian, but they have shared one written language for two thousand years. China is drawn as one region; in parts of the west most people speak Tibetan or Uyghur." />
+<Figure kind="china" caption="Same scale on all three maps, coloured by majority language as in the first figure. China's spoken varieties, Mandarin, Cantonese, Wu and Min, are as different as Spanish and Italian, but they have shared one written language for two thousand years. China here means China proper, roughly the provinces of the Ming dynasty. Tibet, Xinjiang, Inner Mongolia and the north-east are left out, as Russia beyond the Urals is left out of Europe." />
 
-China is about as big as Europe. It is as old as India, and it has about as many people. And it looks nothing like them.
+China proper covers about 4.1 million square kilometres, the same as the EU or the subcontinent. It is as old as India, and it has about as many people. And it looks nothing like them.
 
 China has been one state more often than not since the Qin unified it in 221 BC, and every time it split, people treated that as a breakdown to be fixed. Europe and India have mostly been many states, and their rare unifications were the exception. China had a classical written language too, like Latin and Sanskrit, but its vernaculars never broke away to become separate written languages with their own national literatures. The script held them together, because a character means the same thing however you pronounce it. Dante wrote in Italian and the Tamil poets wrote in Tamil. Nobody in Guangzhou wrote a national epic in written Cantonese.
 
 China's gods aren't related to Europe's or India's either. Chinese religion has Heaven, *Tiān*, and a high god, *Shàngdì*, but no sky father with a wife, children and affairs, no thunder god fighting a serpent for the waters, and no word for god that comes from *deywós*. Chinese belongs to the Sino-Tibetan family, which only just reaches the edge of the Indian map, in Ladakh, Bhutan and the north-east.
+
+<Compare table="culture" />
 
 Put the three side by side and the pattern is hard to miss. Two of them are patchworks of related nations with a shared sacred language over the top. The third is one block. If you met all three without knowing anything about history, you'd guess that Europe and India were cousins and China was from another family. You'd be right.
 

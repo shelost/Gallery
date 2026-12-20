@@ -25,7 +25,23 @@ const TILE = 256;
 const SCALE = 2;
 
 /** Split into first-level regions; everywhere else is one region per country. */
-const SPLIT = new Set(['IND', 'PAK', 'LKA', 'GBR']);
+const SPLIT = new Set(['IND', 'PAK', 'LKA', 'GBR', 'RUS', 'CHN']);
+
+/** Russia east of the Urals: the Urals, Siberian and Far Eastern federal districts. */
+const ASIAN_RUSSIA = new Set(['Urals', 'Siberian', 'Far Eastern']);
+
+/** China proper, roughly the fifteen provinces of the Ming. */
+const CHINA_PROPER = new Set([
+	'Beijing', 'Tianjin', 'Hebei', 'Shanxi', 'Shandong', 'Henan', 'Shaanxi', 'Gansu', 'Ningxia',
+	'Sichuan', 'Chongqing', 'Hubei', 'Hunan', 'Jiangxi', 'Anhui', 'Jiangsu', 'Shanghai', 'Zhejiang',
+	'Fujian', 'Guangdong', 'Guangxi', 'Hainan', 'Yunnan', 'Guizhou', 'Liaoning'
+]);
+
+/** Split countries whose inner lines are not drawn: only the colour shows where they divide. */
+const QUIET = new Set(['RUS', 'CHN']);
+
+/** Only the maps are rebaked with `--geo`; the relief is kept. */
+const GEO_ONLY = process.argv.includes('--geo');
 
 const PAPER = [238, 231, 214];
 const SHALLOW = [196, 214, 226];
@@ -209,6 +225,113 @@ function near(panel, feature) {
 	return false;
 }
 
+// ---------------------------------------------------------------- overlay
+
+const EU = new Set([
+	'AUT', 'BEL', 'BGR', 'HRV', 'CYP', 'CZE', 'DNK', 'EST', 'FIN', 'ALD', 'FRA', 'DEU', 'GRC', 'HUN',
+	'IRL', 'ITA', 'LVA', 'LTU', 'LUX', 'MLT', 'NLD', 'POL', 'PRT', 'ROU', 'SVK', 'SVN', 'ESP', 'SWE'
+]);
+
+/** Europe to the Urals and the Caucasus: every country wholly in it, and Russia's European part. */
+const EUROPE = new Set([
+	...EU, 'GBR', 'IMN', 'JEY', 'GGY', 'NOR', 'ISL', 'FRO', 'CHE', 'LIE', 'AND', 'MCO', 'SMR', 'VAT',
+	'ALB', 'KOS', 'MKD', 'MNE', 'SRB', 'BIH', 'MDA', 'UKR', 'BLR'
+]);
+EUROPE.delete('CYP');
+
+/** The subcontinent the overlay is measured against. */
+const SUBCONTINENT = new Set(['IND', 'PAK', 'BGD', 'NPL', 'BTN', 'LKA']);
+
+const toVec = ([lon, lat]) => {
+	const l = (lon * Math.PI) / 180;
+	const p = (lat * Math.PI) / 180;
+	return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)];
+};
+const toLonLat = ([x, y, z]) => [(Math.atan2(y, x) * 180) / Math.PI, (Math.asin(Math.max(-1, Math.min(1, z))) * 180) / Math.PI];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/** The rotation of the globe that carries point `from` to point `to` (Rodrigues). */
+function rotation(from, to) {
+	const a = toVec(from);
+	const b = toVec(to);
+	let k = cross(a, b);
+	const sin = Math.hypot(...k);
+	const cos = dot(a, b);
+	k = k.map((v) => v / (sin || 1));
+	return (lonlat) => {
+		const v = toVec(lonlat);
+		const kv = cross(k, v);
+		const kd = dot(k, v);
+		return toLonLat(v.map((c, i) => c * cos + kv[i] * sin + k[i] * kd * (1 - cos)));
+	};
+}
+
+/** Area in km² and the area-weighted centre of a set of features, measured on an equal-area window. */
+function measure(features, centre) {
+	const panel = { name: 'measure', lon: centre[0], lat: centre[1], km: [20000, 20000], px: [20000, 20000] };
+	let area = 0;
+	let cx = 0;
+	let cy = 0;
+	for (const f of features) {
+		for (const ring of rings(f)) {
+			const pts = ring.map(([lon, lat]) => project(panel, lon, lat));
+			let a = 0;
+			let x = 0;
+			let y = 0;
+			for (let i = 0; i < pts.length; i++) {
+				const [x1, y1] = pts[i];
+				const [x2, y2] = pts[(i + 1) % pts.length];
+				const c = x1 * y2 - x2 * y1;
+				a += c;
+				x += (x1 + x2) * c;
+				y += (y1 + y2) * c;
+			}
+			area += a / 2;
+			cx += x / 6;
+			cy += y / 6;
+		}
+	}
+	return { km2: Math.abs(area), centre: unproject(panel, cx / area, cy / area) };
+}
+
+/** Europe's countries carried across the globe onto the subcontinent's centre, as the essay's overlay. */
+function ghosts(panel) {
+	const pick = (set) => [
+		...countries50.filter((f) => set.has(f.properties.ADM0_A3)),
+		...(set === EUROPE ? states.filter((f) => ['RUS:Europe', 'UKR'].includes(stateId(f))) : [])
+	];
+	const sub = [
+		...countries50.filter((f) => SUBCONTINENT.has(f.properties.ADM0_A3) && f.properties.ADM0_A3 !== 'IND'),
+		...countries10.filter((f) => f.properties.ADM0_A3 === 'IND')
+	];
+	const target = measure(sub, [79, 22]);
+	console.log(`subcontinent: ${Math.round(target.km2 / 1e3)}k km², centre ${target.centre.map((v) => v.toFixed(1))}`);
+	const out = {};
+	for (const [name, set] of [['eu', EU], ['europe', EUROPE]]) {
+		const features = pick(set);
+		const m = measure(features, [15, 52]);
+		console.log(`${name}: ${Math.round(m.km2 / 1e3)}k km², centre ${m.centre.map((v) => v.toFixed(1))}`);
+		// Slide along the parallel, then along the meridian, so north stays up at the centre.
+		const [lonA, latA] = m.centre;
+		const [lonB, latB] = target.centre;
+		const tilt = rotation([lonB, latA], [lonB, latB]);
+		const turn = ([lon, lat]) => tilt([lon + lonB - lonA, lat]);
+		const moved = features.map((f) => ({
+			geometry: {
+				type: 'MultiPolygon',
+				coordinates: (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).map((poly) =>
+					poly.map((ring) => ring.map(turn))
+				)
+			}
+		}));
+		out[name] = moved.map((f) => pathOf(panel, f, 0.9)).filter(Boolean).join('');
+	}
+	const proper = states.filter((f) => stateId(f) === 'CHN:Proper');
+	console.log(`china proper: ${Math.round(measure(proper, [110, 30]).km2 / 1e3)}k km²`);
+	return out;
+}
+
 // ---------------------------------------------------------------- layers
 
 const countries50 = await naturalEarth('ne_50m_admin_0_countries');
@@ -223,6 +346,10 @@ const lakes10 = await naturalEarth('ne_10m_lakes');
 function stateId(f) {
 	const p = f.properties;
 	if (p.adm0_a3 === 'GBR') return `GBR:${p.geonunit}`;
+	// Natural Earth draws Crimea inside Russia; the essay keeps the internationally recognised border.
+	if (p.adm0_a3 === 'RUS' && (p.name === 'Crimea' || p.name === 'Sevastopol')) return 'UKR';
+	if (p.adm0_a3 === 'RUS') return ASIAN_RUSSIA.has(p.region) ? 'RUS:Asia' : 'RUS:Europe';
+	if (p.adm0_a3 === 'CHN') return CHINA_PROPER.has(p.name) ? 'CHN:Proper' : 'CHN:Outer';
 	return `${p.adm0_a3}:${p.name}`;
 }
 
@@ -251,7 +378,7 @@ for (const panel of Object.values(PANELS)) {
 		if (!d) continue;
 		const id = stateId(f);
 		regions[id] = (regions[id] ?? '') + d;
-		inner.push(d);
+		if (!QUIET.has(f.properties.adm0_a3) || id === 'UKR') inner.push(d);
 	}
 	const water = lakes.map((f) => pathOf(panel, f, step)).filter(Boolean);
 	geo[panel.name] = {
@@ -263,6 +390,11 @@ for (const panel of Object.values(PANELS)) {
 		inner: inner.join(''),
 		lakes: water.join('')
 	};
+	if (panel.name === 'india') geo.india.ghosts = ghosts(panel);
+	if (GEO_ONLY) {
+		console.log(`${panel.name}: ${Object.keys(regions).length} regions`);
+		continue;
+	}
 
 	// ---- relief
 	const W = panel.px[0] * SCALE;

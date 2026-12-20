@@ -1,6 +1,6 @@
 <script module>
 	/** Bump after re-running the bake script, so browsers fetch the new relief and borders. */
-	export const BAKE = 2;
+	export const BAKE = 3;
 
 	/** @type {Map<string, Promise<any>>} */
 	const loaded = new Map();
@@ -30,13 +30,11 @@
 	 *   labels?: { at: [number, number], text: string, sub?: string, size?: number, tone?: 'dark' | 'light' }[],
 	 *   dots?: { at: [number, number], text?: string, color?: string, big?: boolean, side?: 'left' | 'right' }[],
 	 *   routes?: { points: [number, number][], color?: string, arrow?: boolean, solid?: boolean }[],
-	 *   ghost?: keyof typeof PANELS | null,
-	 *   ghostOnly?: (id: string) => boolean,
-	 *   ghostShift?: [number, number],
+	 *   ghost?: 'eu' | 'europe' | null,
 	 *   veil?: boolean
 	 * }}
 	 */
-	let { panel: name, label, fill = () => null, labels = [], dots = [], routes = [], ghost = null, ghostOnly = () => true, ghostShift = [0, 0], veil = true } = $props();
+	let { panel: name, label, fill = () => null, labels = [], dots = [], routes = [], ghost = null, veil = true } = $props();
 
 	const panel = $derived(PANELS[name]);
 	/** Rendered width, so label sizes below are in screen pixels whatever the layout. */
@@ -46,20 +44,11 @@
 
 	/** @type {any} */
 	let geo = $state(null);
-	/** @type {any} */
-	let other = $state(null);
 
 	$effect(() => {
 		if (!browser) return;
 		let live = true;
 		layers(name).then((value) => live && (geo = value));
-		return () => (live = false);
-	});
-
-	$effect(() => {
-		if (!browser || !ghost) return;
-		let live = true;
-		layers(ghost).then((value) => live && (other = value));
 		return () => (live = false);
 	});
 
@@ -100,17 +89,10 @@
 		<path class="lakes" d={geo.lakes} />
 	{/if}
 
-	{#if ghost && other}
-		<g transform="translate({ghostShift[0]} {ghostShift[1]})">
-		<path
-			class="ghost"
-			d={Object.entries(other.regions)
-				.filter(([id]) => ghostOnly(id))
-				.map(([, d]) => d)
-				.join('')}
-			stroke-width={1.2 * unit}
-		/>
-		</g>
+	{#if ghost && geo?.ghosts?.[ghost]}
+		{#key ghost}
+			<path class="ghost" d={geo.ghosts[ghost]} stroke-width={1.2 * unit} />
+		{/key}
 	{/if}
 
 	{#each routes as route, i (i)}

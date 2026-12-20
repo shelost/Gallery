@@ -13,7 +13,11 @@
 		{ vedic: 'Aśvins', west: 'Castor and Pollux', kind: 'story', note: 'Divine twin horsemen, sons of the sky, who rescue people at sea.' },
 		{ vedic: 'Indra and Vṛtra', west: 'Zeus and Typhon, Thor and the World Serpent', kind: 'story', note: 'A thunder god kills a great serpent and frees the waters it was holding back.' },
 		{ vedic: 'Agni', west: 'Vesta, Hestia', kind: 'story', note: 'Fire as a god, fed every day at the household hearth. Agni is the same word as Latin ignis.' },
+		{ vedic: 'Saraṇyū', west: 'Demeter Erinys', kind: 'story', note: 'A goddess turns into a mare to escape a god, he follows as a stallion, and she bears horse children: the Aśvins in India, the horse Arion in Arcadia.' },
+		{ vedic: 'Rudra', west: 'Apollo', kind: 'story', note: 'An archer god whose arrows bring sickness, and who is prayed to as a healer.' },
 		{ vedic: 'Mitra', west: 'Mithras', kind: 'story', note: 'The god of the contract, borrowed by Roman soldiers by way of Persia.' },
+		{ vedic: 'Pūṣan', west: 'Pan', kind: 'maybe', note: 'Herdsmen’s gods of roads and flocks; Pūṣan’s chariot is drawn by goats, Pan has goat legs.' },
+		{ vedic: 'Gandharvas', west: 'Centaurs', kind: 'maybe', note: 'Wild beings of the margins, tied to horses and to brides. An old name match most linguists now doubt.' },
 		{ vedic: 'Varuṇa', west: 'Ouranos', kind: 'maybe', note: 'Both gods of the encircling sky. The names look alike; linguists disagree.' }
 	];
 

@@ -117,7 +117,7 @@ export const SPOKEN = {
 	ALD: 'swedish', ISL: 'icelandic', FRO: 'faroese', POL: 'polish', CZE: 'czech', SVK: 'slovak',
 	SVN: 'slovene', HRV: 'serbocroatian', BIH: 'serbocroatian', SRB: 'serbocroatian',
 	MNE: 'serbocroatian', MKD: 'macedonian', BGR: 'bulgarian', UKR: 'ukrainian', BLR: 'belarusian',
-	RUS: 'russian', LTU: 'lithuanian', LVA: 'latvian', GRC: 'greek', CYP: 'greek', ALB: 'albanian',
+	'RUS:Europe': 'russian', LTU: 'lithuanian', LVA: 'latvian', GRC: 'greek', CYP: 'greek', ALB: 'albanian',
 	KOS: 'albanian', ARM: 'armenian', FIN: 'finnish', EST: 'estonian', HUN: 'hungarian',
 	TUR: 'turkish', CYN: 'turkish', AZE: 'azerbaijani', GEO: 'georgian', MLT: 'maltese',
 
@@ -146,7 +146,7 @@ export const SPOKEN = {
 	'LKA:Pŏḷŏnnaruva': 'sinhala', 'LKA:Kuruṇægala': 'sinhala', 'LKA:Anurādhapura': 'sinhala',
 	'LKA:Mahanuvara': 'sinhala',
 
-	CHN: 'chinese'
+	'CHN:Proper': 'chinese'
 };
 
 /** Languages kept alive in a corner, marked with a dot instead of a region. */
