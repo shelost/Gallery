@@ -30,6 +30,13 @@
 	let repaint = () => {};
 	/** @type {(view: [number, number, number]) => void} */
 	let fly = () => {};
+	/** @type {(factor: number) => void} */
+	let zoom = () => {};
+	/** Scroll zooms only after a click inside the globe, so the page still scrolls past it. */
+	let engaged = $state(false);
+	let showKey = $state(false);
+	/** The viewport's width without its scrollbar, so the globe never makes the page scroll sideways. */
+	let vw = $state(0);
 
 	/** Region names that float over the globe, placed by hand. */
 	const NAMES = [
@@ -93,6 +100,9 @@
 		let cleanup = () => {};
 		const onFull = () => (full = document.fullscreenElement === figure);
 		document.addEventListener('fullscreenchange', onFull);
+		const measure = () => (vw = document.documentElement.clientWidth);
+		measure();
+		window.addEventListener('resize', measure);
 
 		(async () => {
 			const [THREE, { OrbitControls }, atlas] = await Promise.all([
@@ -165,13 +175,30 @@
 			controls.minDistance = 1.12;
 			controls.maxDistance = 8;
 			controls.zoomSpeed = 0.7;
+			controls.enableZoom = false;
+			const unroot = $effect.root(() => {
+				$effect(() => {
+					controls.enableZoom = engaged || full || touch;
+				});
+			});
+			zoom = (factor) => {
+				flight = null;
+				const d = Math.min(controls.maxDistance, Math.max(controls.minDistance, camera.position.length() * factor));
+				camera.position.setLength(d);
+			};
+			/** On a tall, narrow screen, back off so the globe still fits sideways. */
+			const fit = (/** @type {number} */ d) => {
+				const aspect = mount.clientWidth / Math.max(1, mount.clientHeight);
+				return aspect < 1 ? Math.min(controls.maxDistance, d / Math.max(0.55, aspect) ** 0.85) : d;
+			};
 			const first = STAGES[index].view;
-			camera.position.copy(vec(first[0], first[1], first[2]));
+			camera.position.copy(vec(first[0], first[1], fit(first[2])));
 			controls.update();
 
 			/** @type {{ from: any, to: any, d0: number, d1: number, start: number } | null} */
 			let flight = null;
-			fly = ([lon, lat, dist]) => {
+			fly = ([lon, lat, near]) => {
+				const dist = fit(near);
 				const to = vec(lon, lat, 1);
 				if (prefersReducedMotion.current) {
 					camera.position.copy(to.multiplyScalar(dist));
@@ -230,7 +257,10 @@
 			let down = { x: 0, y: 0 };
 			let pending = /** @type {PointerEvent | null} */ (null);
 			const dom = renderer.domElement;
-			const onDown = (/** @type {PointerEvent} */ e) => (down = { x: e.clientX, y: e.clientY });
+			const onDown = (/** @type {PointerEvent} */ e) => {
+				down = { x: e.clientX, y: e.clientY };
+				engaged = true;
+			};
 			const onUp = (/** @type {PointerEvent} */ e) => {
 				if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
 				const found = locate(e);
@@ -241,6 +271,7 @@
 			const onLeave = () => {
 				pending = null;
 				hover = null;
+				engaged = false;
 			};
 			dom.addEventListener('pointerdown', onDown);
 			dom.addEventListener('pointerup', onUp);
@@ -325,6 +356,7 @@
 
 			cleanup = () => {
 				cancelAnimationFrame(frame);
+				unroot();
 				ro.disconnect();
 				io.disconnect();
 				controls.dispose();
@@ -339,58 +371,72 @@
 			alive = false;
 			stop();
 			document.removeEventListener('fullscreenchange', onFull);
+			window.removeEventListener('resize', measure);
 			cleanup();
 		};
 	});
 </script>
 
-<figure class="globe" class:full bind:this={figure}>
-	<div class="stage">
-		<div class="mount" bind:this={mount}></div>
-		<div class="overlay" bind:this={overlay}></div>
-		{#if loading}<p class="loading">Drawing the world…</p>{/if}
-		{#if hover}
-			<div class="hover" style:transform="translate({hover.x + 14}px, {hover.y + 14}px)">{hover.text}</div>
+<figure class="globe" class:full bind:this={figure} style:--vw={vw ? `${vw}px` : '100vw'}>
+	<div class="mount" bind:this={mount}></div>
+	<div class="overlay" bind:this={overlay}></div>
+	{#if loading}<p class="loading">Drawing the world…</p>{/if}
+	{#if hover}
+		<div class="hover" style:transform="translate({hover.x + 14}px, {hover.y + 14}px)">{hover.text}</div>
+	{/if}
+
+	<header class="title panel">
+		<span class="year">{stage.year}</span>
+		<strong>{stage.name}</strong>
+		<p>{stage.line}</p>
+		<p class="twin">{stage.twin}</p>
+		{#if stage.capital}<p class="capital">Capital: {stage.capital}</p>{/if}
+	</header>
+
+	<aside class="card panel" aria-live="polite">
+		{#if info}
+			<button type="button" class="close" aria-label="Close" onclick={() => (selected = null)}>×</button>
+			<span class="swatch" style:background={owner ? owner.color : INK.land}></span>
+			<h3>{info.name}</h3>
+			<p class="real">{info.real}</p>
+			<dl>
+				<dt>Twin</dt>
+				<dd>{info.twin}</dd>
+				{#if info.seat}<dt>Seat</dt><dd>{info.seat}</dd>{/if}
+				{#if info.joined}
+					<dt>Joined</dt>
+					<dd>{owner && info.kaliphate ? info.joined : `${info.joined} (not yet)`}</dd>
+				{/if}
+			</dl>
+			<p>{info.text}</p>
+		{:else}
+			<p class="hint">
+				Drag to turn the globe. Click a territory to read its entry. {full ? 'Scroll' : 'Click the globe, then scroll'} or pinch to zoom.
+			</p>
 		{/if}
+	</aside>
 
-		<header class="title">
-			<span class="year">{stage.year}</span>
-			<strong>{stage.name}</strong>
-			<p>{stage.line}</p>
-			<p class="twin">{stage.twin}</p>
-			{#if stage.capital}<p class="capital">Capital: {stage.capital}</p>{/if}
-		</header>
-
-		<aside class="card" aria-live="polite">
-			{#if info}
-				<button type="button" class="close" aria-label="Close" onclick={() => (selected = null)}>×</button>
-				<span class="swatch" style:background={owner ? owner.color : INK.land}></span>
-				<h3>{info.name}</h3>
-				<p class="real">{info.real}</p>
-				<dl>
-					<dt>Twin</dt>
-					<dd>{info.twin}</dd>
-					{#if info.seat}<dt>Seat</dt><dd>{info.seat}</dd>{/if}
-					{#if info.joined}
-						<dt>Joined</dt>
-						<dd>{owner && info.kaliphate ? info.joined : `${info.joined} (not yet)`}</dd>
-					{/if}
-				</dl>
-				<p>{info.text}</p>
-			{:else}
-				<p class="hint">Drag to turn the globe. Scroll or pinch to zoom. Click a territory to read its entry.</p>
-			{/if}
-		</aside>
-
-		<div class="tools">
-			<button type="button" aria-pressed={roads} onclick={() => (roads = !roads)}>Roads</button>
-			<button type="button" aria-pressed={labels} onclick={() => (labels = !labels)}>Labels</button>
-			<button type="button" onclick={() => fly(stage.view)}>Recenter</button>
-			<button type="button" onclick={toggleFull}>{full ? 'Exit full screen' : 'Full screen'}</button>
-		</div>
+	<div class="zoom panel">
+		<button type="button" aria-label="Zoom in" onclick={() => zoom(0.8)}>+</button>
+		<button type="button" aria-label="Zoom out" onclick={() => zoom(1.25)}>−</button>
 	</div>
 
-	<div class="timeline" role="group" aria-label="Along the story">
+	{#if showKey}
+		<ul class="legend panel">
+			<li><i style:background={INK.green}></i>The Kaliphate</li>
+			<li><i style:background="#7fae8c"></i>Its outer provinces</li>
+			<li><i style:background={INK.emirate}></i>Northern Emirate, after 2079</li>
+			<li><i style:background={INK.red}></i>America</li>
+			<li><i style:background="#c49aa0"></i>American clients</li>
+			<li><i style:background={INK.pink}></i>Europe</li>
+			<li><i style:background={INK.gold}></i>China</li>
+			<li><i style:background={INK.steppe}></i>Russia</li>
+			<li><i class="dash k"></i>Kaliphate roads</li>
+			<li><i class="dash a"></i>American roads</li>
+		</ul>
+	{/if}
+
+	<div class="bar panel" role="group" aria-label="Along the story">
 		<button type="button" class="play" onclick={() => (playing ? stop() : play())}>
 			{playing ? 'Pause' : 'Play'}
 		</button>
@@ -412,50 +458,44 @@
 				</li>
 			{/each}
 		</ol>
+		<div class="tools">
+			<button type="button" aria-pressed={showKey} onclick={() => (showKey = !showKey)}>Key</button>
+			<button type="button" aria-pressed={roads} onclick={() => (roads = !roads)}>Roads</button>
+			<button type="button" aria-pressed={labels} onclick={() => (labels = !labels)}>Labels</button>
+			<button type="button" onclick={() => fly(stage.view)}>Recenter</button>
+			<button type="button" onclick={toggleFull}>{full ? 'Exit' : 'Full screen'}</button>
+		</div>
 	</div>
-
-	<ul class="legend">
-		<li><i style:background={INK.green}></i>The Kaliphate</li>
-		<li><i style:background="#7fae8c"></i>Its outer provinces</li>
-		<li><i style:background={INK.emirate}></i>The Northern Emirate, after 2079</li>
-		<li><i style:background={INK.red}></i>America</li>
-		<li><i style:background="#c49aa0"></i>American clients</li>
-		<li><i style:background={INK.pink}></i>Europe</li>
-		<li><i style:background={INK.gold}></i>China</li>
-		<li><i style:background={INK.steppe}></i>Russia</li>
-		<li><i class="dash k"></i>Kaliphate roads</li>
-		<li><i class="dash a"></i>American roads</li>
-	</ul>
 </figure>
 
 <style>
-	.globe {
-		--w: min(100vw - 2rem, 1480px);
-		width: var(--w);
-		margin: 2rem 0 2.5rem calc(50% - var(--w) / 2);
-		color: #efe8da;
-	}
-
-	.stage {
+	/* Doubled class: outranks the article's `.prose figure` margins. */
+	.globe.globe {
 		position: relative;
-		height: min(86vh, 920px);
-		min-height: 520px;
-		overflow: hidden;
-		border-radius: 14px;
-		background:
-			radial-gradient(ellipse at 50% 45%, #1b2a3c 0%, #0c121b 55%, #06090d 100%);
-		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
-	}
-
-	.full .stage {
+		box-sizing: border-box;
+		width: var(--vw);
+		max-width: none;
 		height: 100vh;
-		border-radius: 0;
+		height: 100svh;
+		/* Equal negative margins on both sides: the box spans the viewport, and the column's
+		   padding no longer pushes the page's scroll width past it. */
+		margin: 2rem calc(50% - var(--vw) / 2) 2.5rem;
+		overflow: hidden;
+		color: #efe8da;
+		background: radial-gradient(ellipse at 50% 45%, #1b2a3c 0%, #0c121b 55%, #06090d 100%);
+		isolation: isolate;
 	}
 
-	.full {
-		margin: 0;
+	.globe.globe.full {
 		width: 100vw;
-		background: #06090d;
+		height: 100vh;
+		margin: 0;
+	}
+
+	.globe *,
+	.globe *::before,
+	.globe *::after {
+		box-sizing: border-box;
 	}
 
 	.mount,
@@ -528,7 +568,6 @@
 	}
 
 	.overlay :global(.name) {
-		transform-origin: 0 0;
 		translate: -50% -50%;
 		font-family: Iowan Old Style, Palatino, Georgia, serif;
 		font-size: 0.78rem;
@@ -559,6 +598,7 @@
 		position: absolute;
 		left: 0;
 		top: 0;
+		z-index: 3;
 		pointer-events: none;
 		padding: 0.25rem 0.55rem;
 		border-radius: 6px;
@@ -567,12 +607,11 @@
 		white-space: nowrap;
 	}
 
-	.title,
-	.card,
-	.tools {
+	.panel {
 		position: absolute;
+		z-index: 2;
 		color: #efe8da;
-		background: rgba(9, 13, 19, 0.72);
+		background: rgba(9, 13, 19, 0.74);
 		backdrop-filter: blur(8px);
 		border: 1px solid rgba(255, 255, 255, 0.08);
 		border-radius: 10px;
@@ -581,9 +620,10 @@
 	.title {
 		top: 1rem;
 		left: 1rem;
-		max-width: 21rem;
+		width: min(21rem, calc(50% - 1.5rem));
+		max-height: calc(100% - 7rem);
+		overflow: auto;
 		padding: 0.8rem 1rem;
-		pointer-events: none;
 	}
 
 	.title .year {
@@ -595,8 +635,8 @@
 
 	.title strong {
 		display: block;
-		color: #f3eee4;
 		margin-top: 0.2rem;
+		color: #f3eee4;
 		font-size: 0.95rem;
 	}
 
@@ -614,10 +654,12 @@
 
 	.card {
 		top: 1rem;
-		right: 1rem;
-		width: min(22rem, 40%);
-		max-height: calc(100% - 5.5rem);
+		/* Clear of the site's theme button in the corner. */
+		right: 4.5rem;
+		width: min(22rem, calc(50% - 1.5rem));
+		max-height: calc(100% - 7rem);
 		overflow: auto;
+		overscroll-behavior: contain;
 		padding: 1rem 1.1rem;
 		font-size: 0.86rem;
 		line-height: 1.5;
@@ -628,6 +670,7 @@
 		color: #f3eee4;
 		font-family: Iowan Old Style, Palatino, Georgia, serif;
 		font-size: 1.3rem;
+		overflow-wrap: anywhere;
 	}
 
 	.card .swatch {
@@ -660,6 +703,7 @@
 
 	.card dd {
 		margin: 0;
+		min-width: 0;
 	}
 
 	.card p {
@@ -680,104 +724,51 @@
 		cursor: pointer;
 	}
 
-	.tools {
+	.zoom {
 		right: 1rem;
-		bottom: 1rem;
+		bottom: 6.5rem;
 		display: flex;
-		gap: 0.25rem;
-		padding: 0.3rem;
+		flex-direction: column;
+		padding: 0.2rem;
 	}
 
-	.tools button,
-	.play {
+	.zoom button {
+		width: 2rem;
+		height: 2rem;
 		border: none;
 		border-radius: 7px;
 		background: transparent;
 		color: inherit;
-		font: inherit;
-		font-size: 0.76rem;
-		padding: 0.35rem 0.65rem;
+		font-size: 1.1rem;
 		cursor: pointer;
 	}
 
-	.tools button:hover,
-	.tools button[aria-pressed='true'] {
+	.zoom button:hover {
 		background: rgba(255, 255, 255, 0.12);
 	}
 
-	.timeline {
-		display: flex;
-		align-items: stretch;
-		gap: 0.6rem;
-		margin-top: 0.75rem;
-	}
-
-	.play {
-		flex-shrink: 0;
-		border: 1px solid rgba(255, 255, 255, 0.18);
-		border-radius: 999px;
-		padding: 0 1rem;
-	}
-
-	.timeline ol {
-		display: grid;
-		grid-template-columns: repeat(8, 1fr);
-		flex: 1;
-		gap: 0.3rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.timeline ol button {
-		width: 100%;
-		height: 100%;
-		padding: 0.45rem 0.5rem;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-		border-radius: 8px;
-		background: rgba(255, 255, 255, 0.03);
-		color: #b9b1a2;
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-
-	.timeline ol button.active {
-		border-color: #3fa36b;
-		background: rgba(30, 122, 70, 0.28);
-		color: #f3eee4;
-	}
-
-	.timeline .y {
-		display: block;
-		font-family: Iowan Old Style, Palatino, Georgia, serif;
-		font-size: 1rem;
-	}
-
-	.timeline .n {
-		display: block;
-		font-size: 0.7rem;
-	}
-
 	.legend {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.4rem 1rem;
-		margin: 0.9rem 0 0;
-		padding: 0;
+		left: 1rem;
+		bottom: 6.5rem;
+		display: grid;
+		grid-template-columns: repeat(2, auto);
+		gap: 0.35rem 1rem;
+		max-width: calc(100% - 5rem);
+		margin: 0;
+		padding: 0.7rem 0.9rem;
 		list-style: none;
-		font-size: 0.76rem;
+		font-size: 0.74rem;
 		color: #cfc7b8;
 	}
 
 	.legend li {
 		display: flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.4rem;
 	}
 
 	.legend i {
+		flex-shrink: 0;
 		width: 0.75rem;
 		height: 0.75rem;
 		border-radius: 2px;
@@ -798,19 +789,148 @@
 		color: #c23a52;
 	}
 
-	@media (max-width: 760px) {
-		.stage {
-			height: 78vh;
+	.bar {
+		left: 1rem;
+		/* Clear of the site's contents button in the corner. */
+		right: 5rem;
+		bottom: 1rem;
+		display: flex;
+		align-items: stretch;
+		gap: 0.4rem;
+		padding: 0.35rem;
+	}
+
+	.bar button {
+		border: none;
+		border-radius: 7px;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		font-size: 0.76rem;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	.play {
+		flex-shrink: 0;
+		padding: 0 0.9rem;
+		background: rgba(255, 255, 255, 0.08) !important;
+	}
+
+	.bar ol {
+		display: flex;
+		flex: 1;
+		gap: 0.25rem;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.bar li {
+		flex: 1 0 auto;
+	}
+
+	.bar ol button {
+		width: 100%;
+		height: 100%;
+		padding: 0.3rem 0.55rem;
+		color: #b9b1a2;
+		text-align: left;
+	}
+
+	.bar ol button:hover {
+		background: rgba(255, 255, 255, 0.06);
+	}
+
+	.bar ol button.active {
+		background: rgba(30, 122, 70, 0.4);
+		color: #f3eee4;
+	}
+
+	.bar .y {
+		display: block;
+		font-family: Iowan Old Style, Palatino, Georgia, serif;
+		font-size: 0.95rem;
+	}
+
+	.bar .n {
+		display: block;
+		font-size: 0.68rem;
+	}
+
+	.tools {
+		display: flex;
+		align-items: center;
+		flex-shrink: 0;
+		gap: 0.15rem;
+		padding-left: 0.35rem;
+		border-left: 1px solid rgba(255, 255, 255, 0.1);
+	}
+
+	.tools button {
+		padding: 0.45rem 0.6rem;
+	}
+
+	.tools button:hover,
+	.tools button[aria-pressed='true'] {
+		background: rgba(255, 255, 255, 0.12);
+	}
+
+	@media (max-width: 1180px) {
+		.bar {
+			flex-wrap: wrap;
+		}
+
+		.bar ol {
+			order: 3;
+			flex-basis: 100%;
+		}
+
+		.tools {
+			margin-left: auto;
+			border-left: none;
+		}
+
+		.play {
+			padding: 0.45rem 0.9rem;
+		}
+
+		.tools button {
+			padding: 0.45rem 0.6rem;
+		}
+
+		.zoom,
+		.legend {
+			bottom: 9.5rem;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.globe:not(.full) {
+			height: 88svh;
 		}
 
 		.title {
 			right: 1rem;
-			max-width: none;
-			padding: 0.6rem 0.8rem;
+			width: auto;
+			padding: 0.55rem 0.8rem;
 		}
 
 		.title .year {
-			font-size: 1.4rem;
+			display: inline;
+			font-size: 1.3rem;
+		}
+
+		.title strong {
+			display: inline;
+			margin-left: 0.4rem;
+		}
+
+		.title p {
+			font-size: 0.78rem;
 		}
 
 		.title .twin,
@@ -820,18 +940,42 @@
 
 		.card {
 			top: auto;
-			bottom: 3.6rem;
+			right: 1rem;
 			left: 1rem;
 			width: auto;
-			max-height: 40%;
+			max-height: 42%;
 		}
 
-		.card .hint {
-			font-size: 0.78rem;
+		.card:not(:has(h3)) {
+			display: none;
 		}
 
-		.timeline ol {
-			grid-template-columns: repeat(4, 1fr);
+		.zoom {
+			display: none;
+		}
+
+		.legend {
+			grid-template-columns: 1fr;
+		}
+
+		/* Above the site's contents button, which sits in the bottom corner. */
+		.bar {
+			right: 1rem;
+			bottom: 4.6rem;
+		}
+
+		.card,
+		.legend {
+			bottom: 13rem;
+		}
+
+		.tools button {
+			padding: 0.45rem 0.4rem;
+			font-size: 0.7rem;
+		}
+
+		.bar ol button {
+			padding: 0.3rem 0.45rem;
 		}
 	}
 </style>
