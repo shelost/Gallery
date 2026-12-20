@@ -36,7 +36,7 @@ Drag the globe to turn it, and zoom in to see the cities. Click any territory to
 
 On a flat map, Korea and America look like they're on opposite sides of the world. On a globe they're neighbors across the top. Turn it until the North Pole is in the middle and you can see the whole contest at once.
 
-The American side is Alaska, Canada, and Greenland. In this world Greenland is American, bought or pressured into it in the 2030s, and the base at Pituffik watches the pole. Canada is independent on paper, the way Rome's client kings were. It has its own parliament, but its Arctic islands and its army answer to Washington, and American ships patrol the Northwest Passage through its waters.
+The American side is Alaska, Canada, and Greenland. In this world Greenland is American, bought or pressured into it in the 2030s, and the base at Pituffik watches the pole. Canada is independent on paper, the way Rome's client kings were. It has its own parliament, but its Arctic islands and its army answer to San Francisco, America's capital since it moved west to face the Pacific, and American ships patrol the Northwest Passage through its waters.
 
 The Kaliphate's side is the Northern Emirate: Siberia from the Urals to the Bering Strait. Nobody wanted to live there, so the Kaliphate sent robots. Robot towns mine the Lena basin, farm under glass at Yakutsk, and keep the Northern Sea Road open from Busan to the Kara Sea.
 
@@ -47,7 +47,7 @@ The Bering Strait plays the Strait of Gibraltar. In 711 an Arab army crossed Gib
 
 The real Caliphate split twice. In 750 the Abbasids overthrew the Umayyads and moved the capital from Damascus to Baghdad, where the old Persian bureaucracy ran things. A surviving Umayyad prince fled to Spain and founded a rival court at Córdoba.
 
-The last step on the timeline is the same split. The founding house rules from Harbin until 2079, when the Beijing civil service takes over and moves the capital to Beijing. The old house flees to Irkutsk and crowns itself in the Northern Emirate. So by the end, America isn't facing one Kaliphate across the Arctic. It's facing the Siberian one, the poorer and more stubborn of the two, which needs the northern sea lanes most.
+The last step on the timeline is the same split. The founding house rules from Harbin until 2079, when the Beijing civil service takes over the court there. The old house flees to Irkutsk and crowns itself in the Northern Emirate. So by the end, America isn't facing one Kaliphate across the Arctic. It's facing the Siberian one, the poorer and more stubborn of the two, which needs the northern sea lanes most.
 
 
 ## Disclaimer

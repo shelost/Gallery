@@ -140,7 +140,7 @@ export const REGIONS = [
 		twin: 'Iraq',
 		seat: 'Beijing',
 		joined: '2047',
-		text: 'The old imperial capital fell in one season. Its civil servants kept their jobs and slowly took over. In 2079 they took over completely and moved the capital here, the way the Abbasids moved theirs to Baghdad.',
+		text: 'The old imperial capital fell in one season. Its civil servants kept their jobs and slowly took over. In 2079 they took over the court at Harbin completely, the way the Persian secretaries took over the Abbasid court.',
 		units: ['CHN:Beijing', 'CHN:Tianjin', 'CHN:Hebei']
 	},
 	{
@@ -236,7 +236,7 @@ export const REGIONS = [
 		twin: 'Al-Andalus',
 		seat: 'Irkutsk',
 		joined: '2063',
-		text: 'Too cold and too empty for settlers, so the Kaliphate sent machines. Robot towns mine, farm under glass, and run the Arctic ports. When Beijing took the capital in 2079, the last of the Harbin house fled to Irkutsk and set up a rival court, the way the Umayyads did in Córdoba. Its coast is the front line with America.',
+		text: 'Too cold and too empty for settlers, so the Kaliphate sent machines. Robot towns mine, farm under glass, and run the Arctic ports. When Beijing’s officials took the court at Harbin in 2079, the last of the founding house fled to Irkutsk and set up a rival court, the way the Umayyads did in Córdoba. Its coast is the front line with America.',
 		units: ['RUS:Irkutsk', 'RUS:Buryat', 'RUS:Chita', 'RUS:Sakha (Yakutia)', 'RUS:Maga Buryatdan', 'RUS:Kamchatka', 'RUS:Chukchi Autonomous Okrug', 'RUS:Krasnoyarsk', 'RUS:Tuva', 'RUS:Khakass', 'RUS:Omsk', 'RUS:Novosibirsk', 'RUS:Tomsk', 'RUS:Kemerovo', 'RUS:Altay', 'RUS:Gorno-Altay', "RUS:Tyumen'", 'RUS:Khanty-Mansiy', 'RUS:Yamal-Nenets']
 	},
 	{
@@ -270,7 +270,7 @@ export const REGIONS = [
 		name: 'The American Republic',
 		real: 'The United States, Alaska included',
 		twin: 'Eastern Rome',
-		seat: 'Washington',
+		seat: 'San Francisco',
 		text: 'Still the richest state on Earth, and past its peak. It fought China to a draw, watched the Kaliphate rise behind China’s back, and turned north to hold the Arctic.',
 		countries: ['USA', 'PRI', 'GUM', 'MNP', 'ASM', 'VIR', 'UMI']
 	},
@@ -291,7 +291,7 @@ export const REGIONS = [
 		real: 'Canada, American in all but name',
 		twin: 'Rome’s client kingdoms',
 		seat: 'Ottawa',
-		text: 'It has its own flag, parliament, and hockey. Its Arctic islands, its pipelines, and its army answer to Washington. The Northwest Passage runs through its islands, and American ships patrol it.',
+		text: 'It has its own flag, parliament, and hockey. Its Arctic islands, its pipelines, and its army answer to San Francisco. The Northwest Passage runs through its islands, and American ships patrol it.',
 		countries: ['CAN', 'SPM']
 	},
 	{
@@ -709,9 +709,9 @@ const steps = [
 	{
 		year: '2079',
 		name: 'The split',
-		line: 'Beijing’s officials take the capital. The old house flees to Irkutsk and crowns a rival.',
+		line: 'Beijing’s officials take over the court at Harbin. The old house flees to Irkutsk and crowns a rival.',
 		twin: 'Baghdad, 750, and Córdoba, 756.',
-		capital: 'Beijing',
+		capital: 'Harbin',
 		view: [150, 58, 4.9],
 		add: {
 			emirate: { color: INK.emirate, alpha: 0.85 },
@@ -722,6 +722,8 @@ const steps = [
 
 /** @type {Stage[]} */
 export const STAGES = [];
+/** America's capital in every step: moved west, to face the Pacific and the Arctic. */
+export const AMERICAN_CAPITAL = 'San Francisco';
 {
 	/** @type {Record<string, Fill>} */
 	let fills = { ...WORLD };
@@ -753,8 +755,8 @@ export const CITIES = [
 	{ name: 'Seoul', top: true, lon: 126.98, lat: 37.57, note: 'The Southern Sanctuary. Mecca.', side: 'k', big: true },
 	{ name: 'Pyongyang', lon: 125.75, lat: 39.03, note: 'The Northern Sanctuary. Medina.', side: 'k', big: true },
 	{ name: 'Shenyang', ko: 'Simyang', koFrom: 2, lon: 123.43, lat: 41.8, note: 'The old Manchu capital, and the first garrison. Kufa.', from: 2, side: 'k' },
-	{ name: 'Harbin', ko: 'Habibin', koFrom: 2, lon: 126.63, lat: 45.75, note: 'Capital, 2044–2079. Damascus.', from: 2, side: 'k', big: true },
-	{ name: 'Beijing', ko: 'Bukgyeong', koFrom: 3, top: true, lon: 116.41, lat: 39.9, note: 'Capital after 2079. Baghdad.', side: 'c', big: true },
+	{ name: 'Harbin', ko: 'Habibin', koFrom: 2, lon: 126.63, lat: 45.75, note: 'Capital of the Kaliphate from 2044. Damascus.', from: 2, side: 'k', big: true, top: true },
+	{ name: 'Beijing', ko: 'Bukgyeong', koFrom: 3, top: true, lon: 116.41, lat: 39.9, note: 'Seat of the civil service, which took over the court in 2079. Baghdad.', side: 'c', big: true },
 	{ name: 'Shanghai', lon: 121.47, lat: 31.23, note: 'China’s richest city, just south of the line until 2070.', side: 'c', big: true },
 	{ name: 'Vladivostok', ko: 'Haesamwi', koFrom: 5, lon: 131.89, lat: 43.12, note: 'The navy’s home port, under its old Korean name. Kairouan.', side: 'k' },
 	{ name: 'Irkutsk', ko: 'Bukhae', koFrom: 6, lon: 104.28, lat: 52.29, note: 'Named for Baikal, the “North Sea” of the old maps. The rival court after 2079. Córdoba.', from: 6, side: 'k', big: true },
@@ -763,7 +765,8 @@ export const CITIES = [
 	{ name: 'Murmansk', ko: 'Seojin', koFrom: 6, lon: 33.08, lat: 68.97, note: '“West Ford.” The western end of the Northern Sea Road.', from: 6, side: 'k' },
 	{ name: 'Chongqing', lon: 106.55, lat: 29.56, note: 'China’s capital behind the Yellow River line, until it surrendered in 2070. Isfahan.', side: 'c', big: true },
 	{ name: 'Tokyo', ko: 'Donggyeong', koFrom: 5, lon: 139.69, lat: 35.68, note: 'The eastern capital, in Seoul’s orbit. Athens.', side: 'k', big: true },
-	{ name: 'Washington', top: true, lon: -77.04, lat: 38.91, note: 'The American capital. Constantinople.', side: 'a', big: true },
+	{ name: 'San Francisco', top: true, lon: -122.42, lat: 37.77, note: 'The American capital, moved to the Pacific in the 2040s to face the Kaliphate. Constantinople.', side: 'a', big: true },
+	{ name: 'Washington', lon: -77.04, lat: 38.91, note: 'The old capital, left behind on the wrong ocean. Rome itself.', side: 'a', big: true },
 	{ name: 'Anchorage', lon: -149.9, lat: 61.22, note: 'America’s Arctic command.', side: 'a' },
 	{ name: 'Nuuk', lon: -51.72, lat: 64.18, note: 'Capital of American Greenland.', side: 'a' },
 	{ name: 'Moscow', top: true, lon: 37.62, lat: 55.76, note: 'Capital of Muscovy, the largest of Russia’s successors.', side: 'c', big: true },

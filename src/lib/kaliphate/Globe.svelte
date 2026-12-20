@@ -1,7 +1,7 @@
 <script>
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { CITIES, EUROPE_NAMES, INK, REGION, REGIONS, STAGES, pieceOf } from './story.js';
+	import { AMERICAN_CAPITAL, CITIES, EUROPE_NAMES, INK, REGION, REGIONS, STAGES, pieceOf } from './story.js';
 	import { paint, pick, prepare, shapes } from './paint.js';
 
 	let index = $state(STAGES.length - 2);
@@ -601,7 +601,7 @@
 		<strong>{stage.name}</strong>
 		<p>{stage.line}</p>
 		<p class="twin">{stage.twin}</p>
-		{#if stage.capital}<p class="capital">Capital: {stage.capital}</p>{/if}
+		<p class="capital">{#if stage.capital}Kaliphate capital: {stage.capital}{" · "}{/if}American capital: {AMERICAN_CAPITAL}</p>
 	</header>
 
 	<aside class="card panel" aria-live="polite">
