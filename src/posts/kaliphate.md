@@ -25,7 +25,7 @@ published: true
 
 This is fiction. It's the world of [the Kaliphate essay](/caliphate), drawn as an atlas from inside it. The essay explains the joke and the parallels. This page just shows the map.
 
-The setup is the same. America plays Rome, China plays Persia, and Korea plays Arabia. A united Korea takes the north of China the way the Arabs took Syria and Iraq, and then keeps going. In the old story the Caliphate stopped at the Pyrenees and the Taurus. In this one the Kaliphate stops at the Yenisei, and then it reaches the Arctic Ocean, where America is waiting.
+The setup is the same. America plays Rome, China plays Persia, and Korea plays Arabia. A united Korea takes the north of China the way the Arabs took Syria and Iraq, and then keeps going. In the old story the Caliphate stopped at the Pyrenees and the Taurus. In this one the Kaliphate stops at the Urals, and then it reaches the Arctic Ocean, where America is waiting.
 
 <Globe />
 
@@ -38,7 +38,7 @@ On a flat map, Korea and America look like they're on opposite sides of the worl
 
 The American side is Alaska, Canada, and Greenland. In this world Greenland is American, bought or pressured into it in the 2030s, and the base at Pituffik watches the pole. Canada is independent on paper, the way Rome's client kings were. It has its own parliament, but its Arctic islands and its army answer to Washington, and American ships patrol the Northwest Passage through its waters.
 
-The Kaliphate's side is the Northern Emirate: Siberia from the Yenisei to the Bering Strait. Nobody wanted to live there, so the Kaliphate sent robots. Robot towns mine the Lena basin, farm under glass at Yakutsk, and keep the Northern Sea Road open from Busan to the Kara Sea.
+The Kaliphate's side is the Northern Emirate: Siberia from the Urals to the Bering Strait. Nobody wanted to live there, so the Kaliphate sent robots. Robot towns mine the Lena basin, farm under glass at Yakutsk, and keep the Northern Sea Road open from Busan to the Kara Sea.
 
 The Bering Strait plays the Strait of Gibraltar. In 711 an Arab army crossed Gibraltar into Spain. In this story Anadyr and Nome face each other across fifty miles of water, and nobody has crossed it yet.
 

@@ -59,7 +59,6 @@
 		{ id: 'sea', lon: 136.5, lat: 51.5, text: 'Sea Province' },
 		{ id: 'mukden', lon: 128.5, lat: 47.6, text: 'Mukden' },
 		{ id: 'plain', lon: 115.2, lat: 38.4, text: 'Plain of Yan' },
-		{ id: 'delta', lon: 117.6, lat: 34.6, text: 'Yellow Delta' },
 		{ id: 'khan', lon: 101.5, lat: 46.2, text: 'Khan’s Protectorate' },
 		{ id: 'china', lon: 103.5, lat: 31.5, text: 'China' },
 		{ id: 'russia', lon: 37, lat: 56.8, text: 'Muscovy' },
@@ -616,7 +615,7 @@
 	{#if showKey}
 		<ul class="legend panel">
 			<li class="head">America vs the Kaliphate</li>
-			<li><i style:background={INK.green}></i>The Kaliphate</li>
+			<li><i style:background={INK.green}></i>The Kaliphate, Japan, Mongolia</li>
 			<li><i style:background={INK.emirate}></i>Northern Emirate, after 2079</li>
 			<li><i style:background={INK.red}></i>America, Canada, Greenland, Cuba</li>
 			<li><i style:background="#c49aa0"></i>American clients</li>
@@ -632,7 +631,6 @@
 			<li><i style:background={INK.africa}></i>African Union</li>
 			<li><i style:background={INK.latam}></i>Latin America</li>
 			<li><i style:background={INK.tibet}></i>Tibet</li>
-			<li><i class="hatch"></i>Kaliphate influence</li>
 			<li><i class="dash k"></i>Kaliphate roads</li>
 			<li><i class="dash a"></i>American roads</li>
 		</ul>

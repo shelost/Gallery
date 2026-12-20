@@ -356,10 +356,12 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 			ctx.fillStyle = mix(fill.color, fill.alpha);
 			ctx.fill(band);
 			ctx.restore();
-			ctx.save();
-			ctx.clip(clip, 'evenodd');
-			hatch(band, fill.color);
-			ctx.restore();
+			if (fill.hatch) {
+				ctx.save();
+				ctx.clip(clip, 'evenodd');
+				hatch(band, fill.color);
+				ctx.restore();
+			}
 			continue;
 		}
 		if (fill.fragments && s.pieces[region.id]) {

@@ -155,17 +155,6 @@ export const REGIONS = [
 		units: ['CHN:Inner Mongol']
 	},
 	{
-		id: 'delta',
-		kaliphate: true,
-		name: 'The Yellow Delta',
-		real: 'Henan, Jiangsu, and Shanghai',
-		twin: 'Egypt',
-		seat: 'Shanghai',
-		joined: '2050',
-		text: 'The granary and the counting house. Shandong, across the gulf, stayed Chinese and still faces it. It has more people than the rest of the Kaliphate put together, and it never stopped thinking of itself as Chinese. Shanghai is the Kaliphate’s Alexandria: its richest city, and its least loyal.',
-		units: ['CHN:Henan', 'CHN:Jiangsu', 'CHN:Shanghai']
-	},
-	{
 		id: 'khan',
 		kaliphate: true,
 		name: 'The Khan’s Protectorate',
@@ -191,18 +180,18 @@ export const REGIONS = [
 		id: 'emirate',
 		kaliphate: true,
 		name: 'The Northern Emirate',
-		real: 'Siberia, from the Yenisei to the Bering Strait',
+		real: 'Siberia, from the Urals to the Bering Strait',
 		twin: 'Al-Andalus',
 		seat: 'Irkutsk',
 		joined: '2063',
 		text: 'Too cold and too empty for settlers, so the Kaliphate sent machines. Robot towns mine, farm under glass, and run the Arctic ports. When Beijing took the capital in 2079, the last of the Shenyang house fled to Irkutsk and set up a rival court, the way the Umayyads did in Córdoba. Its coast is the front line with America.',
-		units: ['RUS:Irkutsk', 'RUS:Buryat', 'RUS:Chita', 'RUS:Sakha (Yakutia)', 'RUS:Maga Buryatdan', 'RUS:Kamchatka', 'RUS:Chukchi Autonomous Okrug', 'RUS:Krasnoyarsk', 'RUS:Tuva', 'RUS:Khakass']
+		units: ['RUS:Irkutsk', 'RUS:Buryat', 'RUS:Chita', 'RUS:Sakha (Yakutia)', 'RUS:Maga Buryatdan', 'RUS:Kamchatka', 'RUS:Chukchi Autonomous Okrug', 'RUS:Krasnoyarsk', 'RUS:Tuva', 'RUS:Khakass', 'RUS:Omsk', 'RUS:Novosibirsk', 'RUS:Tomsk', 'RUS:Kemerovo', 'RUS:Altay', 'RUS:Gorno-Altay', "RUS:Tyumen'", 'RUS:Khanty-Mansiy', 'RUS:Yamal-Nenets']
 	},
 	{
 		id: 'shore',
 		kaliphate: true,
 		name: 'The Arctic Shore',
-		real: 'Russia’s Arctic coast, from the Yenisei to the Finnish border',
+		real: 'Russia’s Arctic coast, from the Urals to the Finnish border',
 		twin: 'The Volga trade road, where Arab silver reached the Baltic',
 		seat: 'Murmansk',
 		joined: '2066',
@@ -210,12 +199,10 @@ export const REGIONS = [
 		// Wide where it leaves the Emirate, then tapering smoothly west to the Finnish border.
 		ring: smoothBand(
 			[
-				[92, 57],
-				[86, 61.5],
-				[79, 64.6],
-				[71, 66.4],
-				[62, 67.3],
-				[53, 67.2],
+				[70, 60.5],
+				[64, 64.2],
+				[58, 66.4],
+				[52, 67.0],
 				[45, 66.6],
 				[38, 66.2],
 				[32.5, 66.4],
@@ -267,11 +254,13 @@ export const REGIONS = [
 	},
 	{
 		id: 'japan',
+		kaliphate: true,
 		name: 'Japan',
 		real: 'Japan',
-		twin: 'Greece under Rome, then under the Caliphs’ shadow',
+		twin: 'Persia, conquered and then running the empire’s offices',
 		seat: 'Tokyo',
-		text: 'An American client from 1945 until the 2050s. Once the Kaliphate held the coast across the sea and Korean firms owned its shipyards, Tokyo drifted. The bases are still American, but the trade, the money, and the pop charts are Korean. Nobody in either capital says it out loud.',
+		joined: '2056',
+		text: 'An American client from 1945 until the 2050s. Once the Kaliphate held the coast across the sea and Korean firms owned its shipyards, Tokyo came over. The American bases closed one by one. Japanese engineers now run half the Kaliphate’s shipyards and robot towns, the way Persian clerks ran the Caliph’s treasury.',
 		countries: ['JPN']
 	},
 	{
@@ -290,7 +279,7 @@ export const REGIONS = [
 		twin: 'The Khazars, and the steppe khanates after them',
 		seat: 'Moscow, among others',
 		fragments: true,
-		text: 'Russia came apart in the 2050s, after it sold its Pacific coast. Muscovy, Ingria, Idel-Ural, the Don, the Urals, and the rest each have a flag, and each sells something to someone. Together they still stopped the Kaliphate at the Yenisei.',
+		text: 'Russia came apart in the 2050s, after it sold its Pacific coast. Muscovy, Ingria, Idel-Ural, the Don, the Urals, and the rest each have a flag, and each sells something to someone. Together they still stopped the Kaliphate at the Urals.',
 		countries: ['RUS']
 	},
 	{
@@ -512,37 +501,37 @@ const steps = [
 	},
 	{
 		year: '2050',
-		name: 'The Delta',
-		line: 'Shanghai and the granary of the north. South of the Yangtze stays gold.',
-		twin: 'Egypt and Alexandria, 641.',
+		name: 'The line',
+		line: 'The armies stop at the Yellow River. Shandong, Henan, and Shanghai stay Chinese, and the line holds for good.',
+		twin: 'Constantinople, 674–678: the walls that did not fall.',
 		capital: 'Shenyang',
-		view: [120, 38, 3.9],
-		add: { delta: { color: INK.green, alpha: OUTER } }
+		view: [118, 36, 3.9],
+		add: {}
 	},
 	{
 		year: '2056',
 		name: 'Sea and grass',
-		line: 'Russia sells its Pacific coast and breaks apart. The khans sign a treaty, and Japan drifts toward Seoul.',
+		line: 'Russia sells its Pacific coast and breaks apart. Mongolia and Japan come over.',
 		twin: 'North Africa, 670, and Armenia.',
 		capital: 'Shenyang',
 		view: [125, 48, 4.3],
 		add: {
 			sea: { color: INK.green, alpha: OUTER },
-			khan: { color: INK.green, alpha: 0.4 },
-			japan: { color: INK.green, alpha: 0.32, hatch: true },
+			khan: { color: INK.green, alpha: 1 },
+			japan: { color: INK.green, alpha: 1 },
 			russia: { color: INK.russia, alpha: 0.85, fragments: true }
 		}
 	},
 	{
 		year: '2063',
 		name: 'The Arctic',
-		line: 'Robots settle Siberia, and Kaliphate ports run along the Arctic coast to Finland. America looks north.',
+		line: 'Robots settle Siberia to the Urals, and Kaliphate ports run along the Arctic coast to Finland. America looks north.',
 		twin: 'Al-Andalus, 711. The strait is the Bering, and nobody has crossed it yet.',
 		capital: 'Shenyang',
 		view: [175, 62, 4.9],
 		add: {
 			emirate: { color: INK.green, alpha: OUTER },
-			shore: { color: INK.green, alpha: 0.4, hatch: true }
+			shore: { color: INK.green, alpha: 1 }
 		}
 	},
 	{
@@ -554,7 +543,7 @@ const steps = [
 		view: [150, 58, 4.9],
 		add: {
 			emirate: { color: INK.emirate, alpha: 0.85 },
-			shore: { color: INK.emirate, alpha: 0.4, hatch: true }
+			shore: { color: INK.emirate, alpha: 0.85 }
 		}
 	}
 ];
@@ -594,14 +583,14 @@ export const CITIES = [
 	{ name: 'Shenyang', ko: 'Simyang', koFrom: 2, lon: 123.43, lat: 41.8, note: 'Capital, 2044–2079. Damascus.', from: 2, side: 'k', big: true },
 	{ name: 'Harbin', ko: 'Habibin', koFrom: 2, lon: 126.63, lat: 45.75, note: 'The garrison city. Kufa.', from: 2, side: 'k' },
 	{ name: 'Beijing', ko: 'Bukgyeong', koFrom: 3, top: true, lon: 116.41, lat: 39.9, note: 'Capital after 2079. Baghdad.', side: 'c', big: true },
-	{ name: 'Shanghai', ko: 'Sanghae', koFrom: 4, lon: 121.47, lat: 31.23, note: 'The richest and least loyal city. Alexandria.', side: 'c', big: true },
+	{ name: 'Shanghai', lon: 121.47, lat: 31.23, note: 'China’s richest city, just south of the line.', side: 'c', big: true },
 	{ name: 'Vladivostok', ko: 'Haesamwi', koFrom: 5, lon: 131.89, lat: 43.12, note: 'The navy’s home port, under its old Korean name. Kairouan.', side: 'k' },
 	{ name: 'Irkutsk', ko: 'Bukhae', koFrom: 6, lon: 104.28, lat: 52.29, note: 'Named for Baikal, the “North Sea” of the old maps. The rival court after 2079. Córdoba.', from: 6, side: 'k', big: true },
 	{ name: 'Yakutsk', ko: 'Hanseol', koFrom: 6, lon: 129.73, lat: 62.03, note: '“Cold snow.” The largest robot town. Toledo.', from: 6, side: 'k' },
 	{ name: 'Anadyr', ko: 'Dongjin', koFrom: 6, lon: 177.5, lat: 64.73, note: '“East Ford.” The strait watch. Ceuta.', from: 6, side: 'k' },
 	{ name: 'Murmansk', ko: 'Seojin', koFrom: 6, lon: 33.08, lat: 68.97, note: '“West Ford.” The western end of the Northern Sea Road.', from: 6, side: 'k' },
 	{ name: 'Chongqing', lon: 106.55, lat: 29.56, note: 'Capital of China. Isfahan.', side: 'c', big: true },
-	{ name: 'Tokyo', lon: 139.69, lat: 35.68, note: 'Drifting toward Seoul. Athens.', side: 'a', big: true },
+	{ name: 'Tokyo', ko: 'Donggyeong', koFrom: 5, lon: 139.69, lat: 35.68, note: 'The eastern capital, in Seoul’s orbit. Athens.', side: 'k', big: true },
 	{ name: 'Washington', top: true, lon: -77.04, lat: 38.91, note: 'The American capital. Constantinople.', side: 'a', big: true },
 	{ name: 'Anchorage', lon: -149.9, lat: 61.22, note: 'America’s Arctic command.', side: 'a' },
 	{ name: 'Nuuk', lon: -51.72, lat: 64.18, note: 'Capital of American Greenland.', side: 'a' },
@@ -655,19 +644,6 @@ export const ROUTES = [
 			[117.2, 39.13],
 			[116.41, 39.9],
 			[111.75, 40.84]
-		]
-	},
-	{
-		id: 'iron-delta',
-		name: 'The Iron Road',
-		side: 'k',
-		from: 4,
-		points: [
-			[117.2, 39.13],
-			[117.0, 36.65],
-			[117.2, 34.26],
-			[118.8, 32.06],
-			[121.47, 31.23]
 		]
 	},
 	{
