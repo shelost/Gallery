@@ -63,7 +63,7 @@
 		{ id: 'khan', lon: 101.5, lat: 46.2, text: 'Khan’s Protectorate' },
 		{ id: 'china', lon: 103.5, lat: 31.5, text: 'China' },
 		{ id: 'russia', lon: 37, lat: 56.8, text: 'Muscovy' },
-		{ id: 'usa', lon: -99, lat: 40, text: 'American Republic', power: true, crown: true },
+		{ id: 'usa', lon: -99, lat: 40, text: 'America', power: true, crown: true },
 		{ id: 'greenland', lon: -41, lat: 74, text: 'Greenland (U.S.)' },
 		{ id: 'canada', lon: -106, lat: 59, text: 'Canada' },
 		{ id: 'europe', lon: 14, lat: 49, text: 'Europe' },
@@ -615,10 +615,10 @@
 
 	{#if showKey}
 		<ul class="legend panel">
-			<li class="head">The great powers</li>
+			<li class="head">America vs the Kaliphate</li>
 			<li><i style:background={INK.green}></i>The Kaliphate</li>
 			<li><i style:background={INK.emirate}></i>Northern Emirate, after 2079</li>
-			<li><i style:background={INK.red}></i>America</li>
+			<li><i style:background={INK.red}></i>America, Canada, Greenland, Cuba</li>
 			<li><i style:background="#c49aa0"></i>American clients</li>
 			<li class="head">Everyone else</li>
 			<li><i style:background={INK.gold}></i>China</li>

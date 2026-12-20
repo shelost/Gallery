@@ -247,12 +247,23 @@ export const REGIONS = [
 	},
 	{
 		id: 'canada',
+		power: true,
 		name: 'Canada',
-		real: 'Canada, independent on paper',
+		real: 'Canada, American in all but name',
 		twin: 'Rome’s client kingdoms',
 		seat: 'Ottawa',
 		text: 'It has its own flag, parliament, and hockey. Its Arctic islands, its pipelines, and its army answer to Washington. The Northwest Passage runs through its islands, and American ships patrol it.',
 		countries: ['CAN', 'SPM']
+	},
+	{
+		id: 'cuba',
+		power: true,
+		name: 'Cuba',
+		real: 'Cuba',
+		twin: 'Rhodes, the island fortress',
+		seat: 'Havana',
+		text: 'Brought back into the American fold in the 2030s, after the old government fell. Guantánamo grew into the Caribbean’s largest naval base, and Havana is America’s again, for money and for sun.',
+		countries: ['CUB']
 	},
 	{
 		id: 'japan',
@@ -391,7 +402,7 @@ export const REGIONS = [
 		twin: 'The lands beyond the Pillars of Hercules',
 		seat: 'Brasília',
 		text: 'America’s backyard, as it has been for two centuries. Kaliphate container ships call at its ports anyway.',
-		countries: ['MEX', 'GTM', 'BLZ', 'HND', 'SLV', 'NIC', 'CRI', 'PAN', 'CUB', 'HTI', 'DOM', 'JAM', 'BHS', 'TTO', 'BRB', 'GRD', 'VCT', 'LCA', 'ATG', 'DMA', 'KNA', 'COL', 'VEN', 'GUY', 'SUR', 'ECU', 'PER', 'BOL', 'BRA', 'PRY', 'URY', 'ARG', 'CHL']
+		countries: ['MEX', 'GTM', 'BLZ', 'HND', 'SLV', 'NIC', 'CRI', 'PAN', 'HTI', 'DOM', 'JAM', 'BHS', 'TTO', 'BRB', 'GRD', 'VCT', 'LCA', 'ATG', 'DMA', 'KNA', 'COL', 'VEN', 'GUY', 'SUR', 'ECU', 'PER', 'BOL', 'BRA', 'PRY', 'URY', 'ARG', 'CHL']
 	},
 	{
 		id: 'anzac',
@@ -425,7 +436,8 @@ const OUTER = 0.62;
 const WORLD = {
 	usa: { color: INK.red, alpha: 1 },
 	greenland: { color: INK.red, alpha: 1 },
-	canada: { color: INK.red, alpha: 0.42 },
+	canada: { color: INK.red, alpha: 1 },
+	cuba: { color: INK.red, alpha: 1 },
 	japan: { color: INK.red, alpha: 0.5 },
 	europe: { color: INK.europe, alpha: 0.85, fragments: true },
 	china: { color: INK.gold, alpha: 1 },
