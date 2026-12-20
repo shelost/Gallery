@@ -12,6 +12,16 @@ const median = (xs) => { const a = xs.filter((x) => x != null).sort((p, q) => p 
 const dateOf = (iso) => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? String(iso) : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); };
 const sw = (c) => (c ? `<span class="sw" style="background:${esc(c)}"></span>${esc(c)}` : "");
 const cap1 = (s) => String(s || "").replace(/^\s*(make a carousel( about)?:?\s*)/i, "").replace(/^./, (c) => c.toUpperCase());
+/* A carousel remade from one of the creator's reels (ovid-next's remix mode): "Remixed from reel", linking it.
+   Only an Instagram reel url is drawn as a link; the cloud never sends the transcript. */
+const REEL_URL = /^https:\/\/(www\.)?instagram\.com\/(reel|reels|p)\/[\w-]{5,40}\/?$/;
+const shortCount = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n));
+const reelLink = (j, cls = "mj-reel") => {
+  const r = j?.remix;
+  if (r?.kind !== "reel" || !REEL_URL.test(String(r.url || ""))) return "";
+  const plays = Number.isFinite(r.plays) ? ` · ${shortCount(r.plays)} plays` : "";
+  return `<a class="${cls}" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" title="Open the reel this carousel was remade from">Remixed from reel${plays}</a>`;
+};
 async function get(path) {
   try { const r = await fetch(F + path, { cache: "no-cache" }); return r.ok ? await r.text() : null; } catch { return null; }
 }

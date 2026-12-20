@@ -585,6 +585,10 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .mj-x .sp { flex: 1; }
 .mj-g { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
 .mj-baked { padding: 1px 7px; border-radius: 999px; background: var(--soft); }
+.mj-reel { align-self: flex-start; font-size: 11.5px; color: var(--ink3); text-decoration: underline; text-underline-offset: 2px; }
+.mj-reel:hover { color: var(--ink); }
+.cx-reel { flex: none; margin-left: 10px; font-size: 12px; opacity: .75; color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.cx-reel:hover { opacity: 1; }
 .mj-st { display: inline-flex; align-items: center; gap: 6px; color: var(--acc); font-weight: 550; }
 .mj-row.pend.running .mj-st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); animation: breathe 1.4s ease-out infinite; }
 .mj-row.pend.failed .mj-st { color: var(--bad); }
