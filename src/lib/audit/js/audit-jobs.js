@@ -185,6 +185,34 @@ const NOTE_X = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 3.5l5 
 const NOTE_AV = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.25A1.25 1.25 0 0 1 4.25 3h7.5A1.25 1.25 0 0 1 13 4.25v5.5A1.25 1.25 0 0 1 11.75 11H7.5L5 13v-2h-.75A1.25 1.25 0 0 1 3 9.75z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
 /* A note reads as a comment: a small mark, then "Note" and when (receding), then the words in ink. Notes carry no author, so the mark is a glyph, not initials. */
 const noteLi = (f) => `<li data-at="${esc(f.at)}"><span class="mj-note-av">${NOTE_AV}</span><div class="mj-note-b"><span class="mj-note-m"><b>Note</b><time datetime="${esc(f.at)}">${esc(ago(f.at))}</time><button type="button" class="mj-note-x" data-act="unfeedback" aria-label="Delete this note" title="Delete">${NOTE_X}</button></span><p>${esc(f.text)}</p></div></li>`;
+/* ---------- The script review: each slide after the cover, read before the carousel shipped ----------
+   ovid-next's final judge says, for every slide after the cover, whether it ties back to the cover's main
+   point and whether it follows from the slide before (run.json `review`; `gate.cut` is what the gate took
+   out). Read when the row comes near the screen; a run made before the review shows nothing. */
+const reviews = {};
+const reviewSlot = (j) => (j.carousel ? `<div class="mj-rv" data-rv></div>` : "");
+const rvMark = (ok) => `<i class="mj-rv-m ${ok ? "ok" : "no"}" aria-hidden="true"></i>`;
+function reviewHtml(run) {
+  const rv = run?.review;
+  if (!rv?.slides?.length) return "";
+  const bad = rv.slides.filter((v) => !v.tiesBack || !v.follows);
+  const cut = run.gate?.cut || [];
+  const head = bad.length ? `${bad.length === 1 ? "Slide" : "Slides"} ${bad.map((v) => v.slide).join(", ")} ${bad.length === 1 ? "drifts" : "drift"}` : "Every slide ties back and follows";
+  const rows = rv.slides.map((v) => {
+    const ok = v.tiesBack && v.follows;
+    const says = ok ? "" : [!v.tiesBack && "doesn’t tie back to the cover", !v.follows && "doesn’t follow from the slide before"].filter(Boolean).join(", ");
+    return `<li class="${ok ? "ok" : "no"}">${rvMark(ok)}<b>Slide ${v.slide}</b><span>${says ? `${esc(says)}. ` : ""}${esc(v.reason || "")}</span></li>`;
+  }).join("");
+  return `<details class="mj-rv-d"><summary>${rvMark(!bad.length)}<span>Script review · ${esc(head)}${cut.length ? ` · cut ${cut.length === 1 ? "slide" : "slides"} ${esc(cut.join(", "))} of the draft` : ""}</span></summary><ol>${rows}</ol></details>`;
+}
+function loadReview(row, j) {
+  const slot = $("[data-rv]", row);
+  if (!slot) return;
+  const k = jobKey(j);
+  (reviews[k] ??= getJson(`${j.handle}/gens/${j.id}/run.json`).catch(() => null)).then((run) => {
+    if (slot.isConnected) slot.innerHTML = reviewHtml(run);
+  });
+}
 const notesHtml = (j) => `<ul class="mj-notes">${(j.feedback || []).map(noteLi).join("")}</ul>`;
 const fbHtml = () => `<div class="mj-fb" hidden><textarea class="mj-fb-in" rows="2" maxlength="2000" placeholder="What would make this one better?" aria-label="Feedback"></textarea>
   <div class="mj-fb-foot"><span class="mj-fb-hint">↵ to save</span><button type="button" class="mj-fb-b" data-act="fb-cancel">Cancel</button><button type="button" class="mj-fb-b go" data-act="fb-save">Save</button></div></div>`;
