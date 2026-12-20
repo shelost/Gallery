@@ -1,12 +1,14 @@
 <script>
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { CITIES, INK, REGION, REGIONS, STAGES } from './story.js';
+	import { CITIES, EUROPE_NAMES, INK, REGION, REGIONS, STAGES, pieceOf } from './story.js';
 	import { paint, pick, prepare, shapes } from './paint.js';
 
 	let index = $state(STAGES.length - 2);
 	/** @type {string | null} */
 	let selected = $state(null);
+	/** The piece clicked inside a fragmented region: a European country or a Russian successor state. */
+	let place = $state(/** @type {string | null} */ (null));
 	let roads = $state(true);
 	let labels = $state(true);
 	let playing = $state(false);
@@ -18,6 +20,14 @@
 	const stage = $derived(STAGES[index]);
 	const info = $derived(selected ? REGION[selected] : null);
 	const owner = $derived(selected ? stage.fills[selected] : null);
+	/** The piece's own name, when a fragmented region was clicked. */
+	const piece = $derived(
+		!place || !info?.fragments || !owner?.fragments
+			? null
+			: selected === 'russia'
+				? pieceOf(place)
+				: (EUROPE_NAMES[/** @type {keyof typeof EUROPE_NAMES} */ (place)] ?? null)
+	);
 
 	/** @type {HTMLElement} */
 	let figure;
@@ -35,11 +45,16 @@
 	/** Scroll zooms only after a click inside the globe, so the page still scrolls past it. */
 	let engaged = $state(false);
 	let showKey = $state(false);
+	/** Which map: the globe, or a flat map that wraps around sideways. */
+	let mode = $state(/** @type {'globe' | 'flat'} */ ('globe'));
+	/** @type {(next: 'globe' | 'flat') => void} */
+	let setMode = (next) => (mode = next);
 	/** The viewport's width without its scrollbar, so the globe never makes the page scroll sideways. */
 	let vw = $state(0);
 
 	/** Region names that float over the globe, placed by hand. */
 	const NAMES = [
+		{ id: 'north', lon: 125.5, lat: 43.2, text: 'The Kaliphate', power: true, crown: true },
 		{ id: 'emirate', lon: 115, lat: 64, text: 'Northern Emirate', power: true },
 		{ id: 'sea', lon: 136.5, lat: 51.5, text: 'Sea Province' },
 		{ id: 'mukden', lon: 128.5, lat: 47.6, text: 'Mukden' },
@@ -47,9 +62,14 @@
 		{ id: 'grass', lon: 110.5, lat: 43.6, text: 'Grass Marches' },
 		{ id: 'delta', lon: 117.6, lat: 34.6, text: 'Yellow Delta' },
 		{ id: 'khan', lon: 101.5, lat: 46.2, text: 'Khan’s Protectorate' },
-		{ id: 'china', lon: 103.5, lat: 31.5, text: 'Middle Kingdom' },
-		{ id: 'russia', lon: 62, lat: 60, text: 'Russia' },
-		{ id: 'usa', lon: -99, lat: 40, text: 'American Republic', power: true },
+		{ id: 'china', lon: 103.5, lat: 31.5, text: 'China' },
+		{ id: 'russia', lon: 37, lat: 56.8, text: 'Muscovy' },
+		{ id: 'russia', lon: 52, lat: 54.5, text: 'Idel-Ural', min: 5 },
+		{ id: 'russia', lon: 41, lat: 47, text: 'The Don', min: 5 },
+		{ id: 'russia', lon: 63, lat: 59, text: 'The Urals', min: 5 },
+		{ id: 'russia', lon: 78, lat: 56, text: 'West Siberia', min: 5 },
+		{ id: 'russia', lon: 32, lat: 59.5, text: 'Ingria', min: 5 },
+		{ id: 'usa', lon: -99, lat: 40, text: 'American Republic', power: true, crown: true },
 		{ id: 'greenland', lon: -41, lat: 74, text: 'Greenland (U.S.)' },
 		{ id: 'canada', lon: -106, lat: 59, text: 'Canada' },
 		{ id: 'europe', lon: 14, lat: 49, text: 'Europe' },
@@ -59,6 +79,8 @@
 		{ id: 'tibet', lon: 88, lat: 32.2, text: 'Tibet', min: 3 },
 		{ id: 'eturk', lon: 84, lat: 41.2, text: 'East Turkestan', min: 3 },
 		{ id: 'turkey', lon: 35, lat: 39, text: 'Turkey' },
+		{ id: 'iran', lon: 54, lat: 32.5, text: 'Iran' },
+		{ id: 'iranic', lon: 67, lat: 34, text: 'Iranic sphere' },
 		{ id: 'turkic', lon: 66, lat: 45.5, text: 'Turkic States' },
 		{ id: 'india', lon: 79, lat: 22, text: 'India' },
 		{ id: 'arab', lon: 22, lat: 26, text: 'Arab League' },
@@ -105,6 +127,7 @@
 		// Repaint whenever the step, the selection, or the roads change.
 		void index;
 		void selected;
+		void place;
 		void roads;
 		repaint();
 	});
@@ -121,9 +144,10 @@
 		window.addEventListener('resize', measure);
 
 		(async () => {
-			const [THREE, { OrbitControls }, atlas] = await Promise.all([
+			const [THREE, { OrbitControls }, { MapControls }, atlas] = await Promise.all([
 				import('three'),
 				import('three/examples/jsm/controls/OrbitControls.js'),
+				import('three/examples/jsm/controls/MapControls.js'),
 				import('./atlas.json')
 			]);
 			if (!alive) return;
@@ -184,6 +208,73 @@
 				return new THREE.Vector3(r * Math.cos(b) * Math.cos(a), r * Math.sin(b), -r * Math.cos(b) * Math.sin(a));
 			};
 
+			// The flat map: three copies of the world side by side, so panning never runs out.
+			// One map unit is 90°, so the world is 4 wide and 2 tall.
+			const flatScene = new THREE.Scene();
+			const flatCam = new THREE.OrthographicCamera(-2, 2, 1, -1, -10, 10);
+			flatCam.position.set(0, 0, 5);
+			const sheet = new THREE.PlaneGeometry(4, 2);
+			const flatMat = new THREE.MeshBasicMaterial({ map: texture });
+			/** @type {any[]} */
+			const copies = [];
+			for (const dx of [-4, 0, 4]) {
+				const copy = new THREE.Mesh(sheet, flatMat);
+				copy.position.x = dx;
+				flatScene.add(copy);
+				copies.push(copy);
+			}
+			const map = new MapControls(flatCam, renderer.domElement);
+			map.enableRotate = false;
+			map.screenSpacePanning = true;
+			map.enableDamping = true;
+			map.dampingFactor = 0.12;
+			map.zoomToCursor = true;
+			map.minZoom = 1;
+			map.maxZoom = 40;
+			map.enabled = false;
+			/** At zoom 1 the map fills the height, pole to pole; sideways it wraps, so a narrow screen pans. */
+			const frustum = () => {
+				const a = mount.clientWidth / Math.max(1, mount.clientHeight);
+				const halfH = 1;
+				flatCam.left = -halfH * a;
+				flatCam.right = halfH * a;
+				flatCam.top = halfH;
+				flatCam.bottom = -halfH;
+				flatCam.updateProjectionMatrix();
+			};
+			/** Keep the camera over the middle copy and the map's top and bottom in view. */
+			const clampFlat = () => {
+				const halfH = flatCam.top / flatCam.zoom;
+				const room = Math.max(0, 1 - halfH);
+				const y = Math.max(-room, Math.min(room, map.target.y));
+				let x = map.target.x;
+				if (x > 2) x -= 4;
+				if (x < -2) x += 4;
+				const dx = x - map.target.x;
+				const dy = y - map.target.y;
+				if (dx || dy) {
+					map.target.x += dx;
+					map.target.y += dy;
+					flatCam.position.x += dx;
+					flatCam.position.y += dy;
+				}
+			};
+			const flatZoomFor = (/** @type {number} */ dist) => Math.max(1, Math.min(map.maxZoom, 6 / dist));
+			/** Where the middle of the screen is, in degrees, in whichever map is showing. */
+			const centre = () => {
+				if (mode === 'flat') {
+					let lon = map.target.x * 90;
+					if (lon > 180) lon -= 360;
+					if (lon < -180) lon += 360;
+					return { lon, lat: map.target.y * 90 };
+				}
+				const p = camera.position.clone().normalize();
+				return {
+					lon: (Math.atan2(-p.z, p.x) * 180) / Math.PI,
+					lat: (Math.asin(p.y) * 180) / Math.PI
+				};
+			};
+
 			const controls = new OrbitControls(camera, renderer.domElement);
 			controls.enableDamping = true;
 			controls.dampingFactor = 0.08;
@@ -194,11 +285,20 @@
 			controls.enableZoom = false;
 			const unroot = $effect.root(() => {
 				$effect(() => {
-					controls.enableZoom = engaged || full || touch;
+					const zoomable = engaged || full || touch;
+					controls.enableZoom = zoomable;
+					map.enableZoom = zoomable;
+					controls.enabled = mode === 'globe';
+					map.enabled = mode === 'flat';
 				});
 			});
 			zoom = (factor) => {
 				flight = null;
+				if (mode === 'flat') {
+					flatCam.zoom = Math.max(map.minZoom, Math.min(map.maxZoom, flatCam.zoom / factor));
+					flatCam.updateProjectionMatrix();
+					return;
+				}
 				const d = Math.min(controls.maxDistance, Math.max(controls.minDistance, camera.position.length() * factor));
 				camera.position.setLength(d);
 			};
@@ -213,8 +313,25 @@
 
 			/** @type {{ from: any, to: any, d0: number, d1: number, start: number } | null} */
 			let flight = null;
+			/** @type {{ x0: number, y0: number, x1: number, y1: number, z0: number, z1: number, start: number } | null} */
+			let glide2d = null;
 			fly = ([lon, lat, near]) => {
 				const dist = fit(near);
+				if (mode === 'flat') {
+					let x = lon / 90;
+					while (x - map.target.x > 2) x -= 4;
+					while (x - map.target.x < -2) x += 4;
+					glide2d = {
+						x0: map.target.x,
+						y0: map.target.y,
+						x1: x,
+						y1: lat / 90,
+						z0: flatCam.zoom,
+						z1: flatZoomFor(dist),
+						start: prefersReducedMotion.current ? -1e9 : performance.now()
+					};
+					return;
+				}
 				const to = vec(lon, lat, 1);
 				if (prefersReducedMotion.current) {
 					camera.position.copy(to.multiplyScalar(dist));
@@ -229,15 +346,35 @@
 				};
 			};
 			controls.addEventListener('start', () => (flight = null));
+			map.addEventListener('start', () => (glide2d = null));
+
+			setMode = (next) => {
+				if (next === mode) return;
+				const here = centre();
+				const dist = mode === 'globe' ? camera.position.length() : 6 / flatCam.zoom;
+				mode = next;
+				flight = null;
+				glide2d = null;
+				if (next === 'flat') {
+					frustum();
+					map.target.set(here.lon / 90, here.lat / 90, 0);
+					flatCam.position.set(here.lon / 90, here.lat / 90, 5);
+					flatCam.zoom = flatZoomFor(dist);
+					flatCam.updateProjectionMatrix();
+				} else {
+					camera.position.copy(vec(here.lon, here.lat, Math.max(controls.minDistance, Math.min(controls.maxDistance, dist))));
+				}
+				hover = null;
+			};
 
 			repaint = () => {
-				paint(ctx, s, STAGES[index], index, { selected, roads });
+				paint(ctx, s, STAGES[index], index, { selected, place, roads });
 				texture.needsUpdate = true;
 			};
 			repaint();
 
 			// Labels: one element per city and region name, moved every frame.
-			/** @type {{ el: HTMLElement, p: any, kind: string, from: number, id?: string, big?: boolean, top?: boolean, min?: number }[]} */
+			/** @type {{ el: HTMLElement, lon: number, lat: number, p: any, kind: string, from: number, id?: string, big?: boolean, top?: boolean, min?: number }[]} */
 			const tags = [];
 			for (const city of CITIES) {
 				const el = document.createElement('div');
@@ -245,14 +382,14 @@
 				el.innerHTML = `<i></i><span>${city.name}</span>`;
 				el.title = city.note;
 				overlay.appendChild(el);
-				tags.push({ el, p: vec(city.lon, city.lat, 1.001), kind: 'city', from: city.from ?? 0, big: city.big || city.star, top: city.top || city.star });
+				tags.push({ el, lon: city.lon, lat: city.lat, p: vec(city.lon, city.lat, 1.001), kind: 'city', from: city.from ?? 0, big: city.big || city.star, top: city.top || city.star });
 			}
 			for (const name of NAMES) {
 				const el = document.createElement('div');
-				el.className = `tag name${/arctic|pacific|equator/.test(name.id) ? ' ocean' : ''}${name.power ? ' power' : ''}`;
+				el.className = `tag name${/arctic|pacific|equator/.test(name.id) ? ' ocean' : ''}${name.power ? ' power' : ''}${name.crown ? ' crown' : ''}`;
 				el.textContent = name.text;
 				overlay.appendChild(el);
-				tags.push({ el, p: vec(name.lon, name.lat, 1.001), kind: 'name', from: name.min ?? 0, id: name.id });
+				tags.push({ el, lon: name.lon, lat: name.lat, p: vec(name.lon, name.lat, 1.001), kind: 'name', from: name.min ?? 0, id: name.id });
 			}
 
 			const ray = new THREE.Raycaster();
@@ -261,6 +398,12 @@
 			const locate = (e) => {
 				const box = renderer.domElement.getBoundingClientRect();
 				ndc.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1);
+				if (mode === 'flat') {
+					ray.setFromCamera(ndc, flatCam);
+					const flatHit = ray.intersectObjects(copies)[0];
+					if (!flatHit?.uv) return null;
+					return pick(world, STAGES[index], flatHit.uv.x * 360 - 180, flatHit.uv.y * 180 - 90);
+				}
 				ray.setFromCamera(ndc, camera);
 				const hit = ray.intersectObject(globe)[0];
 				if (!hit) return null;
@@ -280,7 +423,9 @@
 			const onUp = (/** @type {PointerEvent} */ e) => {
 				if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
 				const found = locate(e);
-				selected = found?.region && found.region !== selected ? found.region : null;
+				const same = found?.region === selected && (!REGION[selected ?? '']?.fragments || found?.place === place);
+				selected = found?.region && !same ? found.region : null;
+				place = selected ? (found?.place ?? null) : null;
 				stop();
 			};
 			const onMove = (/** @type {PointerEvent} */ e) => (pending = e);
@@ -300,6 +445,7 @@
 				renderer.setSize(w, h, false);
 				camera.aspect = w / h;
 				camera.updateProjectionMatrix();
+				frustum();
 			};
 			const ro = new ResizeObserver(resize);
 			ro.observe(mount);
@@ -326,11 +472,29 @@
 					camera.position.copy(dir.multiplyScalar(flight.d0 + (flight.d1 - flight.d0) * t + lift));
 					if (raw >= 1) flight = null;
 				}
-				const dist = camera.position.length();
-				controls.rotateSpeed = Math.min(0.9, 0.25 + (dist - 1) * 0.3);
-				controls.zoomSpeed = Math.min(0.9, 0.3 + (dist - 1) * 0.3);
-				controls.update();
-				renderer.render(scene, camera);
+				const flat = mode === 'flat';
+				if (flat && glide2d) {
+					const raw = Math.min(1, (performance.now() - glide2d.start) / 1400);
+					const t = glide(raw);
+					const x = glide2d.x0 + (glide2d.x1 - glide2d.x0) * t;
+					const y = glide2d.y0 + (glide2d.y1 - glide2d.y0) * t;
+					map.target.set(x, y, 0);
+					flatCam.position.set(x, y, 5);
+					flatCam.zoom = glide2d.z0 + (glide2d.z1 - glide2d.z0) * t;
+					flatCam.updateProjectionMatrix();
+					if (raw >= 1) glide2d = null;
+				}
+				const dist = flat ? 6 / flatCam.zoom : camera.position.length();
+				if (flat) {
+					map.update();
+					clampFlat();
+					renderer.render(flatScene, flatCam);
+				} else {
+					controls.rotateSpeed = Math.min(0.9, 0.25 + (dist - 1) * 0.3);
+					controls.zoomSpeed = Math.min(0.9, 0.3 + (dist - 1) * 0.3);
+					controls.update();
+					renderer.render(scene, camera);
+				}
 
 				if (pending) {
 					const e = pending;
@@ -351,8 +515,20 @@
 						show = Boolean(STAGES[index].fills[tag.id]) && (tag.id !== 'south' || near);
 					}
 					if (show && tag.kind === 'city' && !tag.top) show = tag.big ? dist < 3.6 : dist < 2.4;
-					if (show && tag.kind === 'name' && !tag.id?.match(/arctic|pacific|equator|usa|canada|greenland|emirate|russia|china|india|arab|africa|latam|turkic|asean/)) show = dist < 4.4;
-					if (show) {
+					if (show && tag.kind === 'name' && !tag.id?.match(/arctic|pacific|equator|north|iran|usa|canada|greenland|emirate|russia|china|india|arab|africa|latam|turkic|asean/)) show = dist < 4.4;
+					if (show && flat) {
+						let x = tag.lon / 90;
+						while (x - map.target.x > 2) x -= 4;
+						while (x - map.target.x < -2) x += 4;
+						v.set(x, tag.lat / 90, 0).project(flatCam);
+						const sx = (v.x * 0.5 + 0.5) * w;
+						const sy = (-v.y * 0.5 + 0.5) * h;
+						if (sx < -40 || sx > w + 40 || sy < -20 || sy > h + 20) show = false;
+						else {
+							tag.el.style.transform = `translate(${sx}px, ${sy}px)`;
+							tag.el.style.opacity = '1';
+						}
+					} else if (show) {
 						toCam.copy(camera.position).sub(tag.p);
 						const facing = toCam.normalize().dot(tag.p.clone().normalize());
 						if (facing < 0.08) show = false;
@@ -411,8 +587,9 @@
 
 	<aside class="card panel" aria-live="polite">
 		{#if info}
-			<button type="button" class="close" aria-label="Close" onclick={() => (selected = null)}>×</button>
+			<button type="button" class="close" aria-label="Close" onclick={() => ((selected = null), (place = null))}>×</button>
 			<span class="swatch" style:background={owner ? owner.color : INK.land}></span>
+			{#if piece}<p class="piece">{piece}, one of</p>{/if}
 			<h3>{info.name}</h3>
 			<p class="real">{info.real}</p>
 			<dl>
@@ -427,7 +604,7 @@
 			<p>{info.text}</p>
 		{:else}
 			<p class="hint">
-				Drag to turn the globe. Click a territory to read its entry. {full ? 'Scroll' : 'Click the globe, then scroll'} or pinch to zoom.
+				{mode === 'flat' ? 'Drag to move the map.' : 'Drag to turn the globe.'} Click a territory to read its entry. {full ? 'Scroll' : `Click the ${mode === 'flat' ? 'map' : 'globe'}, then scroll`} or pinch to zoom.
 			</p>
 		{/if}
 	</aside>
@@ -447,8 +624,9 @@
 			<li><i style:background="#c49aa0"></i>American clients</li>
 			<li class="head">Everyone else</li>
 			<li><i style:background={INK.gold}></i>China</li>
-			<li><i style:background={INK.steppe}></i>Russia</li>
-			<li><i style:background={INK.pink}></i>Europe</li>
+			<li><i class="shades r"></i>Russia’s successor states</li>
+			<li><i class="shades e"></i>Europe, country by country</li>
+			<li><i style:background={INK.iran}></i>Iran and the Iranic sphere</li>
 			<li><i style:background={INK.turkic}></i>Turkey and the Turkic states</li>
 			<li><i style:background={INK.india}></i>India</li>
 			<li><i style:background={INK.arab}></i>Arab League</li>
@@ -485,6 +663,10 @@
 			{/each}
 		</ol>
 		<div class="tools">
+			<span class="modes" role="group" aria-label="Map">
+				<button type="button" aria-pressed={mode === 'globe'} onclick={() => setMode('globe')}>Globe</button>
+				<button type="button" aria-pressed={mode === 'flat'} onclick={() => setMode('flat')}>2D map</button>
+			</span>
 			<button type="button" aria-pressed={showKey} onclick={() => (showKey = !showKey)}>Key</button>
 			<button type="button" aria-pressed={roads} onclick={() => (roads = !roads)}>Roads</button>
 			<button type="button" aria-pressed={labels} onclick={() => (labels = !labels)}>Labels</button>
@@ -821,6 +1003,27 @@
 		text-transform: uppercase;
 	}
 
+	.legend i.shades.r {
+		background: linear-gradient(90deg, #b48f9c 0 33%, #c3a0a0 33% 66%, #a88a9f 66%);
+	}
+
+	.legend i.shades.e {
+		background: linear-gradient(90deg, #d9a3b0 0 33%, #e4b2a8 33% 66%, #cf9cb6 66%);
+	}
+
+	.card .piece {
+		margin: 0;
+		font-size: 0.78rem;
+		opacity: 0.7;
+	}
+
+	.overlay :global(.name.crown) {
+		font-size: 1.2rem;
+		letter-spacing: 0.22em;
+		color: #fff7e0;
+		text-shadow: 0 0 6px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 0, 0, 0.6);
+	}
+
 	.legend i.hatch {
 		background: repeating-linear-gradient(-45deg, #0f4d2a 0 2px, #a9c7b2 2px 5px);
 	}
@@ -946,6 +1149,19 @@
 
 	.tools button {
 		padding: 0.45rem 0.6rem;
+	}
+
+	.modes {
+		display: flex;
+		margin-right: 0.35rem;
+		padding: 0.15rem;
+		border-radius: 8px;
+		background: rgba(255, 255, 255, 0.06);
+	}
+
+	.modes button[aria-pressed='true'] {
+		background: #2f7d51;
+		color: #fff;
 	}
 
 	.tools button:hover,

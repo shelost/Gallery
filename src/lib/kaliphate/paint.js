@@ -2,7 +2,7 @@
  * Paints the globe's skin: an equirectangular canvas, west edge at 180°W, that three.js wraps
  * around a sphere. Also answers which territory a longitude and latitude fall in.
  */
-import { INK, REGIONS, ROUTES } from './story.js';
+import { INK, REGIONS, ROUTES, pieceOf } from './story.js';
 
 /** @typedef {{ pts: Float32Array, x0: number, x1: number, y0: number, y1: number }} Ring */
 /** @typedef {{ countries: Record<string, number[][]>, units: { iso: string, name: string, rings: number[][] }[], lakes: number[][], rivers: number[][] }} Atlas */
@@ -150,6 +150,24 @@ export function shapes(world, W, H) {
 		(ringsByRegion[country.region] ??= []).push(...country.rings);
 	}
 	for (const [id, rings] of Object.entries(ringsByRegion)) byRegion[id] = trace(rings, W, H);
+	/** The pieces of a fragmented region, each painted its own shade: Europe by country, Russia by successor state. */
+	/** @type {Record<string, { key: string, path: Path2D }[]>} */
+	const pieces = {};
+	for (const region of REGIONS) {
+		if (!region.fragments) continue;
+		/** @type {Record<string, Ring[]>} */
+		const groups = {};
+		if (region.id === 'russia') {
+			for (const unit of world.units) {
+				if (unit.iso === 'RUS') (groups[pieceOf(unit.name)] ??= []).push(...unit.rings);
+			}
+		} else {
+			for (const country of world.countries) {
+				if (country.region === region.id) (groups[country.iso] ??= []).push(...country.rings);
+			}
+		}
+		pieces[region.id] = Object.entries(groups).map(([key, rings]) => ({ key, path: trace(rings, W, H) }));
+	}
 	/** @type {Record<string, { band: Path2D, clip: Path2D }>} */
 	const bands = {};
 	for (const band of world.bands) {
@@ -164,6 +182,7 @@ export function shapes(world, W, H) {
 		borders: world.countries.map((country) => trace(country.rings, W, H)),
 		provinces: trace(world.units.flatMap((unit) => unit.rings), W, H),
 		byRegion,
+		pieces,
 		lakes: trace(world.lakes, W, H),
 		rivers: trace(world.rivers, W, H, false),
 		routes: Object.fromEntries(ROUTES.map((route) => [route.id, line(route.points, W, H)]))
@@ -181,6 +200,47 @@ function mix(hex, alpha) {
 	return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
 }
 
+/**
+ * A neighbor's shade of the same color: the hue and lightness nudged by a hash of the key.
+ * @param {string} hex
+ * @param {string} key
+ */
+function shade(hex, key) {
+	let h = 2166136261;
+	for (const ch of key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+	const u = ((h >>> 0) % 1000) / 1000;
+	const w = ((h >>> 10) % 1000) / 1000;
+	const n = parseInt(hex.slice(1), 16);
+	let r = ((n >> 16) & 255) / 255;
+	let g = ((n >> 8) & 255) / 255;
+	let b = (n & 255) / 255;
+	const max = Math.max(r, g, b);
+	const min = Math.min(r, g, b);
+	let hue = 0;
+	let sat = 0;
+	let lit = (max + min) / 2;
+	if (max !== min) {
+		const d = max - min;
+		sat = lit > 0.5 ? d / (2 - max - min) : d / (max + min);
+		hue = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+		hue /= 6;
+	}
+	hue = (hue + (u - 0.5) * 0.12 + 1) % 1;
+	lit = Math.max(0, Math.min(1, lit + (w - 0.5) * 0.16));
+	sat = Math.max(0, Math.min(1, sat + (u - 0.5) * 0.12));
+	const q = lit < 0.5 ? lit * (1 + sat) : lit + sat - lit * sat;
+	const p = 2 * lit - q;
+	const f = (/** @type {number} */ t) => {
+		t = (t + 1) % 1;
+		if (t < 1 / 6) return p + (q - p) * 6 * t;
+		if (t < 1 / 2) return q;
+		if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+		return p;
+	};
+	const hx = (/** @type {number} */ v) => Math.round(v * 255).toString(16).padStart(2, '0');
+	return `#${hx(f(hue + 1 / 3))}${hx(f(hue))}${hx(f(hue - 1 / 3))}`;
+}
+
 /** @param {string} hex @param {number} f */
 function darken(hex, f) {
 	const a = parseInt(hex.slice(1), 16);
@@ -193,7 +253,7 @@ function darken(hex, f) {
  * @param {Shapes} s
  * @param {import('./story.js').Stage} stage
  * @param {number} stageIndex
- * @param {{ selected: string | null, roads: boolean }} opts
+ * @param {{ selected: string | null, place?: string | null, roads: boolean }} opts
  */
 export function paint(ctx, s, stage, stageIndex, opts) {
 	const { W, H } = s;
@@ -245,39 +305,83 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 	ctx.fillStyle = INK.land;
 	ctx.fill(s.land, 'evenodd');
 
-	// Everyone else first, then the Kaliphate's bands of influence, then its provinces on top.
-	const rank = (/** @type {import('./story.js').Region} */ r) => (r.kaliphate ? (r.ring ? 1 : 2) : 0);
+	// Everyone else first, then the Kaliphate's bands of influence, then the two great powers on
+	// top, each wrapped in a glow so they read as the world's two powers.
+	const rank = (/** @type {import('./story.js').Region} */ r) => (r.kaliphate ? (r.ring ? 1 : 2) : r.power ? 2 : 0);
 	const order = [...REGIONS].sort((a, b) => rank(a) - rank(b));
+	/** @param {import('./story.js').Region} r @param {import('./story.js').Fill} f */
+	const great = (r, f) => (r.kaliphate || r.power) && !r.ring && !f.hatch && f.alpha >= 0.5;
+
+	/** Diagonal lines over a path: the mark for influence, not rule. */
+	const hatch = (/** @type {Path2D} */ path, /** @type {string} */ color) => {
+		ctx.save();
+		ctx.clip(path, 'evenodd');
+		ctx.strokeStyle = darken(color, 0.8);
+		ctx.globalAlpha = 0.55;
+		ctx.lineWidth = 1.6 * px;
+		ctx.beginPath();
+		for (let x = -H; x < W; x += 9 * px) {
+			ctx.moveTo(x, H);
+			ctx.lineTo(x + H, 0);
+		}
+		ctx.stroke();
+		ctx.restore();
+	};
+
+	let glowed = false;
 	for (const region of order) {
 		const fill = stage.fills[region.id];
-		if (fill && s.bands[region.id]) {
+		if (!fill) continue;
+		if (!glowed && rank(region) === 2) {
+			glowed = true;
+			ctx.save();
+			ctx.strokeStyle = 'rgba(255, 226, 150, 0.6)';
+			ctx.lineWidth = 16 * px;
+			for (const r of order) {
+				const f = stage.fills[r.id];
+				if (f && great(r, f) && s.byRegion[r.id]) ctx.stroke(s.byRegion[r.id]);
+			}
+			ctx.strokeStyle = 'rgba(255, 244, 214, 0.85)';
+			ctx.lineWidth = 7 * px;
+			for (const r of order) {
+				const f = stage.fills[r.id];
+				if (f && great(r, f) && s.byRegion[r.id]) ctx.stroke(s.byRegion[r.id]);
+			}
+			ctx.restore();
+		}
+		if (s.bands[region.id]) {
 			const { band, clip } = s.bands[region.id];
 			ctx.save();
 			ctx.clip(clip, 'evenodd');
 			ctx.fillStyle = mix(fill.color, fill.alpha);
 			ctx.fill(band);
-			ctx.clip(band);
-			ctx.strokeStyle = darken(fill.color, 0.8);
-			ctx.globalAlpha = 0.55;
-			ctx.lineWidth = 1.6 * px;
-			ctx.beginPath();
-			for (let x = -H; x < W; x += 9 * px) {
-				ctx.moveTo(x, H);
-				ctx.lineTo(x + H, 0);
-			}
-			ctx.stroke();
+			ctx.restore();
+			ctx.save();
+			ctx.clip(clip, 'evenodd');
+			hatch(band, fill.color);
 			ctx.restore();
 			continue;
 		}
+		if (fill.fragments && s.pieces[region.id]) {
+			for (const piece of s.pieces[region.id]) {
+				ctx.fillStyle = mix(shade(fill.color, piece.key), fill.alpha);
+				ctx.fill(piece.path, 'evenodd');
+				ctx.strokeStyle = 'rgba(70,40,50,0.45)';
+				ctx.lineWidth = 1.4 * px;
+				ctx.stroke(piece.path);
+			}
+			continue;
+		}
 		const path = s.byRegion[region.id];
-		if (!fill || !path) continue;
-		if (region.kaliphate || region.power) {
-			ctx.strokeStyle = darken(fill.color, 0.62);
-			ctx.lineWidth = 3.2 * px;
+		if (!path) continue;
+		if (great(region, fill)) {
+			ctx.strokeStyle = darken(fill.color, 0.55);
+			ctx.lineWidth = 4.2 * px;
 			ctx.stroke(path);
 		}
 		ctx.fillStyle = mix(fill.color, fill.alpha);
 		ctx.fill(path, 'evenodd');
+		if (fill.hatch) hatch(path, fill.color);
 	}
 
 	ctx.strokeStyle = 'rgba(60,45,30,0.16)';
@@ -293,7 +397,11 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 	ctx.lineWidth = 1 * px;
 	ctx.stroke(s.rivers);
 
-	const chosen = opts.selected ? (s.byRegion[opts.selected] ?? s.bands[opts.selected]?.band) : null;
+	const piece =
+		opts.selected && opts.place && s.pieces[opts.selected]
+			? s.pieces[opts.selected].find((p) => p.key === (opts.selected === 'russia' ? pieceOf(opts.place) : opts.place))?.path
+			: null;
+	const chosen = opts.selected ? (piece ?? s.byRegion[opts.selected] ?? s.bands[opts.selected]?.band) : null;
 	if (chosen) {
 		ctx.save();
 		if (opts.selected && s.bands[opts.selected]) ctx.clip(s.bands[opts.selected].clip, 'evenodd');

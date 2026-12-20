@@ -20,7 +20,10 @@ export const INK = {
 	asean: '#6f7fc4',
 	africa: '#9c8db0',
 	latam: '#b07a5a',
-	tibet: '#7d7a8c'
+	tibet: '#7d7a8c',
+	europe: '#d9a3b0',
+	russia: '#b48f9c',
+	iran: '#2d4f9e'
 };
 
 /**
@@ -37,7 +40,8 @@ export const INK = {
  *   kaliphate?: boolean,
  *   power?: boolean,
  *   ring?: [number, number][],
- *   inside?: string
+ *   inside?: string,
+ *   fragments?: boolean
  * }} Region
  */
 
@@ -124,12 +128,12 @@ export const REGIONS = [
 		id: 'delta',
 		kaliphate: true,
 		name: 'The Yellow Delta',
-		real: 'Shandong, Henan, Jiangsu, and Shanghai',
+		real: 'Henan, Jiangsu, and Shanghai',
 		twin: 'Egypt',
 		seat: 'Shanghai',
 		joined: '2050',
-		text: 'The granary and the counting house. It has more people than the rest of the Kaliphate put together, and it never stopped thinking of itself as Chinese. Shanghai is the Kaliphate’s Alexandria: its richest city, and its least loyal.',
-		units: ['CHN:Shandong', 'CHN:Henan', 'CHN:Jiangsu', 'CHN:Shanghai']
+		text: 'The granary and the counting house. Shandong, across the gulf, stayed Chinese and still faces it. It has more people than the rest of the Kaliphate put together, and it never stopped thinking of itself as Chinese. Shanghai is the Kaliphate’s Alexandria: its richest city, and its least loyal.',
+		units: ['CHN:Henan', 'CHN:Jiangsu', 'CHN:Shanghai']
 	},
 	{
 		id: 'khan',
@@ -223,9 +227,9 @@ export const REGIONS = [
 		id: 'japan',
 		name: 'Japan',
 		real: 'Japan',
-		twin: 'Greece under Rome',
+		twin: 'Greece under Rome, then under the Caliphs’ shadow',
 		seat: 'Tokyo',
-		text: 'An American client since 1945, and the Kaliphate’s oldest grudge.',
+		text: 'An American client from 1945 until the 2050s. Once the Kaliphate held the coast across the sea and Korean firms owned its shipyards, Tokyo drifted. The bases are still American, but the trade, the money, and the pop charts are Korean. Nobody in either capital says it out loud.',
 		countries: ['JPN']
 	},
 	{
@@ -239,8 +243,8 @@ export const REGIONS = [
 	},
 	{
 		id: 'china',
-		name: 'The Middle Kingdom',
-		real: 'Southern and western China',
+		name: 'China',
+		real: 'China, without its north, Tibet, or Xinjiang',
 		twin: 'Persia',
 		seat: 'Chongqing',
 		text: 'Never taken. It lost its north and kept its language, its cooking, and its claim to be the real China. Kaliphate officials still learn to write its characters, the way Arab officials learned Persian.',
@@ -248,20 +252,22 @@ export const REGIONS = [
 	},
 	{
 		id: 'russia',
-		name: 'Russia',
+		name: 'Russia’s successor states',
 		real: 'European Russia and western Siberia',
-		twin: 'The Khazars',
-		seat: 'Moscow',
-		text: 'It lost the East and turned west. A hard northern power that stopped the Kaliphate at the Yenisei.',
+		twin: 'The Khazars, and the steppe khanates after them',
+		seat: 'Moscow, among others',
+		fragments: true,
+		text: 'Russia came apart in the 2050s, after it sold its Pacific coast. Muscovy, Ingria, Idel-Ural, the Don, the Urals, and the rest each have a flag, and each sells something to someone. Together they still stopped the Kaliphate at the Yenisei.',
 		countries: ['RUS']
 	},
 	{
 		id: 'europe',
 		name: 'Europe',
 		real: 'The European Union and its neighbors',
+		fragments: true,
 		twin: 'Western Rome',
 		seat: 'Brussels',
-		text: 'Older, richer, crowded, and no longer the center of anything. It sells to both sides.',
+		text: 'Older, richer, crowded, and no longer the center of anything. The Union loosened into a few dozen states that agree on trade and little else. Each sells to both sides.',
 		countries: ['GBR', 'IRL', 'FRA', 'ESP', 'PRT', 'DEU', 'ITA', 'NLD', 'BEL', 'LUX', 'CHE', 'AUT', 'DNK', 'NOR', 'SWE', 'FIN', 'ISL', 'POL', 'CZE', 'SVK', 'HUN', 'SVN', 'HRV', 'ROU', 'BGR', 'GRC', 'CYP', 'MLT', 'EST', 'LVA', 'LTU', 'BIH', 'SRB', 'MNE', 'MKD', 'ALB', 'KOS', 'FRO', 'AND', 'MCO', 'SMR', 'VAT', 'LIE', 'IMN', 'JEY', 'GGY', 'ALD', 'UKR', 'MDA']
 	},
 	{
@@ -310,6 +316,24 @@ export const REGIONS = [
 		seat: 'New Delhi',
 		text: 'The most populous country on Earth, and neither side’s client. It buys American chips and Kaliphate robots and lets both think they are winning it over.',
 		countries: ['IND', 'KAS']
+	},
+	{
+		id: 'iran',
+		name: 'Iran',
+		real: 'Iran',
+		twin: 'Persia, which outlived the Caliphate',
+		seat: 'Tehran',
+		text: 'The center of the Iranic world. It watched one Caliphate conquer it long ago and is in no hurry to meet another. It leads a loose sphere of Persian-speaking states and plays the Turks, the Arabs, and both great powers against each other.',
+		countries: ['IRN']
+	},
+	{
+		id: 'iranic',
+		name: 'The Iranic sphere',
+		real: 'Afghanistan and Tajikistan',
+		twin: 'Khorasan and the Persianate east',
+		seat: 'Tehran, informally',
+		text: 'States that speak Persian or its cousins and look to Tehran for culture if not for orders. Where the Iranic and Turkic spheres meet, in Central Asia, the border is a matter of language more than of maps.',
+		countries: ['AFG', 'TJK']
 	},
 	{
 		id: 'arab',
@@ -361,7 +385,7 @@ export const REGIONS = [
 export const REGION = Object.fromEntries(REGIONS.map((region) => [region.id, region]));
 
 /**
- * @typedef {{ color: string, alpha: number }} Fill
+ * @typedef {{ color: string, alpha: number, hatch?: boolean, fragments?: boolean }} Fill
  * @typedef {{
  *   year: string,
  *   name: string,
@@ -382,9 +406,11 @@ const WORLD = {
 	canada: { color: INK.red, alpha: 0.42 },
 	japan: { color: INK.red, alpha: 0.5 },
 	taiwan: { color: INK.red, alpha: 1 },
-	europe: { color: INK.pink, alpha: 0.85 },
+	europe: { color: INK.europe, alpha: 0.85, fragments: true },
 	china: { color: INK.gold, alpha: 1 },
-	russia: { color: INK.steppe, alpha: 0.85 },
+	russia: { color: INK.russia, alpha: 0.85 },
+	iran: { color: INK.iran, alpha: 0.75 },
+	iranic: { color: INK.iran, alpha: 0.38 },
 	turkey: { color: INK.turkic, alpha: 0.85 },
 	turkic: { color: INK.turkic, alpha: 0.4 },
 	india: { color: INK.india, alpha: 0.6 },
@@ -463,13 +489,15 @@ const steps = [
 	{
 		year: '2056',
 		name: 'Sea and grass',
-		line: 'Russia’s Pacific coast is bought, and the khans sign a treaty.',
+		line: 'Russia sells its Pacific coast and breaks apart. The khans sign a treaty, and Japan drifts toward Seoul.',
 		twin: 'North Africa, 670, and Armenia.',
 		capital: 'Shenyang',
 		view: [125, 48, 4.3],
 		add: {
 			sea: { color: INK.green, alpha: OUTER },
-			khan: { color: INK.green, alpha: 0.4 }
+			khan: { color: INK.green, alpha: 0.4 },
+			japan: { color: INK.green, alpha: 0.32, hatch: true },
+			russia: { color: INK.russia, alpha: 0.85, fragments: true }
 		}
 	},
 	{
@@ -481,7 +509,7 @@ const steps = [
 		view: [175, 62, 4.9],
 		add: {
 			emirate: { color: INK.green, alpha: OUTER },
-			shore: { color: INK.green, alpha: 0.4 }
+			shore: { color: INK.green, alpha: 0.4, hatch: true }
 		}
 	},
 	{
@@ -493,7 +521,7 @@ const steps = [
 		view: [150, 58, 4.9],
 		add: {
 			emirate: { color: INK.emirate, alpha: 0.85 },
-			shore: { color: INK.emirate, alpha: 0.4 }
+			shore: { color: INK.emirate, alpha: 0.4, hatch: true }
 		}
 	}
 ];
@@ -541,7 +569,7 @@ export const CITIES = [
 	{ name: 'Irkutsk', lon: 104.28, lat: 52.29, note: 'The rival court after 2079. Córdoba.', from: 6, side: 'k', big: true },
 	{ name: 'Yakutsk', lon: 129.73, lat: 62.03, note: 'The largest robot town. Toledo.', from: 6, side: 'k' },
 	{ name: 'Anadyr', lon: 177.5, lat: 64.73, note: 'The strait watch. Ceuta.', from: 6, side: 'k' },
-	{ name: 'Chongqing', lon: 106.55, lat: 29.56, note: 'Capital of the Middle Kingdom. Isfahan.', side: 'c', big: true },
+	{ name: 'Chongqing', lon: 106.55, lat: 29.56, note: 'Capital of China. Isfahan.', side: 'c', big: true },
 	{ name: 'Taipei', lon: 121.56, lat: 25.03, note: 'The island the sea power kept. Palermo.', side: 'a' },
 	{ name: 'Tokyo', lon: 139.69, lat: 35.68, note: 'An American client. Athens.', side: 'a', big: true },
 	{ name: 'Washington', top: true, lon: -77.04, lat: 38.91, note: 'The American capital. Constantinople.', side: 'a', big: true },
@@ -551,7 +579,7 @@ export const CITIES = [
 	{ name: 'Nuuk', lon: -51.72, lat: 64.18, note: 'Capital of American Greenland.', side: 'a' },
 	{ name: 'Pituffik', lon: -68.7, lat: 76.53, note: 'America’s watch on the pole.', side: 'a' },
 	{ name: 'Ottawa', lon: -75.7, lat: 45.42, note: 'A client capital.', side: 'a' },
-	{ name: 'Moscow', top: true, lon: 37.62, lat: 55.76, note: 'Stopped the Kaliphate at the Yenisei.', side: 'c', big: true },
+	{ name: 'Moscow', top: true, lon: 37.62, lat: 55.76, note: 'Capital of Muscovy, the largest of Russia’s successors.', side: 'c', big: true },
 	{ name: 'Brussels', lon: 4.35, lat: 50.85, note: 'Western Rome, still talking.', side: 'c' },
 	{ name: 'North Pole', lon: 0, lat: 90, note: 'Claimed by both. Held by neither.', top: true, pole: true },
 	{ name: 'South Pole', lon: 0, lat: -90, note: 'Nobody’s. Both powers keep a station there.', top: true, pole: true },
@@ -559,6 +587,7 @@ export const CITIES = [
 	{ name: 'New Delhi', lon: 77.21, lat: 28.61, note: 'Courted by both.', big: true },
 	{ name: 'Lhasa', lon: 91.11, lat: 29.65, note: 'Capital of free Tibet.', from: 3 },
 	{ name: 'Ürümqi', lon: 87.62, lat: 43.83, note: 'Capital of East Turkestan.', from: 3 },
+	{ name: 'Tehran', lon: 51.39, lat: 35.69, note: 'Seat of the Iranic sphere.', big: true },
 	{ name: 'Cairo', lon: 31.24, lat: 30.04, note: 'Seat of the Arab League.' },
 	{ name: 'Jakarta', lon: 106.85, lat: -6.21, note: 'Seat of ASEAN.' },
 	{ name: 'Murmansk', lon: 33.08, lat: 68.97, note: 'The western end of the Northern Sea Road.', from: 6, side: 'k' }
@@ -690,3 +719,37 @@ export const ROUTES = [
 		]
 	}
 ];
+
+/** Russia's successor states, by province. A province not listed falls to Muscovy. */
+const PIECES = {
+	Ingria: ['City of St. Petersburg', 'Leningrad', 'Novgorod', 'Pskov'],
+	Kaliningrad: ['Kaliningrad'],
+	Pomorye: ['Karelia', 'Murmansk', "Arkhangel'sk", 'Vologda', 'Nenets', 'Komi'],
+	'Idel-Ural': ['Tatarstan', 'Bashkortostan', 'Chuvash', 'Mariy-El', 'Udmurt', 'Mordovia', "Ul'yanovsk", 'Samara', 'Penza', 'Kirov', "Perm'", 'Orenburg', 'Saratov'],
+	'The Don and Kuban': ['Rostov', 'Krasnodar', 'Adygey', "Stavropol'", 'Volgograd', "Astrakhan'", 'Kalmyk', 'Crimea', 'Sevastopol'],
+	'The Mountain Republics': ['Dagestan', 'Chechnya', 'Ingush', 'North Ossetia', 'Kabardin-Balkar', 'Karachay-Cherkess'],
+	'The Urals': ['Sverdlovsk', 'Chelyabinsk', 'Kurgan', "Tyumen'", 'Khanty-Mansiy', 'Yamal-Nenets'],
+	'West Siberia': ['Omsk', 'Novosibirsk', 'Tomsk', 'Kemerovo', 'Altay', 'Gorno-Altay'],
+	'The Siberian Republic': ['Krasnoyarsk', 'Khakass', 'Tuva', 'Irkutsk', 'Buryat', 'Chita', 'Sakha (Yakutia)', 'Maga Buryatdan', 'Kamchatka', 'Chukchi Autonomous Okrug'],
+	'The Far East': ['Amur', 'Yevrey', 'Khabarovsk', "Primor'ye", 'Sakhalin']
+};
+
+/** @type {Record<string, string>} */
+export const PIECE_OF = Object.fromEntries(
+	Object.entries(PIECES).flatMap(([piece, names]) => names.map((name) => [name, piece]))
+);
+
+/** @param {string} province */
+export const pieceOf = (province) => PIECE_OF[province] ?? 'Muscovy';
+
+/** Names for Europe's pieces, by ISO code. */
+export const EUROPE_NAMES = {
+	GBR: 'Britain', IRL: 'Ireland', FRA: 'France', ESP: 'Spain', PRT: 'Portugal', DEU: 'Germany', ITA: 'Italy',
+	NLD: 'The Netherlands', BEL: 'Belgium', LUX: 'Luxembourg', CHE: 'Switzerland', AUT: 'Austria', DNK: 'Denmark',
+	NOR: 'Norway', SWE: 'Sweden', FIN: 'Finland', ISL: 'Iceland', POL: 'Poland', CZE: 'Czechia', SVK: 'Slovakia',
+	HUN: 'Hungary', SVN: 'Slovenia', HRV: 'Croatia', ROU: 'Romania', BGR: 'Bulgaria', GRC: 'Greece', CYP: 'Cyprus',
+	MLT: 'Malta', EST: 'Estonia', LVA: 'Latvia', LTU: 'Lithuania', BIH: 'Bosnia', SRB: 'Serbia', MNE: 'Montenegro',
+	MKD: 'North Macedonia', ALB: 'Albania', KOS: 'Kosovo', FRO: 'The Faroes', AND: 'Andorra', MCO: 'Monaco',
+	SMR: 'San Marino', VAT: 'Vatican City', LIE: 'Liechtenstein', IMN: 'Isle of Man', JEY: 'Jersey', GGY: 'Guernsey',
+	ALD: 'Åland', UKR: 'Ukraine', MDA: 'Moldova'
+};
