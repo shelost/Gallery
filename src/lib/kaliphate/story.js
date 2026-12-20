@@ -190,9 +190,15 @@ export const REGIONS = [
 		ring: [
 			[92, 44],
 			[104.6, 44],
-			[104.6, 37.3],
-			[101, 36.4],
-			[92, 36.4],
+			[104.6, 37.6],
+			[103.5, 37.3],
+			[102.5, 37.6],
+			[101, 38.4],
+			[99.5, 38.9],
+			[98, 39.3],
+			[96.5, 39.4],
+			[94, 39.7],
+			[92, 40.2],
 			[92, 44]
 		]
 	},
@@ -214,7 +220,7 @@ export const REGIONS = [
 		twin: 'The Turco-Mongol khanates',
 		seat: 'Ulaanbaatar',
 		joined: '2056',
-		text: 'Courted by Harbin and never conquered. In 2056 the khans chose the steppe instead: one market and one army council with the Turks and the Iranians, from Anatolia to the Khingan. The Kaliphate holds the coast; the grass is Turan’s.',
+		text: 'Courted by Harbin and never conquered. In 2056 the khans chose the steppe instead: one market and one army council with the Turks and the Iranians, from Anatolia to the Khingan. For fourteen years the grass was Turan’s. In 2070, with China gone, Ulaanbaatar bent the knee to Harbin, and the whole steppe east of the Altai became the Kaliphate’s.',
 		countries: ['MNG']
 	},
 	{
@@ -318,7 +324,7 @@ export const REGIONS = [
 	{
 		id: 'china',
 		name: 'China',
-		real: 'China and Taiwan, without Tibet, Xinjiang, the Gansu corridor, or Yunnan',
+		real: 'China and Taiwan, without Tibet, Xinjiang, the Gansu corridor, Yunnan, or the southern coast',
 		twin: 'Persia',
 		seat: 'Chongqing',
 		joined: '2070',
@@ -369,31 +375,18 @@ export const REGIONS = [
 	{
 		id: 'nanyue',
 		over: true,
-		name: 'Vietnam: Nam Việt',
-		real: 'Guangdong and Guangxi south of the Pearl River, and Hainan',
-		twin: 'Nanyue, the old kingdom of the southern Yue',
-		seat: 'Hanoi',
-		text: 'The lands of old Nanyue, which once ran from the Pearl River to the Red River. When the north fell, Hanoi took the coast below the river and Hainan with it, and called it a homecoming after two thousand years.',
-		inside: 'CHN',
-		ring: [
-			[104, 23.9],
-			[106.6, 23.4],
-			[108.3, 22.95],
-			[110, 23.3],
-			[111.3, 23.5],
-			[112.5, 23.1],
-			[113.25, 23.0],
-			[113.62, 22.3],
-			[113.62, 17],
-			[104, 17],
-			[104, 23.9]
-		]
+		name: 'Bách Việt',
+		real: 'Guangdong, Guangxi, Hainan, and Fujian',
+		twin: 'Baiyue, the hundred Yue peoples of the southern coast',
+		seat: 'Guangzhou',
+		text: 'The old lands of the hundred Yue, from the Min River to the Red River, which the northern dynasties took one by one. When the north fell, Canton, Nanning, and Fuzhou looked south instead, joined ASEAN together, and wrote their names in the old Vietnamese way. Hong Kong and Macau stayed with the Kaliphate, as its ports.',
+		units: ['CHN:Guangdong', 'CHN:Guangxi', 'CHN:Hainan', 'CHN:Fujian']
 	},
 	{
 		id: 'kham',
 		over: true,
 		name: 'Tibet',
-		real: 'Kham and Amdo: western Sichuan, southern Gansu, and northwest Yunnan',
+		real: 'Kham and Amdo: Sichuan west of the basin, southern Gansu up to Lanzhou’s hills, and northwest Yunnan',
 		twin: 'Armenia between the empires',
 		seat: 'Lhasa',
 		joined: '2047',
@@ -401,16 +394,20 @@ export const REGIONS = [
 		inside: 'CHN',
 		ring: [
 			[96.5, 36.6],
-			[101.5, 36.4],
-			[103.6, 35.4],
-			[104.2, 34.0],
-			[103.4, 32.6],
-			[103.2, 31.2],
-			[102.4, 29.6],
-			[101.6, 27.8],
-			[100.2, 26.9],
-			[98.8, 27.3],
-			[97.6, 28.4],
+			[99, 37.4],
+			[101.5, 37.6],
+			[103.2, 36.6],
+			[104.6, 35.6],
+			[105, 34.2],
+			[104.3, 32.6],
+			[103.8, 31.0],
+			[103.2, 29.6],
+			[102.6, 28.0],
+			[101.8, 26.8],
+			[100.4, 26.2],
+			[99.2, 25.8],
+			[98.4, 27.4],
+			[97.5, 28.4],
 			[96.2, 30.5],
 			[96.5, 36.6]
 		]
@@ -696,14 +693,15 @@ const steps = [
 	{
 		year: '2070',
 		name: 'Peak',
-		line: 'The Yellow River line breaks. Chongqing surrenders, and all of China, Taiwan, Inner Mongolia, and the eastern Mongol banners are blue. The Kaliphate has never been larger.',
+		line: 'The Yellow River line breaks. Chongqing surrenders, and all of China, Taiwan, Mongolia, and Inner Mongolia are blue. The Kaliphate has never been larger.',
 		twin: 'Persia, 651, and the Caliphate at its height under the Umayyads.',
 		capital: 'Harbin',
 		view: [112, 44, 4.6],
 		add: {
 			china: { color: INK.blue, alpha: 1 },
 			emongol: { color: INK.blue, alpha: 1 },
-			smongol: { color: INK.blue, alpha: 1 }
+			smongol: { color: INK.blue, alpha: 1 },
+			khan: { color: INK.blue, alpha: 1 }
 		}
 	},
 	{
@@ -745,7 +743,8 @@ export const AMERICAN_CAPITAL = 'San Francisco';
  *   big?: boolean,
  *   star?: boolean,
  *   top?: boolean,
- *   pole?: boolean
+ *   pole?: boolean,
+ *   capital?: boolean
  * }} City
  */
 
@@ -755,7 +754,7 @@ export const CITIES = [
 	{ name: 'Seoul', top: true, lon: 126.98, lat: 37.57, note: 'The Southern Sanctuary. Mecca.', side: 'k', big: true },
 	{ name: 'Pyongyang', lon: 125.75, lat: 39.03, note: 'The Northern Sanctuary. Medina.', side: 'k', big: true },
 	{ name: 'Shenyang', ko: 'Simyang', koFrom: 2, lon: 123.43, lat: 41.8, note: 'The old Manchu capital, and the first garrison. Kufa.', from: 2, side: 'k' },
-	{ name: 'Harbin', ko: 'Habibin', koFrom: 2, lon: 126.63, lat: 45.75, note: 'Capital of the Kaliphate from 2044. Damascus.', from: 2, side: 'k', big: true, top: true },
+	{ name: 'Harbin', ko: 'Habibin', koFrom: 2, lon: 126.63, lat: 45.75, note: 'Capital of the Kaliphate from 2044. Damascus.', from: 2, side: 'k', big: true, top: true, capital: true },
 	{ name: 'Beijing', ko: 'Bukgyeong', koFrom: 3, top: true, lon: 116.41, lat: 39.9, note: 'Seat of the civil service, which took over the court in 2079. Baghdad.', side: 'c', big: true },
 	{ name: 'Shanghai', lon: 121.47, lat: 31.23, note: 'China’s richest city, just south of the line until 2070.', side: 'c', big: true },
 	{ name: 'Vladivostok', ko: 'Haesamwi', koFrom: 5, lon: 131.89, lat: 43.12, note: 'The navy’s home port, under its old Korean name. Kairouan.', side: 'k' },
@@ -765,15 +764,18 @@ export const CITIES = [
 	{ name: 'Murmansk', ko: 'Seojin', koFrom: 6, lon: 33.08, lat: 68.97, note: '“West Ford.” The western end of the Northern Sea Road.', from: 6, side: 'k' },
 	{ name: 'Chongqing', lon: 106.55, lat: 29.56, note: 'China’s capital behind the Yellow River line, until it surrendered in 2070. Isfahan.', side: 'c', big: true },
 	{ name: 'Tokyo', ko: 'Donggyeong', koFrom: 5, lon: 139.69, lat: 35.68, note: 'The eastern capital, in Seoul’s orbit. Athens.', side: 'k', big: true },
-	{ name: 'San Francisco', top: true, lon: -122.42, lat: 37.77, note: 'The American capital, moved to the Pacific in the 2040s to face the Kaliphate. Constantinople.', side: 'a', big: true },
+	{ name: 'San Francisco', top: true, lon: -122.42, lat: 37.77, note: 'The American capital, moved to the Pacific in the 2040s to face the Kaliphate. Constantinople.', side: 'a', big: true, capital: true },
 	{ name: 'Washington', lon: -77.04, lat: 38.91, note: 'The old capital, left behind on the wrong ocean. Rome itself.', side: 'a', big: true },
 	{ name: 'Anchorage', lon: -149.9, lat: 61.22, note: 'America’s Arctic command.', side: 'a' },
 	{ name: 'Nuuk', lon: -51.72, lat: 64.18, note: 'Capital of American Greenland.', side: 'a' },
-	{ name: 'Moscow', top: true, lon: 37.62, lat: 55.76, note: 'Capital of Muscovy, the largest of Russia’s successors.', side: 'c', big: true },
+	{ name: 'Moscow', top: true, lon: 37.62, lat: 55.76, note: 'Capital of Muscovy, the largest of Russia’s successors.', side: 'c', big: true, capital: true },
 	{ name: 'North Pole', lon: 0, lat: 90, note: 'Claimed by both. Held by neither.', top: true, pole: true },
 	{ name: 'South Pole', lon: 0, lat: -90, note: 'Nobody’s. Both powers keep a station there.', top: true, pole: true },
-	{ name: 'Ankara', lon: 32.85, lat: 39.93, note: 'Seat of Turan, the Turco-Mongol-Iranic sphere.' },
-	{ name: 'New Delhi', lon: 77.21, lat: 28.61, note: 'Courted by both.' },
+	{ name: 'Ankara', lon: 32.85, lat: 39.93, note: 'Seat of Turan, the Turco-Mongol-Iranic sphere.', top: true, capital: true },
+	{ name: 'New Delhi', lon: 77.21, lat: 28.61, note: 'Capital of India. Courted by both.', top: true, capital: true },
+	{ name: 'Damascus', lon: 36.29, lat: 33.51, note: 'Capital of the Arab League, back where the Umayyads ruled.', top: true, capital: true },
+	{ name: 'Warsaw', lon: 21.01, lat: 52.23, note: 'Capital of Europe, the Union’s seat once it moved east.', top: true, capital: true },
+	{ name: 'Lhasa', lon: 91.11, lat: 29.65, note: 'Capital of Greater Tibet.', top: true, capital: true },
 	{ name: 'Tehran', lon: 51.39, lat: 35.69, note: 'Turan’s second capital, and its Persian heart.' }
 ];
 

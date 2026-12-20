@@ -58,8 +58,7 @@
 	 * ones, shown once you zoom in.
 	 */
 	const NAMES = [
-		{ id: 'north', lon: 117, lat: 44.5, text: 'The Kaliphate', script: '칼리프국 · 哈里發國', sphere: true, power: true, crown: true },
-		{ id: 'emirate', lon: 115, lat: 64, text: 'Northern Emirate', script: '북방 토후국 · Северный эмират', sphere: true, power: true },
+		{ id: 'north', lon: 106, lat: 45.5, text: 'The Kaliphate', script: '삼한', sphere: true, power: true, crown: true },
 		{ id: 'usa', lon: -99, lat: 40, text: 'America', script: 'United States · Estados Unidos', sphere: true, power: true, crown: true },
 		{ id: 'turkic', lon: 64, lat: 41, text: 'Turan', script: 'Turan · Тұран · توران', sphere: true },
 		{ id: 'china', lon: 103.5, lat: 31.5, text: 'China', script: '中国 · 중국', sphere: true },
@@ -72,11 +71,7 @@
 		{ id: 'africa', lon: 22, lat: 2, text: 'African Union', script: 'Umoja wa Afrika · Union africaine', sphere: true },
 		{ id: 'latam', lon: -58, lat: -10, text: 'Latin America', script: 'América Latina · Latinoamérica', sphere: true },
 		// Nations and provinces inside the spheres.
-		{ id: 'sea', lon: 136.5, lat: 51.5, text: 'Sea Province', script: '연해주 · Приморье' },
-		{ id: 'mukden', lon: 128.5, lat: 47.6, text: 'Mukden', script: '만주 · 满洲' },
-		{ id: 'plain', lon: 115.2, lat: 38.4, text: 'Plain of Yan', script: '연평원 · 燕' },
 		{ id: 'japan', lon: 140.5, lat: 38.5, text: 'Japan', script: '日本 · 일본' },
-		{ id: 'shore', lon: 58, lat: 69.2, text: 'Arctic Shore', script: '북극 해안 · Арктика' },
 		{ id: 'canada', lon: -106, lat: 59, text: 'Canada', script: 'Canada · Kanata' },
 		{ id: 'greenland', lon: -41, lat: 74, text: 'Greenland', script: 'Kalaallit Nunaat' },
 		{ id: 'turkey', lon: 35, lat: 39, text: 'Turkey', script: 'Türkiye' },
@@ -85,9 +80,7 @@
 		{ id: 'eturk', lon: 84, lat: 41.2, text: 'East Turkestan', script: 'شەرقىي تۈركىستان', min: 3 },
 		{ id: 'turkic', lon: 69, lat: 49, text: 'Kazakhstan', script: 'Қазақстан · Qazaqstan' },
 		{ id: 'iranic', lon: 66, lat: 33.6, text: 'Afghanistan', script: 'افغانستان · Afğānistān' },
-		{ id: 'smongol', lon: 110.5, lat: 42.6, text: 'Inner Mongolia', script: 'Өвөр Монгол · 내몽골' },
-		{ id: 'emongol', lon: 113.5, lat: 47.6, text: 'Eastern Banners', script: '동몽골 · Дорнод' },
-		{ id: 'nanyue', lon: 109.6, lat: 21.9, text: 'Nam Việt', script: '南越 · Nanyue' },
+		{ id: 'nanyue', lon: 111.5, lat: 23.8, text: 'Bách Việt', script: '百越 · Bách Việt' },
 		{ id: 'yunnan', lon: 101.5, lat: 24.6, text: 'Yunnan', script: '云南 · Vân Nam' },
 		{ id: 'pacific', lon: 172, lat: -12, text: 'Pacific Islands', script: 'Moana · Pasifika', sphere: true },
 		{ id: 'nepal', lon: 84, lat: 28.4, text: 'Nepal', script: 'नेपाल' },
@@ -380,7 +373,7 @@
 			const tags = [];
 			for (const city of CITIES) {
 				const el = document.createElement('div');
-				el.className = `tag city${city.star ? ' star' : ''}${city.pole ? ' pole' : ''}${city.side ? ` ${city.side}` : ''}`;
+				el.className = `tag city${city.star ? ' star' : ''}${city.pole ? ' pole' : ''}${city.capital ? ' capital' : ''}${city.side ? ` ${city.side}` : ''}`;
 				el.innerHTML = `<i></i><span>${city.name}</span>`;
 				el.title = city.note;
 				const span = /** @type {HTMLElement} */ (el.querySelector('span'));
@@ -524,6 +517,8 @@
 					if (show && tag.kind === 'name' && tag.id && REGION[tag.id]?.kaliphate) {
 						show = Boolean(STAGES[index].fills[tag.id]) && (tag.id !== 'south' || near);
 					}
+					// Lands the Kaliphate has swallowed lose their own names: it is one blue mass.
+					if (show && tag.kind === 'name' && tag.id && tag.id !== 'north' && tag.id !== 'japan' && !REGION[tag.id]?.kaliphate && STAGES[index].fills[tag.id]?.color === INK.blue) show = false;
 					if (show && tag.kind === 'city' && !tag.top) show = tag.big ? dist < 3.6 : dist < 2.4;
 					if (show && tag.nation) show = dist < 3.4;
 					if (show && flat) {
@@ -779,6 +774,42 @@
 
 	.overlay :global(.city.a i) {
 		background: #8e1028;
+	}
+
+	/* Capitals glow, and the two great capitals glow brightest. */
+	.overlay :global(.city.capital) {
+		font-size: 0.8rem;
+		font-weight: 700;
+	}
+	.overlay :global(.city.capital i) {
+		width: 0.62rem;
+		height: 0.62rem;
+		background: #f7d774;
+		border: 2px solid #1f1a14;
+		box-shadow:
+			0 0 0 2px rgba(247, 215, 116, 0.55),
+			0 0 10px 4px rgba(255, 214, 102, 0.85),
+			0 0 22px 8px rgba(255, 196, 64, 0.45);
+		animation: capital-glow 2.4s ease-in-out infinite;
+	}
+	.overlay :global(.city.capital.k i) {
+		border-color: #163a7a;
+	}
+	.overlay :global(.city.capital.a i) {
+		border-color: #8e1028;
+	}
+	@keyframes capital-glow {
+		50% {
+			box-shadow:
+				0 0 0 3px rgba(247, 215, 116, 0.35),
+				0 0 14px 6px rgba(255, 214, 102, 0.95),
+				0 0 30px 12px rgba(255, 196, 64, 0.35);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.overlay :global(.city.capital i) {
+			animation: none;
+		}
 	}
 
 	.overlay :global(.city.star i) {
