@@ -16,6 +16,9 @@
 .rx-key .rx-l { margin: 0; padding-left: 9px; }
 /* Passed / Didn't pass: the quality checks' two lists. */
 .rx-ss { display: inline-flex; flex: none; padding: 2px; border-radius: 999px; background: var(--soft); }
+/* With the toggle in the bar the creators take a row of their own under it, instead of a narrow column beside it. */
+.rx-bar:has(.rx-ss) .rx-f { order: 1; flex-basis: 100%; }
+.rx-bar:has(.rx-ss) .rx-key { margin-left: auto; }
 .rx-s { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink2); font: inherit; font-size: 13px; cursor: pointer; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, box-shadow var(--dur-1) ease; }
 .rx-s span { font-size: 12px; color: var(--ink3); font-variant-numeric: tabular-nums; }
 .rx-s.on { background: var(--bg); color: var(--ink); box-shadow: var(--e1); }
