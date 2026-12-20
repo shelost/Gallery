@@ -6,7 +6,7 @@
 
 export const INK = {
 	blue: '#2b5fc2',
-	emirate: '#7ea7e2',
+	emirate: '#1c3270',
 	red: '#b0122f',
 	pink: '#f0b4b8',
 	gold: '#d6a43a',
@@ -20,7 +20,7 @@ export const INK = {
 	asean: '#a77bd6',
 	africa: '#b9a07a',
 	latam: '#c9cf6a',
-	tibet: '#fbfaf4',
+	tibet: '#a9cdf2',
 	europe: '#e79ab0',
 	russia: '#bf86a8'
 };
@@ -127,9 +127,9 @@ export const REGIONS = [
 		name: 'Mukden',
 		real: 'Liaoning, Jilin, and Heilongjiang',
 		twin: 'Syria',
-		seat: 'Shenyang',
+		seat: 'Harbin',
 		joined: '2044',
-		text: 'The first conquest and the first real capital. The founding house ran the Kaliphate from Shenyang for thirty-five years, the way the Umayyads ran theirs from Damascus. Korean firms rebuilt the rust-belt factories, and the Chinese engineers who were already there ran them.',
+		text: 'The first conquest and the first real capital. The founding house ran the Kaliphate from Harbin for thirty-five years, the way the Umayyads ran theirs from Damascus. Korean firms rebuilt the rust-belt factories, and the Chinese engineers who were already there ran them.',
 		units: ['CHN:Liaoning', 'CHN:Jilin', 'CHN:Heilongjiang']
 	},
 	{
@@ -178,14 +178,33 @@ export const REGIONS = [
 		units: ['MNG:Dornod', 'MNG:Sühbaatar', 'MNG:Hentiy']
 	},
 	{
+		id: 'hexi',
+		over: true,
+		name: 'East Turkestan',
+		real: 'The Gansu corridor, from Dunhuang to Wuwei',
+		twin: 'The Silk Road oases',
+		seat: 'Ürümqi',
+		joined: '2047',
+		text: 'The old road west, a thin line of oases between the plateau and the desert. It went with Ürümqi when Beijing fell, and China lost its long arm toward Central Asia.',
+		inside: 'CHN',
+		ring: [
+			[92, 44],
+			[104.6, 44],
+			[104.6, 37.3],
+			[101, 36.4],
+			[92, 36.4],
+			[92, 44]
+		]
+	},
+	{
 		id: 'smongol',
 		over: true,
-		name: 'Southern Mongolia',
+		name: 'Inner Mongolia',
 		real: 'Inner Mongolia, west of the Greater Khingan',
 		twin: 'The Kurdish and Bedouin marches',
 		seat: 'Hohhot',
-		joined: '2047',
-		text: 'When Beijing fell, the banners of the western grass went north to Ulaanbaatar instead of east to Shenyang. Coal, rare earths, and wind farms, now taxed by Mongols.',
+		joined: '2070',
+		text: 'When Beijing fell, the banners of the western grass went north to Ulaanbaatar instead of east. Coal, rare earths, and wind farms, taxed by Mongols for twenty years, until the Kaliphate took all of it in 2070.',
 		units: ['CHN:Inner Mongol']
 	},
 	{
@@ -195,7 +214,7 @@ export const REGIONS = [
 		twin: 'The Turco-Mongol khanates',
 		seat: 'Ulaanbaatar',
 		joined: '2056',
-		text: 'Courted by Shenyang and never conquered. In 2056 the khans chose the steppe instead: one market and one army council with the Turks and the Iranians, from Anatolia to the Khingan. The Kaliphate holds the coast; the grass is Turan’s.',
+		text: 'Courted by Harbin and never conquered. In 2056 the khans chose the steppe instead: one market and one army council with the Turks and the Iranians, from Anatolia to the Khingan. The Kaliphate holds the coast; the grass is Turan’s.',
 		countries: ['MNG']
 	},
 	{
@@ -217,7 +236,7 @@ export const REGIONS = [
 		twin: 'Al-Andalus',
 		seat: 'Irkutsk',
 		joined: '2063',
-		text: 'Too cold and too empty for settlers, so the Kaliphate sent machines. Robot towns mine, farm under glass, and run the Arctic ports. When Beijing took the capital in 2079, the last of the Shenyang house fled to Irkutsk and set up a rival court, the way the Umayyads did in Córdoba. Its coast is the front line with America.',
+		text: 'Too cold and too empty for settlers, so the Kaliphate sent machines. Robot towns mine, farm under glass, and run the Arctic ports. When Beijing took the capital in 2079, the last of the Harbin house fled to Irkutsk and set up a rival court, the way the Umayyads did in Córdoba. Its coast is the front line with America.',
 		units: ['RUS:Irkutsk', 'RUS:Buryat', 'RUS:Chita', 'RUS:Sakha (Yakutia)', 'RUS:Maga Buryatdan', 'RUS:Kamchatka', 'RUS:Chukchi Autonomous Okrug', 'RUS:Krasnoyarsk', 'RUS:Tuva', 'RUS:Khakass', 'RUS:Omsk', 'RUS:Novosibirsk', 'RUS:Tomsk', 'RUS:Kemerovo', 'RUS:Altay', 'RUS:Gorno-Altay', "RUS:Tyumen'", 'RUS:Khanty-Mansiy', 'RUS:Yamal-Nenets']
 	},
 	{
@@ -253,7 +272,7 @@ export const REGIONS = [
 		twin: 'Eastern Rome',
 		seat: 'Washington',
 		text: 'Still the richest state on Earth, and past its peak. It fought China to a draw, watched the Kaliphate rise behind China’s back, and turned north to hold the Arctic.',
-		countries: ['USA', 'PRI', 'GUM', 'MNP', 'ASM', 'VIR']
+		countries: ['USA', 'PRI', 'GUM', 'MNP', 'ASM', 'VIR', 'UMI']
 	},
 	{
 		id: 'greenland',
@@ -299,7 +318,7 @@ export const REGIONS = [
 	{
 		id: 'china',
 		name: 'China',
-		real: 'China and Taiwan, without Tibet, Xinjiang, or the western grass',
+		real: 'China and Taiwan, without Tibet, Xinjiang, the Gansu corridor, or Yunnan',
 		twin: 'Persia',
 		seat: 'Chongqing',
 		joined: '2070',
@@ -336,6 +355,39 @@ export const REGIONS = [
 		joined: '2047',
 		text: 'Independent since the year Beijing fell, and whole again: Lhasa’s Ü-Tsang, Amdo around Lake Qinghai, and Kham down to the Yunnan border. China could no longer hold the plateau, and the Kaliphate never wanted it. A buffer state that both sides court and neither trusts, like Armenia between Rome and the Caliphs.',
 		units: ['CHN:Xizang', 'CHN:Qinghai']
+	},
+	{
+		id: 'yunnan',
+		over: true,
+		name: 'Yunnan',
+		real: 'Yunnan',
+		twin: 'The Indian Ocean ports, which traded with everyone',
+		seat: 'Kunming',
+		text: 'When Beijing fell, Kunming looked south, down the rivers it shares with Laos, Myanmar, and Vietnam. It joined ASEAN as its eleventh member and the only one without a coast.',
+		units: ['CHN:Yunnan']
+	},
+	{
+		id: 'nanyue',
+		over: true,
+		name: 'Vietnam: Nam Việt',
+		real: 'Guangdong and Guangxi south of the Pearl River, and Hainan',
+		twin: 'Nanyue, the old kingdom of the southern Yue',
+		seat: 'Hanoi',
+		text: 'The lands of old Nanyue, which once ran from the Pearl River to the Red River. When the north fell, Hanoi took the coast below the river and Hainan with it, and called it a homecoming after two thousand years.',
+		inside: 'CHN',
+		ring: [
+			[104, 23.9],
+			[106.6, 23.4],
+			[108.3, 22.95],
+			[110, 23.3],
+			[111.3, 23.5],
+			[112.5, 23.1],
+			[113.25, 23.0],
+			[113.62, 22.3],
+			[113.62, 17],
+			[104, 17],
+			[104, 23.9]
+		]
 	},
 	{
 		id: 'kham',
@@ -483,6 +535,15 @@ export const REGIONS = [
 		countries: ['MEX', 'GTM', 'BLZ', 'HND', 'SLV', 'NIC', 'CRI', 'PAN', 'HTI', 'DOM', 'JAM', 'BHS', 'TTO', 'BRB', 'GRD', 'VCT', 'LCA', 'ATG', 'DMA', 'KNA', 'COL', 'VEN', 'GUY', 'SUR', 'ECU', 'PER', 'BOL', 'BRA', 'PRY', 'URY', 'ARG', 'CHL']
 	},
 	{
+		id: 'pacific',
+		name: 'The Pacific Islands',
+		real: 'Papua New Guinea, Fiji, the Solomons, Vanuatu, Samoa, Tonga, Micronesia, Kiribati, Polynesia',
+		twin: 'The Aegean islands, which the fleets fought over',
+		seat: 'Suva',
+		text: 'Small states on a very big ocean, and every one of them has a harbor somebody wants. America pays for the ports and the cables; Kaliphate trawlers fish just outside their waters.',
+		countries: ['PNG', 'FJI', 'SLB', 'VUT', 'NCL', 'WSM', 'TON', 'KIR', 'TUV', 'NRU', 'MHL', 'FSM', 'PLW', 'PYF', 'COK', 'NIU', 'WLF', 'PCN', 'NFK', 'TKL']
+	},
+	{
 		id: 'anzac',
 		name: 'Australia and New Zealand',
 		real: 'Australia and New Zealand',
@@ -528,11 +589,14 @@ const WORLD = {
 	punjab: { color: INK.india, alpha: 0.9 },
 	pakwest: { color: INK.turan, alpha: 0.6 },
 	nepal: { color: INK.tibet, alpha: 1, hatch: true, stripe: INK.india },
+	yunnan: { color: INK.asean, alpha: 0.7 },
+	nanyue: { color: INK.asean, alpha: 0.7 },
 	arab: { color: INK.arab, alpha: 0.85 },
 	asean: { color: INK.asean, alpha: 0.7 },
 	africa: { color: INK.africa, alpha: 0.35 },
 	latam: { color: INK.latam, alpha: 0.6 },
-	anzac: { color: INK.red, alpha: 0.3 }
+	anzac: { color: INK.red, alpha: 0.3 },
+	pacific: { color: INK.red, alpha: 0.3 }
 };
 
 const KOREA = {
@@ -571,9 +635,9 @@ const steps = [
 	{
 		year: '2044',
 		name: 'Mukden',
-		line: 'Manchuria falls, Paektu is whole, and the capital moves to Shenyang.',
+		line: 'Manchuria falls, Paektu is whole, and the capital moves north to Harbin.',
 		twin: 'Syria and Jerusalem, 636–638. The Umayyads rule from Damascus.',
-		capital: 'Shenyang',
+		capital: 'Harbin',
 		view: [126, 44, 3.8],
 		add: { mukden: { color: INK.blue, alpha: OUTER } }
 	},
@@ -582,12 +646,13 @@ const steps = [
 		name: 'The Plain',
 		line: 'Beijing falls in a season, and the eastern grass with it. Greater Tibet, East Turkestan, and the western grass break free.',
 		twin: 'Iraq and Ctesiphon, 636–637.',
-		capital: 'Shenyang',
+		capital: 'Harbin',
 		view: [118, 42, 3.9],
 		add: {
 			tibet: { color: INK.tibet, alpha: 1 },
 			kham: { color: INK.tibet, alpha: 1 },
 			eturk: { color: INK.turan, alpha: 0.6 },
+			hexi: { color: INK.turan, alpha: 0.6 },
 			smongol: { color: INK.turan, alpha: 0.6 },
 			plain: { color: INK.blue, alpha: OUTER },
 			grass: { color: INK.blue, alpha: 1 }
@@ -598,7 +663,7 @@ const steps = [
 		name: 'The line',
 		line: 'The armies stop at the Yellow River. Shandong, Henan, and Shanghai stay Chinese, and the line holds for twenty years.',
 		twin: 'Constantinople, 674–678: the walls that did not fall.',
-		capital: 'Shenyang',
+		capital: 'Harbin',
 		view: [118, 36, 3.9],
 		add: {}
 	},
@@ -607,7 +672,7 @@ const steps = [
 		name: 'Sea and grass',
 		line: 'Russia sells its Pacific coast and breaks apart. Japan comes over; Mongolia goes to the Turks.',
 		twin: 'North Africa, 670, and Armenia.',
-		capital: 'Shenyang',
+		capital: 'Harbin',
 		view: [125, 48, 4.3],
 		add: {
 			sea: { color: INK.blue, alpha: OUTER },
@@ -621,7 +686,7 @@ const steps = [
 		name: 'The Arctic',
 		line: 'Robots settle Siberia to the Urals, and Kaliphate ports run along the Arctic coast to Finland. America looks north.',
 		twin: 'Al-Andalus, 711. The strait is the Bering, and nobody has crossed it yet.',
-		capital: 'Shenyang',
+		capital: 'Harbin',
 		view: [175, 62, 4.9],
 		add: {
 			emirate: { color: INK.blue, alpha: OUTER },
@@ -631,13 +696,14 @@ const steps = [
 	{
 		year: '2070',
 		name: 'Peak',
-		line: 'The Yellow River line breaks. Chongqing surrenders, and all of China and Taiwan, and the eastern Mongol banners, are blue. The Kaliphate has never been larger.',
+		line: 'The Yellow River line breaks. Chongqing surrenders, and all of China, Taiwan, Inner Mongolia, and the eastern Mongol banners are blue. The Kaliphate has never been larger.',
 		twin: 'Persia, 651, and the Caliphate at its height under the Umayyads.',
-		capital: 'Shenyang',
+		capital: 'Harbin',
 		view: [112, 44, 4.6],
 		add: {
 			china: { color: INK.blue, alpha: 1 },
-			emongol: { color: INK.blue, alpha: 1 }
+			emongol: { color: INK.blue, alpha: 1 },
+			smongol: { color: INK.blue, alpha: 1 }
 		}
 	},
 	{
@@ -686,16 +752,16 @@ export const CITIES = [
 	{ name: 'Baekdu', lon: 128.07, lat: 42.01, note: 'Paektu, the holy mountain. Jerusalem.', star: true },
 	{ name: 'Seoul', top: true, lon: 126.98, lat: 37.57, note: 'The Southern Sanctuary. Mecca.', side: 'k', big: true },
 	{ name: 'Pyongyang', lon: 125.75, lat: 39.03, note: 'The Northern Sanctuary. Medina.', side: 'k', big: true },
-	{ name: 'Shenyang', ko: 'Simyang', koFrom: 2, lon: 123.43, lat: 41.8, note: 'Capital, 2044–2079. Damascus.', from: 2, side: 'k', big: true },
-	{ name: 'Harbin', ko: 'Habibin', koFrom: 2, lon: 126.63, lat: 45.75, note: 'The garrison city. Kufa.', from: 2, side: 'k' },
+	{ name: 'Shenyang', ko: 'Simyang', koFrom: 2, lon: 123.43, lat: 41.8, note: 'The old Manchu capital, and the first garrison. Kufa.', from: 2, side: 'k' },
+	{ name: 'Harbin', ko: 'Habibin', koFrom: 2, lon: 126.63, lat: 45.75, note: 'Capital, 2044–2079. Damascus.', from: 2, side: 'k', big: true },
 	{ name: 'Beijing', ko: 'Bukgyeong', koFrom: 3, top: true, lon: 116.41, lat: 39.9, note: 'Capital after 2079. Baghdad.', side: 'c', big: true },
-	{ name: 'Shanghai', lon: 121.47, lat: 31.23, note: 'China’s richest city, just south of the line.', side: 'c', big: true },
+	{ name: 'Shanghai', lon: 121.47, lat: 31.23, note: 'China’s richest city, just south of the line until 2070.', side: 'c', big: true },
 	{ name: 'Vladivostok', ko: 'Haesamwi', koFrom: 5, lon: 131.89, lat: 43.12, note: 'The navy’s home port, under its old Korean name. Kairouan.', side: 'k' },
 	{ name: 'Irkutsk', ko: 'Bukhae', koFrom: 6, lon: 104.28, lat: 52.29, note: 'Named for Baikal, the “North Sea” of the old maps. The rival court after 2079. Córdoba.', from: 6, side: 'k', big: true },
 	{ name: 'Yakutsk', ko: 'Hanseol', koFrom: 6, lon: 129.73, lat: 62.03, note: '“Cold snow.” The largest robot town. Toledo.', from: 6, side: 'k' },
 	{ name: 'Anadyr', ko: 'Dongjin', koFrom: 6, lon: 177.5, lat: 64.73, note: '“East Ford.” The strait watch. Ceuta.', from: 6, side: 'k' },
 	{ name: 'Murmansk', ko: 'Seojin', koFrom: 6, lon: 33.08, lat: 68.97, note: '“West Ford.” The western end of the Northern Sea Road.', from: 6, side: 'k' },
-	{ name: 'Chongqing', lon: 106.55, lat: 29.56, note: 'Capital of China. Isfahan.', side: 'c', big: true },
+	{ name: 'Chongqing', lon: 106.55, lat: 29.56, note: 'China’s capital behind the Yellow River line, until it surrendered in 2070. Isfahan.', side: 'c', big: true },
 	{ name: 'Tokyo', ko: 'Donggyeong', koFrom: 5, lon: 139.69, lat: 35.68, note: 'The eastern capital, in Seoul’s orbit. Athens.', side: 'k', big: true },
 	{ name: 'Washington', top: true, lon: -77.04, lat: 38.91, note: 'The American capital. Constantinople.', side: 'a', big: true },
 	{ name: 'Anchorage', lon: -149.9, lat: 61.22, note: 'America’s Arctic command.', side: 'a' },

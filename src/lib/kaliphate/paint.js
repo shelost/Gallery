@@ -315,6 +315,9 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 	/** @param {import('./story.js').Region} r @param {import('./story.js').Fill} f */
 	const great = (r, f) => (r.kaliphate || r.power) && !r.ring && !f.hatch && f.alpha >= 0.5;
 
+	/** The Kaliphate's own blues, painted as one solid mass. */
+	const blue = (/** @type {import('./story.js').Fill | undefined} */ f) =>
+		Boolean(f && (f.color === INK.blue || f.color === INK.emirate) && f.alpha >= 0.5 && !f.hatch);
 	/** Diagonal lines over a path: the mark for influence, not rule. */
 	const hatch = (/** @type {Path2D} */ path, /** @type {string} */ color) => {
 		ctx.save();
@@ -379,7 +382,7 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 		}
 		const path = s.byRegion[region.id];
 		if (!path) continue;
-		if (great(region, fill)) {
+		if (great(region, fill) && !blue(fill)) {
 			ctx.strokeStyle = darken(fill.color, 0.55);
 			ctx.lineWidth = 4.2 * px;
 			ctx.stroke(path);
@@ -396,6 +399,37 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 	ctx.strokeStyle = 'rgba(40,36,30,0.6)';
 	ctx.lineWidth = 1.1 * px;
 	for (const border of s.borders) ctx.stroke(border);
+
+	// One solid Kaliphate: repaint its lands over the province and country lines inside them,
+	// outlined once around the outside. Conquered China goes first, then the lands cut out of
+	// it, then the rest of the Kaliphate.
+	const solid = order.filter((r) => blue(stage.fills[r.id]));
+	const first = solid.filter((r) => rank(r) < 1);
+	const rest = solid.filter((r) => rank(r) >= 1);
+	const cutouts = order.filter((r) => r.over && stage.fills[r.id] && !blue(stage.fills[r.id]));
+	ctx.strokeStyle = 'rgba(12, 24, 60, 0.9)';
+	ctx.lineWidth = 3 * px;
+	for (const r of solid) if (s.byRegion[r.id]) ctx.stroke(s.byRegion[r.id]);
+	/** @param {import('./story.js').Region} r @param {string} color */
+	const refill = (r, color) => {
+		ctx.fillStyle = color;
+		if (s.bands[r.id]) {
+			ctx.save();
+			ctx.clip(s.bands[r.id].clip, 'evenodd');
+			ctx.fill(s.bands[r.id].band);
+			ctx.restore();
+		} else if (s.byRegion[r.id]) ctx.fill(s.byRegion[r.id], 'evenodd');
+	};
+	for (const r of first) refill(r, stage.fills[r.id].color);
+	for (const r of cutouts) {
+		const f = stage.fills[r.id];
+		refill(r, mix(f.color, f.alpha));
+		if (f.hatch && s.byRegion[r.id]) hatch(s.byRegion[r.id], f.stripe ?? f.color);
+		ctx.strokeStyle = 'rgba(40,36,30,0.6)';
+		ctx.lineWidth = 1.1 * px;
+		if (s.byRegion[r.id]) ctx.stroke(s.byRegion[r.id]);
+	}
+	for (const r of rest) refill(r, stage.fills[r.id].color);
 
 	ctx.fillStyle = INK.sea;
 	ctx.fill(s.lakes, 'evenodd');

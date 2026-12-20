@@ -58,33 +58,38 @@
 	 * ones, shown once you zoom in.
 	 */
 	const NAMES = [
-		{ id: 'north', lon: 125.5, lat: 43.2, text: 'The Kaliphate', script: '칼리프국', sphere: true, power: true, crown: true },
-		{ id: 'emirate', lon: 115, lat: 64, text: 'Northern Emirate', script: '북방 토후국', sphere: true, power: true },
-		{ id: 'usa', lon: -99, lat: 40, text: 'America', script: 'E pluribus unum', sphere: true, power: true, crown: true },
-		{ id: 'turkic', lon: 64, lat: 41, text: 'Turan', script: 'Türk · Монгол · ایران', sphere: true },
-		{ id: 'china', lon: 103.5, lat: 31.5, text: 'China', script: '中国', sphere: true },
-		{ id: 'russia', lon: 42, lat: 57.5, text: 'The Russias', script: 'Русь', sphere: true },
-		{ id: 'europe', lon: 14, lat: 49, text: 'Europe', script: 'Europa', sphere: true },
-		{ id: 'india', lon: 78, lat: 22, text: 'India', script: 'भारत', sphere: true },
-		{ id: 'tibet', lon: 91, lat: 33, text: 'Tibet', script: 'བོད', sphere: true, min: 3 },
+		{ id: 'north', lon: 117, lat: 44.5, text: 'The Kaliphate', script: '칼리프국 · 哈里發國', sphere: true, power: true, crown: true },
+		{ id: 'emirate', lon: 115, lat: 64, text: 'Northern Emirate', script: '북방 토후국 · Северный эмират', sphere: true, power: true },
+		{ id: 'usa', lon: -99, lat: 40, text: 'America', script: 'United States · Estados Unidos', sphere: true, power: true, crown: true },
+		{ id: 'turkic', lon: 64, lat: 41, text: 'Turan', script: 'Turan · Тұран · توران', sphere: true },
+		{ id: 'china', lon: 103.5, lat: 31.5, text: 'China', script: '中国 · 중국', sphere: true },
+		{ id: 'russia', lon: 42, lat: 57.5, text: 'The Russias', script: 'Русь · Россия', sphere: true },
+		{ id: 'europe', lon: 14, lat: 49, text: 'Europe', script: 'Europa · Europe · Ευρώπη', sphere: true },
+		{ id: 'india', lon: 78, lat: 22, text: 'India', script: 'भारत · ভারত · இந்தியா', sphere: true },
+		{ id: 'tibet', lon: 91, lat: 33, text: 'Tibet', script: 'བོད་ · 藏', sphere: true, min: 3 },
 		{ id: 'arab', lon: 22, lat: 26, text: 'Arab League', script: 'الجامعة العربية', sphere: true },
-		{ id: 'asean', lon: 108, lat: 8, text: 'ASEAN', script: 'Asia Tenggara', sphere: true },
-		{ id: 'africa', lon: 22, lat: 2, text: 'African Union', script: 'Umoja wa Afrika', sphere: true },
-		{ id: 'latam', lon: -58, lat: -10, text: 'Latin America', script: 'América Latina', sphere: true },
+		{ id: 'asean', lon: 108, lat: 8, text: 'ASEAN', script: 'Đông Nam Á · Asia Tenggara · อาเซียน', sphere: true },
+		{ id: 'africa', lon: 22, lat: 2, text: 'African Union', script: 'Umoja wa Afrika · Union africaine', sphere: true },
+		{ id: 'latam', lon: -58, lat: -10, text: 'Latin America', script: 'América Latina · Latinoamérica', sphere: true },
 		// Nations and provinces inside the spheres.
-		{ id: 'sea', lon: 136.5, lat: 51.5, text: 'Sea Province', script: '연해주' },
-		{ id: 'mukden', lon: 128.5, lat: 47.6, text: 'Mukden', script: '만주' },
-		{ id: 'plain', lon: 115.2, lat: 38.4, text: 'Plain of Yan', script: '연평원' },
-		{ id: 'japan', lon: 140.5, lat: 38.5, text: 'Japan', script: '日本' },
-		{ id: 'shore', lon: 58, lat: 69.2, text: 'Arctic Shore', script: '북극 해안' },
-		{ id: 'canada', lon: -106, lat: 59, text: 'Canada', script: 'Kanata' },
+		{ id: 'sea', lon: 136.5, lat: 51.5, text: 'Sea Province', script: '연해주 · Приморье' },
+		{ id: 'mukden', lon: 128.5, lat: 47.6, text: 'Mukden', script: '만주 · 满洲' },
+		{ id: 'plain', lon: 115.2, lat: 38.4, text: 'Plain of Yan', script: '연평원 · 燕' },
+		{ id: 'japan', lon: 140.5, lat: 38.5, text: 'Japan', script: '日本 · 일본' },
+		{ id: 'shore', lon: 58, lat: 69.2, text: 'Arctic Shore', script: '북극 해안 · Арктика' },
+		{ id: 'canada', lon: -106, lat: 59, text: 'Canada', script: 'Canada · Kanata' },
 		{ id: 'greenland', lon: -41, lat: 74, text: 'Greenland', script: 'Kalaallit Nunaat' },
 		{ id: 'turkey', lon: 35, lat: 39, text: 'Turkey', script: 'Türkiye' },
 		{ id: 'iran', lon: 54, lat: 32.5, text: 'Iran', script: 'ایران' },
-		{ id: 'khan', lon: 103, lat: 46.5, text: 'Mongolia', script: 'Монгол Улс' },
+		{ id: 'khan', lon: 101, lat: 47, text: 'Mongolia', script: 'Монгол Улс · ᠮᠣᠩᠭᠣᠯ' },
 		{ id: 'eturk', lon: 84, lat: 41.2, text: 'East Turkestan', script: 'شەرقىي تۈركىستان', min: 3 },
-		{ id: 'turkic', lon: 69, lat: 49, text: 'Kazakhstan', script: 'Қазақстан' },
-		{ id: 'iranic', lon: 66, lat: 33.6, text: 'Afghanistan', script: 'افغانستان' },
+		{ id: 'turkic', lon: 69, lat: 49, text: 'Kazakhstan', script: 'Қазақстан · Qazaqstan' },
+		{ id: 'iranic', lon: 66, lat: 33.6, text: 'Afghanistan', script: 'افغانستان · Afğānistān' },
+		{ id: 'smongol', lon: 110.5, lat: 42.6, text: 'Inner Mongolia', script: 'Өвөр Монгол · 내몽골' },
+		{ id: 'emongol', lon: 113.5, lat: 47.6, text: 'Eastern Banners', script: '동몽골 · Дорнод' },
+		{ id: 'nanyue', lon: 109.6, lat: 21.9, text: 'Nam Việt', script: '南越 · Nanyue' },
+		{ id: 'yunnan', lon: 101.5, lat: 24.6, text: 'Yunnan', script: '云南 · Vân Nam' },
+		{ id: 'pacific', lon: 172, lat: -12, text: 'Pacific Islands', script: 'Moana · Pasifika', sphere: true },
 		{ id: 'nepal', lon: 84, lat: 28.4, text: 'Nepal', script: 'नेपाल' },
 		{ id: 'russia', lon: 37, lat: 54.6, text: 'Muscovy', script: 'Московия', min: 5 },
 		{ id: 'equator', lon: -20, lat: 0.9, text: 'Equator', ocean: true },
@@ -634,7 +639,7 @@
 			<li><i style:background={INK.blue}></i>The Kaliphate and Japan</li>
 			<li><i style:background={INK.emirate}></i>Northern Emirate, after 2079</li>
 			<li><i style:background={INK.red}></i>America, Canada, Greenland, Cuba</li>
-			<li><i style:background="#c49aa0"></i>American clients</li>
+			<li><i style:background="#c49aa0"></i>American clients: Australia, the Pacific</li>
 			<li class="head">Everyone else</li>
 			<li><i style:background={INK.gold}></i>China</li>
 			<li><i class="shades r"></i>Russia’s successor states</li>

@@ -14,6 +14,8 @@ import { naturalEarth } from './natural-earth.js';
 
 const OUT = new URL('../src/lib/kaliphate/atlas.json', import.meta.url);
 const CARVED = ['CHN', 'RUS', 'KOR', 'PRK', 'MNG', 'PAK'];
+/** Island states drawn from Natural Earth's finest layer, so the small ones show. */
+const PACIFIC = ['FJI', 'PNG', 'SLB', 'VUT', 'NCL', 'WSM', 'TON', 'KIR', 'TUV', 'NRU', 'MHL', 'FSM', 'PLW', 'PYF', 'COK', 'NIU', 'WLF', 'PCN', 'ASM', 'GUM', 'MNP', 'UMI', 'NFK', 'TKL'];
 
 /** @param {any} geometry @returns {number[][][]} */
 function ringsOf(geometry) {
@@ -28,8 +30,9 @@ function ringsOf(geometry) {
  * @param {number[][][]} rings
  * @param {number} grid twentieths of a degree per step
  * @param {boolean} closed
+ * @param {number} [minArea] smallest ring kept, in grid cells; finer for islands
  */
-function pack(rings, grid, closed = true) {
+function pack(rings, grid, closed = true, minArea) {
 	const out = [];
 	for (const ring of rings) {
 		const flat = [];
@@ -45,7 +48,7 @@ function pack(rings, grid, closed = true) {
 			px = x;
 			py = y;
 		}
-		if (closed && (flat.length < 8 || Math.abs(area) / 2 < 2 * grid * grid)) continue;
+		if (closed && (flat.length < (minArea ? 6 : 8) || Math.abs(area) / 2 < (minArea ?? 2) * grid * grid)) continue;
 		if (!closed && flat.length < 4) continue;
 		const delta = flat.slice(0, 2);
 		for (let i = 2; i < flat.length; i++) delta.push(flat[i] - flat[i - 2]);
@@ -59,7 +62,15 @@ const countries = await naturalEarth('ne_50m_admin_0_countries');
 const outCountries = {};
 for (const f of countries) {
 	const iso = f.properties.ADM0_A3;
+	if (PACIFIC.includes(iso)) continue;
 	outCountries[iso] = [...(outCountries[iso] ?? []), ...pack(ringsOf(f.geometry), 2)];
+}
+// The Pacific's island states, from the finest layer and on a finer grid, so atolls survive.
+const fine = await naturalEarth('ne_10m_admin_0_countries');
+for (const f of fine) {
+	const iso = f.properties.ADM0_A3;
+	if (!PACIFIC.includes(iso)) continue;
+	outCountries[iso] = [...(outCountries[iso] ?? []), ...pack(ringsOf(f.geometry), 1, true, 0.25)];
 }
 
 const admin = await naturalEarth('ne_10m_admin_1_states_provinces');
