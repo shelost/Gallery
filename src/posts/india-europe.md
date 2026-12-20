@@ -81,6 +81,10 @@ Both maps have the same shape. A big Indo-European majority sits in the middle a
 
 The big exception is the Dravidian south. Tamil, Telugu, Kannada and Malayalam are spoken by about a fifth of Indians, and Tamil has a literature more than two thousand years old. Europe has nothing that big that isn't Indo-European. If you want a European picture of it, imagine that Basque had held on to all of Spain and Portugal and written its own classics.
 
+Zoom out and colour every family the same way, with Indo-European as one block, and the shape becomes obvious. Europe, Iran and north India are one continuous stretch of a single family. Everything around them belongs to someone else: Uralic and Turkic to the north, Afro-Asiatic to the south and west, Sino-Tibetan and its neighbours to the east, with the Dravidian south as an island inside it.
+
+<Figure kind="world" caption="Each country, or each region where the maps split one, takes the family of the language most of its people speak at home. Russia east of the Urals and China outside China proper are left blank, as on the other maps, and so is Australia, where English arrived by ship rather than across the steppe; dots mark languages with no country of their own: the isolates Basque and Burushaski, and the click languages of the Kalahari, usually grouped as Khoisan." />
+
 
 ## The same gods
 

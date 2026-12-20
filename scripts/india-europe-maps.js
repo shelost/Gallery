@@ -40,8 +40,12 @@ const CHINA_PROPER = new Set([
 /** Split countries whose inner lines are not drawn: only the colour shows where they divide. */
 const QUIET = new Set(['RUS', 'CHN']);
 
-/** Only the maps are rebaked with `--geo`; the relief is kept. */
+/** Republics of European Russia whose own people are the majority, coloured apart from Russian. */
+const REPUBLICS = new Set(['Dagestan', 'Chechnya', 'Ingush', 'Kabardin-Balkar', 'Karachay-Cherkess', 'Kalmyk', 'Tatarstan', 'Chuvash']);
+
+/** Only the maps are rebaked with `--geo`; the relief is kept. `--only=name` bakes one panel's relief. */
 const GEO_ONLY = process.argv.includes('--geo');
+const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 
 const PAPER = [238, 231, 214];
 const SHALLOW = [196, 214, 226];
@@ -299,7 +303,7 @@ function measure(features, centre) {
 function ghosts(panel) {
 	const pick = (set) => [
 		...countries50.filter((f) => set.has(f.properties.ADM0_A3)),
-		...(set === EUROPE ? states.filter((f) => ['RUS:Europe', 'UKR'].includes(stateId(f))) : [])
+		...(set === EUROPE ? states.filter((f) => f.properties.adm0_a3 === 'RUS' ? stateId(f) !== 'RUS:Asia' : stateId(f) === 'UKR') : [])
 	];
 	const sub = [
 		...countries50.filter((f) => SUBCONTINENT.has(f.properties.ADM0_A3) && f.properties.ADM0_A3 !== 'IND'),
@@ -348,6 +352,7 @@ function stateId(f) {
 	if (p.adm0_a3 === 'GBR') return `GBR:${p.geonunit}`;
 	// Natural Earth draws Crimea inside Russia; the essay keeps the internationally recognised border.
 	if (p.adm0_a3 === 'RUS' && (p.name === 'Crimea' || p.name === 'Sevastopol')) return 'UKR';
+	if (p.adm0_a3 === 'RUS' && REPUBLICS.has(p.name)) return `RUS:${p.name}`;
 	if (p.adm0_a3 === 'RUS') return ASIAN_RUSSIA.has(p.region) ? 'RUS:Asia' : 'RUS:Europe';
 	if (p.adm0_a3 === 'CHN') return CHINA_PROPER.has(p.name) ? 'CHN:Proper' : 'CHN:Outer';
 	return `${p.adm0_a3}:${p.name}`;
@@ -391,7 +396,7 @@ for (const panel of Object.values(PANELS)) {
 		lakes: water.join('')
 	};
 	if (panel.name === 'india') geo.india.ghosts = ghosts(panel);
-	if (GEO_ONLY) {
+	if (GEO_ONLY || (ONLY && panel.name !== ONLY)) {
 		console.log(`${panel.name}: ${Object.keys(regions).length} regions`);
 		continue;
 	}

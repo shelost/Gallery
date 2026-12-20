@@ -1,9 +1,9 @@
 <script>
 	import Atlas from './Atlas.svelte';
 	import { PANELS, kmPerPx, project } from './panels.js';
-	import { BELIEF, BRANCHES, FAITH, LANGUAGES, POCKETS, SACRED, SPOKEN } from './data.js';
+	import { BELIEF, BRANCHES, BRANCH_FAMILY, FAITH, FAMILIES, WORLD, LANGUAGES, POCKETS, SACRED, SPOKEN } from './data.js';
 
-	/** @type {{ kind: 'languages' | 'families' | 'sacred' | 'isles' | 'china' | 'steppe', caption?: string }} */
+	/** @type {{ kind: 'languages' | 'families' | 'world' | 'sacred' | 'isles' | 'china' | 'steppe', caption?: string }} */
 	let { kind, caption = '' } = $props();
 
 	/** Muted pigments for the patchwork. Neighbouring languages never share one. */
@@ -80,8 +80,59 @@
 		POCKETS.filter((p) => p.panel === panel).map((p) => ({
 			at: /** @type {[number, number]} */ (p.at),
 			text: p.name,
-			color: BRANCHES[/** @type {keyof typeof BRANCHES} */ (p.branch)].color
+			color:
+				panel === 'world'
+					? FAMILIES[/** @type {keyof typeof FAMILIES} */ (p.branch)].color
+					: BRANCHES[/** @type {keyof typeof BRANCHES} */ (p.branch)].color
 		}));
+
+	/**
+	 * The family of a region's main language: Indo-European as one block, everything else by family.
+	 * @param {string} id
+	 * @returns {keyof typeof FAMILIES | null}
+	 */
+	const familyOf = (id) => {
+		const l = language(id);
+		if (l) {
+			const branch = LANGUAGES[l].branch;
+			if (BRANCHES[branch].ie) return 'indoeuropean';
+			return /** @type {keyof typeof FAMILIES} */ (BRANCH_FAMILY[/** @type {'semitic'} */ (branch)] ?? branch);
+		}
+		return WORLD[id] ?? null;
+	};
+
+	/** @param {string} id */
+	const byFamily = (id) => {
+		const family = familyOf(id);
+		return family ? FAMILIES[family].color : null;
+	};
+
+	const WORLD_LABELS = [
+		{ at: [22, 50.5], text: 'Indo-European', size: 15 },
+		{ at: [55, 32.5], text: 'Indo-European', size: 11 },
+		{ at: [79, 24], text: 'Indo-European', size: 13 },
+		{ at: [27.5, 64.5], text: 'Uralic', size: 10 },
+		{ at: [67, 47.5], text: 'Turkic', size: 13 },
+		{ at: [34.5, 39], text: 'Turkic', size: 10 },
+		{ at: [103, 46.5], text: 'Mongolic', size: 12 },
+		{ at: [111, 30], text: 'Sino-Tibetan', size: 14 },
+		{ at: [78, 14], text: 'Dravidian', size: 11 },
+		{ at: [101, 16.5], text: 'Tai-Kadai', size: 10 },
+		{ at: [106.5, 12.5], text: 'Austroasiatic', size: 10 },
+		{ at: [114, 0.5], text: 'Austronesian', size: 13 },
+		{ at: [46.5, -19.5], text: 'Austronesian', size: 9 },
+		{ at: [138.5, 37], text: 'Japonic', size: 10 },
+		{ at: [127.8, 37.3], text: 'Koreanic', size: 9 },
+		{ at: [10, 26], text: 'Afro-Asiatic', size: 15 },
+		{ at: [45, 22], text: 'Afro-Asiatic', size: 12 },
+		{ at: [41, 8], text: 'Afro-Asiatic', size: 10 },
+		{ at: [19, 15.5], text: 'Nilo-Saharan', size: 10 },
+		{ at: [23, -6], text: 'Niger-Congo', size: 15 },
+		{ at: [43.5, 42.6], text: 'Caucasian', size: 8.5 }
+	];
+
+	/** Families in the world map's legend, Indo-European first. */
+	const worldKeys = /** @type {(keyof typeof FAMILIES)[]} */ (Object.keys(FAMILIES));
 
 	const FAMILY_LABELS = {
 		europe: [
@@ -126,11 +177,11 @@
 	/** Legend entries for the families map, in order, only those the maps use. */
 	const familyKeys = /** @type {(keyof typeof BRANCHES)[]} */ ([
 		'germanic', 'romance', 'slavic', 'baltic', 'hellenic', 'celtic', 'indoaryan', 'iranian',
-		'uralic', 'turkic', 'kartvelian', 'dravidian', 'sinotibetan', 'austroasiatic', 'isolate'
+		'uralic', 'turkic', 'mongolic', 'kartvelian', 'nakhdaghestanian', 'abkhazadyghe', 'dravidian', 'sinotibetan', 'austroasiatic', 'isolate'
 	]);
 </script>
 
-<figure class={['spread', kind === 'china' && 'trio', kind === 'steppe' && 'solo', kind === 'isles' && 'isles']}>
+<figure class={['spread', kind === 'china' && 'trio', (kind === 'steppe' || kind === 'world') && 'solo', kind === 'isles' && 'isles']}>
 	{#if kind === 'languages'}
 		<div class="maps">
 			<div class="map">
@@ -176,6 +227,24 @@
 			<span class="group">Everything else</span>
 			{#each familyKeys.filter((k) => !BRANCHES[k].ie) as key (key)}
 				<span><i style:background={BRANCHES[key].color}></i>{BRANCHES[key].label}</span>
+			{/each}
+		</div>
+	{:else if kind === 'world'}
+		<div class="map">
+			<Atlas
+				panel="world"
+				label="Europe, Africa and Asia coloured by language family, with Indo-European as one block"
+				fill={byFamily}
+				labels={WORLD_LABELS}
+				dots={pockets('world')}
+			/>
+		</div>
+		<div class="foot">
+			<div class="scale" style:--w={scale('world', 1000)}><span></span>1,000 km</div>
+		</div>
+		<div class="legend">
+			{#each worldKeys as key (key)}
+				<span class={[key === 'indoeuropean' && 'lead']}><i style:background={FAMILIES[key].color}></i>{FAMILIES[key].label}</span>
 			{/each}
 		</div>
 	{:else if kind === 'sacred'}
@@ -407,6 +476,11 @@
 	.toggle:focus-visible {
 		outline: 2px solid #7a2e1f;
 		outline-offset: 2px;
+	}
+
+	.legend .lead {
+		color: var(--ink);
+		font-weight: 600;
 	}
 
 	.legend {

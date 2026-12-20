@@ -5,7 +5,7 @@
  * people speak at home; minority and lingua franca languages are left to the text.
  */
 
-/** @typedef {'romance'|'germanic'|'slavic'|'baltic'|'hellenic'|'albanian'|'armenian'|'celtic'|'indoaryan'|'iranian'|'uralic'|'turkic'|'kartvelian'|'semitic'|'dravidian'|'sinotibetan'|'austroasiatic'|'isolate'} Branch */
+/** @typedef {'romance'|'germanic'|'slavic'|'baltic'|'hellenic'|'albanian'|'armenian'|'celtic'|'indoaryan'|'iranian'|'uralic'|'turkic'|'kartvelian'|'semitic'|'dravidian'|'sinotibetan'|'austroasiatic'|'mongolic'|'nakhdaghestanian'|'abkhazadyghe'|'isolate'} Branch */
 
 /** @type {Record<Branch, { label: string, ie: boolean, color: string }>} */
 export const BRANCHES = {
@@ -26,6 +26,9 @@ export const BRANCHES = {
 	dravidian: { label: 'Dravidian', ie: false, color: '#4f8f7b' },
 	sinotibetan: { label: 'Sino-Tibetan', ie: false, color: '#6a76a8' },
 	austroasiatic: { label: 'Austroasiatic', ie: false, color: '#7aa4a6' },
+	mongolic: { label: 'Mongolic', ie: false, color: '#9a8fb8' },
+	nakhdaghestanian: { label: 'Nakh-Daghestanian', ie: false, color: '#4d6e8c' },
+	abkhazadyghe: { label: 'Abkhaz-Adyghe', ie: false, color: '#8ab0c8' },
 	isolate: { label: 'Isolate', ie: false, color: '#3f5a7a' }
 };
 
@@ -103,6 +106,16 @@ export const LANGUAGES = {
 	mizo: { en: 'Mizo', own: 'Mizo ṭawng', branch: 'sinotibetan', at: [] },
 	khasi: { en: 'Khasi', own: 'Khasi', branch: 'austroasiatic', at: [] },
 
+	// Russia's Caucasus and Volga republics; unlabelled, they are too small to name.
+	chechen: { en: 'Chechen', own: 'Нохчийн', branch: 'nakhdaghestanian', at: [] },
+	ingush: { en: 'Ingush', own: 'ГӀалгӀай', branch: 'nakhdaghestanian', at: [] },
+	avar: { en: 'Avar', own: 'Магӏарул', branch: 'nakhdaghestanian', at: [] },
+	kabardian: { en: 'Kabardian', own: 'Адыгэбзэ', branch: 'abkhazadyghe', at: [] },
+	karachay: { en: 'Karachay-Balkar', own: 'Къарачай-малкъар', branch: 'turkic', at: [] },
+	kalmyk: { en: 'Kalmyk', own: 'Хальмг', branch: 'mongolic', at: [] },
+	tatar: { en: 'Tatar', own: 'Татарча', branch: 'turkic', at: [] },
+	chuvash: { en: 'Chuvash', own: 'Чӑвашла', branch: 'turkic', at: [] },
+
 	// China
 	chinese: { en: 'Chinese', own: '中文', branch: 'sinotibetan', at: [[106, 33.6]] }
 };
@@ -146,7 +159,80 @@ export const SPOKEN = {
 	'LKA:Pŏḷŏnnaruva': 'sinhala', 'LKA:Kuruṇægala': 'sinhala', 'LKA:Anurādhapura': 'sinhala',
 	'LKA:Mahanuvara': 'sinhala',
 
+	'RUS:Chechnya': 'chechen', 'RUS:Ingush': 'ingush', 'RUS:Dagestan': 'avar',
+	'RUS:Kabardin-Balkar': 'kabardian', 'RUS:Karachay-Cherkess': 'karachay', 'RUS:Kalmyk': 'kalmyk',
+	'RUS:Tatarstan': 'tatar', 'RUS:Chuvash': 'chuvash',
+
 	'CHN:Proper': 'chinese'
+};
+
+/**
+ * The world map colours whole families, so Indo-European is one block. Language families as
+ * the map shows them; `pocket` families have no region of their own and appear only as dots.
+ * @type {Record<string, { label: string, color: string }>}
+ */
+export const FAMILIES = {
+	indoeuropean: { label: 'Indo-European', color: '#df8636' },
+	uralic: { label: 'Uralic', color: '#5f7fa6' },
+	turkic: { label: 'Turkic', color: '#6f9a8c' },
+	mongolic: { label: 'Mongolic', color: '#9a8fb8' },
+	kartvelian: { label: 'Kartvelian', color: '#7f86b5' },
+	nakhdaghestanian: { label: 'Nakh-Daghestanian', color: '#4d6e8c' },
+	abkhazadyghe: { label: 'Abkhaz-Adyghe', color: '#8ab0c8' },
+	afroasiatic: { label: 'Afro-Asiatic', color: '#a9a47e' },
+	nilosaharan: { label: 'Nilo-Saharan', color: '#8c7a9e' },
+	nigercongo: { label: 'Niger-Congo', color: '#6d9068' },
+	khoisan: { label: 'Khoisan', color: '#3e6b55' },
+	dravidian: { label: 'Dravidian', color: '#4f8f7b' },
+	sinotibetan: { label: 'Sino-Tibetan', color: '#6a76a8' },
+	taikadai: { label: 'Tai-Kadai', color: '#a07fa8' },
+	austroasiatic: { label: 'Austroasiatic', color: '#7aa4a6' },
+	austronesian: { label: 'Austronesian', color: '#5a96ab' },
+	japonic: { label: 'Japonic', color: '#9c6d88' },
+	koreanic: { label: 'Koreanic', color: '#7b68a0' },
+	papuan: { label: 'Papuan', color: '#8d8d80' },
+	isolate: { label: 'Isolate', color: '#3f5a7a' }
+};
+
+/** Branches of the language maps folded into the world map's families. */
+export const BRANCH_FAMILY = {
+	semitic: 'afroasiatic'
+};
+
+/**
+ * Countries the language maps don't colour, by the family of the language most people speak
+ * at home. Creoles go with the language they grew from. Russia east of the Urals and China
+ * outside China proper are left out on purpose, as on every other map.
+ * @type {Record<string, keyof typeof FAMILIES>}
+ */
+export const WORLD = {
+	// North Africa, the Horn and the Middle East
+	EGY: 'afroasiatic', LBY: 'afroasiatic', TUN: 'afroasiatic', DZA: 'afroasiatic', MAR: 'afroasiatic',
+	SAH: 'afroasiatic', MRT: 'afroasiatic', SDN: 'afroasiatic', ETH: 'afroasiatic', ERI: 'afroasiatic',
+	DJI: 'afroasiatic', SOM: 'afroasiatic', SOL: 'afroasiatic', NER: 'afroasiatic', SAU: 'afroasiatic',
+	YEM: 'afroasiatic', OMN: 'afroasiatic', ARE: 'afroasiatic', QAT: 'afroasiatic', BHR: 'afroasiatic',
+	KWT: 'afroasiatic', IRQ: 'afroasiatic', SYR: 'afroasiatic', JOR: 'afroasiatic', LBN: 'afroasiatic',
+	ISR: 'afroasiatic', PSX: 'afroasiatic',
+	// The rest of Africa
+	TCD: 'nilosaharan', SDS: 'nilosaharan',
+	SEN: 'nigercongo', GMB: 'nigercongo', GNB: 'nigercongo', GIN: 'nigercongo', SLE: 'nigercongo',
+	LBR: 'nigercongo', CIV: 'nigercongo', MLI: 'nigercongo', BFA: 'nigercongo', GHA: 'nigercongo',
+	TGO: 'nigercongo', BEN: 'nigercongo', NGA: 'nigercongo', CMR: 'nigercongo', CAF: 'nigercongo',
+	GNQ: 'nigercongo', GAB: 'nigercongo', COG: 'nigercongo', COD: 'nigercongo', AGO: 'nigercongo',
+	ZMB: 'nigercongo', ZWE: 'nigercongo', MWI: 'nigercongo', MOZ: 'nigercongo', TZA: 'nigercongo',
+	KEN: 'nigercongo', UGA: 'nigercongo', RWA: 'nigercongo', BDI: 'nigercongo', NAM: 'nigercongo',
+	BWA: 'nigercongo', ZAF: 'nigercongo', LSO: 'nigercongo', SWZ: 'nigercongo', COM: 'nigercongo',
+	MDG: 'austronesian', CPV: 'indoeuropean', STP: 'indoeuropean', SYC: 'indoeuropean', MUS: 'indoeuropean',
+	SHN: 'indoeuropean',
+	// Central, East and South-East Asia
+	IRN: 'indoeuropean', AFG: 'indoeuropean', TJK: 'indoeuropean', MDV: 'indoeuropean',
+	TKM: 'turkic', UZB: 'turkic', KAZ: 'turkic', KGZ: 'turkic', MNG: 'mongolic',
+	KOR: 'koreanic', PRK: 'koreanic', JPN: 'japonic',
+	TWN: 'sinotibetan', HKG: 'sinotibetan', MAC: 'sinotibetan', SGP: 'sinotibetan', MMR: 'sinotibetan',
+	BTN: 'sinotibetan', THA: 'taikadai', LAO: 'taikadai', VNM: 'austroasiatic', KHM: 'austroasiatic',
+	MYS: 'austronesian', IDN: 'austronesian', PHL: 'austronesian', BRN: 'austronesian', TLS: 'austronesian',
+	PLW: 'austronesian', GUM: 'austronesian', MNP: 'austronesian', FSM: 'austronesian',
+	PNG: 'papuan'
 };
 
 /** Languages kept alive in a corner, marked with a dot instead of a region. */
@@ -157,7 +243,10 @@ export const POCKETS = [
 	{ panel: 'europe', name: 'Irish', own: 'Gaeilge', branch: 'celtic', at: [-9.3, 53.6] },
 	{ panel: 'europe', name: 'Gaelic', own: 'Gàidhlig', branch: 'celtic', at: [-6.4, 57.4] },
 	{ panel: 'india', name: 'Burushaski', own: 'Burushaski', branch: 'isolate', at: [74.6, 36.3] },
-	{ panel: 'india', name: 'Brahui', own: 'Brahui', branch: 'dravidian', at: [66.6, 29.4] }
+	{ panel: 'india', name: 'Brahui', own: 'Brahui', branch: 'dravidian', at: [66.6, 29.4] },
+	{ panel: 'world', name: 'Basque', own: 'Euskara', branch: 'isolate', at: [-2.4, 43.1] },
+	{ panel: 'world', name: 'Burushaski', own: 'Burushaski', branch: 'isolate', at: [74.6, 36.3] },
+	{ panel: 'world', name: 'Khoisan', own: 'Khoisan', branch: 'khoisan', at: [21.5, -22.5] }
 ];
 
 /** Pilgrimage: the places people from every corner of each world travel to. */

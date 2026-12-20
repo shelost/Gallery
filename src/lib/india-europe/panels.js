@@ -20,6 +20,7 @@ const ISLE_PX = /** @type {[number, number]} */ ([700, 700]);
 
 /** @type {Record<string, Panel>} */
 export const PANELS = {
+	world: { name: 'world', lon: 62, lat: 22, km: [16500, 12500], px: [1400, 1061] },
 	steppe: { name: 'steppe', lon: 47, lat: 41, km: [11000, 7000], px: [1300, 827] },
 	europe: { name: 'europe', lon: 19, lat: 51, km: BIG, px: BIG_PX },
 	india: { name: 'india', lon: 80, lat: 22, km: BIG, px: BIG_PX },

@@ -1,6 +1,6 @@
 <script module>
 	/** Bump after re-running the bake script, so browsers fetch the new relief and borders. */
-	export const BAKE = 3;
+	export const BAKE = 4;
 
 	/** @type {Map<string, Promise<any>>} */
 	const loaded = new Map();
