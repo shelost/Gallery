@@ -3,6 +3,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { AMERICAN_CAPITAL, CITIES, EUROPE_NAMES, INK, REGION, REGIONS, STAGES, pieceOf } from './story.js';
 	import { paint, pick, prepare, shapes } from './paint.js';
+	import { GROUPS, tally } from './spheres.js';
 
 	let index = $state(STAGES.length - 2);
 	/** @type {string | null} */
@@ -18,6 +19,21 @@
 	let hover = $state(null);
 
 	const stage = $derived(STAGES[index]);
+	const spheres = $derived(tally(stage.fills, Number(stage.year)));
+	const world = $derived(spheres.reduce((t, s) => ({ pop: t.pop + s.pop, gdp: t.gdp + s.gdp }), { pop: 0, gdp: 0 }));
+	const topGdp = $derived(Math.max(...spheres.map((s) => s.gdp)));
+
+	/** @param {number} m millions of people */
+	const people = (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)} bn` : m >= 10 ? `${Math.round(m)} m` : `${m.toFixed(1)} m`);
+	/** @param {number} b billions of dollars */
+	const money = (b) => (b >= 1000 ? `$${(b / 1000).toFixed(1)} tn` : `$${Math.round(b)} bn`);
+	/** @param {number} b billions @param {number} m millions */
+	const perHead = (b, m) => {
+		const v = b / m;
+		return v >= 10 ? `$${Math.round(v)}k` : `$${v.toFixed(1)}k`;
+	};
+	/** @param {number} k square kilometres */
+	const land = (k) => (k >= 1e6 ? `${(k / 1e6).toFixed(1)} m` : `${Math.round(k / 1000)}k`);
 	const info = $derived(selected ? REGION[selected] : null);
 	const owner = $derived(selected ? stage.fills[selected] : null);
 	/** The piece's own name, when a fragmented region was clicked. */
@@ -45,6 +61,7 @@
 	/** Scroll zooms only after a click inside the globe, so the page still scrolls past it. */
 	let engaged = $state(false);
 	let showKey = $state(false);
+	let showStats = $state(false);
 	/** Which map: the globe, or a flat map that wraps around sideways. */
 	let mode = $state(/** @type {'globe' | 'flat'} */ ('globe'));
 	/** @type {(next: 'globe' | 'flat') => void} */
@@ -62,7 +79,6 @@
 		{ id: 'usa', lon: -99, lat: 40, text: 'America', script: 'United States · Estados Unidos', sphere: true, power: true, crown: true },
 		{ id: 'turkic', lon: 64, lat: 41, text: 'Turan', script: 'Turan · Тұран · توران', sphere: true },
 		{ id: 'china', lon: 103.5, lat: 31.5, text: 'China', script: '中国 · 중국', sphere: true },
-		{ id: 'russia', lon: 42, lat: 57.5, text: 'The Russias', script: 'Русь · Россия', sphere: true },
 		{ id: 'europe', lon: 14, lat: 49, text: 'Europe', script: 'Europa · Europe · Ευρώπη', sphere: true },
 		{ id: 'india', lon: 78, lat: 22, text: 'India', script: 'भारत · ভারত · இந்தியா', sphere: true },
 		{ id: 'tibet', lon: 91, lat: 33, text: 'Tibet', script: 'བོད་ · 藏', sphere: true, min: 3 },
@@ -80,7 +96,7 @@
 		{ id: 'eturk', lon: 84, lat: 41.2, text: 'East Turkestan', script: 'شەرقىي تۈركىستان', min: 3 },
 		{ id: 'turkic', lon: 69, lat: 49, text: 'Kazakhstan', script: 'Қазақстан · Qazaqstan' },
 		{ id: 'iranic', lon: 66, lat: 33.6, text: 'Afghanistan', script: 'افغانستان · Afğānistān' },
-		{ id: 'nanyue', lon: 111.5, lat: 23.8, text: 'Bách Việt', script: '百越 · Bách Việt' },
+		{ id: 'nanyue', lon: 112.5, lat: 25.6, text: 'Bách Việt', script: '百越 · Bách Việt' },
 		{ id: 'yunnan', lon: 101.5, lat: 24.6, text: 'Yunnan', script: '云南 · Vân Nam' },
 		{ id: 'pacific', lon: 172, lat: -12, text: 'Pacific Islands', script: 'Moana · Pasifika', sphere: true },
 		{ id: 'nepal', lon: 84, lat: 28.4, text: 'Nepal', script: 'नेपाल' },
@@ -136,6 +152,7 @@
 		const measure = () => (vw = document.documentElement.clientWidth);
 		measure();
 		showKey = window.innerWidth > 1100;
+		showStats = window.innerWidth > 1100;
 		window.addEventListener('resize', measure);
 
 		(async () => {
@@ -637,8 +654,7 @@
 			<li><i style:background="#c49aa0"></i>American clients: Australia, the Pacific</li>
 			<li class="head">Everyone else</li>
 			<li><i style:background={INK.gold}></i>China</li>
-			<li><i class="shades r"></i>Russia’s successor states</li>
-			<li><i class="shades e"></i>Europe, country by country</li>
+			<li><i class="shades e"></i>Europe, Russia included, country by country</li>
 			<li><i style:background={INK.turan}></i>Turan: Turks, Mongols, and Iranians</li>
 			<li><i style:background={INK.india}></i>India</li>
 			<li><i class="hatch"></i>Nepal, between India and Tibet</li>
@@ -650,6 +666,57 @@
 			<li><i class="dash k"></i>Kaliphate roads</li>
 			<li><i class="dash a"></i>American roads</li>
 		</ul>
+	{/if}
+
+	{#if showStats}
+		<section class="stats panel" aria-label="The spheres in {stage.year}">
+			<h4>The spheres in {stage.year}</h4>
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">Sphere</th>
+						<th scope="col">People</th>
+						<th scope="col">GDP</th>
+						<th scope="col">Per head</th>
+						<th scope="col">km²</th>
+						<th scope="col">Ancestry</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each spheres as s (s.key)}
+						<tr class:power={s.key === 'kaliphate' || s.key === 'america'}>
+							<th scope="row">
+								<i class:hatch={s.hatch} style:background={s.hatch ? undefined : s.color}></i>{s.name}
+							</th>
+							<td>{people(s.pop)}<small>{Math.round((s.pop / world.pop) * 100)}%</small></td>
+							<td class="gdp">
+								<span class="fill" style:width="{(s.gdp / topGdp) * 100}%" style:background={s.hatch ? INK.tibet : s.color}></span>
+								<span class="v">{money(s.gdp)}<small>{Math.round((s.gdp / world.gdp) * 100)}%</small></span>
+							</td>
+							<td>{perHead(s.gdp, s.pop)}</td>
+							<td>{land(s.area)}</td>
+							<td class="ancestry" title={GROUPS.filter((g) => (s.ancestry[g.key] ?? 0) >= 0.005)
+								.map((g) => `${g.name} ${Math.round(s.ancestry[g.key] * 100)}%`)
+								.join(', ')}>
+								<span class="stack">
+									{#each GROUPS as g (g.key)}
+										{#if (s.ancestry[g.key] ?? 0) > 0.002}
+											<span style:width="{s.ancestry[g.key] * 100}%" style:background={g.color}></span>
+										{/if}
+									{/each}
+								</span>
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+			<ul class="groups">
+				{#each GROUPS as g (g.key)}
+					<li><i style:background={g.color}></i>{g.name}</li>
+				{/each}
+			</ul>
+			<p class="note">Ancestry in broad census-style groups, shifting with each country’s immigration. People projected to {stage.year} from today’s birth rates and migration, after the UN’s medium path: East Asia, Russia, and most of Europe shrink, Africa and South Asia grow, and immigrant countries like America, Canada, Australia, and the Gulf keep growing. Output per head grows 1% a year at the frontier and faster the further behind a country starts, the way Japan, Korea, and China caught up, with 0.8% a year more for land the Kaliphate holds after unification. Dollars are 2019 dollars. Totalled by who holds each country and province in {stage.year}.</p>
+		</section>
 	{/if}
 
 	<div class="bar panel" role="group" aria-label="Along the story">
@@ -680,6 +747,7 @@
 				<button type="button" aria-pressed={mode === 'flat'} onclick={() => setMode('flat')}>2D map</button>
 			</span>
 			<button type="button" aria-pressed={showKey} onclick={() => (showKey = !showKey)}>Key</button>
+			<button type="button" aria-pressed={showStats} onclick={() => (showStats = !showStats)}>Stats</button>
 			<button type="button" aria-pressed={roads} onclick={() => (roads = !roads)}>Roads</button>
 			<button type="button" aria-pressed={labels} onclick={() => (labels = !labels)}>Labels</button>
 			<button type="button" onclick={() => fly(stage.view)}>Recenter</button>
@@ -1042,6 +1110,169 @@
 		background: rgba(255, 255, 255, 0.12);
 	}
 
+	.stats {
+		right: 3.9rem;
+		bottom: 6.5rem;
+		width: min(29.5rem, calc(50% - 5rem));
+		max-height: calc(100% - 20rem);
+		overflow: auto;
+		overscroll-behavior: contain;
+		padding: 0.6rem 0.8rem 0.5rem;
+		font-size: 0.7rem;
+		line-height: 1.3;
+		color: #cfc7b8;
+	}
+
+	.stats h4 {
+		margin: 0 0 0.35rem;
+		color: #8f887b;
+		font-size: 0.68rem;
+		font-weight: 500;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	/* Doubled class: outranks the article's table styles. */
+	.stats.stats table {
+		display: table;
+		width: 100%;
+		min-width: 0;
+		font-size: inherit;
+		line-height: inherit;
+		margin: 0;
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.stats.stats th,
+	.stats.stats td {
+		padding: 0.14rem 0.22rem;
+		border: none;
+		background: none;
+		text-align: right;
+		white-space: nowrap;
+		font-family: inherit;
+		font-size: inherit;
+		line-height: inherit;
+		letter-spacing: normal;
+		text-transform: none;
+	}
+
+	.stats.stats thead th {
+		color: #8f887b;
+		font-weight: 500;
+	}
+
+	.stats.stats th:first-child {
+		padding-left: 0;
+		text-align: left;
+	}
+
+	.stats tbody th {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		font-weight: 500;
+		color: #e8e0d0;
+	}
+
+	.stats tr.power th,
+	.stats tr.power td {
+		color: #fff7e0;
+		font-weight: 650;
+	}
+
+	.stats tbody i {
+		flex-shrink: 0;
+		width: 0.7rem;
+		height: 0.7rem;
+		border-radius: 2px;
+	}
+
+	.stats tbody i.hatch {
+		background: repeating-linear-gradient(-45deg, #c06a1c 0 2px, #fbfaf4 2px 5px);
+	}
+
+	.stats td small {
+		display: inline-block;
+		min-width: 2.1em;
+		margin-left: 0.3rem;
+		color: #8f887b;
+		font-size: 0.62rem;
+	}
+
+	.stats.stats td.gdp {
+		position: relative;
+		min-width: 5.6rem;
+	}
+
+	.stats .fill {
+		position: absolute;
+		left: 0.3rem;
+		top: 50%;
+		height: 0.5rem;
+		translate: 0 -50%;
+		border-radius: 2px;
+		opacity: 0.38;
+	}
+
+	.stats .v {
+		position: relative;
+	}
+
+	.stats.stats td.ancestry {
+		width: 4.5rem;
+		min-width: 3.5rem;
+	}
+
+	.stats .stack {
+		display: flex;
+		width: 100%;
+		height: 0.55rem;
+		overflow: hidden;
+		border-radius: 2px;
+	}
+
+	.stats .stack span {
+		height: 100%;
+	}
+
+	/* Doubled class: outranks the article's list spacing. */
+	.stats.stats .groups {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.15rem 0.7rem;
+		margin: 0.45rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.stats.stats .groups li {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+		margin: 0;
+		padding: 0;
+		font-size: 0.62rem;
+	}
+
+	.stats.stats .groups li::before {
+		content: none;
+	}
+
+	.stats .groups i {
+		width: 0.55rem;
+		height: 0.55rem;
+		border-radius: 2px;
+	}
+
+	.stats .note {
+		margin: 0.4rem 0 0;
+		color: #8f887b;
+		font-size: 0.62rem;
+		line-height: 1.35;
+	}
+
 	.legend {
 		left: 1rem;
 		bottom: 6.5rem;
@@ -1260,7 +1491,8 @@
 		}
 
 		.zoom,
-		.legend {
+		.legend,
+		.stats {
 			bottom: 9.5rem;
 		}
 	}
@@ -1293,6 +1525,12 @@
 		.title .twin,
 		.title .capital {
 			display: none;
+		}
+
+		.stats {
+			right: 1rem;
+			left: 1rem;
+			width: auto;
 		}
 
 		.card {

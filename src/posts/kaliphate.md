@@ -47,7 +47,7 @@ The Bering Strait plays the Strait of Gibraltar. In 711 an Arab army crossed Gib
 
 The real Caliphate split twice. In 750 the Abbasids overthrew the Umayyads and moved the capital from Damascus to Baghdad, where the old Persian bureaucracy ran things. A surviving Umayyad prince fled to Spain and founded a rival court at Córdoba.
 
-The last step on the timeline is the same split. The founding house rules from Harbin until 2079, when the Beijing civil service takes over the court there. The old house flees to Irkutsk and crowns itself in the Northern Emirate. So by the end, America isn't facing one Kaliphate across the Arctic. It's facing the Siberian one, the poorer and more stubborn of the two, which needs the northern sea lanes most.
+The last step on the timeline is the same split. The founding house rules from Asadal until 2079, when the Beijing civil service takes over the court there. The old house flees to Irkutsk and crowns itself in the Northern Emirate. So by the end, America isn't facing one Kaliphate across the Arctic. It's facing the Siberian one, the poorer and more stubborn of the two, which needs the northern sea lanes most.
 
 
 ## Disclaimer
