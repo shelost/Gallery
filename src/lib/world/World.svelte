@@ -12,7 +12,7 @@
 <div class="settings" role="tablist" aria-label="Setting">
 	<button type="button" role="tab" aria-selected={setting === 'history'} onclick={() => (setting = 'history')}>
 		<strong>Recorded history</strong>
-		<span>3000 BC to 2010</span>
+		<span>Every year, 3400 BC to 2024</span>
 	</button>
 	<button type="button" role="tab" aria-selected={setting === 'kaliphate'} onclick={() => (setting = 'kaliphate')}>
 		<strong>The Kaliphate</strong>
