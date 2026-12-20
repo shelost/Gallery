@@ -32,7 +32,7 @@
 .rx-gh small { font-size: var(--t-small); font-weight: 500; color: var(--ink3); letter-spacing: 0; }
 
 /* One reel and its carousel. */
-.mj-row.rx { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-areas: "reel head" "reel car" "reel cols"; grid-template-rows: auto auto 1fr; gap: 14px 32px; padding: 28px 0; border-top: 1px solid var(--line); scroll-margin-top: 120px; }
+.mj-row.rx { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-areas: "reel head" "reel mo" "reel car" "reel cols"; grid-template-rows: auto auto auto 1fr; gap: 14px 32px; padding: 28px 0; border-top: 1px solid var(--line); scroll-margin-top: 120px; }
 .rx-g .mj-row.rx:first-of-type { border-top: 0; padding-top: 16px; }
 .rx-reel { grid-area: reel; align-self: start; }
 .rx-reel iframe { display: block; width: 100%; height: 560px; border: 0; border-radius: var(--r-m); background: var(--soft); box-shadow: var(--e1); }
@@ -56,7 +56,17 @@
 .rx-qp > li + li { margin-top: 8px; }
 .rx-qp b { font-weight: 600; }
 .rx-qp ul { margin: 2px 0 0; padding-left: 16px; }
-.rx-car { grid-area: car; margin: 0; }
+.rx-carw { grid-area: car; min-width: 0; }
+.rx-car { margin: 0; }
+/* The reel's moments over the carousel's slides, each row named, so one sequence reads against the other. */
+.rx-rl { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; font-size: var(--t-cap); font-weight: 600; color: var(--ink2); }
+.rx-rl span { font-weight: 500; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.rx-mo { grid-area: mo; min-width: 0; }
+.rx-mo-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.rx-fr { flex: 1 1 0; min-width: 72px; max-width: 112px; margin: 0; }
+.rx-fi { aspect-ratio: 9 / 16; border-radius: 3px; overflow: hidden; background: var(--soft); }
+.rx-fi img { display: block; width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; transition: opacity var(--dur-2) ease; }
+.rx-fr figcaption { margin-top: 4px; font-size: var(--t-cap); color: var(--ink3); font-variant-numeric: tabular-nums; }
 .rx-car .sl { width: clamp(150px, 13vw, 210px); }
 .rx-car .sl.hl { box-shadow: 0 0 0 2px var(--ink); }
 
@@ -100,11 +110,13 @@
   .rx-p { flex: none; }
   .rx-key { width: 100%; }
   .rx-gh { margin-top: 28px; }
-  .mj-row.rx { container-type: inline-size; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "reel" "car" "cols"; gap: 14px; padding: 22px 0 28px; }
+  .mj-row.rx { container-type: inline-size; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "reel" "mo" "car" "cols"; gap: 14px; padding: 22px 0 28px; }
   .rx-reel { width: min(100%, 360px); justify-self: center; }
   .rx-car { scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 10px; scroll-padding: 0 16px; }
   .rx-car .sl { width: 66cqw; }
   .rx-car .sl .n { opacity: 1; }
+  .rx-mo-row { margin: 0 -16px; padding: 0 16px 4px; }
+  .rx-fr { flex: none; width: 22cqw; max-width: none; }
   .rx-t { font-size: 18px; }
 }
-@media (prefers-reduced-motion: reduce) { .rx-p, .rx-s, .rx-sc li { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rx-p, .rx-s, .rx-sc li, .rx-fi img { transition: none; } }

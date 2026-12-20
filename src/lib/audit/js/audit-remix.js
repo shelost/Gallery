@@ -7,9 +7,12 @@
    Each reel shows its newest carousel that passed, else its newest, with the engine's five checks on it (its quality.json: voice,
    coherence, layout, look, photos) and, where one failed, what it found. Reels kept off the page are listed
    in the audit's own remix/page.json ({ "hide": [reel codes] }), not here; until that file is read, or if it
-   can't be, no card shows (Heewon, Dec 20). */
+   can't be, no card shows (Heewon, Dec 20).
+   Above the carousel, the reel's own moments: 5 to 10 stills from its video at its hook, its cuts and its payoff,
+   each with when it comes, so the two sequences read against each other (Heewon, Dec 20). They are the audit's
+   <handle>/reels/<code>/moments.json and its jpgs, made off the page by scripts/audit-reel-moments.mjs. */
 
-const rx = { src: {}, asked: {}, who: "", q: {}, qAsked: {}, rules: undefined };
+const rx = { src: {}, asked: {}, who: "", q: {}, qAsked: {}, rules: undefined, mo: {}, moAsked: {} };
 const rxKey = (j) => `${j.handle}/${j.id}`;
 const rxCode = (url) => String(url || "").match(/instagram\.com\/(?:reels?|p)\/([\w-]{5,40})/)?.[1] || "";
 const rxReels = () => (state.gens?.jobs || []).filter((j) => (!j.status || j.status === "done") && j.remix?.kind === "reel" && REEL_URL.test(String(j.remix.url || "")));
@@ -58,6 +61,26 @@ async function rxLoadQuality() {
   };
   await Promise.all(Array.from({ length: 6 }, one));
   if (state.tab === "remix") draw(false, true);
+}
+
+/* The reel's moments, as the page reads its moments.json: only its own stills, in order, ten at most; null when there are none. */
+const rxMoKey = (j) => `${j.handle}/${rxCode(j.remix.url)}`;
+function rxMomentsOf(m, j) {
+  const dir = `${j.handle}/reels/${rxCode(j.remix.url)}/`;
+  const list = (Array.isArray(m?.moments) ? m.moments : [])
+    .filter((x) => Number.isFinite(x?.t) && typeof x.src === "string" && x.src.startsWith(dir) && /^[\w.-]+\.jpe?g$/.test(x.src.slice(dir.length)))
+    .sort((a, b) => a.t - b.t).slice(0, 10);
+  return list.length ? { list, duration: Number.isFinite(m.duration) ? m.duration : null } : null;
+}
+const rxClock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+/* The reel as a row of its moments, each with its time under it. */
+function rxMoments(j) {
+  const m = rx.mo[rxMoKey(j)];
+  const label = (more = "") => `<p class="rx-rl">The reel${more}</p>`;
+  if (m === undefined) return `${label()}<div class="rx-mo-row" aria-busy="true">${`<figure class="rx-fr"><div class="rx-fi"></div><figcaption>&nbsp;</figcaption></figure>`.repeat(6)}</div>`;
+  if (!m) return `${label()}<p class="rx-wait">No moments saved from this reel yet.</p>`;
+  const more = `<span>${m.list.length} moments${m.duration ? ` · ${rxClock(m.duration)}` : ""}</span>`;
+  return `${label(more)}<div class="rx-mo-row">${m.list.map((x) => `<figure class="rx-fr"><div class="rx-fi"><img src="${esc(src(x.src))}" alt="The reel at ${rxClock(x.t)}" data-z></div><figcaption>${rxClock(x.t)}</figcaption></figure>`).join("")}</div>`;
 }
 
 const dayOf = (d) => (d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
@@ -144,7 +167,8 @@ function rxCard(j) {
     <div class="rx-reel">${code ? `<iframe src="https://www.instagram.com/reel/${esc(code)}/embed/" title="The reel on Instagram" loading="lazy" scrolling="no" allowtransparency="true" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : ""}</div>
     <header class="rx-h"><h3 class="rx-t">${rxKey(j) in drafts ? esc(cover || cap1(rx.src[rxKey(j)]?.caption?.split("\n")[0] || "") || "Carousel") : ""}</h3>
       <p class="rx-m">${meta}</p>${rxChecks(j)}</header>
-    <div class="mj-s rail rx-car" data-act="open">${slides}</div>
+    <div class="rx-mo" data-group>${rxMoments(j)}</div>
+    <div class="rx-carw"><p class="rx-rl">The carousel${d?.slides ? `<span>${d.slides.length} slides</span>` : ""}</p><div class="mj-s rail rx-car" data-act="open">${slides}</div></div>
     <div class="rx-cols">
       <section class="rx-col"><h4 class="rx-k">The reel</h4><div class="rx-said">${rxSaid(j)}</div></section>
       <section class="rx-col"><h4 class="rx-k">The carousel<span class="rx-own">${sc.share == null ? "" : `${Math.round(sc.share * 100)}% their words`}</span></h4><div class="rx-script">${sc.html}</div></section>
@@ -194,7 +218,10 @@ function remixView() {
 async function rxFill(card) {
   const j = jobOf(card.dataset.h, card.dataset.job);
   if (!j) return;
-  const k = rxKey(j);
+  const k = rxKey(j), mk = rxMoKey(j);
+  /* The reel's moments, beside everything else: a small file, and its stills load as the row is drawn. */
+  (rx.moAsked[mk] ??= getJson(`${j.handle}/reels/${rxCode(j.remix.url)}/moments.json`).catch(() => null).then((m) => (rx.mo[mk] = rxMomentsOf(m, j))))
+    .then(() => { if (card.isConnected) $(".rx-mo", card).innerHTML = thumbify(rxMoments(j)); });
   /* The reel's words come first (a small file); the script and the slides once the draft is placed. */
   const src = await (rx.asked[k] ??= getJson(`${j.handle}/gens/${j.id}/source.json`).catch(() => null).then((s) => (rx.src[k] = s && typeof s === "object" ? s : null)));
   if (!card.isConnected) return;
@@ -202,7 +229,10 @@ async function rxFill(card) {
   rxClamp(card);
   const d = await draftOf(j).catch(() => (drafts[k] = null));
   if (!card.isConnected) return;
-  if (d?.slides) fillRail($(".rx-car", card), d, false);
+  if (d?.slides) {
+    fillRail($(".rx-car", card), d, false);
+    $(".rx-carw .rx-rl", card).innerHTML = `The carousel<span>${d.slides.length} slides</span>`;
+  }
   const sc = rxScript(j);
   $(".rx-script", card).innerHTML = sc.html;
   $(".rx-own", card).textContent = sc.share == null ? "" : `${Math.round(sc.share * 100)}% their words`;
