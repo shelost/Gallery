@@ -372,8 +372,19 @@ export const REGIONS = [
 		twin: 'Armenia between the empires',
 		seat: 'Lhasa',
 		joined: '2047',
-		text: 'Independent since the year Beijing fell, and whole again: Lhasa’s Ü-Tsang, Amdo around Lake Qinghai, and Kham down to the Yunnan border. China could no longer hold the plateau, and Koryo never wanted it. A buffer state that both sides court and neither trusts, like Armenia between Rome and the Caliphs.',
-		units: ['CHN:Xizang', 'CHN:Qinghai']
+		text: 'Independent from the year Beijing fell, and whole again: Lhasa’s Ü-Tsang, Amdo around Lake Qinghai, and Kham down to the Yunnan border. China could no longer hold the plateau. For twenty years it was a buffer that both sides courted and neither trusted, like Armenia between Rome and the Caliphs. In 2070 Asadal and New Delhi divided it, the way Rome and Persia divided Armenia: Lhasa and the high plateau went to Bharat, and Amdo and Kham to Koryo.',
+		units: ['CHN:Xizang']
+	},
+	{
+		id: 'amdo',
+		over: true,
+		name: 'Tibet: Amdo',
+		real: 'Qinghai, the Amdo of the Tibetans',
+		twin: 'Persian Armenia, after the partition of 387',
+		seat: 'Xining',
+		joined: '2070',
+		text: 'The grasslands around Lake Qinghai, Tibetan in its monasteries and Hui and Han in its towns. Free from 2047, and Koryo’s after the partition of 2070, with Kham to the south.',
+		units: ['CHN:Qinghai']
 	},
 	{
 		id: 'yunnan',
@@ -407,7 +418,7 @@ export const REGIONS = [
 	{
 		id: 'kham',
 		over: true,
-		name: 'Tibet',
+		name: 'Tibet: Kham',
 		real: 'Kham and Amdo: Sichuan west of the basin, southern Gansu up to Lanzhou’s hills, and northwest Yunnan',
 		twin: 'Armenia between the empires',
 		seat: 'Lhasa',
@@ -417,7 +428,7 @@ export const REGIONS = [
 			['CHN:Gansu', 0.08, 0.12],
 			['CHN:Yunnan', 0.02, 0.08]
 		],
-		text: 'The eastern half of Greater Tibet, Kham and Amdo, which China had split into the provinces around the plateau. It went back to Lhasa in 2047 with the rest.',
+		text: 'The eastern half of Greater Tibet, Kham and Amdo, which China had split into the provinces around the plateau. It went back to Lhasa in 2047 with the rest, and to Koryo in the partition of 2070.',
 		inside: 'CHN',
 		ring: [
 			[96.5, 36.6],
@@ -536,7 +547,7 @@ export const REGIONS = [
 		name: 'ASEAN',
 		real: 'The ten states of Southeast Asia, and Timor-Leste',
 		twin: 'The Indian Ocean trading cities',
-		seat: 'Jakarta',
+		seat: 'Singapore',
 		text: 'The South China Sea is its front yard. It trades with everyone and refuses to pick a side, which has worked so far.',
 		countries: ['BRN', 'KHM', 'IDN', 'LAO', 'MYS', 'MMR', 'PHL', 'SGP', 'THA', 'VNM', 'TLS']
 	},
@@ -675,6 +686,7 @@ const steps = [
 		view: [118, 42, 3.9],
 		add: {
 			tibet: { color: INK.tibet, alpha: 1 },
+			amdo: { color: INK.tibet, alpha: 1 },
 			kham: { color: INK.tibet, alpha: 1 },
 			eturk: { color: INK.turan, alpha: 0.6 },
 			hexi: { color: INK.turan, alpha: 0.6 },
@@ -721,7 +733,7 @@ const steps = [
 	{
 		year: '2070',
 		name: 'Peak',
-		line: 'The Yellow River line breaks. Chongqing surrenders, and China down to the southern hills, Mongolia, and Inner Mongolia are blue. Koryo has never been larger.',
+		line: 'The Yellow River line breaks. Chongqing surrenders, China down to the southern hills, Mongolia, and Inner Mongolia are blue, and Koryo and Bharat split Tibet between them. Koryo has never been larger.',
 		twin: 'Persia, 651, and the Caliphate at its height under the Umayyads.',
 		capital: 'Asadal',
 		view: [112, 44, 4.6],
@@ -729,7 +741,10 @@ const steps = [
 			china: { color: INK.blue, alpha: 1 },
 			emongol: { color: INK.blue, alpha: 1 },
 			smongol: { color: INK.blue, alpha: 1 },
-			khan: { color: INK.blue, alpha: 1 }
+			khan: { color: INK.blue, alpha: 1 },
+			amdo: { color: INK.blue, alpha: 1 },
+			kham: { color: INK.blue, alpha: 1 },
+			tibet: { color: INK.india, alpha: 0.9 }
 		}
 	},
 	{
@@ -803,7 +818,8 @@ export const CITIES = [
 	{ name: 'New Delhi', lon: 77.21, lat: 28.61, note: 'Capital of Bharat, as India now calls itself. Courted by both.', top: true, capital: true },
 	{ name: 'Damascus', lon: 36.29, lat: 33.51, note: 'Capital of the Arab League, back where the Umayyads ruled.', top: true, capital: true },
 	{ name: 'Warsaw', lon: 21.01, lat: 52.23, note: 'Capital of Europe, the Union’s seat once it moved east.', top: true, capital: true },
-	{ name: 'Lhasa', lon: 91.11, lat: 29.65, note: 'Capital of Greater Tibet.', top: true, capital: true },
+	{ name: 'Lhasa', lon: 91.11, lat: 29.65, note: 'Capital of free Tibet, 2047–2070, then Bharat’s after the partition.', top: true },
+	{ name: 'Singapore', lon: 103.82, lat: 1.35, note: 'Capital of ASEAN, where the straits meet.', top: true, capital: true },
 	{ name: 'Tehran', lon: 51.39, lat: 35.69, note: 'Turan’s second capital, and its Persian heart.' }
 ];
 

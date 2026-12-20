@@ -536,6 +536,8 @@
 					}
 					// Lands Koryo has swallowed lose their own names: it is one blue mass.
 					if (show && tag.kind === 'name' && tag.id && tag.id !== 'north' && tag.id !== 'japan' && !REGION[tag.id]?.kaliphate && STAGES[index].fills[tag.id]?.color === INK.blue) show = false;
+					// Partitioned Tibet keeps no label of its own.
+					if (show && tag.id === 'tibet' && STAGES[index].fills.tibet?.color !== INK.tibet) show = false;
 					if (show && tag.kind === 'city' && !tag.top) show = tag.big ? dist < 3.6 : dist < 2.4;
 					if (show && tag.nation) show = dist < 3.4;
 					if (show && flat) {
@@ -662,7 +664,7 @@
 			<li><i style:background={INK.asean}></i>ASEAN</li>
 			<li><i style:background={INK.africa}></i>African Union</li>
 			<li><i style:background={INK.latam}></i>Latin America</li>
-			<li><i style:background={INK.tibet}></i>Tibet</li>
+			<li><i style:background={INK.tibet}></i>Tibet, until the partition of 2070</li>
 			<li><i class="dash k"></i>Koryo roads</li>
 			<li><i class="dash a"></i>American roads</li>
 		</ul>
