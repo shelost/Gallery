@@ -34,7 +34,8 @@ function rxQuality(q) {
     const c = q.checks[k];
     checks[k] = { passed: c?.passed === true, problems: Array.isArray(c?.problems) ? c.problems.map(String) : [] };
   }
-  return { passed: q.passed === true && RX_CHECKS.every(([k]) => checks[k].passed), checks };
+  /* A remix saved before runs measured contrast isn't failed for it: its card says so instead. */
+  return { passed: q.passed === true && RX_CHECKS.every(([k]) => checks[k].passed), checks, unmeasured: q.contrast === "not measured" };
 }
 /* Every remix's record, a few at a time; the page draws again once they're in. */
 async function rxLoadQuality() {
@@ -117,7 +118,8 @@ function rxChecks(j) {
   if (!q) return `<div class="rx-q"><span class="rx-c none">Not checked: made before the quality checks</span></div>`;
   const chips = RX_CHECKS.map(([k, label]) => `<span class="rx-c ${q.checks[k].passed ? "ok" : "no"}" title="${esc(q.checks[k].passed ? `${label}: passed` : `${label}: didn't pass`)}">${label}</span>`).join("");
   const found = q.passed ? "" : RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([k, label]) => `<li><b>${label}</b><ul>${(q.checks[k].problems.length ? q.checks[k].problems : ["No reason was given"]).map((p) => `<li>${esc(p)}</li>`).join("")}</ul></li>`).join("");
-  return `<div class="rx-q">${chips}</div>${found ? `<ul class="rx-qp">${found}</ul>` : ""}`;
+  const unmeasured = q.unmeasured ? `<span class="rx-c none" title="Made before runs measured how well the words read on their photos">Contrast not measured</span>` : "";
+  return `<div class="rx-q">${chips}${unmeasured}</div>${found ? `<ul class="rx-qp">${found}</ul>` : ""}`;
 }
 
 function rxCard(j) {
