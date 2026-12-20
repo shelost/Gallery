@@ -45,6 +45,36 @@ export const INK = {
  * }} Region
  */
 
+/**
+ * A band's outline from its southern edge: the edge smoothed with a Catmull-Rom curve, then
+ * closed along a northern latitude past the coast.
+ * @param {[number, number][]} edge points from east to west
+ * @param {number} north
+ * @returns {[number, number][]}
+ */
+function smoothBand(edge, north) {
+	/** @type {[number, number][]} */
+	const out = [];
+	for (let i = 0; i < edge.length - 1; i++) {
+		const p0 = edge[Math.max(0, i - 1)];
+		const p1 = edge[i];
+		const p2 = edge[i + 1];
+		const p3 = edge[Math.min(edge.length - 1, i + 2)];
+		for (let k = 0; k < 8; k++) {
+			const t = k / 8;
+			const t2 = t * t;
+			const t3 = t2 * t;
+			const at = (/** @type {number} */ j) =>
+				0.5 *
+				(2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3);
+			out.push([at(0), at(1)]);
+		}
+	}
+	const last = edge[edge.length - 1];
+	out.push(last);
+	return [[edge[0][0], north], ...out, [last[0], north]];
+}
+
 /** @type {Region[]} */
 export const REGIONS = [
 	{
@@ -177,21 +207,22 @@ export const REGIONS = [
 		seat: 'Murmansk',
 		joined: '2066',
 		text: 'Still Russian on paper. Kaliphate companies lease the ports, run the icebreakers, and keep the Northern Sea Road open all the way to Murmansk. It is a strip a few hundred kilometres wide, but it puts Korean influence on the border of Finland, and so on the border of Europe.',
-		ring: [
-			[87, 84],
-			[87, 70.4],
-			[78, 69.8],
-			[72, 68.4],
-			[66, 67.8],
-			[58, 68.0],
-			[52, 67.3],
-			[45, 66.5],
-			[40, 65.9],
-			[34, 66.2],
-			[30.2, 66.5],
-			[28.2, 67.2],
-			[28.2, 84]
-		],
+		// Wide where it leaves the Emirate, then tapering smoothly west to the Finnish border.
+		ring: smoothBand(
+			[
+				[92, 57],
+				[86, 61.5],
+				[79, 64.6],
+				[71, 66.4],
+				[62, 67.3],
+				[53, 67.2],
+				[45, 66.6],
+				[38, 66.2],
+				[32.5, 66.4],
+				[28.2, 67.1]
+			],
+			84
+		),
 		inside: 'RUS'
 	},
 	{
@@ -233,22 +264,13 @@ export const REGIONS = [
 		countries: ['JPN']
 	},
 	{
-		id: 'taiwan',
-		name: 'Taiwan',
-		real: 'Taiwan',
-		twin: 'Sicily',
-		seat: 'Taipei',
-		text: 'The island the sea power kept.',
-		countries: ['TWN']
-	},
-	{
 		id: 'china',
 		name: 'China',
-		real: 'China, without its north, Tibet, or Xinjiang',
+		real: 'China and Taiwan, without its north, Tibet, or Xinjiang',
 		twin: 'Persia',
 		seat: 'Chongqing',
-		text: 'Never taken. It lost its north and kept its language, its cooking, and its claim to be the real China. Kaliphate officials still learn to write its characters, the way Arab officials learned Persian.',
-		countries: ['CHN', 'HKG', 'MAC']
+		text: 'Never taken. It lost its north and kept its language, its cooking, and its claim to be the real China. Taiwan came back to it in the 2040s, once America had a colder sea to watch. Kaliphate officials still learn to write its characters, the way Arab officials learned Persian.',
+		countries: ['CHN', 'HKG', 'MAC', 'TWN']
 	},
 	{
 		id: 'russia',
@@ -405,7 +427,6 @@ const WORLD = {
 	greenland: { color: INK.red, alpha: 1 },
 	canada: { color: INK.red, alpha: 0.42 },
 	japan: { color: INK.red, alpha: 0.5 },
-	taiwan: { color: INK.red, alpha: 1 },
 	europe: { color: INK.europe, alpha: 0.85, fragments: true },
 	china: { color: INK.gold, alpha: 1 },
 	russia: { color: INK.russia, alpha: 0.85 },
@@ -555,42 +576,29 @@ export const STAGES = [];
 
 /** @type {City[]} */
 export const CITIES = [
-	{ name: 'Paektu', lon: 128.07, lat: 42.01, note: 'The holy mountain. Jerusalem.', star: true },
+	{ name: 'Baekdu', lon: 128.07, lat: 42.01, note: 'Paektu, the holy mountain. Jerusalem.', star: true },
 	{ name: 'Seoul', top: true, lon: 126.98, lat: 37.57, note: 'The Southern Sanctuary. Mecca.', side: 'k', big: true },
 	{ name: 'Pyongyang', lon: 125.75, lat: 39.03, note: 'The Northern Sanctuary. Medina.', side: 'k', big: true },
-	{ name: 'Busan', lon: 129.08, lat: 35.18, note: 'The pilgrims’ port. Jeddah.', side: 'k' },
-	{ name: 'Shenyang', lon: 123.43, lat: 41.8, note: 'Capital, 2044–2079. Damascus.', from: 2, side: 'k', big: true },
-	{ name: 'Harbin', lon: 126.63, lat: 45.75, note: 'The garrison city. Kufa.', from: 2, side: 'k' },
-	{ name: 'Beijing', top: true, lon: 116.41, lat: 39.9, note: 'Capital after 2079. Baghdad.', side: 'c', big: true },
-	{ name: 'Hohhot', lon: 111.75, lat: 40.84, note: 'Seat of the Grass Marches. Mosul.', from: 3, side: 'k' },
-	{ name: 'Shanghai', lon: 121.47, lat: 31.23, note: 'The richest and least loyal city. Alexandria.', side: 'c', big: true },
-	{ name: 'Vladivostok', lon: 131.89, lat: 43.12, note: 'The navy’s home port. Kairouan.', side: 'k' },
-	{ name: 'Ulaanbaatar', lon: 106.92, lat: 47.92, note: 'The khans’ city. Dvin.', side: 'k' },
-	{ name: 'Irkutsk', lon: 104.28, lat: 52.29, note: 'The rival court after 2079. Córdoba.', from: 6, side: 'k', big: true },
-	{ name: 'Yakutsk', lon: 129.73, lat: 62.03, note: 'The largest robot town. Toledo.', from: 6, side: 'k' },
-	{ name: 'Anadyr', lon: 177.5, lat: 64.73, note: 'The strait watch. Ceuta.', from: 6, side: 'k' },
+	{ name: 'Shenyang', ko: 'Simyang', koFrom: 2, lon: 123.43, lat: 41.8, note: 'Capital, 2044–2079. Damascus.', from: 2, side: 'k', big: true },
+	{ name: 'Harbin', ko: 'Habibin', koFrom: 2, lon: 126.63, lat: 45.75, note: 'The garrison city. Kufa.', from: 2, side: 'k' },
+	{ name: 'Beijing', ko: 'Bukgyeong', koFrom: 3, top: true, lon: 116.41, lat: 39.9, note: 'Capital after 2079. Baghdad.', side: 'c', big: true },
+	{ name: 'Shanghai', ko: 'Sanghae', koFrom: 4, lon: 121.47, lat: 31.23, note: 'The richest and least loyal city. Alexandria.', side: 'c', big: true },
+	{ name: 'Vladivostok', ko: 'Haesamwi', koFrom: 5, lon: 131.89, lat: 43.12, note: 'The navy’s home port, under its old Korean name. Kairouan.', side: 'k' },
+	{ name: 'Irkutsk', ko: 'Bukhae', koFrom: 6, lon: 104.28, lat: 52.29, note: 'Named for Baikal, the “North Sea” of the old maps. The rival court after 2079. Córdoba.', from: 6, side: 'k', big: true },
+	{ name: 'Yakutsk', ko: 'Hanseol', koFrom: 6, lon: 129.73, lat: 62.03, note: '“Cold snow.” The largest robot town. Toledo.', from: 6, side: 'k' },
+	{ name: 'Anadyr', ko: 'Dongjin', koFrom: 6, lon: 177.5, lat: 64.73, note: '“East Ford.” The strait watch. Ceuta.', from: 6, side: 'k' },
+	{ name: 'Murmansk', ko: 'Seojin', koFrom: 6, lon: 33.08, lat: 68.97, note: '“West Ford.” The western end of the Northern Sea Road.', from: 6, side: 'k' },
 	{ name: 'Chongqing', lon: 106.55, lat: 29.56, note: 'Capital of China. Isfahan.', side: 'c', big: true },
-	{ name: 'Taipei', lon: 121.56, lat: 25.03, note: 'The island the sea power kept. Palermo.', side: 'a' },
-	{ name: 'Tokyo', lon: 139.69, lat: 35.68, note: 'An American client. Athens.', side: 'a', big: true },
+	{ name: 'Tokyo', lon: 139.69, lat: 35.68, note: 'Drifting toward Seoul. Athens.', side: 'a', big: true },
 	{ name: 'Washington', top: true, lon: -77.04, lat: 38.91, note: 'The American capital. Constantinople.', side: 'a', big: true },
-	{ name: 'San Francisco', lon: -122.42, lat: 37.77, note: 'Where America builds its machines.', side: 'a' },
 	{ name: 'Anchorage', lon: -149.9, lat: 61.22, note: 'America’s Arctic command.', side: 'a' },
-	{ name: 'Nome', lon: -165.41, lat: 64.5, note: 'The American side of the strait.', from: 6, side: 'a' },
 	{ name: 'Nuuk', lon: -51.72, lat: 64.18, note: 'Capital of American Greenland.', side: 'a' },
-	{ name: 'Pituffik', lon: -68.7, lat: 76.53, note: 'America’s watch on the pole.', side: 'a' },
-	{ name: 'Ottawa', lon: -75.7, lat: 45.42, note: 'A client capital.', side: 'a' },
 	{ name: 'Moscow', top: true, lon: 37.62, lat: 55.76, note: 'Capital of Muscovy, the largest of Russia’s successors.', side: 'c', big: true },
-	{ name: 'Brussels', lon: 4.35, lat: 50.85, note: 'Western Rome, still talking.', side: 'c' },
 	{ name: 'North Pole', lon: 0, lat: 90, note: 'Claimed by both. Held by neither.', top: true, pole: true },
 	{ name: 'South Pole', lon: 0, lat: -90, note: 'Nobody’s. Both powers keep a station there.', top: true, pole: true },
-	{ name: 'Ankara', lon: 32.85, lat: 39.93, note: 'Seat of the Turkic world.', big: true },
-	{ name: 'New Delhi', lon: 77.21, lat: 28.61, note: 'Courted by both.', big: true },
-	{ name: 'Lhasa', lon: 91.11, lat: 29.65, note: 'Capital of free Tibet.', from: 3 },
-	{ name: 'Ürümqi', lon: 87.62, lat: 43.83, note: 'Capital of East Turkestan.', from: 3 },
-	{ name: 'Tehran', lon: 51.39, lat: 35.69, note: 'Seat of the Iranic sphere.', big: true },
-	{ name: 'Cairo', lon: 31.24, lat: 30.04, note: 'Seat of the Arab League.' },
-	{ name: 'Jakarta', lon: 106.85, lat: -6.21, note: 'Seat of ASEAN.' },
-	{ name: 'Murmansk', lon: 33.08, lat: 68.97, note: 'The western end of the Northern Sea Road.', from: 6, side: 'k' }
+	{ name: 'Ankara', lon: 32.85, lat: 39.93, note: 'Seat of the Turkic world.' },
+	{ name: 'New Delhi', lon: 77.21, lat: 28.61, note: 'Courted by both.' },
+	{ name: 'Tehran', lon: 51.39, lat: 35.69, note: 'Seat of the Iranic sphere.' }
 ];
 
 /**

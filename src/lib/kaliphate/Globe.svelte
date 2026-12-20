@@ -59,39 +59,28 @@
 		{ id: 'sea', lon: 136.5, lat: 51.5, text: 'Sea Province' },
 		{ id: 'mukden', lon: 128.5, lat: 47.6, text: 'Mukden' },
 		{ id: 'plain', lon: 115.2, lat: 38.4, text: 'Plain of Yan' },
-		{ id: 'grass', lon: 110.5, lat: 43.6, text: 'Grass Marches' },
 		{ id: 'delta', lon: 117.6, lat: 34.6, text: 'Yellow Delta' },
 		{ id: 'khan', lon: 101.5, lat: 46.2, text: 'Khan’s Protectorate' },
 		{ id: 'china', lon: 103.5, lat: 31.5, text: 'China' },
 		{ id: 'russia', lon: 37, lat: 56.8, text: 'Muscovy' },
-		{ id: 'russia', lon: 52, lat: 54.5, text: 'Idel-Ural', min: 5 },
-		{ id: 'russia', lon: 41, lat: 47, text: 'The Don', min: 5 },
-		{ id: 'russia', lon: 63, lat: 59, text: 'The Urals', min: 5 },
-		{ id: 'russia', lon: 78, lat: 56, text: 'West Siberia', min: 5 },
-		{ id: 'russia', lon: 32, lat: 59.5, text: 'Ingria', min: 5 },
 		{ id: 'usa', lon: -99, lat: 40, text: 'American Republic', power: true, crown: true },
 		{ id: 'greenland', lon: -41, lat: 74, text: 'Greenland (U.S.)' },
 		{ id: 'canada', lon: -106, lat: 59, text: 'Canada' },
 		{ id: 'europe', lon: 14, lat: 49, text: 'Europe' },
 		{ id: 'japan', lon: 140.5, lat: 38.5, text: 'Japan' },
-		{ id: 'south', lon: 128.6, lat: 36.4, text: 'Sanctuaries', min: 1 },
 		{ id: 'shore', lon: 58, lat: 69.2, text: 'Arctic Shore' },
 		{ id: 'tibet', lon: 88, lat: 32.2, text: 'Tibet', min: 3 },
 		{ id: 'eturk', lon: 84, lat: 41.2, text: 'East Turkestan', min: 3 },
 		{ id: 'turkey', lon: 35, lat: 39, text: 'Turkey' },
 		{ id: 'iran', lon: 54, lat: 32.5, text: 'Iran' },
-		{ id: 'iranic', lon: 67, lat: 34, text: 'Iranic sphere' },
 		{ id: 'turkic', lon: 66, lat: 45.5, text: 'Turkic States' },
 		{ id: 'india', lon: 79, lat: 22, text: 'India' },
 		{ id: 'arab', lon: 22, lat: 26, text: 'Arab League' },
 		{ id: 'asean', lon: 108, lat: 8, text: 'ASEAN' },
 		{ id: 'africa', lon: 22, lat: 2, text: 'African Union' },
 		{ id: 'latam', lon: -58, lat: -10, text: 'Latin America' },
-		{ id: 'anzac', lon: 134, lat: -25, text: 'Australia' },
 		{ id: 'equator', lon: -20, lat: 0.9, text: 'Equator' },
 		{ id: 'equator', lon: 70, lat: 0.9, text: 'Equator' },
-		{ id: 'equator', lon: 160, lat: 0.9, text: 'Equator' },
-		{ id: 'equator', lon: -110, lat: 0.9, text: 'Equator' },
 		{ id: 'arctic', lon: 150, lat: 84, text: 'Arctic Ocean' },
 		{ id: 'pacific', lon: -170, lat: 42, text: 'Pacific Ocean' }
 	];
@@ -374,15 +363,16 @@
 			repaint();
 
 			// Labels: one element per city and region name, moved every frame.
-			/** @type {{ el: HTMLElement, lon: number, lat: number, p: any, kind: string, from: number, id?: string, big?: boolean, top?: boolean, min?: number }[]} */
+			/** @type {{ el: HTMLElement, city?: any, span?: any, lon: number, lat: number, p: any, kind: string, from: number, id?: string, big?: boolean, top?: boolean, min?: number }[]} */
 			const tags = [];
 			for (const city of CITIES) {
 				const el = document.createElement('div');
 				el.className = `tag city${city.star ? ' star' : ''}${city.pole ? ' pole' : ''}${city.side ? ` ${city.side}` : ''}`;
 				el.innerHTML = `<i></i><span>${city.name}</span>`;
 				el.title = city.note;
+				const span = /** @type {HTMLElement} */ (el.querySelector('span'));
 				overlay.appendChild(el);
-				tags.push({ el, lon: city.lon, lat: city.lat, p: vec(city.lon, city.lat, 1.001), kind: 'city', from: city.from ?? 0, big: city.big || city.star, top: city.top || city.star });
+				tags.push({ el, lon: city.lon, lat: city.lat, p: vec(city.lon, city.lat, 1.001), kind: 'city', from: city.from ?? 0, big: city.big || city.star, top: city.top || city.star, city, span });
 			}
 			for (const name of NAMES) {
 				const el = document.createElement('div');
@@ -540,6 +530,15 @@
 							tag.el.style.opacity = String(Math.min(1, (facing - 0.08) * 6));
 						}
 					}
+					if (show && tag.city?.ko) {
+						// Kaliphate cities take Korean names once they are taken.
+						const korean = index >= (tag.city.koFrom ?? 0);
+						const text = korean ? tag.city.ko : tag.city.name;
+						if (tag.span.textContent !== text) {
+							tag.span.textContent = text;
+							tag.el.title = korean ? `${tag.city.name}. ${tag.city.note}` : tag.city.note;
+						}
+					}
 					tag.el.style.display = show ? '' : 'none';
 				}
 			};
@@ -618,7 +617,6 @@
 		<ul class="legend panel">
 			<li class="head">The great powers</li>
 			<li><i style:background={INK.green}></i>The Kaliphate</li>
-			<li><i style:background="#7fae8c"></i>Its outer provinces</li>
 			<li><i style:background={INK.emirate}></i>Northern Emirate, after 2079</li>
 			<li><i style:background={INK.red}></i>America</li>
 			<li><i style:background="#c49aa0"></i>American clients</li>

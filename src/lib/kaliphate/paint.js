@@ -379,7 +379,8 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 			ctx.lineWidth = 4.2 * px;
 			ctx.stroke(path);
 		}
-		ctx.fillStyle = mix(fill.color, fill.alpha);
+		// The two great powers are flat, solid color: no fading toward the land.
+		ctx.fillStyle = great(region, fill) ? fill.color : mix(fill.color, fill.alpha);
 		ctx.fill(path, 'evenodd');
 		if (fill.hatch) hatch(path, fill.color);
 	}
