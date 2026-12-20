@@ -40,7 +40,7 @@
 
 	/** Region names that float over the globe, placed by hand. */
 	const NAMES = [
-		{ id: 'emirate', lon: 115, lat: 64, text: 'Northern Emirate' },
+		{ id: 'emirate', lon: 115, lat: 64, text: 'Northern Emirate', power: true },
 		{ id: 'sea', lon: 136.5, lat: 51.5, text: 'Sea Province' },
 		{ id: 'mukden', lon: 128.5, lat: 47.6, text: 'Mukden' },
 		{ id: 'plain', lon: 115.2, lat: 38.4, text: 'Plain of Yan' },
@@ -49,12 +49,27 @@
 		{ id: 'khan', lon: 101.5, lat: 46.2, text: 'Khan’s Protectorate' },
 		{ id: 'china', lon: 103.5, lat: 31.5, text: 'Middle Kingdom' },
 		{ id: 'russia', lon: 62, lat: 60, text: 'Russia' },
-		{ id: 'usa', lon: -99, lat: 40, text: 'American Republic' },
+		{ id: 'usa', lon: -99, lat: 40, text: 'American Republic', power: true },
 		{ id: 'greenland', lon: -41, lat: 74, text: 'Greenland (U.S.)' },
 		{ id: 'canada', lon: -106, lat: 59, text: 'Canada' },
 		{ id: 'europe', lon: 14, lat: 49, text: 'Europe' },
 		{ id: 'japan', lon: 140.5, lat: 38.5, text: 'Japan' },
 		{ id: 'south', lon: 128.6, lat: 36.4, text: 'Sanctuaries', min: 1 },
+		{ id: 'shore', lon: 58, lat: 69.2, text: 'Arctic Shore' },
+		{ id: 'tibet', lon: 88, lat: 32.2, text: 'Tibet', min: 3 },
+		{ id: 'eturk', lon: 84, lat: 41.2, text: 'East Turkestan', min: 3 },
+		{ id: 'turkey', lon: 35, lat: 39, text: 'Turkey' },
+		{ id: 'turkic', lon: 66, lat: 45.5, text: 'Turkic States' },
+		{ id: 'india', lon: 79, lat: 22, text: 'India' },
+		{ id: 'arab', lon: 22, lat: 26, text: 'Arab League' },
+		{ id: 'asean', lon: 108, lat: 8, text: 'ASEAN' },
+		{ id: 'africa', lon: 22, lat: 2, text: 'African Union' },
+		{ id: 'latam', lon: -58, lat: -10, text: 'Latin America' },
+		{ id: 'anzac', lon: 134, lat: -25, text: 'Australia' },
+		{ id: 'equator', lon: -20, lat: 0.9, text: 'Equator' },
+		{ id: 'equator', lon: 70, lat: 0.9, text: 'Equator' },
+		{ id: 'equator', lon: 160, lat: 0.9, text: 'Equator' },
+		{ id: 'equator', lon: -110, lat: 0.9, text: 'Equator' },
 		{ id: 'arctic', lon: 150, lat: 84, text: 'Arctic Ocean' },
 		{ id: 'pacific', lon: -170, lat: 42, text: 'Pacific Ocean' }
 	];
@@ -102,6 +117,7 @@
 		document.addEventListener('fullscreenchange', onFull);
 		const measure = () => (vw = document.documentElement.clientWidth);
 		measure();
+		showKey = window.innerWidth > 1100;
 		window.addEventListener('resize', measure);
 
 		(async () => {
@@ -225,7 +241,7 @@
 			const tags = [];
 			for (const city of CITIES) {
 				const el = document.createElement('div');
-				el.className = `tag city${city.star ? ' star' : ''}${city.side ? ` ${city.side}` : ''}`;
+				el.className = `tag city${city.star ? ' star' : ''}${city.pole ? ' pole' : ''}${city.side ? ` ${city.side}` : ''}`;
 				el.innerHTML = `<i></i><span>${city.name}</span>`;
 				el.title = city.note;
 				overlay.appendChild(el);
@@ -233,7 +249,7 @@
 			}
 			for (const name of NAMES) {
 				const el = document.createElement('div');
-				el.className = `tag name${name.id === 'arctic' || name.id === 'pacific' ? ' ocean' : ''}`;
+				el.className = `tag name${/arctic|pacific|equator/.test(name.id) ? ' ocean' : ''}${name.power ? ' power' : ''}`;
 				el.textContent = name.text;
 				overlay.appendChild(el);
 				tags.push({ el, p: vec(name.lon, name.lat, 1.001), kind: 'name', from: name.min ?? 0, id: name.id });
@@ -335,7 +351,7 @@
 						show = Boolean(STAGES[index].fills[tag.id]) && (tag.id !== 'south' || near);
 					}
 					if (show && tag.kind === 'city' && !tag.top) show = tag.big ? dist < 3.6 : dist < 2.4;
-					if (show && tag.kind === 'name' && !tag.id?.match(/arctic|pacific|usa|canada|greenland|emirate|russia|china/)) show = dist < 4.4;
+					if (show && tag.kind === 'name' && !tag.id?.match(/arctic|pacific|equator|usa|canada|greenland|emirate|russia|china|india|arab|africa|latam|turkic|asean/)) show = dist < 4.4;
 					if (show) {
 						toCam.copy(camera.position).sub(tag.p);
 						const facing = toCam.normalize().dot(tag.p.clone().normalize());
@@ -423,14 +439,24 @@
 
 	{#if showKey}
 		<ul class="legend panel">
+			<li class="head">The great powers</li>
 			<li><i style:background={INK.green}></i>The Kaliphate</li>
 			<li><i style:background="#7fae8c"></i>Its outer provinces</li>
 			<li><i style:background={INK.emirate}></i>Northern Emirate, after 2079</li>
 			<li><i style:background={INK.red}></i>America</li>
 			<li><i style:background="#c49aa0"></i>American clients</li>
-			<li><i style:background={INK.pink}></i>Europe</li>
+			<li class="head">Everyone else</li>
 			<li><i style:background={INK.gold}></i>China</li>
 			<li><i style:background={INK.steppe}></i>Russia</li>
+			<li><i style:background={INK.pink}></i>Europe</li>
+			<li><i style:background={INK.turkic}></i>Turkey and the Turkic states</li>
+			<li><i style:background={INK.india}></i>India</li>
+			<li><i style:background={INK.arab}></i>Arab League</li>
+			<li><i style:background={INK.asean}></i>ASEAN</li>
+			<li><i style:background={INK.africa}></i>African Union</li>
+			<li><i style:background={INK.latam}></i>Latin America</li>
+			<li><i style:background={INK.tibet}></i>Tibet</li>
+			<li><i class="hatch"></i>Kaliphate influence</li>
 			<li><i class="dash k"></i>Kaliphate roads</li>
 			<li><i class="dash a"></i>American roads</li>
 		</ul>
@@ -576,6 +602,26 @@
 		text-transform: uppercase;
 		color: rgba(25, 20, 14, 0.82);
 		text-shadow: 0 0 4px rgba(244, 236, 221, 0.9);
+	}
+
+	.overlay :global(.name.power) {
+		font-size: 1rem;
+		font-weight: 700;
+		letter-spacing: 0.16em;
+		color: #14110c;
+	}
+
+	.overlay :global(.city.pole i) {
+		width: 0.7rem;
+		height: 0.7rem;
+		background: transparent;
+		border: 2px solid #fff;
+		box-shadow: 0 0 0 1.5px #1f1a14;
+	}
+
+	.overlay :global(.city.pole) {
+		color: #fff;
+		text-shadow: 0 0 3px #0b1018, 0 0 6px #0b1018;
 	}
 
 	.overlay :global(.name.ocean) {
@@ -752,13 +798,41 @@
 		bottom: 6.5rem;
 		display: grid;
 		grid-template-columns: repeat(2, auto);
-		gap: 0.35rem 1rem;
+		align-content: start;
+		gap: 0.25rem 1rem;
+		height: auto;
 		max-width: calc(100% - 5rem);
+		max-height: calc(100% - 20rem);
+		overflow: auto;
 		margin: 0;
-		padding: 0.7rem 0.9rem;
+		padding: 0.6rem 0.8rem;
 		list-style: none;
-		font-size: 0.74rem;
+		font-size: 0.7rem;
+		line-height: 1.3;
 		color: #cfc7b8;
+	}
+
+	.legend .head {
+		grid-column: 1 / -1;
+		margin-top: 0.2rem;
+		color: #8f887b;
+		font-size: 0.68rem;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	.legend i.hatch {
+		background: repeating-linear-gradient(-45deg, #0f4d2a 0 2px, #a9c7b2 2px 5px);
+	}
+
+	/* Doubled class: outranks the article's list spacing. */
+	.legend.legend li {
+		margin: 0;
+		padding: 0;
+	}
+
+	.legend.legend li::before {
+		content: none;
 	}
 
 	.legend li {

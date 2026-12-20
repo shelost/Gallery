@@ -31,6 +31,14 @@ function decode(packed) {
 	return { pts, x0, x1, y0, y1 };
 }
 
+/** @param {[number, number][]} points @returns {Ring} */
+function ringOf(points) {
+	const pts = new Float32Array(points.flat());
+	const lons = points.map((p) => p[0]);
+	const lats = points.map((p) => p[1]);
+	return { pts, x0: Math.min(...lons), x1: Math.max(...lons), y0: Math.min(...lats), y1: Math.max(...lats) };
+}
+
 /**
  * Decodes the atlas once and works out which region owns each shape.
  * @param {Atlas} atlas
@@ -55,9 +63,16 @@ export function prepare(atlas) {
 		region: regionOfUnit[`${unit.iso}:${unit.name}`] ?? null,
 		rings: unit.rings.map(decode)
 	}));
+	/** Regions drawn as a hand-made band, cut to one country's land. */
+	const bands = REGIONS.filter((region) => region.ring && region.inside).map((region) => ({
+		region: region.id,
+		ring: ringOf(/** @type {[number, number][]} */ (region.ring)),
+		inside: /** @type {string} */ (region.inside)
+	}));
 	return {
 		countries,
 		units,
+		bands,
 		lakes: atlas.lakes.map(decode),
 		rivers: atlas.rivers.map(decode)
 	};
@@ -135,7 +150,14 @@ export function shapes(world, W, H) {
 		(ringsByRegion[country.region] ??= []).push(...country.rings);
 	}
 	for (const [id, rings] of Object.entries(ringsByRegion)) byRegion[id] = trace(rings, W, H);
+	/** @type {Record<string, { band: Path2D, clip: Path2D }>} */
+	const bands = {};
+	for (const band of world.bands) {
+		const country = world.countries.find((c) => c.iso === band.inside);
+		bands[band.region] = { band: trace([band.ring], W, H), clip: trace(country?.rings ?? [], W, H) };
+	}
 	return {
+		bands,
 		W,
 		H,
 		land: trace(world.countries.flatMap((country) => country.rings), W, H),
@@ -196,24 +218,60 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 		ctx.lineTo(W, y);
 	}
 	ctx.stroke();
+	const parallel = (/** @type {number} */ lat) => {
+		const y = ((90 - lat) * H) / 180;
+		ctx.moveTo(0, y);
+		ctx.lineTo(W, y);
+	};
 	ctx.strokeStyle = 'rgba(255,255,255,0.5)';
 	ctx.setLineDash([10 * px, 8 * px]);
 	ctx.beginPath();
-	const arctic = ((90 - 66.56) * H) / 180;
-	ctx.moveTo(0, arctic);
-	ctx.lineTo(W, arctic);
+	parallel(66.56);
+	parallel(-66.56);
+	ctx.stroke();
+	ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+	ctx.setLineDash([4 * px, 8 * px]);
+	ctx.beginPath();
+	parallel(23.44);
+	parallel(-23.44);
 	ctx.stroke();
 	ctx.setLineDash([]);
+	ctx.strokeStyle = 'rgba(255,248,230,0.85)';
+	ctx.lineWidth = 2.4 * px;
+	ctx.beginPath();
+	parallel(0);
+	ctx.stroke();
 
 	ctx.fillStyle = INK.land;
 	ctx.fill(s.land, 'evenodd');
 
-	const order = [...REGIONS].sort((a, b) => Number(!!a.kaliphate) - Number(!!b.kaliphate));
+	// Everyone else first, then the Kaliphate's bands of influence, then its provinces on top.
+	const rank = (/** @type {import('./story.js').Region} */ r) => (r.kaliphate ? (r.ring ? 1 : 2) : 0);
+	const order = [...REGIONS].sort((a, b) => rank(a) - rank(b));
 	for (const region of order) {
 		const fill = stage.fills[region.id];
+		if (fill && s.bands[region.id]) {
+			const { band, clip } = s.bands[region.id];
+			ctx.save();
+			ctx.clip(clip, 'evenodd');
+			ctx.fillStyle = mix(fill.color, fill.alpha);
+			ctx.fill(band);
+			ctx.clip(band);
+			ctx.strokeStyle = darken(fill.color, 0.8);
+			ctx.globalAlpha = 0.55;
+			ctx.lineWidth = 1.6 * px;
+			ctx.beginPath();
+			for (let x = -H; x < W; x += 9 * px) {
+				ctx.moveTo(x, H);
+				ctx.lineTo(x + H, 0);
+			}
+			ctx.stroke();
+			ctx.restore();
+			continue;
+		}
 		const path = s.byRegion[region.id];
 		if (!fill || !path) continue;
-		if (region.kaliphate) {
+		if (region.kaliphate || region.power) {
 			ctx.strokeStyle = darken(fill.color, 0.62);
 			ctx.lineWidth = 3.2 * px;
 			ctx.stroke(path);
@@ -235,12 +293,16 @@ export function paint(ctx, s, stage, stageIndex, opts) {
 	ctx.lineWidth = 1 * px;
 	ctx.stroke(s.rivers);
 
-	if (opts.selected && s.byRegion[opts.selected]) {
+	const chosen = opts.selected ? (s.byRegion[opts.selected] ?? s.bands[opts.selected]?.band) : null;
+	if (chosen) {
+		ctx.save();
+		if (opts.selected && s.bands[opts.selected]) ctx.clip(s.bands[opts.selected].clip, 'evenodd');
 		ctx.strokeStyle = '#fffaf0';
 		ctx.lineWidth = 4 * px;
-		ctx.stroke(s.byRegion[opts.selected]);
+		ctx.stroke(chosen);
 		ctx.fillStyle = 'rgba(255,250,235,0.16)';
-		ctx.fill(s.byRegion[opts.selected], 'evenodd');
+		ctx.fill(chosen, 'evenodd');
+		ctx.restore();
 	}
 
 	if (opts.roads) {
@@ -289,6 +351,11 @@ const within = (rings, lon, lat) => rings.reduce((hit, ring) => (inside(ring, lo
  * @returns {{ region: string | null, place: string } | null}
  */
 export function pick(world, stage, lon, lat) {
+	for (const band of world.bands) {
+		if (!stage.fills[band.region] || !inside(band.ring, lon, lat)) continue;
+		const country = world.countries.find((c) => c.iso === band.inside);
+		if (country && within(country.rings, lon, lat)) return { region: band.region, place: band.inside };
+	}
 	for (const unit of world.units) {
 		if (!within(unit.rings, lon, lat)) continue;
 		if (unit.region && stage.fills[unit.region]) return { region: unit.region, place: unit.name };

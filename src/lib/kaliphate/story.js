@@ -13,7 +13,14 @@ export const INK = {
 	steppe: '#6e6256',
 	star: '#e6c36a',
 	land: '#e2d3bc',
-	sea: '#9cb7d1'
+	sea: '#9cb7d1',
+	turkic: '#1d9bb5',
+	india: '#8e5bb0',
+	arab: '#c79a5a',
+	asean: '#6f7fc4',
+	africa: '#9c8db0',
+	latam: '#b07a5a',
+	tibet: '#7d7a8c'
 };
 
 /**
@@ -27,7 +34,10 @@ export const INK = {
  *   text: string,
  *   units?: string[],
  *   countries?: string[],
- *   kaliphate?: boolean
+ *   kaliphate?: boolean,
+ *   power?: boolean,
+ *   ring?: [number, number][],
+ *   inside?: string
  * }} Region
  */
 
@@ -155,7 +165,34 @@ export const REGIONS = [
 		units: ['RUS:Irkutsk', 'RUS:Buryat', 'RUS:Chita', 'RUS:Sakha (Yakutia)', 'RUS:Maga Buryatdan', 'RUS:Kamchatka', 'RUS:Chukchi Autonomous Okrug', 'RUS:Krasnoyarsk', 'RUS:Tuva', 'RUS:Khakass']
 	},
 	{
+		id: 'shore',
+		kaliphate: true,
+		name: 'The Arctic Shore',
+		real: 'Russia’s Arctic coast, from the Yenisei to the Finnish border',
+		twin: 'The Volga trade road, where Arab silver reached the Baltic',
+		seat: 'Murmansk',
+		joined: '2066',
+		text: 'Still Russian on paper. Kaliphate companies lease the ports, run the icebreakers, and keep the Northern Sea Road open all the way to Murmansk. It is a strip a few hundred kilometres wide, but it puts Korean influence on the border of Finland, and so on the border of Europe.',
+		ring: [
+			[87, 84],
+			[87, 70.4],
+			[78, 69.8],
+			[72, 68.4],
+			[66, 67.8],
+			[58, 68.0],
+			[52, 67.3],
+			[45, 66.5],
+			[40, 65.9],
+			[34, 66.2],
+			[30.2, 66.5],
+			[28.2, 67.2],
+			[28.2, 84]
+		],
+		inside: 'RUS'
+	},
+	{
 		id: 'usa',
+		power: true,
 		name: 'The American Republic',
 		real: 'The United States, Alaska included',
 		twin: 'Eastern Rome',
@@ -165,6 +202,7 @@ export const REGIONS = [
 	},
 	{
 		id: 'greenland',
+		power: true,
 		name: 'Greenland',
 		real: 'Greenland, an American territory',
 		twin: 'Cherson, Rome’s outpost in the cold north',
@@ -225,6 +263,98 @@ export const REGIONS = [
 		seat: 'Brussels',
 		text: 'Older, richer, crowded, and no longer the center of anything. It sells to both sides.',
 		countries: ['GBR', 'IRL', 'FRA', 'ESP', 'PRT', 'DEU', 'ITA', 'NLD', 'BEL', 'LUX', 'CHE', 'AUT', 'DNK', 'NOR', 'SWE', 'FIN', 'ISL', 'POL', 'CZE', 'SVK', 'HUN', 'SVN', 'HRV', 'ROU', 'BGR', 'GRC', 'CYP', 'MLT', 'EST', 'LVA', 'LTU', 'BIH', 'SRB', 'MNE', 'MKD', 'ALB', 'KOS', 'FRO', 'AND', 'MCO', 'SMR', 'VAT', 'LIE', 'IMN', 'JEY', 'GGY', 'ALD', 'UKR', 'MDA']
+	},
+	{
+		id: 'tibet',
+		name: 'Tibet',
+		real: 'The Tibet Autonomous Region',
+		twin: 'Armenia between the empires',
+		seat: 'Lhasa',
+		joined: '2047',
+		text: 'Independent since the year Beijing fell. China could no longer hold the plateau, and the Kaliphate never wanted it. A buffer state that both sides court and neither trusts.',
+		units: ['CHN:Xizang']
+	},
+	{
+		id: 'eturk',
+		name: 'East Turkestan',
+		real: 'Xinjiang',
+		twin: 'Khorasan and Transoxiana',
+		seat: 'Ürümqi',
+		joined: '2047',
+		text: 'It broke away when Beijing fell and turned west, not east. It is the easternmost of the Turkic states, and it looks to Ankara the way the others do.',
+		units: ['CHN:Xinjiang']
+	},
+	{
+		id: 'turkey',
+		name: 'Turkey',
+		real: 'Turkey',
+		twin: 'The Seljuks, before their time',
+		seat: 'Ankara',
+		text: 'The soft leader of the Turkic world, from the Bosporus to East Turkestan. It sits between Europe, the Arab League, Russia, and the Turkic states, and sells drones to all of them.',
+		countries: ['TUR']
+	},
+	{
+		id: 'turkic',
+		name: 'The Turkic States',
+		real: 'Azerbaijan, Kazakhstan, Uzbekistan, Kyrgyzstan, Turkmenistan, and East Turkestan',
+		twin: 'The Turkic khaganates',
+		seat: 'Ankara, informally',
+		text: 'A loose league that follows Turkey’s lead. Not an empire: a common language family, a common market, and a common worry about the two great powers on either side.',
+		countries: ['AZE', 'KAZ', 'UZB', 'KGZ', 'TKM', 'CYN']
+	},
+	{
+		id: 'india',
+		name: 'India',
+		real: 'India',
+		twin: 'India, which the Caliphate barely touched',
+		seat: 'New Delhi',
+		text: 'The most populous country on Earth, and neither side’s client. It buys American chips and Kaliphate robots and lets both think they are winning it over.',
+		countries: ['IND', 'KAS']
+	},
+	{
+		id: 'arab',
+		name: 'The Arab League',
+		real: 'The Arab states, from Morocco to Oman',
+		twin: 'The Caliphate itself, long after',
+		seat: 'Cairo',
+		text: 'The heirs of the original Caliphate, watching a joke version of it rise in Asia. Rich in oil, then in sunlight, and courted by both great powers for both.',
+		countries: ['DZA', 'BHR', 'COM', 'DJI', 'EGY', 'IRQ', 'JOR', 'KWT', 'LBN', 'LBY', 'MRT', 'MAR', 'OMN', 'PSX', 'QAT', 'SAU', 'SOM', 'SOL', 'SDN', 'SYR', 'TUN', 'ARE', 'YEM']
+	},
+	{
+		id: 'asean',
+		name: 'ASEAN',
+		real: 'The ten states of Southeast Asia, and Timor-Leste',
+		twin: 'The Indian Ocean trading cities',
+		seat: 'Jakarta',
+		text: 'The South China Sea is its front yard. It trades with everyone and refuses to pick a side, which has worked so far.',
+		countries: ['BRN', 'KHM', 'IDN', 'LAO', 'MYS', 'MMR', 'PHL', 'SGP', 'THA', 'VNM', 'TLS']
+	},
+	{
+		id: 'africa',
+		name: 'The African Union',
+		real: 'Africa south of the Sahara',
+		twin: 'The kingdoms beyond the desert',
+		seat: 'Addis Ababa',
+		text: 'The youngest and fastest-growing part of the world. Both great powers build its ports and railways and hope to be remembered for it.',
+		countries: ['AGO', 'BDI', 'BEN', 'BFA', 'BWA', 'CAF', 'CIV', 'CMR', 'COD', 'COG', 'CPV', 'ERI', 'ETH', 'GAB', 'GHA', 'GIN', 'GMB', 'GNB', 'GNQ', 'KEN', 'LBR', 'LSO', 'MDG', 'MLI', 'MOZ', 'MUS', 'MWI', 'NAM', 'NER', 'NGA', 'RWA', 'SDS', 'SEN', 'SLE', 'STP', 'SWZ', 'SYC', 'TCD', 'TGO', 'TZA', 'UGA', 'ZAF', 'ZMB', 'ZWE', 'SAH']
+	},
+	{
+		id: 'latam',
+		name: 'Latin America',
+		real: 'Mexico, Central and South America, and the Caribbean',
+		twin: 'The lands beyond the Pillars of Hercules',
+		seat: 'Brasília',
+		text: 'America’s backyard, as it has been for two centuries. Kaliphate container ships call at its ports anyway.',
+		countries: ['MEX', 'GTM', 'BLZ', 'HND', 'SLV', 'NIC', 'CRI', 'PAN', 'CUB', 'HTI', 'DOM', 'JAM', 'BHS', 'TTO', 'BRB', 'GRD', 'VCT', 'LCA', 'ATG', 'DMA', 'KNA', 'COL', 'VEN', 'GUY', 'SUR', 'ECU', 'PER', 'BOL', 'BRA', 'PRY', 'URY', 'ARG', 'CHL']
+	},
+	{
+		id: 'anzac',
+		name: 'Australia and New Zealand',
+		real: 'Australia and New Zealand',
+		twin: 'Rome’s allies at the far end of the sea',
+		seat: 'Canberra',
+		text: 'America’s southern anchor, and the end of the line for its Pacific bases.',
+		countries: ['AUS', 'NZL']
 	}
 ];
 
@@ -254,7 +384,15 @@ const WORLD = {
 	taiwan: { color: INK.red, alpha: 1 },
 	europe: { color: INK.pink, alpha: 0.85 },
 	china: { color: INK.gold, alpha: 1 },
-	russia: { color: INK.steppe, alpha: 0.85 }
+	russia: { color: INK.steppe, alpha: 0.85 },
+	turkey: { color: INK.turkic, alpha: 0.85 },
+	turkic: { color: INK.turkic, alpha: 0.4 },
+	india: { color: INK.india, alpha: 0.6 },
+	arab: { color: INK.arab, alpha: 0.6 },
+	asean: { color: INK.asean, alpha: 0.45 },
+	africa: { color: INK.africa, alpha: 0.35 },
+	latam: { color: INK.latam, alpha: 0.35 },
+	anzac: { color: INK.red, alpha: 0.28 }
 };
 
 const KOREA = {
@@ -302,11 +440,13 @@ const steps = [
 	{
 		year: '2047',
 		name: 'The Plain',
-		line: 'Beijing falls in a season, and the grasslands with it.',
+		line: 'Beijing falls in a season, and the grasslands with it. Tibet and East Turkestan break free.',
 		twin: 'Iraq and Ctesiphon, 636–637.',
 		capital: 'Shenyang',
 		view: [118, 42, 3.9],
 		add: {
+			tibet: { color: INK.tibet, alpha: 0.6 },
+			eturk: { color: INK.turkic, alpha: 0.5 },
 			plain: { color: INK.green, alpha: OUTER },
 			grass: { color: INK.green, alpha: OUTER }
 		}
@@ -335,11 +475,14 @@ const steps = [
 	{
 		year: '2063',
 		name: 'The Arctic',
-		line: 'Robots settle Siberia and the Kaliphate reaches the Arctic. America looks north.',
+		line: 'Robots settle Siberia, and Kaliphate ports run along the Arctic coast to Finland. America looks north.',
 		twin: 'Al-Andalus, 711. The strait is the Bering, and nobody has crossed it yet.',
 		capital: 'Shenyang',
 		view: [175, 62, 4.9],
-		add: { emirate: { color: INK.green, alpha: OUTER } }
+		add: {
+			emirate: { color: INK.green, alpha: OUTER },
+			shore: { color: INK.green, alpha: 0.4 }
+		}
 	},
 	{
 		year: '2079',
@@ -348,7 +491,10 @@ const steps = [
 		twin: 'Baghdad, 750, and Córdoba, 756.',
 		capital: 'Beijing',
 		view: [150, 58, 4.9],
-		add: { emirate: { color: INK.emirate, alpha: 0.85 } }
+		add: {
+			emirate: { color: INK.emirate, alpha: 0.85 },
+			shore: { color: INK.emirate, alpha: 0.4 }
+		}
 	}
 ];
 
@@ -374,7 +520,8 @@ export const STAGES = [];
  *   side?: 'k' | 'a' | 'c',
  *   big?: boolean,
  *   star?: boolean,
- *   top?: boolean
+ *   top?: boolean,
+ *   pole?: boolean
  * }} City
  */
 
@@ -406,7 +553,15 @@ export const CITIES = [
 	{ name: 'Ottawa', lon: -75.7, lat: 45.42, note: 'A client capital.', side: 'a' },
 	{ name: 'Moscow', top: true, lon: 37.62, lat: 55.76, note: 'Stopped the Kaliphate at the Yenisei.', side: 'c', big: true },
 	{ name: 'Brussels', lon: 4.35, lat: 50.85, note: 'Western Rome, still talking.', side: 'c' },
-	{ name: 'North Pole', lon: 0, lat: 90, note: 'Claimed by both. Held by neither.', from: 6 }
+	{ name: 'North Pole', lon: 0, lat: 90, note: 'Claimed by both. Held by neither.', top: true, pole: true },
+	{ name: 'South Pole', lon: 0, lat: -90, note: 'Nobody’s. Both powers keep a station there.', top: true, pole: true },
+	{ name: 'Ankara', lon: 32.85, lat: 39.93, note: 'Seat of the Turkic world.', big: true },
+	{ name: 'New Delhi', lon: 77.21, lat: 28.61, note: 'Courted by both.', big: true },
+	{ name: 'Lhasa', lon: 91.11, lat: 29.65, note: 'Capital of free Tibet.', from: 3 },
+	{ name: 'Ürümqi', lon: 87.62, lat: 43.83, note: 'Capital of East Turkestan.', from: 3 },
+	{ name: 'Cairo', lon: 31.24, lat: 30.04, note: 'Seat of the Arab League.' },
+	{ name: 'Jakarta', lon: 106.85, lat: -6.21, note: 'Seat of ASEAN.' },
+	{ name: 'Murmansk', lon: 33.08, lat: 68.97, note: 'The western end of the Northern Sea Road.', from: 6, side: 'k' }
 ];
 
 /**
@@ -503,7 +658,11 @@ export const ROUTES = [
 			[104, 78.0],
 			[92, 76.5],
 			[80, 75.2],
-			[68, 73.2]
+			[68, 73.2],
+			[58, 71.5],
+			[48, 70.6],
+			[38, 70.0],
+			[33.5, 69.2]
 		]
 	},
 	{
