@@ -41,6 +41,8 @@ export async function makeFixtures(root = 'audit-data') {
 		for (const f of p.slides) await put(`${HANDLE}/examples/${f.replace(/\.png$/, '.jpg')}`, await tile(reel ? 720 : 1080, reel ? 1280 : 1350, hues[k++ % hues.length], f.slice(0, 11)));
 	}
 	await put(`${HANDLE}/examples/avatar.jpg`, await tile(320, 320, '#c6def1', 'FC'));
+	// A screenshot of their Instagram grid, kept as .png only: the page asks for it as .jpg.
+	await put(`${HANDLE}/profile-grid-1.png`, await sharp(await tile(1170, 1400, '#faedcb', 'grid')).png().toBuffer());
 	// One reel, remade as a carousel, as the Remix page lists it.
 	await put('_gens/state.json', { jobs: [{ id: GEN, handle: HANDLE, prompt: 'Remix of a made-up reel', status: 'done', carousel: true, slides: ['slide-1.jpg', 'slide-2.jpg', 'slide-3.jpg'], texts: ['A made-up first slide', 'A second one', 'And a last'], createdAt: '2026-12-10T12:00:00Z', endedAt: '2026-12-10T12:02:00Z', from: 'sandbox', remix: { kind: 'reel', url: `https://www.instagram.com/reel/${REEL}/`, plays: 12345 } }] });
 	await put('remix/page.json', { hide: [] });
