@@ -172,9 +172,8 @@ async function sourceBytes(clean) {
 		const local = await readFile(join(process.cwd(), 'audit-data/files', clean)).catch(() => null);
 		if (local) return local;
 	}
-	if (!cloudOn()) return null;
-	const res = await cloud(`/files/${clean.split('/').map(encodeURIComponent).join('/')}`).catch(() => null);
-	return res?.ok ? Buffer.from(await res.arrayBuffer()) : null;
+	const got = await cloudGet(clean);
+	return got ? Buffer.from(await got.res.arrayBuffer()) : null;
 }
 
 /*
@@ -192,11 +191,26 @@ function cloud(path, init = {}) {
 	});
 }
 
+/*
+ * One file from the cloud's storage. The page asks for .jpg wherever the Mac recompressed a .png, but the
+ * cloud keeps its pictures as it wrote them, so a .jpg it lacks is asked again as .png (a creator's
+ * examples/avatar.png, for one, which otherwise showed as initials). { res, type } (type set only for that
+ * stand-in .png), or null when it has neither.
+ */
+async function cloudGet(clean) {
+	if (!cloudOn()) return null;
+	const ask = (p) => cloud(`/files/${p.split('/').map(encodeURIComponent).join('/')}`).catch(() => null);
+	const res = await ask(clean);
+	if (res?.ok) return { res };
+	if (!/\.jpg$/i.test(clean)) return null;
+	const png = await ask(clean.replace(/\.jpg$/i, '.png'));
+	return png?.ok ? { res: png, type: 'image/png' } : null;
+}
+
 async function cloudFile(clean, headers) {
-	if (!cloudOn()) return new Response('Not found', { status: 404 });
-	const res = await cloud(`/files/${clean.split('/').map(encodeURIComponent).join('/')}`).catch(() => null);
-	if (!res?.ok) return new Response('Not found', { status: 404 });
-	return new Response(res.body, { headers });
+	const got = await cloudGet(clean);
+	if (!got) return new Response('Not found', { status: 404 });
+	return new Response(got.res.body, { headers: got.type ? { ...headers, 'content-type': got.type } : headers });
 }
 
 /* The finished carousels: the Mac's (_gens/state.json in Blob) and the cloud's, newest first. */
