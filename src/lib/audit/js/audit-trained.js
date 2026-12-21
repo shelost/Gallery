@@ -48,7 +48,8 @@ function tpPosts(h) {
   }
   tpVidsLoad(h);
   const hide = tpHide[h];
-  return hide ? sortedPosts(state.deep[h]).filter(([id]) => !hide.has(id)) : null;
+  const acct = state.acct[h];
+  return hide ? sortedPosts(state.deep[h]).filter(([id, p]) => !hide.has(id) && (!acct || acctOf(h, p) === acct)) : null;
 }
 function trainedPage(h, A) {
   const posts = tpPosts(h);
@@ -57,7 +58,8 @@ function trainedPage(h, A) {
   const parts = [cars && plural(cars, "carousel"), reels && plural(reels, "reel")].filter(Boolean).join(" and ");
   return `${hero(h)}${tpProfile(h)}
     <section class="wide tp"><div class="wide-h"><h2 id="tp-h" data-toc>Posts <small class="count">${posts.length}</small></h2>
-      <p class="note">${parts || "Nothing yet"}: every post the engine studied for ${esc(nameOf(h))}, newest first.</p>
+      <p class="note" id="tp-n">${parts || "Nothing yet"}: every post the engine studied for ${esc(nameOf(h))}${state.acct[h] ? ` on @${esc(state.acct[h])}` : ""}, newest first.</p>
+      ${acctSeg(h, A)}
       ${tpHasGens(h) ? `<div class="bar-row"><label class="switch"><input type="checkbox" id="tp-mix" ${state.tpMix ? "checked" : ""}>Mix in remixes</label></div>` : ""}</div>
       ${posts.length ? tpGrid(h, posts) : `<p class="empty">No posts studied for this account yet.</p>`}</section>`;
 }
@@ -65,7 +67,8 @@ const tpHasGens = (h) => typeof rxReels === "function" && rxReels().some((j) => 
 /* The run each of their reels' Remix cards shows (the Remix page's own pick), newest first. */
 const tpGens = (h) => (tpHasGens(h) && rx.rules !== undefined ? rxPick(rxReels().filter((j) => j.handle === h)) : []).sort((a, b) => madeAt(b) - madeAt(a));
 function tpGrid(h, posts) {
-  const tiles = posts.map(([id, p], i) => tpTile(h, id, p, i));
+  const many = postAccounts(h, state.deep[h]).length > 1;
+  const tiles = posts.map(([id, p], i) => tpTile(h, id, p, i, many));
   const gens = state.tpMix ? tpGens(h) : [];
   // Spread evenly: the k-th remix goes about (k + 1/2) / m of the way down the grid.
   const all = tiles.length + gens.length;
@@ -123,11 +126,11 @@ document.addEventListener("change", async (e) => {
   if (state.tpMix) await rxLoadQuality().catch(() => {});
   tpRedraw();
 });
-function tpTile(h, id, p, i) {
-  const k = tpKind(p), n = p.slides.length;
-  const label = `${k === "reel" ? "Reel" : k === "carousel" ? "Carousel" : "Post"}${dateOf(p.date) ? `, ${dateOf(p.date)}` : ""}, ${plural(n, k === "reel" ? "frame" : "slide")}`;
+function tpTile(h, id, p, i, many) {
+  const k = tpKind(p), n = p.slides.length, a = acctOf(h, p);
+  const label = `${k === "reel" ? "Reel" : k === "carousel" ? "Carousel" : "Post"}${many ? ` on @${a}` : ""}${dateOf(p.date) ? `, ${dateOf(p.date)}` : ""}, ${plural(n, k === "reel" ? "frame" : "slide")}`;
   return `<button type="button" class="tp-t" data-tp="${i}" aria-label="${esc(label)}">
-    <img src="${esc(src(EXF(p.slides[0], h)))}" alt="" loading="lazy" decoding="async">${k ? `<span class="tp-k" title="${k === "reel" ? "Reel" : "Carousel"}">${TP_ICON[k]}</span>` : ""}</button>`;
+    <img src="${esc(src(EXF(p.slides[0], h)))}" alt="" loading="lazy" decoding="async">${k ? `<span class="tp-k" title="${k === "reel" ? "Reel" : "Carousel"}">${TP_ICON[k]}</span>` : ""}${many ? `<span class="tp-a">@${esc(a)}</span>` : ""}</button>`;
 }
 
 /* ---------- The post, open, as Instagram opens it ----------

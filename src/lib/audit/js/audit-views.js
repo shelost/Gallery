@@ -31,7 +31,7 @@ function account(a) {
   return `<div class="head">${avTxt(a.handle)}<div><h1>@${esc(a.handle)}</h1><p><a href="${esc(a.url || `https://www.instagram.com/${a.handle}/`)}" target="_blank" rel="noreferrer">Instagram ↗</a>${a.studied ? "" : " · study still running"}</p></div></div>
     ${a.summary ? `<p class="sub" style="margin-top:12px">${esc(a.summary.split(/(?<=[.;])\s/)[0])} ${modalBtn("More", `@${a.handle}`, `<p>${esc(a.summary)}</p>`)}</p>` : ""}${facts}
     <h2 id="generations" data-toc>Generations</h2>
-    ${genLibrary(a.handle)}
+    ${typeof genLibrary === "function" ? genLibrary(a.handle) : ""}
     ${gens || `<p class="empty">None finished yet: the queue is still running on the sandbox.</p>`}
     ${cmp ? `<h2 id="same-slide" data-toc>Same slide</h2>${cmp}` : ""}
     <h2 id="theirs" data-toc>Their posts</h2>${posts || `<p class="empty">Nothing collected.</p>`}
