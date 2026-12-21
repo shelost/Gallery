@@ -1,5 +1,5 @@
-/* /carousel/remix: the carousels ovid-next remade from a creator's own reels, beside the reel itself.
-   Each card has the reel (Instagram's embed, its plays and the day it went up), what was said in it, the
+/* /carousel/remix: the carousels ovid-next remade from a creator's own reels, with the reel itself.
+   Each card leads with the carousel, large and across the card, then has the reel (Instagram's embed, its plays and the day it went up), what was said in it, the
    carousel's words slide by slide, and the carousel, drawn by the same renderer as Create. Grouped by creator,
    the groups and the cards in each ordered by plays, so the reels that did best come first.
    Nothing of theirs is in this repo: the list is /gens (or, while the cloud's job board is down, its last copy: cloud-gens.js), the reel and its transcript are the run's own
@@ -8,7 +8,7 @@
    coherence, layout, look, photos) and, where one failed, what it found. Reels kept off the page are listed
    in the audit's own remix/page.json ({ "hide": [reel codes] }), not here; until that file is read, or if it
    can't be, no card shows (Heewon, Dec 20).
-   Above the carousel, the reel's own moments: 5 to 10 stills from its video at its hook, its cuts and its payoff,
+   Under it, the reel's own moments: 5 to 10 stills from its video at its hook, its cuts and its payoff,
    each with when it comes, so the two sequences read against each other (Heewon, Dec 20). They are the audit's
    <handle>/reels/<code>/moments.json and its jpgs, made off the page by scripts/audit-reel-moments.mjs.
    A run someone changed in the editor has two copies: the engine's own (carousel.original.json, never written
@@ -109,14 +109,14 @@ function rxOpenOpts(j) {
   return rxEditedOn(j) ? { deck: rx.ed[rxKey(j)] } : { deck: rx.orig[rxKey(j)] || undefined, readOnly: true };
 }
 const rxEditDay = (d) => (Number.isFinite(d?.updatedAt) ? new Date(d.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
-/* The carousel's label, and for a run with an edit, the toggle between the two copies. */
-function rxCarLabel(j) {
+/* Under the carousel, at the end of its line: how many slides, and for a run with an edit, the toggle between the two copies. */
+function rxCount(j) {
   const d = rxShown(j), ed = rx.ed[rxKey(j)];
   const count = d?.slides ? `<span>${d.slides.length} slides</span>` : "";
-  if (!ed) return `The carousel${count}`;
+  if (!ed) return count;
   const on = rxEditedOn(j), day = rxEditDay(ed);
   const b = (v, label, pressed) => `<button type="button" class="rx-s${pressed ? " on" : ""}" data-rx="ver" data-v="${v}" aria-pressed="${pressed}">${label}</button>`;
-  return `The carousel${count}<span class="rx-ss rx-ver" role="group" aria-label="Which copy">${b("original", "As made", !on)}${b("edited", `Edited${day ? ` <span>${esc(day)}</span>` : ""}`, on)}</span>`;
+  return `${count}<span class="rx-ss rx-ver" role="group" aria-label="Which copy">${b("original", "As made", !on)}${b("edited", `Edited${day ? ` <span>${esc(day)}</span>` : ""}`, on)}</span>`;
 }
 /* An edit's note: what it is, and that its checks are its own. */
 function rxEditNote(j) {
@@ -125,14 +125,46 @@ function rxEditNote(j) {
   const graded = q === undefined ? "Checking it as drawn…" : q === null ? "It couldn't be checked." : "The checks below are on it as drawn.";
   return `<p class="rx-edn">Someone changed this carousel in the editor${rxEditDay(rx.ed[rxKey(j)]) ? ` on ${esc(rxEditDay(rx.ed[rxKey(j)]))}` : ""}. ${graded}</p>`;
 }
-/* Redraws what changes with the copy shown: the label, the slides, the words and the checks. */
+/* Redraws what changes with the copy shown: the slides, whether it passed, the words and the checks. */
 function rxShow(card, j) {
   const d = rxShown(j);
   if (d?.slides) fillRail($(".rx-car", card), d, false);
-  $(".rx-carw .rx-rl", card).innerHTML = rxCarLabel(j);
+  rxNav(card);
+  $(".rx-cnt", card).innerHTML = rxCount(j);
+  $(".rx-st", card).innerHTML = rxState(j);
   $(".rx-script", card).innerHTML = rxScript(j);
-  $(".rx-fw", card).innerHTML = rxEditNote(j) + rxFailNote(j);
+  $(".rx-fw", card).innerHTML = rxEditNote(j);
   $(".rx-qw", card).innerHTML = rxChecks(j);
+}
+
+/* The carousel as a post: its slides large, side by side, scrolled or swiped through; on a phone one to a screen.
+   The arrows turn as many slides as are in full view, and the dots light the ones that are. */
+const RX_DRAW_W = 1000;
+const RX_CHEV = {
+  prev: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`,
+  next: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`,
+};
+const rxStep = (rail) => {
+  const f = $("figure", rail);
+  return f ? f.getBoundingClientRect().width + (parseFloat(getComputedStyle(rail).columnGap) || 0) : rail.clientWidth;
+};
+function rxNav(card) {
+  const rail = $(".rx-car", card), dots = $(".rx-dots", card);
+  if (!rail || !dots) return;
+  const figs = $$("figure", rail), n = figs.length;
+  if (dots.children.length !== n) dots.innerHTML = n > 1 ? "<i></i>".repeat(n) : "";
+  const r = rail.getBoundingClientRect();
+  figs.forEach((f, i) => {
+    const b = f.getBoundingClientRect();
+    dots.children[i]?.classList.toggle("on", b.left >= r.left - 2 && b.right <= r.right + 2);
+  });
+  const end = rail.scrollWidth - rail.clientWidth;
+  $(".rx-go-l", card).hidden = rail.scrollLeft <= 2;
+  $(".rx-go-r", card).hidden = rail.scrollLeft >= end - 2;
+}
+function rxTurn(card, d) {
+  const rail = $(".rx-car", card), step = rxStep(rail);
+  rail.scrollBy({ left: d * step * Math.max(1, Math.floor((rail.clientWidth + 4) / step)), behavior: RM ? "auto" : "smooth" });
 }
 /* An edit's own record: read, or, when it has none yet, graded now (no cost; the cloud keeps it). */
 async function rxGradeEdit(j) {
@@ -194,16 +226,18 @@ function rxSaid(j) {
   return part("Transcript", paras(src.transcript)) + part("On screen", src.screen && `<p>${esc(src.screen)}</p>`) + part("Caption", src.caption && `<p>${esc(src.caption)}</p>`, " cap") || `<p class="rx-wait">No words in this reel.</p>`;
 }
 
-/* A card whose run didn't pass says so first: the reel has no run that passed, so it shows its newest, and that
-   must not read as one that's fine. The first failed check and the first thing it found; the rest are below. */
-function rxFailNote(j) {
+/* Beside the title, under the carousel: whether it passed. One that didn't says so with the first failed check
+   and the first thing it found, so it can't read as one that's fine (the reel has no run that passed, so it shows
+   its newest); every check and what it found are below. */
+function rxState(j) {
   const q = rxShownQ(j);
-  if (!q || q.passed) return "";
+  if (!q) return "";
+  if (q.passed) return `<span class="rx-pass">Passed</span>`;
   const failed = RX_CHECKS.filter(([k]) => !q.checks[k].passed);
   if (!failed.length) return "";
   const [[k, label], ...more] = failed;
   const first = q.checks[k].problems[0];
-  return `<p class="rx-fail" role="note"><b>Didn't pass: ${esc(label)}</b>${first ? `, ${esc(first)}` : ""}${more.length ? `<span> Also ${esc(more.map(([, l]) => l).join(", "))}.</span>` : ""}</p>`;
+  return `<span class="rx-fail" role="note"><b>Didn't pass: ${esc(label)}</b>${first ? `, ${esc(first)}` : ""}${more.length ? `<span> Also ${esc(more.map(([, l]) => l).join(", "))}.</span>` : ""}</span>`;
 }
 
 const rxPassed = (j) => (rxShownQ(j)?.passed === true ? 1 : 0);
@@ -215,7 +249,7 @@ function rxChecks(j) {
   const chips = RX_CHECKS.map(([k, label]) => `<span class="rx-c ${q.checks[k].passed ? "ok" : "no"}" title="${esc(q.checks[k].passed ? `${label}: passed` : `${label}: didn't pass`)}">${label}</span>`).join("");
   const found = q.passed ? "" : RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([k, label]) => `<li><b>${label}</b><ul>${(q.checks[k].problems.length ? q.checks[k].problems : ["No reason was given"]).map((p) => `<li>${esc(p)}</li>`).join("")}</ul></li>`).join("");
   const unmeasured = q.unmeasured ? `<span class="rx-c none" title="Made before runs measured how well the words read on their photos">Contrast not measured</span>` : "";
-  return `<div class="rx-q">${q.passed ? `<span class="rx-pass">Passed</span>` : ""}${chips}${unmeasured}</div>${found ? `<ul class="rx-qp">${found}</ul>` : ""}`;
+  return `<div class="rx-q">${chips}${unmeasured}</div>${found ? `<ul class="rx-qp">${found}</ul>` : ""}`;
 }
 
 function rxCard(j) {
@@ -228,15 +262,25 @@ function rxCard(j) {
     when ? `Posted ${esc(dayOf(when))}` : "",
     `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open reel ↗</a>`,
   ].filter(Boolean).join(`<i class="rx-dot"></i>`) + `<span class="rx-live">${rxLiveMark(code)}</span>`;
+  /* The carousel first, across the whole card; then a line naming it and whether it passed; then, smaller, the
+     reel it was made from beside its plays, the checks, the reel's moments and the words (Heewon, Dec 21). */
   return `<article class="mj-row rx" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-reel="${esc(code)}" id="rx-${esc(fid(rxKey(j)))}">
+    <div class="rx-carw">
+      <div class="mj-s rail rx-car" data-act="open" data-w="${RX_DRAW_W}" aria-label="The carousel">${slides}</div>
+      <button type="button" class="rx-go rx-go-l" data-rx="go" data-d="-1" aria-label="Previous slides" hidden>${RX_CHEV.prev}</button>
+      <button type="button" class="rx-go rx-go-r" data-rx="go" data-d="1" aria-label="Next slides">${RX_CHEV.next}</button>
+      <div class="rx-dots" aria-hidden="true"></div>
+    </div>
+    <header class="rx-h"><h3 class="rx-t">${rxKey(j) in drafts ? esc(cover || cap1(rx.src[rxKey(j)]?.caption?.split("\n")[0] || "") || "Carousel") : ""}</h3>
+      <p class="rx-st">${rxState(j)}</p><p class="rx-cnt">${rxCount(j)}</p></header>
     <div class="rx-reel">${code ? `<iframe src="https://www.instagram.com/reel/${esc(code)}/embed/" title="The reel on Instagram" loading="lazy" scrolling="no" allowtransparency="true" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : ""}</div>
-    <header class="rx-h"><div class="rx-fw">${rxEditNote(j)}${rxFailNote(j)}</div><h3 class="rx-t">${rxKey(j) in drafts ? esc(cover || cap1(rx.src[rxKey(j)]?.caption?.split("\n")[0] || "") || "Carousel") : ""}</h3>
-      <p class="rx-m">${meta}</p><div class="rx-qw">${rxChecks(j)}</div></header>
-    <div class="rx-mo" data-group>${rxMoments(j)}</div>
-    <div class="rx-carw"><p class="rx-rl">${rxCarLabel(j)}</p><div class="mj-s rail rx-car" data-act="open">${slides}</div></div>
-    <div class="rx-cols">
-      <section class="rx-col"><h4 class="rx-k">The reel</h4><div class="rx-said">${rxSaid(j)}</div></section>
-      <section class="rx-col"><h4 class="rx-k">The carousel</h4><div class="rx-script">${rxScript(j)}</div></section>
+    <div class="rx-side">
+      <p class="rx-m">${meta}</p><div class="rx-fw">${rxEditNote(j)}</div><div class="rx-qw">${rxChecks(j)}</div>
+      <div class="rx-mo" data-group>${rxMoments(j)}</div>
+      <div class="rx-cols">
+        <section class="rx-col"><h4 class="rx-k">The reel</h4><div class="rx-said">${rxSaid(j)}</div></section>
+        <section class="rx-col"><h4 class="rx-k">The carousel</h4><div class="rx-script">${rxScript(j)}</div></section>
+      </div>
     </div>
   </article>`;
 }
@@ -265,7 +309,7 @@ function remixView() {
     return `<h1>Remix</h1><p class="empty">${why}</p>`;
   }
   const down = rxBoardDown() ? `<p class="rx-down" role="status">New runs are paused while the cloud's job queue is down. These are the carousels already made.</p>` : "";
-  const top = `<div class="rx-top"><h1>Remix</h1><p class="sub">Each creator's best reels, remade as carousels in their style. The reel and what was said in it, beside the carousel and its words.</p>${down}</div>`;
+  const top = `<div class="rx-top"><h1>Remix</h1><p class="sub">Each creator's best reels, remade as carousels in their style. Each carousel first, then the reel it was made from and what was said in it.</p>${down}</div>`;
   if (rx.rules === undefined) return `<section class="wide rx-page">${top}<p class="empty">Loading…</p></section>`;
   if (!rx.rules) return `<section class="wide rx-page">${top}<p class="empty">Couldn't load which reels to show. Try again in a moment.</p></section>`;
   /* Every run's record first: which one a reel shows depends on which passed. */
@@ -397,6 +441,7 @@ async function rxRefresh() {
       const card = t.content.firstElementChild;
       old.replaceWith(card);
       rxSeen.observe(card);
+      rxNav(card);
     }
     rxMarks();
   } finally {
@@ -408,12 +453,13 @@ function remixAfter() {
   rxLoadQuality();
   rxFreshen();
   if (!rx.genAt) rx.genAt = Date.now();
-  for (const card of $$("#view .rx[data-job]")) rxSeen.observe(card);
+  for (const card of $$("#view .rx[data-job]")) { rxSeen.observe(card); rxNav(card); }
 }
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-rx]");
   if (!b) return;
+  if (b.dataset.rx === "go") return rxTurn(b.closest(".rx"), Number(b.dataset.d));
   if (b.dataset.rx === "more") {
     const p = b.previousElementSibling, open = !p.classList.contains("open");
     p.classList.toggle("open", open);
@@ -463,4 +509,10 @@ addEventListener("message", (e) => {
   const f = $$(".rx-reel iframe").find((x) => x.contentWindow === e.source);
   if (f) f.style.height = `${Math.round(h)}px`;
 });
-addEventListener("resize", () => { if (state.tab === "remix") for (const c of $$("#view .rx")) rxClamp(c); }, { passive: true });
+addEventListener("resize", () => { if (state.tab === "remix") for (const c of $$("#view .rx")) { rxClamp(c); rxNav(c); } }, { passive: true });
+/* A carousel scrolled (by its arrows, a swipe or a trackpad): its arrows and dots follow, once a frame. */
+document.addEventListener("scroll", (e) => {
+  const rail = e.target?.classList?.contains("rx-car") ? e.target : null;
+  if (!rail || rail.rxF) return;
+  rail.rxF = requestAnimationFrame(() => { rail.rxF = 0; const c = rail.closest(".rx"); if (c) rxNav(c); });
+}, { capture: true, passive: true });

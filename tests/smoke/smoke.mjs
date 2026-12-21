@@ -72,6 +72,12 @@ await step('posts', async () => {
 	await page.keyboard.press('Escape');
 });
 
+/* The last slide of a card's carousel stands whole in its rail, and its dot is lit. */
+const railEndInView = (card) => page.$eval(card, (c) => {
+	const r = c.querySelector('.rx-car').getBoundingClientRect(), f = [...c.querySelectorAll('.rx-car figure')].pop().getBoundingClientRect();
+	return f.left >= r.left - 2 && f.right <= r.right + 2 && !!c.querySelector('.rx-dots i:last-child.on');
+});
+
 await step('remix', async () => {
 	await page.goto(`${base}/carousel/remix`);
 	await page.waitForSelector(`#view .rx[data-job="${GEN}"]`, { timeout: 20000 });
@@ -80,7 +86,39 @@ await step('remix', async () => {
 		const figs = [...document.querySelectorAll('#view .rx .rx-car figure')];
 		return figs.length > 0 && figs.every((f) => f.querySelector('img')?.src.startsWith('blob:') && f.querySelector('img').naturalWidth > 0);
 	}, null, { timeout: 30000 });
-	for (const s of ['.rx-said .rx-tx', '.rx-script .rx-sc', '.rx-q .rx-pass']) if (!(await page.$(`#view .rx ${s}`))) fail('remix', `missing ${s}`);
+	for (const s of ['.rx-said .rx-tx', '.rx-script .rx-sc', '.rx-h .rx-pass', '.rx-q .rx-c']) if (!(await page.$(`#view .rx ${s}`))) fail('remix', `missing ${s}`);
+	// The carousel leads its card, across the whole of it, its slides large; the reel and the rest come after.
+	const card = `#view .rx[data-job="${GEN}"]`;
+	const lay = await page.$eval(card, (c) => {
+		const car = c.querySelector('.rx-carw'), box = (el) => el.getBoundingClientRect();
+		return { first: c.firstElementChild === car, carW: box(car).width, cardW: box(c).width, slideH: box(c.querySelector('.rx-car figure')).height, belowReel: box(car).bottom <= box(c.querySelector('.rx-reel')).top };
+	});
+	if (!lay.first || !lay.belowReel) fail('remix', 'the carousel is not first in its card');
+	if (lay.carW < lay.cardW - 1) fail('remix', `the carousel is ${Math.round(lay.carW)}px across a ${Math.round(lay.cardW)}px card`);
+	if (lay.slideH < 360) fail('remix', `slides ${Math.round(lay.slideH)}px tall`);
+	// Its arrow turns through to the last slide, which then stands whole in view.
+	for (let i = 0; i < 20 && (await page.isVisible(`${card} .rx-go-r`)); i++) {
+		await page.click(`${card} .rx-go-r`);
+		await page.waitForTimeout(600);
+	}
+	if (!(await railEndInView(card))) fail('remix', "the carousel's last slide can't be reached with its arrows");
+});
+
+/* On a phone: one slide to a screen, swiped through to the last. */
+await step('remix-phone', async () => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`${base}/carousel/remix`);
+	const card = `#view .rx[data-job="${GEN}"]`;
+	await page.waitForSelector(`${card} .rx-car figure img[src^="blob:"]`, { timeout: 30000 });
+	const fit = await page.$eval(card, (c) => {
+		const rail = c.querySelector('.rx-car'), f = c.querySelector('.rx-car figure');
+		return { slide: f.offsetWidth, rail: rail.clientWidth, screen: document.documentElement.clientWidth };
+	});
+	if (Math.abs(fit.slide - fit.rail) > 1 || fit.rail < fit.screen - 1) fail('remix-phone', `a slide ${fit.slide}px wide in a ${fit.rail}px carousel on a ${fit.screen}px screen`);
+	await page.$eval(`${card} .rx-car`, (rail) => rail.scrollTo({ left: rail.scrollWidth }));
+	await page.waitForTimeout(400);
+	if (!(await railEndInView(card))) fail('remix-phone', "the carousel's last slide can't be swiped to");
+	await page.setViewportSize({ width: 1440, height: 1000 });
 });
 
 /* The cloud's job board down (Dec 20: its Durable Object reads spent, /jobs and /gens 500 until midnight UTC).
