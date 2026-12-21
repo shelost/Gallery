@@ -47,7 +47,7 @@ function qrPoint(p, i) {
   const sources = qrList(p.sources).map(([what, date]) => `<li><span>${esc(date)}</span>${esc(what)}</li>`).join("");
   const sides = p.before || p.after ? `<div class="cl-ba">${qrSide(p.before, "Before")}${qrSide(p.after, "After")}</div>` : "";
   return `<article class="cl-r qr-p" id="${esc(p.id || `p${i}`)}">
-    <aside class="cl-when">${qrChip(p.verdict, p.qualifier)}<span class="qr-who">${esc(p.who === "both" ? "John and Heewon" : p.who)}</span></aside>
+    <aside class="cl-when">${qrChip(p.verdict, p.qualifier)}<span class="qr-who">${esc(p.who)}</span></aside>
     <div class="cl-body">
       <h2 data-toc data-toc-title="${esc(p.title)}">${esc(p.title)}</h2>
       <p class="cl-sum">${esc(p.ask)}</p>
@@ -89,9 +89,9 @@ function qrCreators(stats, checks) {
     <div class="qr-tw"><table class="qr-t"><tr><th></th><th>Live passed</th>${checks.map((k) => `<th>${esc(QR_CHECKS[k])}</th>`).join("")}<th>Older passed</th>${checks.map((k) => `<th>${esc(QR_CHECKS[k])}</th>`).join("")}</tr>${cs.map(row).join("")}</table></div>
   </section>`;
 }
-function qrJohn(j) {
+function qrFocus(j) {
   if (!j) return "";
-  return `<section class="qr-sec"><h2 data-toc>Why John's remixes keep failing</h2>
+  return `<section class="qr-sec"><h2 data-toc>${esc(j.title || "")}</h2>
     <p class="qr-lede">${esc(j.lead)}</p>
     <dl class="qr-why">${qrList(j.reasons).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
     ${j.close ? `<p class="qr-open">${esc(j.close)}</p>` : ""}
@@ -106,15 +106,15 @@ function qualityView() {
   if (!qr.doc) return `<section class="cl wide"><div class="cl-in"><header class="cl-head"><h1>Quality</h1></header><p class="empty">The report isn't in the store yet.</p></div></section>`;
   const d = qr.doc, points = qrList(d.points), others = qrList(d.others), checks = qrList(d.checks);
   return `<section class="cl wide qr"><div class="cl-in">
-    <header class="cl-head"><h1>Carousel quality, before and after</h1><p class="sub">Every piece of feedback from John and Heewon, checked against the carousels. As of ${esc(d.generated)}.</p></header>
+    <header class="cl-head"><h1>${esc(d.title || "Quality")}</h1><p class="sub">${d.subtitle ? `${esc(d.subtitle)} ` : ""}As of ${esc(d.generated)}.</p></header>
     <div class="qr-sum">${qrList(d.summary).map((s) => `<p>${esc(s)}</p>`).join("")}</div>
     ${qrToday(d.today)}
     ${qrVersions(d.stats, checks)}
     ${qrCreators(d.stats, checks)}
-    ${qrJohn(d.john)}
+    ${qrFocus(d.john)}
     ${qrVerdicts(points, others)}
     ${points.map(qrPoint).join("")}
-    ${others.length ? `<section class="qr-sec"><h2 data-toc>Other feedback</h2><ul class="qr-vl qr-oth">${others.map((o) => `<li>${qrChip(o.verdict, o.qualifier)}<div><b>${esc(o.title)}</b><span>${esc(o.who === "both" ? "John and Heewon" : o.who)} · ${esc(o.date)}</span><p>${esc(o.note)}</p></div></li>`).join("")}</ul></section>` : ""}
+    ${others.length ? `<section class="qr-sec"><h2 data-toc>Other feedback</h2><ul class="qr-vl qr-oth">${others.map((o) => `<li>${qrChip(o.verdict, o.qualifier)}<div><b>${esc(o.title)}</b><span>${esc(o.who)} · ${esc(o.date)}</span><p>${esc(o.note)}</p></div></li>`).join("")}</ul></section>` : ""}
     ${d.caveat ? `<p class="qr-cav">${esc(d.caveat)}</p>` : ""}
   </div></section>`;
 }
