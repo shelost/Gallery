@@ -5,6 +5,8 @@
 //   SMOKE_URL=http://localhost:4199 AUDIT_PASSWORD=… node tests/smoke/smoke.mjs [out]
 // The password is whatever the server under test was started with; CI makes up a new one each run.
 import { mkdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+import { unzipSync } from 'fflate';
 import { chromium } from 'playwright-core';
 import { GEN, HANDLE, POSTS, REEL } from './fixtures.mjs';
 
@@ -81,8 +83,15 @@ const railEndInView = (card) => page.$eval(card, (c) => {
 /* The fixture reel's video, as stored: the list of stored reels names it, and its file is any bytes (no frame is
    drawn here; the page only has to offer it as a video, not Instagram's embed). */
 const REEL_VIDS = `**/audit/reel/${HANDLE}`;
+/* A record for the fixture run that didn't pass its voice check, so Checks has a line to fold. */
+const QUALITY = `**/audit/files/${HANDLE}/gens/${GEN}/quality.json*`;
+const ok = { passed: true, problems: [] };
+const failedVoice = { passed: false, checks: { voice: { passed: false, problems: ['A made-up first problem', 'A made-up second problem'] }, coherence: ok, layout: ok, look: ok, photos: ok } };
+/* A PNG's width and height, from its IHDR. */
+const pngSize = (b) => ({ png: b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47, w: new DataView(b.buffer, b.byteOffset).getUint32(16), h: new DataView(b.buffer, b.byteOffset).getUint32(20) });
 await step('remix', async () => {
 	await page.route(REEL_VIDS, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify([REEL]) }));
+	await page.route(QUALITY, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(failedVoice) }));
 	await page.goto(`${base}/carousel/remix`);
 	await page.waitForSelector(`#view .rx[data-job="${GEN}"]`, { timeout: 20000 });
 	// The carousel drawn by the renderer: every slide becomes a drawn picture.
@@ -90,7 +99,7 @@ await step('remix', async () => {
 		const figs = [...document.querySelectorAll('#view .rx .rx-car figure')];
 		return figs.length > 0 && figs.every((f) => f.querySelector('img')?.src.startsWith('blob:') && f.querySelector('img').naturalWidth > 0);
 	}, null, { timeout: 30000 });
-	for (const s of ['.rx-said .rx-tx', '.rx-script .rx-sc', '.rx-h .rx-pass', '.rx-h .rx-dl', '.rx-vid video']) if (!(await page.$(`#view .rx ${s}`))) fail('remix', `missing ${s}`);
+	for (const s of ['.rx-said .rx-tx', '.rx-script .rx-sc', '.rx-h .rx-fail', '.rx-h .rx-zip', '.rx-h .rx-dl', '.rx-vid video']) if (!(await page.$(`#view .rx ${s}`))) fail('remix', `missing ${s}`);
 	// The carousel leads its card, across the whole of it, four or five slides to a screen (Heewon, Dec 21: not
 	// larger); the reel and the rest come after, and the whole card fits one screen.
 	const card = `#view .rx[data-job="${GEN}"]`;
@@ -117,13 +126,15 @@ await step('remix', async () => {
 	if (lay.across < 4) fail('remix', `only ${lay.across.toFixed(1)} slides across`);
 	if (lay.cardH > lay.screenH) fail('remix', `a card ${Math.round(lay.cardH)}px tall on a ${lay.screenH}px screen`);
 	// Under it two things side by side and nothing more (Heewon, Dec 21: "simplify"): the reel as a plain video
-	// (our own copy, not Instagram's embed) and what was said in it, one small label over the words; on the title
-	// line only the title, whether it passed and Details, with no check dots or slide count; Details closed.
+	// (our own copy, not Instagram's embed) and what was said in it, one small label over the words, three lines of
+	// them ("way too much text"); on the title line only the title, whether it passed, Download and Details, with
+	// no check dots or slide count; Details closed.
 	const tiles = await page.$eval(card, (c) => {
 		const box = (el) => el.getBoundingClientRect(), cs = (el) => getComputedStyle(el), clear = (el) => cs(el).backgroundColor === 'rgba(0, 0, 0, 0)';
 		const ts = [...c.querySelectorAll('.rx-bento > *')].filter((t) => t.offsetParent);
 		const reel = box(c.querySelector('.rx-reel')), said = box(c.querySelector('.rx-said'));
 		const shown = (sel) => [...c.querySelectorAll(sel)].filter((x) => x.offsetParent).length;
+		const tx = c.querySelector('.rx-said .rx-tx');
 		return {
 			cols: ts.map((t) => t.className).join(','),
 			beside: said.left >= reel.right && Math.abs(said.top - reel.top) <= 2,
@@ -131,7 +142,8 @@ await step('remix', async () => {
 			embed: !!c.querySelector('.rx-vid iframe'),
 			line: [...c.querySelector('.rx-h').children].filter((x) => x.offsetParent).map((x) => x.className).join(','),
 			oldLine: shown('.rx-h .rx-q, .rx-h .rx-q i') + /\d+ slides?\b/.test(c.querySelector('.rx-h').textContent),
-			detailsOpen: !!c.querySelector('.rx-det')?.offsetParent,
+			saidLines: tx.clientHeight / parseFloat(cs(tx).lineHeight), saidMore: tx.scrollHeight > tx.clientHeight + 2,
+			detailsOpen: cs(c.querySelector('.rx-det')).visibility !== 'hidden' || box(c.querySelector('.rx-det')).height > 1,
 			carBoxed: !clear(c.querySelector('.rx-carw')),
 		};
 	});
@@ -139,21 +151,53 @@ await step('remix', async () => {
 	if (!tiles.beside) fail('remix', "the reel and what was said aren't side by side");
 	if (tiles.labels !== 'From the reel') fail('remix', `labels shown: ${tiles.labels}`);
 	if (tiles.embed) fail('remix', "Instagram's embed shows for a reel whose video is stored");
-	if (tiles.line !== 'rx-t,rx-st,rx-ln rx-dl') fail('remix', `the title line holds ${tiles.line}`);
+	if (tiles.line !== 'rx-t,rx-st,rx-zip,rx-ln rx-dl') fail('remix', `the title line holds ${tiles.line}`);
 	if (tiles.oldLine) fail('remix', 'check dots or a slide count on the title line');
+	if (tiles.saidLines > 3.05 || !tiles.saidMore) fail('remix', `what was said shows ${tiles.saidLines.toFixed(1)} lines${tiles.saidMore ? '' : ', all of it'}`);
 	if (tiles.detailsOpen) fail('remix', 'Details shows without being asked for');
 	if (tiles.carBoxed) fail('remix', 'the carousel is boxed');
-	// Details opens everything else: the caption and the carousel's words slide by slide; a click on what was said
-	// opens it too, and Details closes it again.
-	await page.click(`${card} .rx-dl`);
-	const det = await page.$eval(card, (c) => ({ words: !!c.querySelector('.rx-det .rx-script .rx-sc li')?.offsetParent, caption: !!c.querySelector('.rx-det .rx-cap')?.offsetParent, link: c.querySelector('.rx-dl').textContent }));
-	if (!det.words || !det.caption) fail('remix', `Details opened without ${det.words ? 'the caption' : "the carousel's words"}`);
-	await page.click(`${card} .rx-dl`);
+	// A click on what was said opens it in place, and a second closes it to three lines again.
 	await page.click(`${card} .rx-said .rx-tx`);
-	if (!(await page.isVisible(`${card} .rx-det`))) fail('remix', "a click on what was said doesn't open Details");
+	await page.waitForTimeout(400);
+	const opened = await page.$eval(`${card} .rx-said .rx-tx`, (t) => t.clientHeight >= t.scrollHeight - 2 && t.getAttribute('aria-expanded') === 'true');
+	await page.click(`${card} .rx-said .rx-tx`);
+	await page.waitForTimeout(400);
+	const closed = await page.$eval(`${card} .rx-said .rx-tx`, (t) => t.clientHeight / parseFloat(getComputedStyle(t).lineHeight) <= 3.05);
+	if (!opened || !closed) fail('remix', `what was said doesn't ${opened ? 'close' : 'open'} on a click`);
+	// Details opens to a stack of folds, every one shut: the checks, the carousel's words, the caption. Checks has a
+	// line per failed check saying what it found; the line opens to the findings themselves.
+	const seen = (sel) => page.$eval(card, (c, sel) => { const el = c.querySelector(sel); if (!el) return false; const b = el.getBoundingClientRect(); return getComputedStyle(el).visibility === 'visible' && b.height > 0 && !!el.offsetParent && b.bottom <= el.closest('.rx-dd-i, .rx-det-i, .rx')?.getBoundingClientRect().bottom + 1; }, sel);
 	await page.click(`${card} .rx-dl`);
-	if (await page.isVisible(`${card} .rx-det`)) fail('remix', "Details doesn't close");
+	await page.waitForTimeout(400);
+	const folds = await page.$eval(card, (c) => [...c.querySelectorAll('.rx-stack > .rx-dd')].filter((d) => !d.hidden).map((d) => `${d.dataset.dd}:${d.classList.contains('open') ? 'open' : 'shut'}`).join(','));
+	if (folds !== 'checks:shut,words:shut,caption:shut') fail('remix', `Details opened to ${folds}`);
+	if (await seen('.rx-script .rx-sc li')) fail('remix', "the carousel's words show before their fold is opened");
+	await page.click(`${card} [data-dd="checks"] > .rx-dd-b`);
+	await page.waitForTimeout(400);
+	const line = await page.$eval(`${card} [data-dd="check-voice"] .rx-dd-l`, (l) => l.textContent).catch(() => '');
+	if (!/^Voice: 2 lines not in .+'s words$/.test(line)) fail('remix', `the voice check reads "${line}"`);
+	if (await seen('[data-dd="check-voice"] .rx-qp li')) fail('remix', "a check's findings show before its line is opened");
+	await page.click(`${card} [data-dd="check-voice"] > .rx-dd-b`);
+	await page.waitForTimeout(400);
+	if (!(await seen('[data-dd="check-voice"] .rx-qp li'))) fail('remix', "a check's line doesn't open to its findings");
+	await page.click(`${card} [data-dd="words"] > .rx-dd-b`);
+	await page.waitForTimeout(400);
+	if (!(await seen('.rx-script .rx-sc li'))) fail('remix', "the carousel's words don't open");
+	await page.click(`${card} .rx-dl`);
+	await page.waitForTimeout(400);
+	if (await seen('.rx-stack')) fail('remix', "Details doesn't close");
+	// Download: every slide, 1080x1350 PNGs, in a zip named for the creator and the carousel's title.
+	const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click(`${card} .rx-zip`)]);
+	const name = dl.suggestedFilename();
+	if (name !== `${HANDLE}-a-made-up-first-slide.zip`) fail('remix', `the zip is named ${name}`);
+	const zip = unzipSync(new Uint8Array(await readFile(await dl.path())));
+	const pngs = Object.entries(zip).map(([n, b]) => ({ n, ...pngSize(b) }));
+	if (pngs.map((p) => p.n).join(',') !== 'slide-01.png,slide-02.png,slide-03.png') fail('remix', `the zip holds ${pngs.map((p) => p.n).join(', ')}`);
+	const bad = pngs.filter((p) => !p.png || p.w !== 1080 || p.h !== 1350);
+	if (bad.length) fail('remix', `slides that aren't 1080x1350 PNGs: ${bad.map((p) => `${p.n} ${p.w}x${p.h}`).join(', ')}`);
+	if ((await page.textContent(`${card} .rx-zip`)).trim() !== 'Download') fail('remix', 'the Download button stays busy');
 	await page.unroute(REEL_VIDS);
+	await page.unroute(QUALITY);
 	// Its arrow turns through to the last slide, which then stands whole in view.
 	for (let i = 0; i < 20 && (await page.isVisible(`${card} .rx-go-r`)); i++) {
 		await page.click(`${card} .rx-go-r`);

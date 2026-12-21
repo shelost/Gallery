@@ -85,11 +85,11 @@ function rxMomentsOf(m, j) {
   return list.length ? { list, duration: Number.isFinite(m.duration) ? m.duration : null } : null;
 }
 const rxClock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-/* The reel as a row of its moments, each with its time on it, in Details; nothing when it has none. */
+/* The reel as a row of its moments, each with its time on it, in its own fold of Details; nothing when it has none. */
 function rxMoments(j) {
   const m = rx.mo[rxMoKey(j)];
   if (!m) return "";
-  return `<h4 class="rx-k">The reel's moments</h4><div class="rx-mo-row">${m.list.map((x) => `<figure class="rx-fr"><div class="rx-fi"><img src="${esc(src(x.src))}" alt="The reel at ${rxClock(x.t)}" data-z></div><figcaption>${rxClock(x.t)}</figcaption></figure>`).join("")}</div>`;
+  return `<div class="rx-mo-row" data-group>${m.list.map((x) => `<figure class="rx-fr"><div class="rx-fi"><img src="${esc(src(x.src))}" alt="The reel at ${rxClock(x.t)}" data-z></div><figcaption>${rxClock(x.t)}</figcaption></figure>`).join("")}</div>`;
 }
 
 /* "Nov 20", with the year only when it isn't this one, so the reel's line under it stays one line. */
@@ -118,7 +118,7 @@ function rxEditNote(j) {
   if (!rxEditedOn(j)) return "";
   const q = rx.qe[rxKey(j)];
   const graded = q === undefined ? "Checking it as drawn…" : q === null ? "It couldn't be checked." : "The checks are on it as drawn.";
-  return `<h4 class="rx-k">Edited</h4><p class="rx-edn">Someone changed this carousel in the editor${rxEditDay(rx.ed[rxKey(j)]) ? ` on ${esc(rxEditDay(rx.ed[rxKey(j)]))}` : ""}. ${graded}</p>`;
+  return `<p class="rx-edn">Someone changed this carousel in the editor${rxEditDay(rx.ed[rxKey(j)]) ? ` on ${esc(rxEditDay(rx.ed[rxKey(j)]))}` : ""}. ${graded}</p>`;
 }
 /* Redraws what changes with the copy shown: the slides, whether it passed, the words and the checks. */
 function rxShow(card, j) {
@@ -127,9 +127,9 @@ function rxShow(card, j) {
   rxNav(card);
   $(".rx-cnt", card).innerHTML = rxCount(j);
   $(".rx-st", card).innerHTML = rxState(j);
-  $(".rx-script", card).innerHTML = rxScript(j);
-  $(".rx-fw", card).innerHTML = rxEditNote(j);
-  $(".rx-found", card).innerHTML = rxFound(j);
+  rxDdSet(card, "checks", rxChecksMeta(j), rxChecks(j));
+  rxDdSet(card, "words", rxShown(j)?.slides ? `${rxShown(j).slides.length} slides` : "", `<div class="rx-script">${rxScript(j)}</div>`);
+  rxDdSet(card, "edit", rxEditDay(rx.ed[rxKey(j)]), rxEditNote(j));
   rxClamp(card);
 }
 
@@ -211,20 +211,21 @@ function rxParas(text) {
   return out;
 }
 
-/* What was said in the reel, beside it: about five lines, fading; a click on it opens Details, where it runs in
-   full. The words on the reel's screen and its caption are in Details, each left out when the reel has none. */
+/* What was said in the reel, beside it: three lines, fading (Heewon, Dec 21: "way too much text"); a click or
+   Enter opens the rest in place, eased, and closes it again. The words on the reel's screen and its caption each
+   have a fold of Details, left out when the reel has none. */
 function rxSaid(j) {
   const src = rx.src[rxKey(j)];
   const label = `<h4 class="rx-k">From the reel</h4>`;
   if (src === undefined) return `${label}<p class="rx-wait">Loading…</p>`;
   const said = src ? rxParas(src.transcript).map((t) => `<p>${esc(t)}</p>`).join("") : "";
   if (!said) return `${label}<p class="rx-wait">${src ? "Nothing was said in this reel." : "The reel's words weren't kept with this run."}</p>`;
-  return `${label}<div class="rx-tx" data-rx="det" data-open="1" title="Open details">${said}</div>`;
+  return `${label}<div class="rx-tx" data-rx="more" role="button" tabindex="0" aria-expanded="false" aria-label="What was said in the reel. Show all of it">${said}</div>`;
 }
-function rxExtras(j) {
-  const src = rx.src[rxKey(j)];
-  const part = (name, text, cls) => (text ? `<section class="rx-dp ${cls}"><h4 class="rx-k">${name}</h4><p class="rx-sub">${esc(text)}</p></section>` : "");
-  return src ? part("On screen", src.screen, "rx-scr") + part("Caption", src.caption, "rx-cap") : "";
+function rxExtras(card, j) {
+  const src = rx.src[rxKey(j)], p = (t) => (t ? `<p class="rx-sub">${esc(t)}</p>` : "");
+  rxDdSet(card, "screen", "", p(src?.screen));
+  rxDdSet(card, "caption", "", p(src?.caption));
 }
 
 /* Beside the title: whether it passed, in a word (the reel has no run that passed, so it shows its newest).
@@ -257,13 +258,69 @@ function rxVid(j) {
 }
 
 const rxPassed = (j) => (rxShownQ(j)?.passed === true ? 1 : 0);
-/* On a card that didn't pass, what each failed check found, in Details. Empty, so left out, on one that passed. */
-function rxFound(j) {
+/* Checks, in Details, on a card that didn't pass: one line per failed check saying what it found in a few words
+   ("Voice: 2 lines not in John's words"), each opening to its findings. Left out on one that passed. */
+const RX_FOUND = {
+  voice: (n, j) => `${plural(n, "line")} not in ${esc(String(nameOf(j.handle)).replace(/^@/, "").split(" ")[0])}'s words`,
+  coherence: (n) => `${plural(n, "break")} in the argument`,
+  layout: (n) => `${plural(n, "line")} badly placed`,
+  look: (n) => `${plural(n, "problem")} with the look`,
+  photos: (n) => `${plural(n, "problem")} with the photos`,
+};
+function rxChecksMeta(j) {
   const q = rxShownQ(j);
-  if (q === null) return `<h4 class="rx-k">Checks</h4><p class="rx-wait">Made before the quality checks.</p>`;
+  if (q === null) return "Not checked";
   if (!q || q.passed) return "";
-  const found = RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([k, label]) => `<li><b>${label}</b><ul>${(q.checks[k].problems.length ? q.checks[k].problems : ["No reason was given"]).map((p) => `<li>${esc(p)}</li>`).join("")}</ul></li>`).join("");
-  return found ? `<h4 class="rx-k">What the checks found</h4><ul class="rx-qp">${found}</ul>` : "";
+  return `${RX_CHECKS.filter(([k]) => !q.checks[k].passed).length} of ${RX_CHECKS.length} failed`;
+}
+function rxChecks(j) {
+  const q = rxShownQ(j);
+  if (q === null) return `<p class="rx-wait">Made before the quality checks.</p>`;
+  if (!q || q.passed) return "";
+  return RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([k, label]) => {
+    const ps = q.checks[k].problems;
+    const line = `<b>${label}:</b> ${ps.length ? RX_FOUND[k](ps.length, j) : "no reason was given"}`;
+    return ps.length ? rxDd(`check-${k}`, line, "", `<ul class="rx-qp">${ps.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`, true) : `<p class="rx-ck">${line}</p>`;
+  }).join("");
+}
+
+/* A fold of Details: a row with its name and a quiet count, its body opening under it with a short eased height
+   and fade (audit-remix.css .rx-dd), closed until asked for. One with nothing in it is left out. */
+const RX_CHEV_D = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.25 3.5 3.5 3.5-3.5"/></svg>`;
+const rxDd = (key, label, meta, body, small) => `<section class="rx-dd${small ? " rx-dd-s" : ""}" data-dd="${key}"${body ? "" : " hidden"}><button type="button" class="rx-dd-b" data-rx="dd" aria-expanded="false"><span class="rx-dd-l">${label}</span><span class="rx-dd-m">${meta || ""}</span>${RX_CHEV_D}</button><div class="rx-dd-p"><div class="rx-dd-i">${body}</div></div></section>`;
+function rxDdSet(card, key, meta, body) {
+  const dd = $(`.rx-det [data-dd="${key}"]`, card);
+  if (!dd) return;
+  dd.hidden = !body;
+  $(".rx-dd-m", dd).innerHTML = meta || "";
+  $(":scope > .rx-dd-p > .rx-dd-i", dd).innerHTML = body;
+}
+function rxDdToggle(dd, open = !dd.classList.contains("open")) {
+  dd.classList.toggle("open", open);
+  $(":scope > .rx-dd-b", dd).setAttribute("aria-expanded", open);
+}
+
+/* Download: every slide of the carousel the card shows (the edit, when that's the one shown), 1080x1350 PNGs in
+   a zip named for the creator and its title, drawn as the viewer draws them (zipSlides, audit-sandbox.js). The
+   button says how far it has got. */
+const RX_DL = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>`;
+const rxSlug = (t) => String(t || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-+|-+$/g, "") || "carousel";
+async function rxDownload(card, j, b) {
+  if (b.getAttribute("aria-busy") === "true") return;
+  const label = $("span", b), set = (t, p) => { label.textContent = t; b.style.setProperty("--p", `${Math.round(p * 100)}%`); };
+  b.setAttribute("aria-busy", "true");
+  b.classList.add("busy");
+  try {
+    const blob = await zipSlides(j, { deck: rxShown(j), progress: (i, n) => set(i < n ? `Saving ${i + 1} of ${n}` : "Zipping", i / n) });
+    saveBlob(blob, `${j.handle}-${rxSlug($(".rx-t", card).textContent)}.zip`);
+    set("Download", 0);
+  } catch {
+    set("Couldn't save, try again", 0);
+    setTimeout(() => { if (!b.classList.contains("busy")) set("Download", 0); }, 4e3);
+  } finally {
+    b.removeAttribute("aria-busy");
+    b.classList.remove("busy");
+  }
 }
 
 function rxCard(j) {
@@ -276,10 +333,10 @@ function rxCard(j) {
     when ? esc(dayOf(when)) : "",
     `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open reel ↗</a>`,
   ].filter(Boolean).join(`<i class="rx-dot"></i>`) + `<span class="rx-live">${rxLiveMark(code)}</span>`;
-  /* One card (Heewon, Dec 21: "simplify"): the carousel first, across it, unboxed; then its title, whether it
-     passed and a Details link; then only the reel, as a plain video with one line under it, and what was said in
-     it. Details opens the rest: the checks' findings, an edit's note, the words on the reel's screen, its caption,
-     its moments and the carousel's words slide by slide. */
+  /* One card (Heewon, Dec 21: "simplify", then "way too much text"): the carousel first, across it, unboxed;
+     then its title, whether it passed, Download and a Details link; then only the reel, as a plain video with one
+     line under it, and three lines of what was said in it. Details opens a stack of closed folds: the checks, the
+     carousel's words, the words on the reel's screen, its caption, its moments and an edit's note. */
   return `<article class="mj-row rx" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-reel="${esc(code)}" id="rx-${esc(fid(rxKey(j)))}">
     <div class="rx-carw">
       <div class="mj-s rail rx-car" data-act="open" aria-label="The carousel">${slides}</div>
@@ -288,18 +345,19 @@ function rxCard(j) {
       <div class="rx-dots" aria-hidden="true"></div>
     </div>
     <header class="rx-h"><h3 class="rx-t">${rxKey(j) in drafts ? esc(cover || cap1(rx.src[rxKey(j)]?.caption?.split("\n")[0] || "") || "Carousel") : ""}</h3>
-      <p class="rx-st">${rxState(j)}</p><p class="rx-cnt">${rxCount(j)}</p><button type="button" class="rx-ln rx-dl" data-rx="det" aria-expanded="false">Details</button></header>
+      <p class="rx-st">${rxState(j)}</p><p class="rx-cnt">${rxCount(j)}</p><button type="button" class="rx-zip" data-rx="zip" style="--p: 0%">${RX_DL}<span>Download</span></button><button type="button" class="rx-ln rx-dl" data-rx="det" aria-expanded="false">Details</button></header>
     <div class="rx-bento">
       <div class="rx-reel"><div class="rx-vid">${rxVid(j)}</div><p class="rx-m">${meta}</p></div>
       <div class="rx-said">${rxSaid(j)}</div>
     </div>
-    <div class="rx-det" hidden>
-      <section class="rx-dp rx-found">${rxFound(j)}</section>
-      <section class="rx-dp rx-fw">${rxEditNote(j)}</section>
-      <div class="rx-xtra">${rxExtras(j)}</div>
-      <section class="rx-dp rx-mo" data-group>${rxMoments(j)}</section>
-      <section class="rx-dp rx-words"><h4 class="rx-k">The carousel's words</h4><div class="rx-script">${rxScript(j)}</div></section>
-    </div>
+    <div class="rx-det"><div class="rx-det-i"><div class="rx-stack">
+      ${rxDd("checks", "Checks", rxChecksMeta(j), rxChecks(j))}
+      ${rxDd("words", "The carousel's words", d?.slides ? `${d.slides.length} slides` : "", `<div class="rx-script">${rxScript(j)}</div>`)}
+      ${rxDd("screen", "On screen", "", "")}
+      ${rxDd("caption", "Caption", "", "")}
+      ${rxDd("mo", "The reel's moments", "", rxMoments(j))}
+      ${rxDd("edit", "Edited", rxEditDay(rx.ed[rxKey(j)]), rxEditNote(j))}
+    </div></div></div>
   </article>`;
 }
 
@@ -360,7 +418,7 @@ async function rxFill(card) {
   (rx.moAsked[mk] ??= getJson(`${j.handle}/reels/${rxCode(j.remix.url)}/moments.json`).catch(() => null).then((m) => (rx.mo[mk] = rxMomentsOf(m, j))))
     .then(() => {
       if (!card.isConnected) return;
-      $(".rx-mo", card).innerHTML = thumbify(rxMoments(j));
+      rxDdSet(card, "mo", rx.mo[mk] ? `${rx.mo[mk].list.length} stills` : "", thumbify(rxMoments(j)));
       const v = $(".rx-vid video", card), first = rx.mo[mk]?.list[0]?.src;
       if (v && first && !v.poster) v.poster = src(first);
     });
@@ -373,7 +431,7 @@ async function rxFill(card) {
   const src = await (rx.asked[k] ??= getJson(`${j.handle}/gens/${j.id}/source.json`).catch(() => null).then((s) => (rx.src[k] = s && typeof s === "object" ? s : null)));
   if (!card.isConnected) return;
   $(".rx-said", card).innerHTML = rxSaid(j);
-  $(".rx-xtra", card).innerHTML = rxExtras(j);
+  rxExtras(card, j);
   rxClamp(card);
   /* The run's draft (its carousel.json: the edit, where there is one), the engine's own copy, and the edit apart. */
   const base = `${j.handle}/gens/${j.id}`;
@@ -394,8 +452,23 @@ async function rxFill(card) {
 }
 /* "Show all" only where the words run past their lines. */
 function rxClamp(card) {
-  for (const p of $$(".rx-tx", card)) p.classList.toggle("over", p.scrollHeight > p.clientHeight + 2);
+  for (const p of $$(".rx-tx", card)) p.classList.toggle("over", p.classList.contains("open") || p.scrollHeight > p.clientHeight + 2);
 }
+/* What was said, opened to its full height and closed to three lines, eased (the height it goes to is measured, so
+   the move can be a CSS transition, which a second click turns around). */
+function rxMore(p) {
+  const open = !p.classList.contains("open");
+  p.style.maxHeight = `${p.scrollHeight}px`;
+  if (open) p.addEventListener("transitionend", () => { if (p.classList.contains("open")) p.style.maxHeight = "none"; }, { once: true });
+  else { p.getBoundingClientRect(); p.style.maxHeight = ""; }
+  p.classList.toggle("open", open);
+  p.setAttribute("aria-expanded", open);
+  p.setAttribute("aria-label", `What was said in the reel. ${open ? "Show less" : "Show all of it"}`);
+  rxClamp(p.closest(".rx"));
+}
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.('.rx-tx[data-rx="more"]')) { e.preventDefault(); rxMore(e.target); }
+});
 const rxSeen = new IntersectionObserver((es) => {
   for (const e of es) if (e.isIntersecting) { rxSeen.unobserve(e.target); rxFill(e.target); }
 }, { rootMargin: "600px" });
@@ -486,15 +559,19 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-rx]");
   if (!b) return;
   if (b.dataset.rx === "go") return rxTurn(b.closest(".rx"), Number(b.dataset.d));
-  /* Details: the link opens and closes it; a click on what was said only opens it. */
+  /* Details: the link opens and closes its stack of folds; each fold opens and closes on its own. */
   if (b.dataset.rx === "det") {
-    const card = b.closest(".rx"), det = $(".rx-det", card), open = b.dataset.open ? true : det.hidden;
-    det.hidden = !open;
+    const card = b.closest(".rx"), open = !card.classList.contains("det");
     card.classList.toggle("det", open);
-    const l = $(".rx-dl", card);
-    l.textContent = open ? "Hide details" : "Details";
-    l.setAttribute("aria-expanded", open);
+    b.textContent = open ? "Hide details" : "Details";
+    b.setAttribute("aria-expanded", open);
     return;
+  }
+  if (b.dataset.rx === "dd") return rxDdToggle(b.closest(".rx-dd"));
+  if (b.dataset.rx === "more") return rxMore(b);
+  if (b.dataset.rx === "zip") {
+    const card = b.closest(".rx[data-job]"), j = card && jobOf(card.dataset.h, card.dataset.job);
+    return j && rxDownload(card, j, b);
   }
   if (b.dataset.rx === "play") {
     const card = b.closest(".rx"), v = $(".rx-vid video", card);

@@ -54,7 +54,7 @@ export async function makeFixtures(root = 'audit-data') {
 	await put(`${HANDLE}/gens/${GEN}/carousel.json`, { draftKey: 'assembly-carousel', step: 'ready', template: 'default', aspectRatio: '4:5', selectedSlideIndex: 0, updatedAt: Date.parse('2026-12-10T12:02:00Z'), slides: [slide(0, 'A made-up first slide'), slide(1, 'A second one'), slide(2, 'And a last')] });
 	const ok = { passed: true, problems: [] };
 	await put(`${HANDLE}/gens/${GEN}/quality.json`, { passed: true, checks: { voice: ok, coherence: ok, layout: ok, look: ok, photos: ok } });
-	await put(`${HANDLE}/gens/${GEN}/source.json`, { transcript: 'Number one. A made-up line. Number two. Another made-up line.', caption: 'A made-up caption.', plays: 12345 });
+	await put(`${HANDLE}/gens/${GEN}/source.json`, { transcript: 'Number one. A made-up line, long enough to run past the three lines the card shows of what was said, so the rest folds away. Number two. Another made-up line, just as long, about nothing at all, standing in for a reel that talks for a minute. Number three. A last made-up line to close it.', caption: 'A made-up caption.', plays: 12345 });
 	return files;
 }
 
