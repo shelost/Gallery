@@ -1,5 +1,6 @@
-/* A creator's three pages.
+/* A creator's four pages.
    Analysis: the summary, set in the creator's own type, then the measurements and their carousels.
+   Trained on: every post the engine studied, as their Instagram grid (audit-trained.js).
    Library: their fonts, colours and profile, then every photo Assembly can use, each downloadable.
    Sandbox: Assembly's carousels for them, newest first, a prompt to ask for more, and their real carousels below as the oldest. */
 function creatorView(h, d) {
@@ -7,6 +8,7 @@ function creatorView(h, d) {
   const A = AN();
   if (state.view === "library") return libraryPage(h, A);
   if (state.view === "sandbox") return sandboxPage(h, A);
+  if (state.view === "trained") return trainedPage(h, A);
   return analysisPage(h, A, d);
 }
 function afterCreator() {
@@ -20,6 +22,7 @@ function afterCreator() {
     heatIn();
   }
   if (state.view === "sandbox") sandboxAfter();
+  if (state.view === "trained") tpAfter();
 }
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
