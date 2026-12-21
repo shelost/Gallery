@@ -190,6 +190,20 @@ export const WORKS = [
 		credit: 'Read in the drawer.'
 	},
 	{
+		id: 'mythology',
+		section: 'writing',
+		kind: 'Essay',
+		title: 'A Mythology for Samhan',
+		year: '2026',
+		date: '2026-12-19',
+		kicker: 'Essay',
+		blurb: 'Tolkien wanted to give England a mythology. The ages of King for All, from the first Gȧap to now, and the gods in each.',
+		href: '/mythology',
+		media: { kind: 'image', src: '/img/img-233.png', alt: 'The Kings, King for All concept art' },
+		medium: 'Essay.',
+		credit: 'Read in the drawer.'
+	},
+	{
 		id: 'chatbots',
 		section: 'writing',
 		kind: 'Essay',
