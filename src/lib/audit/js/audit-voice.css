@@ -1,4 +1,4 @@
-/* The top of a creator's analysis page, the little things, their words and Voice (audit-creator.js, audit-voice.js,
+/* The top of a creator's analysis page, the word cloud, the little things and Voice (audit-creator.js, audit-voice.js,
    audit-cloud.js). */
 
 /* The top: who, then a row of numbers, and the pipeline in one line at its end. */
@@ -60,7 +60,7 @@
   .ltb-xl .ltb-p { height: 200px; }
 }
 
-/* In their words: the floating cloud. Its words are placed by audit-cloud.js; until then (or without d3) they wrap. */
+/* Word cloud: the floating cloud. Its words are placed by audit-cloud.js; until then (or without d3) they wrap. */
 .wc { position: relative; height: 380px; border-radius: var(--r-l); background: radial-gradient(ellipse at 50% 50%, var(--acc-soft), transparent 70%), var(--paper-2); box-shadow: inset 0 0 0 1px rgba(22,22,26,.035); overflow: hidden; user-select: none; -webkit-user-select: none; }
 .wc-w { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1; padding: 3px; font-weight: 560; letter-spacing: -.02em; color: var(--ink); cursor: grab; touch-action: none; opacity: 0; will-change: transform; transition: opacity .5s ease var(--d, 0s), color var(--dur-2) ease; }
 .wc-w.lg { font-weight: 680; letter-spacing: -.035em; }

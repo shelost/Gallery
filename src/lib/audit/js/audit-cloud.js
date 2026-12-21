@@ -1,4 +1,4 @@
-/* In their words: a floating cloud of what a creator says most, from their own slides (the lines read off them in
+/* Word cloud: a floating cloud of what a creator says most, from their own slides (the lines read off them in
    analysis.json) and captions, with voice.json's distinctive words given a small lift. Stopwords and generic filler
    are left out; two- and three-word phrases are kept when they recur across posts ("cold email", "$10k a month").
    Each word is sized by how often it comes up, and they drift gently under d3-force (loaded from a CDN the first
