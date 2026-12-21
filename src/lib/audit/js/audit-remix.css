@@ -52,6 +52,7 @@
 /* The five checks: a mark for each, and what the failed ones found. */
 .rx-q { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; font-size: var(--t-cap); color: var(--ink2); }
 .rx-c { display: inline-flex; align-items: center; gap: 5px; }
+.rx-pass { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); font-weight: 600; }
 .rx-c::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 .rx-c.no { color: var(--bad); }
 .rx-c.no::before { background: var(--bad); }
