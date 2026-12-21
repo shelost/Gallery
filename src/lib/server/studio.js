@@ -2,7 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { env } from '$env/dynamic/private';
 import { dev } from '$app/environment';
 import { addCloudJob, cloudReady, hasCloudProfile, readCloudQueue, readStore, updateStore, visitorOf } from './audit.js';
-import { admit, book, leftToday, release, studioPath } from '../studio-limits.js';
+import { admit, book, leftToday, limitsFrom, limitsSet, release, studioPath } from '../studio-limits.js';
 
 /*
  * The Studio (/carousel/studio): anyone types a prompt and gets a carousel, written by the cloud from one house
@@ -18,11 +18,13 @@ import { admit, book, leftToday, release, studioPath } from '../studio-limits.js
  * Set in the environment (Vercel), none of it in this repo:
  *   CAROUSEL_PUBLIC=on              lets visitors without the password open the Studio. Off by default.
  *   CAROUSEL_HOUSE_HANDLE           the house profile the cloud writes visitors' carousels from.
- *   CAROUSEL_PER_VISITOR_DAY        carousels one visitor may ask for in a UTC day.
- *   CAROUSEL_PER_ADDRESS_DAY        the same for one address (default 3x the visitor's: a cleared cookie still counts).
- *   CAROUSEL_PUBLIC_DAY_TOTAL       every visitor's together, in a day.
+ *   CAROUSEL_PER_VISITOR_DAY        carousels one visitor may ask for in a UTC day, or `none` for no limit.
+ *   CAROUSEL_PER_ADDRESS_DAY        the same for one address (default 3x the visitor's: a cleared cookie still counts;
+ *                                   `none` when the visitor's is `none`).
+ *   CAROUSEL_PUBLIC_DAY_TOTAL       every visitor's together, in a day, or `none` for no limit.
  *   CAROUSEL_COOLDOWN_S             seconds between two asks from one visitor or address (default 30).
- * With any of the day limits unset, the Studio opens but no visitor can ask for a carousel.
+ * With any of the day limits unset (or not a number or `none`), the Studio opens but no visitor can ask for a
+ * carousel. Under `none`, the cooldown, the prompt's length and the cloud's own limits still hold.
  */
 
 export const STUDIO_COOKIE = 'studio';
@@ -31,23 +33,12 @@ export const PROMPT_MAX = 280;
 const PROMPT_MIN = 3;
 const KEEP = 200;
 
-const count = (name) => {
-	const n = Number(env[name]);
-	return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
-};
-
 export function studioConfig() {
-	const perVisitorDay = count('CAROUSEL_PER_VISITOR_DAY');
 	const house = env.CAROUSEL_HOUSE_HANDLE ?? '';
 	return {
 		open: env.CAROUSEL_PUBLIC === 'on',
 		house: /^[\w.]{1,40}$/.test(house) ? house : '',
-		limits: {
-			perVisitorDay,
-			perAddressDay: count('CAROUSEL_PER_ADDRESS_DAY') || perVisitorDay * 3,
-			totalDay: count('CAROUSEL_PUBLIC_DAY_TOTAL'),
-			cooldownMs: (count('CAROUSEL_COOLDOWN_S') || 30) * 1000
-		}
+		limits: limitsFrom(env)
 	};
 }
 
@@ -99,7 +90,7 @@ async function readiness(signedIn) {
 	const { open, house, limits } = studioConfig();
 	if (!signedIn && !open) return { ok: false, why: 'closed' };
 	if (!house || !cloudReady()) return { ok: false, why: 'not-set-up' };
-	if (!signedIn && !limits.totalDay) return { ok: false, why: 'held' };
+	if (!signedIn && !limitsSet(limits)) return { ok: false, why: 'held' };
 	if (!(await hasCloudProfile(house))) return { ok: false, why: 'not-set-up' };
 	return { ok: true };
 }
