@@ -2,6 +2,8 @@
    The set is the creator's analysis (<h>/analysis.json `posts`): the carousels and reels whose slides and frames
    were read and measured, the same set "Trained on N carousels" counts. Their pictures come from the private
    store (<h>/examples/), through /audit/files like every other picture here; nothing about them lives in this code.
+   A post can be kept off this tab without leaving the training set: <h>/trained/page.json { hide: [shortcode] },
+   private like the rest. The grid waits for that list, so a hidden post never shows, even for a moment.
    Newest first: the analysis doesn't know which posts are pinned. A tile opens the post: its slides (or a reel's
    frames) large, a strip of them, and the caption.
    "Mix in remixes" puts Assembly's carousels remade from their reels among them, to judge whether they blend in:
@@ -18,8 +20,22 @@ const TP_ICON = {
 const tpReel = (p) => /reel|clip|video/i.test(p.kind || "");
 const tpKind = (p) => (tpReel(p) ? "reel" : p.slides.length > 1 ? "carousel" : "");
 
+const tpHide = {};
+function tpPosts(h) {
+  if (!(h in tpHide)) {
+    tpHide[h] = undefined;
+    getJson(`${h}/trained/page.json`).catch(() => null).then((r) => {
+      tpHide[h] = new Set(Array.isArray(r?.hide) ? r.hide.map(String) : []);
+      if (cur?.h === h && state.view === "trained") draw(false, true);
+    });
+  }
+  const hide = tpHide[h];
+  return hide ? sortedPosts(state.deep[h]).filter(([id]) => !hide.has(id)) : null;
+}
 function trainedPage(h, A) {
-  const posts = sortedPosts(A), reels = posts.filter(([, p]) => tpReel(p)).length, cars = posts.length - reels;
+  const posts = tpPosts(h);
+  if (!posts) return `${hero(h)}<section class="wide tp"><div class="wide-h"><h2 id="tp-h" data-toc>Trained on</h2></div><p class="empty">Loading…</p></section>`;
+  const reels = posts.filter(([, p]) => tpReel(p)).length, cars = posts.length - reels;
   const parts = [cars && plural(cars, "carousel"), reels && plural(reels, "reel")].filter(Boolean).join(" and ");
   return `${hero(h)}
     <section class="wide tp"><div class="wide-h"><h2 id="tp-h" data-toc>Trained on <small class="count">${posts.length}</small></h2>
@@ -76,7 +92,9 @@ function tpRedraw() {
   const g = $("#tp-g"), A = state.deep[cur.h];
   if (!g || !A) return;
   const tmp = document.createElement("div");
-  tmp.innerHTML = thumbify(tpGrid(cur.h, sortedPosts(A)));
+  const posts = tpPosts(cur.h);
+  if (!posts) return;
+  tmp.innerHTML = thumbify(tpGrid(cur.h, posts));
   g.replaceWith(tmp.firstElementChild);
   tpAfter();
 }
@@ -97,7 +115,7 @@ function tpTile(h, id, p, i) {
 /* The post, open: on dark, its slide large with arrows, the others in a strip under it, and the caption beside. */
 const tp = { h: null, posts: [], at: 0, i: 0, from: null };
 function tpOpen(h, at, from) {
-  Object.assign(tp, { h, posts: sortedPosts(state.deep[h]), at, i: 0, from });
+  Object.assign(tp, { h, posts: tpPosts(h) || [], at, i: 0, from });
   let el = $("#tp");
   if (!el) {
     document.body.insertAdjacentHTML("beforeend", `<div id="tp" role="dialog" aria-modal="true" aria-label="Post"></div>`);
