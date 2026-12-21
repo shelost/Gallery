@@ -3,14 +3,18 @@ import gsap from 'gsap/dist/gsap.min.js?raw';
 import Flip from 'gsap/dist/Flip.min.js?raw';
 import ScrollTrigger from 'gsap/dist/ScrollTrigger.min.js?raw';
 import ScrollToPlugin from 'gsap/dist/ScrollToPlugin.min.js?raw';
+// fflate's browser build (its package exports don't list it, so it is named by its path from the project root).
+import fflate from '/node_modules/fflate/umd/index.js?raw';
 
-/* The audit page's scripts and styles (src/lib/audit/js), and GSAP from the site's own dependency, not a CDN. */
+/* The audit page's scripts and styles (src/lib/audit/js), and GSAP and fflate (which zips a carousel's slides for
+   download, loaded on demand) from the site's own dependencies, not a CDN. */
 const own = import.meta.glob('/src/lib/audit/js/*.{js,css}', { query: '?raw', import: 'default', eager: true });
 export const ASSETS = {
 	'gsap.min.js': gsap,
 	'Flip.min.js': Flip,
 	'ScrollTrigger.min.js': ScrollTrigger,
 	'ScrollToPlugin.min.js': ScrollToPlugin,
+	'fflate.min.js': fflate,
 	...Object.fromEntries(Object.entries(own).map(([path, body]) => [path.split('/').pop(), body]))
 };
 

@@ -487,42 +487,47 @@ async function ask(h, prompt, series) {
   return r;
 }
 
-/* ---------- PNG zip ---------- */
-const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-const crc32 = (b) => { let c = ~0; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
-/* A zip with each file stored as is (PNGs don't compress further). */
-function zip(files) {
-  const enc = new TextEncoder(), parts = [], dir = [];
-  let off = 0;
-  for (const f of files) {
-    const name = enc.encode(f.name), crc = crc32(f.bytes), n = f.bytes.length;
-    const h = new DataView(new ArrayBuffer(30));
-    [[0, 0x04034b50, 4], [4, 20, 2], [14, crc, 4], [18, n, 4], [22, n, 4], [26, name.length, 2]].forEach(([o, v, s]) => (s === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true)));
-    const c = new DataView(new ArrayBuffer(46));
-    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [16, crc, 4], [20, n, 4], [24, n, 4], [28, name.length, 2], [42, off, 4]].forEach(([o, v, s]) => (s === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true)));
-    parts.push(h, name, f.bytes);
-    dir.push(c, name);
-    off += 30 + name.length + n;
-  }
-  const size = dir.reduce((s, p) => s + p.byteLength, 0), e = new DataView(new ArrayBuffer(22));
-  [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, size, 4], [16, off, 4]].forEach(([o, v, s]) => (s === 4 ? e.setUint32(o, v, true) : e.setUint16(o, v, true)));
-  return new Blob([...parts, ...dir, e], { type: "application/zip" });
+/* ---------- PNG zip ----------
+   A carousel's slides as 1080x1350 PNGs in a zip, drawn as the viewer draws them: by the editor's own renderer at
+   full size from the draft (or the copy given), else, for a run kept only as pictures, from its saved screenshots.
+   The zip is fflate's (stored, not deflated: PNGs don't compress further), loaded the first time one is saved. */
+const SLIDE_W = 1080, SLIDE_H = 1350;
+const FFLATE = () => (window.__fflate ??= new Promise((ok, no) => {
+  if (window.fflate) return ok(window.fflate);
+  const fail = () => { window.__fflate = null; no(new Error("The zip library didn't load")); };
+  document.head.append(Object.assign(document.createElement("script"), { src: "/audit/js/fflate.min.js", onload: () => (window.fflate ? ok(window.fflate) : fail()), onerror: fail }));
+}));
+/* A saved screenshot as a PNG the size of a slide, covering it as the slide's own picture does. */
+async function shotPng(url) {
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(`A slide's picture didn't load: ${url}`)); i.src = url; });
+  const c = Object.assign(document.createElement("canvas"), { width: SLIDE_W, height: SLIDE_H });
+  const s = Math.max(SLIDE_W / img.naturalWidth, SLIDE_H / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
+  c.getContext("2d").drawImage(img, (SLIDE_W - w) / 2, (SLIDE_H - h) / 2, w, h);
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("A slide couldn't be saved"))), "image/png"));
 }
-async function jpgToPng(url) {
-  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
-  const c = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight });
-  c.getContext("2d").drawImage(img, 0, 0);
-  return new Promise((ok) => c.toBlob(ok, "image/png"));
+/* The zip, its slides drawn one at a time; `progress(done, of)` hears of each. */
+async function zipSlides(j, { deck, progress } = {}) {
+  const d = deck?.slides ? deck : await draftOf(j);
+  const n = d?.slides ? d.slides.length : j.slides.length;
+  if (!n) throw new Error("This carousel has no slides to save");
+  const lib = FFLATE(), files = {};
+  for (let i = 0; i < n; i++) {
+    progress?.(i, n);
+    const b = d?.slides ? await RENDER().then((r) => r.renderSlide(d, i, SLIDE_W)) : await shotPng(src(`${j.handle}/gens/${j.id}/${j.slides[i]}`));
+    files[`slide-${String(i + 1).padStart(2, "0")}.png`] = new Uint8Array(await b.arrayBuffer());
+  }
+  progress?.(n, n);
+  return new Blob([(await lib).zipSync(files, { level: 0 })], { type: "application/zip" });
+}
+function saveBlob(blob, name) {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4e4);
 }
 async function downloadZip(j, btn) {
   btn?.classList.add("busy");
   try {
-    const d = await draftOf(j);
-    const blobs = d?.slides ? await RENDER().then((r) => Promise.all(d.slides.map((_, i) => r.renderSlide(d, i, 1080)))) : await Promise.all(j.slides.map((f) => jpgToPng(src(`${j.handle}/gens/${j.id}/${f}`))));
-    const files = await Promise.all(blobs.map(async (b, i) => ({ name: `slide-${String(i + 1).padStart(2, "0")}.png`, bytes: new Uint8Array(await b.arrayBuffer()) })));
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(zip(files)), download: `${j.handle}-${j.id}.zip` });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4e4);
+    saveBlob(await zipSlides(j), `${j.handle}-${j.id}.zip`);
   } finally {
     btn?.classList.remove("busy");
   }
