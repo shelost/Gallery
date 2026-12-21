@@ -6,7 +6,7 @@ const HANDLES = ["ranastudies_", "bakingforbusiness", "sugar.sparrow", "abigailp
 const REELS = ["parth_jairam.exe"];
 // The creators: these first, then anyone the pipeline reports on or the manifest lists (see load), so a new creator needs no code.
 const CREATORS = ["jayhoovy", ...HANDLES, ...REELS];
-const VIEWS = [["analysis", "Analysis"], ["library", "Resources"], ["sandbox", "Sandbox"]];
+const VIEWS = [["analysis", "Analysis"], ["trained", "Trained on"], ["library", "Resources"], ["sandbox", "Sandbox"]];
 const STUDIES = [["fonts", "Fonts"], ["detext", "Recycle"], ["devices", "Device test"]];
 /* The pages that aren't a creator: their tab inside the page, their address, their name. */
 const PAGES = [["jobs", "create", "Create"], ["remix", "remix", "Remix"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];

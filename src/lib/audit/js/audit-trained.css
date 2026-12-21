@@ -1,0 +1,53 @@
+/* Trained on (audit-trained.js): an Instagram profile grid of the posts the engine studied, and the post opened. */
+.tp-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+.tp-t { position: relative; display: block; aspect-ratio: 4 / 5; padding: 0; border: 0; overflow: hidden; background: #f1f1f3; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 300px; }
+.tp-t img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter .15s ease; }
+.tp-t:hover img { filter: brightness(.9); }
+.tp-t:focus-visible { outline: 2px solid #6e56cf; outline-offset: 2px; }
+.tp-k { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); pointer-events: none; }
+/* A remix among them: drawn on arrival, marked only by a small dot while hovered. */
+.tp-gen .tp-ph { position: absolute; inset: 0; background: linear-gradient(100deg, #f1f1f3 40%, #f7f7f9 50%, #f1f1f3 60%) 0 0 / 300% 100%; animation: tp-shim 1.4s linear infinite; }
+.tp-gen img { opacity: 0; transition: opacity .2s ease, filter .15s ease; }
+.tp-gen.in img { opacity: 1; }
+.tp-gen.bad .tp-ph { animation: none; }
+.tp-dot { position: absolute; top: 10px; left: 10px; width: 7px; height: 7px; border-radius: 50%; background: #6e56cf; box-shadow: 0 0 0 2px rgba(255,255,255,.85); opacity: 0; transition: opacity .15s ease; pointer-events: none; }
+.tp-gen:hover .tp-dot, .tp-gen:focus-visible .tp-dot { opacity: 1; }
+@keyframes tp-shim { to { background-position: -300% 0; } }
+.tp .bar-row { margin-top: 8px; }
+.tp-k svg, #tp svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+#tp { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; padding: 32px; }
+#tp.on { display: grid; }
+#tp .tp-bg { position: absolute; inset: 0; background: rgba(12,12,14,.82); }
+#tp .tp-card { position: relative; display: flex; max-height: calc(100dvh - 64px); max-width: min(1180px, 100%); background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 30px 80px -20px rgba(0,0,0,.5); }
+#tp .tp-stage { position: relative; flex: 0 1 auto; min-width: 0; background: #000; display: grid; place-items: center; }
+#tp .tp-big { display: block; height: min(calc(100dvh - 64px), 860px); aspect-ratio: 4 / 5; max-width: calc(min(1180px, 100vw - 64px) - 340px); object-fit: contain; }
+#tp .tp-a { position: absolute; top: calc(50% - 16px); width: 32px; height: 32px; padding: 7px; border: 0; border-radius: 50%; background: rgba(255,255,255,.9); color: #111; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+#tp .tp-p { left: 12px; } #tp .tp-n { right: 12px; }
+#tp .tp-a:hover { background: #fff; }
+#tp .tp-c { position: absolute; top: 12px; right: 12px; padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; font-variant-numeric: tabular-nums; }
+#tp .tp-side { flex: none; width: 340px; display: flex; flex-direction: column; gap: 12px; padding: 16px; min-height: 0; }
+#tp .tp-who { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+#tp .tp-who img, #tp .tp-who .av { width: 28px; height: 28px; border-radius: 50%; }
+#tp .tp-who span { color: var(--ink2); font-size: 12px; }
+#tp .tp-x { margin-left: auto; width: 30px; height: 30px; padding: 6px; border: 0; border-radius: 50%; background: none; color: #111; cursor: pointer; }
+#tp .tp-x:hover { background: #f1f1f3; }
+#tp .tp-m { margin: 0; color: var(--ink2); font-size: 12px; }
+#tp .tp-s { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; flex: none; }
+#tp .tp-s button { flex: none; width: 44px; aspect-ratio: 4 / 5; padding: 0; border: 0; border-radius: 4px; overflow: hidden; opacity: .55; cursor: pointer; outline: 2px solid transparent; outline-offset: -2px; transition: opacity .15s ease; }
+#tp .tp-s button.on { opacity: 1; outline-color: #111; }
+#tp .tp-s button:hover { opacity: 1; }
+#tp .tp-s img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#tp .tp-cap { flex: 1; min-height: 0; overflow-y: auto; white-space: pre-line; font-size: 13px; line-height: 1.5; color: #111; border-top: 1px solid #eee; padding-top: 12px; }
+#tp .tp-none { color: var(--ink2); }
+#tp .tp-ig { align-self: flex-start; }
+#tp button:focus-visible, #tp a:focus-visible { outline: 2px solid #6e56cf; outline-offset: 2px; }
+@media (max-width: 760px) {
+  .tp-g { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #tp { padding: 0; }
+  #tp .tp-card { flex-direction: column; max-height: 100dvh; border-radius: 0; overflow-y: auto; }
+  #tp .tp-big { height: auto; width: 100vw; max-width: none; }
+  #tp .tp-side { width: auto; }
+  #tp .tp-cap { overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { .tp-t img, #tp .tp-s button, .tp-dot { transition: none; } .tp-gen .tp-ph { animation: none; } }
