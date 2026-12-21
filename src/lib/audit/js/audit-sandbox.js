@@ -10,13 +10,47 @@ const PH = 7; // grey slides a carousel starts with, the usual length
 
 /* Drawing a slide takes the main thread ~13 ms, so the list's slides are drawn one per idle moment rather
    six at once: scrolling and animations keep their frames. The editor's large slide (1080) goes straight away. */
-let renderChain = Promise.resolve();
 const idle = () => new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 150 }) : setTimeout(ok, 16)));
-function renderSoon(draft, i, width) {
+/* One at a time, but the slides on screen first: a page of twenty carousels (Remix) queues a hundred slides, and
+   a card drawn again (a newer run) must not wait behind every card below it. A slide that takes longer than
+   RENDER_MS is given up on (marked, and drawn again the next time its row is filled), so one that hangs (a font,
+   a photo) can't hold up every slide after it. */
+const RENDER_MS = 25e3;
+const renderQ = [];
+let rendering = false;
+const slideOnScreen = (el) => {
+  if (!el?.isConnected) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.bottom > -200 && r.top < innerHeight + 200;
+};
+function renderSoon(draft, i, width, fig) {
   if (width >= 1080) return RENDER().then((r) => r.renderSlide(draft, i, width));
-  const job = renderChain.then(idle).then(() => RENDER()).then((r) => r.renderSlide(smallPhotos(draft, i), i, width));
-  renderChain = job.catch(() => {});
-  return job;
+  return new Promise((ok, no) => {
+    renderQ.push({ draft, i, width, fig, ok, no });
+    renderPump();
+  });
+}
+async function renderPump() {
+  if (rendering) return;
+  rendering = true;
+  try {
+    while (renderQ.length) {
+      await idle();
+      const at = Math.max(0, renderQ.findIndex((x) => slideOnScreen(x.fig)));
+      const [x] = renderQ.splice(at, 1);
+      let timer;
+      try {
+        const r = await RENDER();
+        x.ok(await Promise.race([r.renderSlide(smallPhotos(x.draft, x.i), x.i, x.width), new Promise((_, no) => (timer = setTimeout(() => no(new Error("slide took too long")), RENDER_MS)))]));
+      } catch (e) {
+        x.no(e);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  } finally {
+    rendering = false;
+  }
 }
 /* A list slide is drawn 540 wide, so it is drawn from an 800px copy of its photo rather than the original
    (often 1-2 MB). Only the address changes: the renderer keys faces and subjects by path, which stays the same. */
@@ -28,10 +62,17 @@ function smallPhotos(draft, i) {
   slides[i] = { ...sl, photoUri: smallPhoto(sl.photoUri) };
   return { ...draft, slides };
 }
-function slideUrl(draft, i, width = 540) {
+function slideUrl(draft, i, width = 540, fig) {
   const key = `${width}|${draft.aspectRatio || ""}|${JSON.stringify(draft.slides[i])}`;
+  /* Still waiting to be drawn: it is drawn for the slide asking now (a card drawn again has new figures). */
+  const waiting = renderQ.find((x) => x.key === key);
+  if (waiting && fig) waiting.fig = fig;
   if (!shots.has(key)) {
-    shots.set(key, renderSoon(draft, i, width).then((b) => URL.createObjectURL(b)));
+    const job = renderSoon(draft, i, width, fig);
+    const queued = renderQ[renderQ.length - 1];
+    if (queued && !queued.key && width < 1080) queued.key = key;
+    // A slide that couldn't be drawn isn't kept: the next time its row is filled, it is tried again.
+    shots.set(key, job.then((b) => URL.createObjectURL(b), (e) => { shots.delete(key); throw e; }));
     if (shots.size > 500) {
       const [k, v] = shots.entries().next().value;
       shots.delete(k);
@@ -73,10 +114,10 @@ function fillRail(rail, draft, writing) {
   $$("figure", rail).slice(want).forEach((f) => f.remove());
   for (let i = 0; i < n; i++) {
     const fig = $$("figure", rail)[i];
-    slideUrl(draft, i).then((u) => {
+    slideUrl(draft, i, 540, fig).then((u) => {
       const img = $("img", fig);
       if (img.getAttribute("src") === u) return;
-      img.onload = () => { if (fig.classList.contains("ph")) slideArrived(fig); fig.classList.remove("ph"); };
+      img.onload = () => { if (fig.classList.contains("ph")) slideArrived(fig); fig.classList.remove("ph", "bad"); };
       // The drawn slide replaces the saved picture's thumbnails (srcset would win over src).
       img.removeAttribute("srcset");
       img.removeAttribute("sizes");
