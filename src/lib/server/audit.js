@@ -76,15 +76,26 @@ export async function file(path, opts = {}) {
 		const got = await get(`audit/${clean}`, { access: 'private', token, useCache: image, ...(opts.etag ? { ifNoneMatch: opts.etag } : {}) }).catch(() => null);
 		if (got?.statusCode === 304) return new Response(null, { status: 304, headers: { ...headers, etag: got.blob.etag } });
 		if (got?.statusCode === 200) return new Response(got.stream, { headers: { ...headers, etag: got.blob.etag } });
+		const png = PNG_FOR(clean) && (await get(`audit/${PNG_FOR(clean)}`, { access: 'private', token }).catch(() => null));
+		if (png?.statusCode === 200) return new Response(png.stream, { headers: { ...headers, 'content-type': 'image/png', etag: png.blob.etag } });
 		return cloudFile(clean, headers);
 	}
 	try {
 		const body = await readFile(join(process.cwd(), 'audit-data/files', clean));
 		return new Response(body, { headers });
 	} catch {
+		const png = PNG_FOR(clean) && (await readFile(join(process.cwd(), 'audit-data/files', PNG_FOR(clean))).catch(() => null));
+		if (png) return new Response(png, { headers: { ...headers, 'content-type': 'image/png' } });
 		return cloudFile(clean, headers);
 	}
 }
+
+/*
+ * The page asks for .jpg wherever the pipeline wrote a .png (src() in audit-ui.js), and the upload keeps a .png
+ * only when there is no .jpg beside it. So a picture kept only as .png (a creator's profile-grid-1.png, for one,
+ * which the Posts tab showed broken) is served as it is when its .jpg is asked for. Null for anything not a .jpg.
+ */
+const PNG_FOR = (clean) => (/\.jpg$/i.test(clean) ? clean.replace(/\.jpg$/i, '.png') : null);
 
 /* `<handle>/gens/<id>/carousel.original.json` and `carousel.edited.json`: names for the two copies of one carousel.json. */
 const RUN_COPY = /^([\w.]+\/gens\/[\w-]+)\/carousel\.(original|edited)\.json$/;
@@ -199,7 +210,7 @@ async function withCloudGens(headers) {
 
 /*
  * Screenshots of a creator's real Instagram profile grid (<handle>/profile-grid*.png), wherever they were put:
- * Blob or the cloud's storage. Their paths, oldest name first; [] when there are none.
+ * Blob (audit-data/ locally) or the cloud's storage. Their paths, oldest name first; [] when there are none.
  */
 export async function profileGrids(handle) {
 	if (!/^[\w.]{1,40}$/.test(handle)) return [];
@@ -207,7 +218,9 @@ export async function profileGrids(handle) {
 	const ok = (p) => p.startsWith(prefix) && /\.(png|jpe?g|webp)$/i.test(p);
 	const token = env.BLOB_READ_WRITE_TOKEN;
 	const [fromBlob, fromCloud] = await Promise.all([
-		token ? list({ prefix: `audit/${prefix}`, token }).then((r) => r.blobs.map((b) => b.pathname.replace(/^audit\//, '')), () => []) : [],
+		token
+			? list({ prefix: `audit/${prefix}`, token }).then((r) => r.blobs.map((b) => b.pathname.replace(/^audit\//, '')), () => [])
+			: readdir(join(process.cwd(), 'audit-data/files', handle)).then((names) => names.map((n) => `${handle}/${n}`), () => []),
 		cloudOn() ? cloud(`/list?prefix=${encodeURIComponent(prefix)}`).then((r) => (r.ok ? r.json() : { files: [] })).then((r) => (r.files ?? []).map((f) => f.key), () => []) : []
 	]);
 	return [...new Set([...fromBlob, ...fromCloud].filter(ok))].sort();
