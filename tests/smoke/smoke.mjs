@@ -59,6 +59,8 @@ await step('posts', async () => {
 	await page.waitForSelector('#tp-h', { timeout: 20000 });
 	const n = Object.keys(POSTS).length;
 	await allLoaded('#tp-g .tp-t img', n);
+	// Their Instagram grid, above the posts: kept as .png, asked for as .jpg.
+	await allLoaded('.tp-shots img', 1);
 	const count = await page.$$eval('#tp-g .tp-t[data-tp]', (ts) => ts.length);
 	if (count !== n) fail('posts', `${count} tiles for ${n} posts`);
 	// The tiles come as thumbnails (?w=), as on the live site.
