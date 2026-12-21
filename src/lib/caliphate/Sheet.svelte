@@ -2,7 +2,8 @@
 	import { browser } from '$app/environment';
 	import { Canvas } from '@threlte/core';
 	import { NeutralToneMapping } from 'three';
-	import { PERIODS, captionLabels, paint, periodView, screenPins } from './sheets.js';
+	import { COASTS, PERIODS, asianBox, captionLabels, periodView } from './sheets.js';
+	import FlatView from './FlatView.svelte';
 	import FloatLabels from './FloatLabels.svelte';
 	import MapModal from './MapModal.svelte';
 	import View from './View.svelte';
@@ -12,38 +13,28 @@
 	let { world, when, origin, index, t } = $props();
 
 	const dpr = browser ? Math.min(devicePixelRatio, 2) : 1;
-	const frame = $derived(periodView(world, t > 0.5 ? index : origin));
-	const names = $derived(captionLabels(world, frame, t > 0.5 ? index : origin));
+	const frame = $derived(periodView(world, index));
+	const names = $derived(captionLabels(world, frame, index));
+
+	/**
+	 * The windows this map shows. The antique map is one. The modern map always keeps an Asian
+	 * pane and an American pane mounted; a moment that needs one side slides the other shut, and
+	 * a moment that needs both opens them side by side, so nothing is ever rebuilt mid-story.
+	 */
+	const panes = $derived.by(() => {
+		if (world.mode !== 'pacific') return [{ id: 'main', frame, grow: 1 }];
+		const east = frame ? asianBox(frame) : true;
+		return [
+			{ id: 'asia', frame: frame && east ? frame : COASTS.asia, grow: !frame || east ? 1 : 0 },
+			{ id: 'america', frame: frame && !east ? frame : COASTS.america, grow: !frame || !east ? 1 : 0 }
+		];
+	});
+
+	/** @type {Record<string, import('./window.js').Pin[]>} */
+	let pins = $state.raw({});
 
 	/** @type {HTMLButtonElement | undefined} */
 	let stage = $state();
-	/** @type {HTMLCanvasElement | undefined} */
-	let flat = $state();
-	/** @type {import('./window.js').Pin[]} */
-	let pins = $state.raw([]);
-
-	$effect(() => {
-		if (!browser || mapView.relief || !flat) return;
-		const canvas = flat;
-		const box = frame;
-		const from = origin;
-		const to = index;
-		const progress = t;
-		const draw = () => {
-			const width = canvas.clientWidth || 0;
-			if (width < 8) return;
-			canvas.width = Math.round(width);
-			canvas.height = Math.round(width);
-			const ctx = canvas.getContext('2d');
-			if (!ctx) return;
-			paint(ctx, world, from, to, progress, 0.35, { scale: 0.7, frame: box });
-			pins = screenPins(world, box, canvas.width, canvas.height);
-		};
-		draw();
-		const observer = new ResizeObserver(draw);
-		observer.observe(canvas);
-		return () => observer.disconnect();
-	});
 	/** @type {import('./window.js').MapSpec | null} */
 	let opened = $state(null);
 
@@ -71,30 +62,40 @@
 		}}
 		onclick={expand}
 	>
-		{#if browser && mapView.relief}
-			<Canvas toneMapping={NeutralToneMapping} {dpr}>
-				{#key `${world.id}:${frame?.lon0}:${frame?.lat0}:${frame?.lon1}:${frame?.lat1}`}
-					<View
-						{world}
-						{origin}
-						{index}
-						{t}
-						{frame}
-						onpins={(next) => {
-							pins = next;
-						}}
-					/>
-				{/key}
-			</Canvas>
-		{:else if browser}
-			<canvas
-				class="flat"
-				{@attach (node) => {
-					flat = node;
-				}}
-			></canvas>
+		{#if browser}
+			<div class="panes">
+				{#each panes as pane (pane.id)}
+					<div class="pane" style:flex-grow={pane.grow}>
+						{#if mapView.relief}
+							<Canvas toneMapping={NeutralToneMapping} {dpr}>
+								<View
+									{world}
+									{origin}
+									{index}
+									{t}
+									frame={pane.frame}
+									onpins={(next) => {
+										pins = { ...pins, [pane.id]: next };
+									}}
+								/>
+							</Canvas>
+						{:else}
+							<FlatView
+								{world}
+								{origin}
+								{index}
+								{t}
+								frame={pane.frame}
+								onpins={(next) => {
+									pins = { ...pins, [pane.id]: next };
+								}}
+							/>
+						{/if}
+						<FloatLabels pins={pins[pane.id] ?? []} />
+					</div>
+				{/each}
+			</div>
 		{/if}
-		<FloatLabels {pins} />
 	</button>
 </figure>
 
@@ -136,12 +137,6 @@
 		letter-spacing: 0.03em;
 	}
 
-	.flat {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-
 	.stage {
 		position: relative;
 		display: block;
@@ -155,9 +150,39 @@
 		cursor: zoom-in;
 	}
 
+	.panes {
+		display: flex;
+		width: 100%;
+		height: 100%;
+	}
+
+	.pane {
+		position: relative;
+		flex: 0 1 0;
+		min-width: 0;
+		overflow: hidden;
+		transition: flex-grow 1.2s cubic-bezier(0.65, 0, 0.35, 1);
+	}
+
+	.pane + .pane::before {
+		content: '';
+		position: absolute;
+		z-index: 3;
+		inset: 0 auto 0 0;
+		width: 3px;
+		background: #1c1b18;
+		pointer-events: none;
+	}
+
 	.stage :global(canvas) {
 		display: block;
 		width: 100% !important;
 		height: 100% !important;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.pane {
+			transition: none;
+		}
 	}
 </style>

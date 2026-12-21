@@ -2218,11 +2218,11 @@ export const QING_TRIBUTARY_MARKS = [
 	...QING_MARKS,
 	{ iso: 'KOR', color: 'persia', alpha: 0.5 },
 	{ iso: 'PRK', color: 'persia', alpha: 0.5 },
-	{ iso: 'JPN', color: 'persia', alpha: 0.45 },
+	{ iso: 'JPN', color: 'persia', alpha: 0.5 },
 	{ iso: 'VNM', color: 'persia', alpha: 0.5 },
-	{ iso: 'THA', color: 'persia', alpha: 0.45 },
-	{ iso: 'MMR', color: 'persia', alpha: 0.45 },
-	{ iso: 'NPL', color: 'persia', alpha: 0.45 }
+	{ iso: 'THA', color: 'persia', alpha: 0.5 },
+	{ iso: 'MMR', color: 'persia', alpha: 0.5 },
+	{ iso: 'NPL', color: 'persia', alpha: 0.5 }
 ];
 
 /** A ring's middle, so China proper can be split into unlabeled warlord shades. */

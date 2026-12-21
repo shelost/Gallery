@@ -7,8 +7,8 @@ import land from './land.json';
 import { clipRect } from './clip.js';
 import { earth } from './earth.js';
 import { antiqueFrontiers, antiqueRegions, modernRegions } from './empire.js';
-import { regionsFor } from './relief.js';
-import { terrain } from './shade.js';
+import { groundVersion, lightImage, loadLights } from './ground.js';
+import { platesFor } from './plates.js';
 
 /** @typedef {{ lon0: number, lon1: number, lat0: number, lat1: number }} Frame */
 /** @typedef {import('./empire.js').Region} Region */
@@ -38,6 +38,8 @@ export const COLORS = {
 };
 
 const SEA = '#9cb7d1';
+/** SEA under the relief light's deepest water. */
+const DEEP = '#8096ac';
 const PAPER = '#e2d3bc';
 const INK = '#2a241c';
 
@@ -143,6 +145,12 @@ export const atlantic = {
  * The Pacific War without squeezing the ocean. East Asia on the left, the American
  * west coast on the right, each at its own scale. The gap is the ocean that was left out.
  */
+/** East Asia over the American west coast, each at its own scale, stacked in one square. */
+export const COASTS = {
+	asia: { lon0: 105, lon1: 150, lat0: 18, lat1: 48 },
+	america: { lon0: -128, lon1: -114, lat0: 32, lat1: 49 }
+};
+
 export const pacificWar = {
 	id: 'pacific-war',
 	sheet: 'modern',
@@ -179,12 +187,12 @@ function sheetOf(world) {
  * @param {{ gap?: number, left: Frame, right: Frame }} world
  */
 function splitPanels(world) {
-	const gap = world.gap ?? 0.05;
+	const gap = world.gap ?? 0.045;
 	const panelW = (1 - gap) / 2;
 	return [world.left, world.right].map((box, index) => {
 		const mid = ((box.lat0 + box.lat1) / 2) * (Math.PI / 180);
-		const xDeg = (box.lon1 - box.lon0) * Math.cos(mid);
-		const yDeg = box.lat1 - box.lat0;
+		const xDeg = Math.max(1, (box.lon1 - box.lon0) * Math.cos(mid));
+		const yDeg = Math.max(1, box.lat1 - box.lat0);
 		const scale = Math.min(panelW / xDeg, 1 / yDeg);
 		const drawW = xDeg * scale;
 		const drawH = yDeg * scale;
@@ -418,6 +426,58 @@ export function periodView(world, periodIndex) {
 	};
 }
 
+/**
+ * The box around every given box, grown on each side by a share of its size.
+ * @param {Frame[]} boxes
+ * @param {number} margin
+ * @param {[number, number]} lats the band the ground may cover
+ * @returns {Frame}
+ */
+function enclose(boxes, margin, [south, north]) {
+	const lon0 = Math.min(...boxes.map((box) => box.lon0));
+	const lon1 = Math.max(...boxes.map((box) => box.lon1));
+	const lat0 = Math.min(...boxes.map((box) => box.lat0));
+	const lat1 = Math.max(...boxes.map((box) => box.lat1));
+	const mx = (lon1 - lon0) * margin;
+	const my = (lat1 - lat0) * margin;
+	return { lon0: lon0 - mx, lon1: lon1 + mx, lat0: Math.max(south, lat0 - my), lat1: Math.min(north, lat1 + my) };
+}
+
+/** True for a box centred on the Asian side of the modern sheet. @param {Frame} box */
+export const asianBox = (box) => {
+	const mid = (box.lon0 + box.lon1) / 2;
+	return mid > 30 || mid < -170;
+};
+
+/** @type {{ antique: Frame, asia: Frame, america: Frame } | null} */
+let theaters = null;
+
+/**
+ * The fixed ground a stage camera travels over: one per map, built around every camera box it
+ * will ever show, so moving between moments is a camera move over the same relief and never
+ * a rebuild.
+ * @param {typeof antique | typeof modern} world
+ * @param {Frame | null} frame
+ */
+export function theaterOf(world, frame) {
+	if (!theaters) {
+		const views = (/** @type {typeof antique | typeof modern} */ map) =>
+			PERIODS.map((_, i) => periodView(map, i)).filter((box) => box !== null);
+		const coasts = [...views(modern), COASTS.asia, COASTS.america];
+		theaters = {
+			antique: enclose(views(antique), 0.3, [-30, 72]),
+			asia: enclose(coasts.filter(asianBox), 0.3, [-6, 74]),
+			america: enclose(
+				coasts.filter((box) => !asianBox(box)),
+				0.3,
+				[2, 72]
+			)
+		};
+	}
+	if (sheetOf(world) !== 'modern') return theaters.antique;
+	return !frame || asianBox(frame) ? theaters.asia : theaters.america;
+}
+
 /** @param {typeof antique | typeof modern} world @param {number} periodIndex */
 function phaseFor(world, periodIndex) {
 	const meta = PERIODS[periodIndex] ?? PERIODS[PERIOD_INDEX.dual600];
@@ -518,11 +578,35 @@ export function reliefBoxes(world, frame) {
 }
 
 /**
- * The grids that serve one window.
+ * A window's ground as panels: each a lon/lat box and the part of the sheet it covers, with v
+ * running up to the north. A framed window is one panel, a split sheet is its two halves, and
+ * the Pacific sheet is three: Asia, the squeezed ocean, and America, in longitudes that run
+ * past 180° east so no panel straddles the dateline.
  * @param {typeof antique | typeof modern} world
  * @param {Frame | null} frame
+ * @returns {import('./ground.js').Panel[]}
  */
-export const reliefFor = (world, frame) => regionsFor(reliefBoxes(world, frame));
+export function panelsOf(world, frame) {
+	if (frame || world.mode === 'equirect') {
+		return [{ box: frame ?? world.frame, u0: 0, u1: 1, v0: 0, v1: 1 }];
+	}
+	if (world.mode === 'split') {
+		return splitPanels(world).map(({ box, x0, y0, drawW, drawH }) => ({
+			box,
+			u0: x0,
+			u1: x0 + drawW,
+			v0: 1 - y0 - drawH,
+			v1: 1 - y0
+		}));
+	}
+	const { A0, A1, B0, B1, BW, C0, C1, AW, XSPAN } = band(world);
+	const lats = { lat0: world.lat0, lat1: world.lat1 };
+	return [
+		{ box: { lon0: A0, lon1: A1, ...lats }, u0: 0, u1: AW / XSPAN, v0: 0, v1: 1 },
+		{ box: { lon0: B0, lon1: B1, ...lats }, u0: AW / XSPAN, u1: (AW + BW) / XSPAN, v0: 0, v1: 1 },
+		{ box: { lon0: C0, lon1: C1, ...lats }, u0: (AW + BW) / XSPAN, u1: 1, v0: 0, v1: 1 }
+	];
+}
 
 /** @param {import('./sheets.js').Worldish} world @param {Frame | null} [frame] */
 export function reliefGeometry(world, frame = null) {
@@ -941,34 +1025,71 @@ function fillEarth(ctx, world, frame, w, h, hide = new Set()) {
 	}
 }
 
+/** @type {Map<string, HTMLCanvasElement>} */
+const lightLayers = new Map();
+const LAYERS_KEPT = 24;
+
 /**
- * Depth-tinted sea and land hillshade for one window, from the elevation grids.
+ * The relief light for one window, cut from the Blender plates into the window's own
+ * projection: mid-grey is flat ground, slopes run lighter and darker, and the sea darkens with
+ * depth. Laid over the paint with hard light. Null until a plate under the window has loaded.
  * @param {typeof antique | typeof modern} world
  * @param {Frame | null} frame
  * @param {number} w
  * @param {number} h
  */
-function groundLayers(world, frame, w, h) {
-	if (world.mode === 'split') return null;
+function lightLayer(world, frame, w, h) {
+	const panels = panelsOf(world, frame);
 	const box = frame ?? (world.mode === 'equirect' ? world.frame : null);
-	const lons = new Float64Array(w);
-	const lats = new Float64Array(h);
-	for (let col = 0; col < w; col++) {
-		const u = (col + 0.5) / w;
-		lons[col] = box ? box.lon0 + u * (box.lon1 - box.lon0) : sample(world, u, 0.5)[0];
+	const id = `${world.id}:${box ? `${box.lon0},${box.lon1},${box.lat0},${box.lat1}` : (world.span ?? 'sheet')}|${w}x${h}|${groundVersion()}`;
+	const hit = lightLayers.get(id);
+	if (hit) return hit;
+	loadLights(panels.map((panel) => panel.box));
+	const node = canvasOf(w, h);
+	const g = node.getContext('2d');
+	if (!g) return null;
+	g.fillStyle = '#808080';
+	g.fillRect(0, 0, w, h);
+	g.imageSmoothingQuality = 'high';
+	let drawn = false;
+	for (const panel of panels) {
+		const { box: ground } = panel;
+		const left = panel.u0 * w;
+		const top = (1 - panel.v1) * h;
+		const perLon = ((panel.u1 - panel.u0) * w) / (ground.lon1 - ground.lon0);
+		const perLat = ((panel.v1 - panel.v0) * h) / (ground.lat1 - ground.lat0);
+		for (const { plate, shift } of platesFor([ground])) {
+			const image = lightImage(plate.name);
+			if (!image) continue;
+			const lon0 = Math.max(ground.lon0, plate.lon0 + shift);
+			const lon1 = Math.min(ground.lon1, plate.lon1 + shift);
+			const lat0 = Math.max(ground.lat0, plate.lat0);
+			const lat1 = Math.min(ground.lat1, plate.lat1);
+			if (lon1 <= lon0 || lat1 <= lat0) continue;
+			const sx = image.naturalWidth / (plate.lon1 - plate.lon0);
+			const sy = image.naturalHeight / (plate.lat1 - plate.lat0);
+			g.drawImage(
+				image,
+				(lon0 - plate.lon0 - shift) * sx,
+				(plate.lat1 - lat1) * sy,
+				(lon1 - lon0) * sx,
+				(lat1 - lat0) * sy,
+				left + (lon0 - ground.lon0) * perLon,
+				top + (ground.lat1 - lat1) * perLat,
+				(lon1 - lon0) * perLon,
+				(lat1 - lat0) * perLat
+			);
+			drawn = true;
+		}
 	}
-	const lat0 = box ? box.lat0 : world.lat0;
-	const lat1 = box ? box.lat1 : world.lat1;
-	for (let row = 0; row < h; row++) lats[row] = lat1 - ((row + 0.5) / h) * (lat1 - lat0);
-	return terrain({
-		key: `${world.id}:${box ? `${box.lon0},${box.lon1},${box.lat0},${box.lat1}` : `${world.span ?? 'pinched'}:${world.lat0},${world.lat1}`}`,
-		w,
-		h,
-		lons,
-		lats,
-		regions: reliefFor(world, frame),
-		fillLand: (target) => fillEarth(target, world, frame, w, h)
-	});
+	if (!drawn) return null;
+	lightLayers.set(id, node);
+	while (lightLayers.size > LAYERS_KEPT) {
+		const oldest = lightLayers.keys().next().value;
+		if (oldest === undefined) break;
+		lightLayers.delete(oldest);
+	}
+	return node;
 }
 
 /** @param {typeof antique | typeof modern} world @param {number} periodIndex @returns {Region[]} */
@@ -1116,6 +1237,28 @@ function ringsOf(world, frame, region) {
 		region.rings ??
 		(region.ring ? [region.ring] : (sheet[iso] ?? land.modern[iso] ?? land.antique[iso] ?? []));
 	return source.flatMap((ring) => ringPieces(world, ring, frame));
+}
+
+/**
+ * The country's own outlines, unclipped, for a piece that should be the nation and nothing else.
+ * @param {typeof antique | typeof modern} world
+ * @param {import('./empire.js').Region[] | undefined} marks
+ * @returns {number[][][]}
+ */
+export function nationRings(world, marks) {
+	const sheet = land[sheetOf(world)] ?? {};
+	/** @type {number[][][]} */
+	const rings = [];
+	for (const region of marks ?? []) {
+		const iso = region.iso ?? '';
+		const source =
+			region.rings ??
+			(region.ring ? [region.ring] : (sheet[iso] ?? land.modern[iso] ?? land.antique[iso] ?? []));
+		for (const ring of source) {
+			if (ring.length >= 4) rings.push(ring);
+		}
+	}
+	return rings;
 }
 
 /** @param {string} hex @param {number} amount toward white */
@@ -1393,6 +1536,7 @@ const smoothstep = (edge0, edge1, x) => {
  * @param {number} pulse
  * @param {{
  *   frame?: Frame,
+ *   relief?: boolean,
  *   scale?: number,
  *   star?: boolean,
  *   hide?: string[],
@@ -1417,15 +1561,22 @@ export function paint(ctx, world, origin, index, t, pulse, opts = {}) {
 	const scale = opts.scale ?? Math.min(1, w / 900);
 	const marks = opts.marks;
 	const hide = new Set(opts.hide ?? []);
-	const ground = groundLayers(world, frame, w, h);
+	const light = opts.solo || opts.relief === false ? null : lightLayer(world, frame, w, h);
 	ctx.clearRect(0, 0, w, h);
-	if (opts.solo) {
-		ctx.fillStyle = '#f6f4ef';
-		ctx.fillRect(0, 0, w, h);
-	} else if (ground) ctx.drawImage(ground.sea, 0, 0);
-	else {
-		ctx.fillStyle = SEA;
-		ctx.fillRect(0, 0, w, h);
+	ctx.fillStyle = opts.solo ? '#f6f4ef' : SEA;
+	ctx.fillRect(0, 0, w, h);
+	if (!opts.solo && world.mode !== 'equirect' && !frame) {
+		// A sheet made of separate pieces: the board between them is open ocean, as dark as
+		// the relief light makes deep water, so each piece's ocean edge runs into it.
+		const pieces = panelsOf(world, frame);
+		if (pieces.length === 2) {
+			ctx.fillStyle = DEEP;
+			ctx.fillRect(0, 0, w, h);
+			ctx.fillStyle = SEA;
+			for (const piece of pieces) {
+				ctx.fillRect(piece.u0 * w, (1 - piece.v1) * h, (piece.u1 - piece.u0) * w, (piece.v1 - piece.v0) * h);
+			}
+		}
 	}
 
 	const strokeFrontiers = (/** @type {number[][][]} */ lines, weight) => {
@@ -1473,10 +1624,11 @@ export function paint(ctx, world, origin, index, t, pulse, opts = {}) {
 		strokeFrontiers(antiqueFrontiers(phaseFor(world, index)), t);
 	}
 
-	if (ground && !opts.solo) {
+	if (light) {
 		ctx.save();
-		ctx.globalCompositeOperation = 'soft-light';
-		ctx.drawImage(ground.relief, 0, 0);
+		ctx.globalAlpha = opts.borders ? 0.5 : 1;
+		ctx.globalCompositeOperation = 'hard-light';
+		ctx.drawImage(light, 0, 0);
 		ctx.restore();
 	}
 
@@ -1489,8 +1641,15 @@ export function paint(ctx, world, origin, index, t, pulse, opts = {}) {
 	};
 	const arriving = front ? smoothstep(0.5, 1, t) : t;
 	if (opts.focus !== undefined || marks || opts.fromMarks) {
-		// A close-up lights its subject as it plays, so a replay shows the highlight too.
-		glow(to, opts.focus ?? null, arriving);
+		// A close-up lights its subject as it plays. When it grows out of an earlier map, that
+		// map's light fades as the new one comes in, so a chain of steps never flickers dark.
+		const focus = opts.focus ?? null;
+		if (!opts.fromMarks) glow(to, focus, arriving);
+		else if (from === to) glow(to, focus, 1);
+		else {
+			glow(from, focus, 1 - arriving);
+			glow(to, focus, arriving);
+		}
 	} else {
 		const fromFocus = PERIODS[origin]?.focus?.[sheetOf(world)] ?? null;
 		const toFocus = PERIODS[index]?.focus?.[sheetOf(world)] ?? null;
@@ -1522,8 +1681,8 @@ export function paint(ctx, world, origin, index, t, pulse, opts = {}) {
 		ctx.globalAlpha = 0.85;
 		ctx.lineWidth = Math.max(1.25, 1.7 * scale);
 		ctx.beginPath();
-		ctx.moveTo(w / 2, h * 0.07);
-		ctx.lineTo(w / 2, h * 0.93);
+		ctx.moveTo(w / 2, h * 0.08);
+		ctx.lineTo(w / 2, h * 0.92);
 		ctx.stroke();
 		ctx.restore();
 	}

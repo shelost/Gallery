@@ -42,7 +42,10 @@ const REACH = [
 		boxes: [
 			[68.8, -42, 180, 79],
 			[-180, 4, -97.8, 79],
-			[-98.2, 20, -52, 54]
+			// Eastern North America through Labrador and the Caribbean. The old box
+			// stopped at 54°N and 20°N, so the America–Europe sheet lost Quebec,
+			// Newfoundland, and the Yucatán.
+			[-98.2, 5, -45, 75]
 		]
 	}
 ];
@@ -72,6 +75,12 @@ const SIDES = {
 };
 /** Smaller islands and lakes vanish at the sheets' scale, in square degrees of bounding box. */
 const ISLET = 0.015;
+/**
+ * Only real lakes this large are cut out of the land. Reservoirs and small lakes read as
+ * holes in the relief at these scales, not as water anyone would look for.
+ */
+const LAKE = 0.6;
+const NATURAL = new Set(['Lake', 'Alkaline Lake']);
 
 /** @param {number[][]} ring */
 function bounds(ring) {
@@ -130,7 +139,14 @@ crop(await naturalEarth('ne_50m_land'), (rings) => earth.push(rings));
 
 /** Lakes are holes in the land that holds them, so the even-odd fill leaves them as water. */
 let lakes = 0;
-crop(await naturalEarth('ne_50m_lakes'), ([shore]) => {
+const bigLakes = (await naturalEarth('ne_50m_lakes')).filter((feature) => {
+	if (!NATURAL.has(feature.properties.featurecla)) return false;
+	const { type, coordinates } = feature.geometry;
+	const outer = type === 'Polygon' ? coordinates[0] : coordinates.map((polygon) => polygon[0]).flat();
+	const [west, south, east, north] = bounds(outer);
+	return (east - west) * (north - south) >= LAKE;
+});
+crop(bigLakes, ([shore]) => {
 	if (!visible(shore)) return;
 	const land = earth.find((polygon) => inside(shore[0], polygon[0]));
 	if (!land) return;

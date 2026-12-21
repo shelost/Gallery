@@ -92,8 +92,8 @@
 		<div class="frame" transition:zoom>
 			{#key mapView.relief}
 				<canvas
-					{@attach (node) =>
-						mountWindow(node, {
+					{@attach (node) => {
+						const win = mountWindow(node, {
 							...map,
 							seed,
 							autoplay: !seed,
@@ -102,7 +102,9 @@
 							onPins: (next) => {
 								pins = next;
 							}
-						})}
+						});
+						return () => win.stop();
+					}}
 				></canvas>
 			{/key}
 			<FloatLabels {pins} />

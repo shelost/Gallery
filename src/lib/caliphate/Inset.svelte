@@ -4,8 +4,8 @@
 	import { mapView } from './view.svelte.js';
 	import { mountWindow } from './window.js';
 
-	/** @type {{ map: import('./window.js').MapSpec, label: string }} */
-	let { map, label } = $props();
+	/** @type {{ map: import('./window.js').MapSpec, label: string, half?: boolean }} */
+	let { map, label, half = false } = $props();
 
 	const controls = { replay: () => {} };
 	/** @type {HTMLCanvasElement | undefined} */
@@ -13,18 +13,35 @@
 	let open = $state(false);
 	/** @type {import('./window.js').Pin[]} */
 	let pins = $state.raw([]);
+	/** @type {ReturnType<typeof mountWindow> | null} */
+	let win = null;
+
+	$effect(() => {
+		const spec = map;
+		const flat = spec.solo || !mapView.relief;
+		win?.update({
+			...spec,
+			cities: spec.cities ?? false,
+			flat,
+			controls,
+			onPins: (next) => {
+				pins = next;
+			}
+		});
+	});
 </script>
 
-	<div class="map">
+	<div class="map" class:half>
 	<button type="button" class="open" aria-label="Expand map: {label}" onclick={() => (open = true)}>
 		{#key mapView.relief}
 			<canvas
 				class:solo={map.solo}
+				class:half
 				{@attach (node) => {
 					canvas = node;
 				}}
-				{@attach (node) =>
-					mountWindow(node, {
+				{@attach (node) => {
+					win = mountWindow(node, {
 						...map,
 						cities: map.cities ?? false,
 						flat: map.solo || !mapView.relief,
@@ -32,7 +49,12 @@
 						onPins: (next) => {
 							pins = next;
 						}
-					})}
+					});
+					return () => {
+						win?.stop();
+						win = null;
+					};
+				}}
 			></canvas>
 		{/key}
 		<FloatLabels {pins} />
@@ -55,6 +77,17 @@
 <style>
 	.map {
 		position: relative;
+	}
+
+	.map.half,
+	.map.half .open,
+	canvas.half {
+		height: 100%;
+		min-height: 0;
+	}
+
+	canvas.half {
+		aspect-ratio: auto;
 	}
 
 	.open {

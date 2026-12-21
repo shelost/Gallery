@@ -6,11 +6,12 @@
 	let { images, ratio = '4 / 3' } = $props();
 </script>
 
-<div class="fits" style:--ratio={ratio}>
+<div class={['fits', { grid: images.length > 2 }]} style:--ratio={ratio}>
 	{#each images as image (image.src)}
 		<figure>
 			<div class="frame">
-				<img class="fit" src={image.src} alt={image.alt} title={image.title} />
+				<!-- No title on the img: Article.captionImages wraps titled imgs and breaks this layout. -->
+				<img class="fit" src={image.src} alt={image.alt} />
 			</div>
 			{#if image.title}
 				<figcaption>{image.title}</figcaption>
@@ -25,6 +26,10 @@
 		grid-template-columns: 1fr;
 		gap: 0.7rem;
 		margin: 0.75rem 0 0.2rem;
+	}
+
+	.fits.grid {
+		grid-template-columns: 1fr 1fr;
 	}
 
 	figure {

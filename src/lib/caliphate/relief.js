@@ -116,12 +116,21 @@ export function metresAt(regions, lon, lat) {
 	return null;
 }
 
+/** Land always sits this far over the sea, as a share of the mesh's shorter side. */
+const SHORE = 0.004;
+/** How high 5000 m stands, as a share of the mesh's shorter side. */
+const RISE = 0.036;
+
 /**
  * Height of one mesh vertex, in sheet units. The sea is flat at zero and land rises from it,
- * so a coast is a shoreline, not a cliff.
+ * so a coast is a shoreline, not a cliff. `land` holds a vertex up even where the elevation
+ * grid dips below zero, as it does along coasts, deltas, and the Caspian depression.
  * @param {number | null} metres
  * @param {number} span
+ * @param {boolean} [land]
  */
-export function groundHeight(metres, span) {
-	return (Math.max(0, metres ?? 0) / 5000) * 0.075 * span;
+export function groundHeight(metres, span, land = false) {
+	const above = Math.max(0, metres ?? 0);
+	if (!land && above <= 0) return 0;
+	return span * (SHORE + RISE * Math.pow(above / 5000, 0.85));
 }

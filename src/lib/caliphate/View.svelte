@@ -1,9 +1,9 @@
 <script>
 	import { onDestroy } from 'svelte';
 	import { T, useTask, useThrelte } from '@threlte/core';
-	import { CanvasTexture, Color, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
-	import { NUDGE, paint, placesOf, project, reliefFor, reliefGeometry, sample } from './sheets.js';
-	import { groundHeight, loadRelief, metresAt } from './relief.js';
+	import { CanvasTexture, Color, PerspectiveCamera, Vector3 } from 'three';
+	import { RISE, createGround } from './ground.js';
+	import { NUDGE, paint, panelsOf, placesOf, project, theaterOf } from './sheets.js';
 
 	/** @type {{
 	 *   world: import('./sheets.js').World,
@@ -15,165 +15,250 @@
 	 * }} */
 	let { world, origin, index, t, frame = null, onpins = undefined } = $props();
 
-	const { camera, invalidate, scene } = useThrelte();
+	const { camera, invalidate, scene, size } = useThrelte();
 	scene.background = new Color('#9cb7d1');
 
-	/** @type {PlaneGeometry | null} */
-	let geometry = $state(null);
+	/** Texture width. The theater is wide, so a close-up still gets enough pixels. */
+	const TEX = 2400;
+	/** Camera elevation, radians up from the ground. */
+	const EL = 1.12;
+	/** How fast the camera closes on its goal, per second. */
+	const EASE = 3.4;
+	const PULSE = 0.6;
+	const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	/** @type {ReturnType<typeof createGround> | null} */
+	let ground = $state.raw(null);
 	/** @type {CanvasTexture | null} */
-	let texture = $state(null);
+	let texture = null;
 	/** @type {CanvasRenderingContext2D | null} */
 	let context = null;
-	let view = $state({ halfW: 1.3, halfH: 0.85, z: 4 });
-	const EL = 1.12;
-
-	let last = '';
+	let half = { w: 1.25, h: 1 };
+	/** @type {import('./sheets.js').Frame | null} */
+	let home = null;
+	let painted = '';
 	let lastPins = '';
 	let alive = true;
+	let aim = { x: 0, y: 0, dist: 4 };
+	let goal = { x: 0, y: 0, dist: 4 };
+	let goalKey = '';
+
+	const theater = $derived(theaterOf(world, frame));
 
 	$effect(() => {
-		loadRelief(reliefFor(world, frame)).then(() => {
-			if (!alive) return;
-			geometry?.dispose();
-			texture?.dispose();
-			geometry = null;
-			texture = null;
-			context = null;
-			last = '';
-			invalidate();
-		});
+		const box = theater;
+		const built = build(world, box);
+		ground = built.ground;
+		texture = built.tex;
+		context = built.context;
+		half = built.half;
+		home = box;
+		painted = '';
+		goalKey = '';
+		invalidate();
+		warm(box, built.context?.canvas ?? null);
+		return () => {
+			built.ground.dispose();
+			built.tex.dispose();
+		};
 	});
 
 	/**
+	 * The theater at its true ground proportions: a painted canvas over the Blender plates.
 	 * @param {import('./sheets.js').World} map
-	 * @param {import('./sheets.js').Frame | null} box
+	 * @param {import('./sheets.js').Frame} box
 	 */
 	function build(map, box) {
-		const shape = reliefGeometry(map, box);
-		const geo = new PlaneGeometry(shape.width, shape.height, shape.segs, shape.segs);
-		const position = geo.attributes.position;
-		const uv = geo.attributes.uv;
-		const span = Math.min(shape.width, shape.height);
-		const regions = reliefFor(map, box);
-		for (let i = 0; i < position.count; i++) {
-			const [lon, lat] = sample(map, uv.getX(i), uv.getY(i), box);
-			position.setZ(i, groundHeight(metresAt(regions, lon, lat), span));
-		}
-		geo.computeVertexNormals();
+		const mid = ((box.lat0 + box.lat1) / 2) * (Math.PI / 180);
+		const xDeg = (box.lon1 - box.lon0) * Math.cos(mid);
+		const yDeg = box.lat1 - box.lat0;
+		const width = 2.5;
+		const height = width * (yDeg / xDeg);
 		const canvas = document.createElement('canvas');
-		canvas.width = 960;
-		canvas.height = Math.max(1, Math.round(960 * (shape.height / shape.width)));
+		canvas.width = TEX;
+		canvas.height = Math.max(1, Math.round(TEX * (height / width)));
 		const tex = new CanvasTexture(canvas);
-		tex.colorSpace = SRGBColorSpace;
 		tex.anisotropy = 8;
-		return {
-			geo,
-			tex,
-			context: canvas.getContext('2d'),
-			view: {
-				halfW: shape.width / 2,
-				halfH: shape.height / 2,
-				z: 4
-			}
-		};
+		const made = createGround({
+			map: tex,
+			panels: panelsOf(map, box),
+			width,
+			depth: height,
+			up: 'z',
+			rise: RISE * Math.min(width, height),
+			onload: invalidate
+		});
+		return { ground: made, tex, context: canvas.getContext('2d'), half: { w: width / 2, h: height / 2 } };
 	}
 
 	/**
-	 * Back the camera up only until the sheet covers the canvas.
-	 * The div is the window. The edge of the mesh stays outside it.
-	 * @param {PerspectiveCamera} current
+	 * Paints every moment once on a spare canvas while the page is idle, so the first move to a
+	 * moment never stalls on building its layers.
+	 * @param {import('./sheets.js').Frame} box
+	 * @param {HTMLCanvasElement | null} like
 	 */
-	function cover(current) {
-		const place = (dist) => {
-			const target = new Vector3(0, 0, 0.02);
-			current.position.set(0, target.y - dist * Math.cos(EL), dist * Math.sin(EL));
-			current.lookAt(target);
-			current.updateProjectionMatrix();
-			current.updateMatrixWorld();
+	function warm(box, like) {
+		if (!like || typeof requestIdleCallback !== 'function') return;
+		const spare = document.createElement('canvas');
+		spare.width = like.width;
+		spare.height = like.height;
+		const ctx = spare.getContext('2d');
+		if (!ctx) return;
+		let next = 0;
+		const step = () => {
+			if (!alive || home !== box || next > 8) return;
+			paint(ctx, world, next, next, 1, PULSE, { frame: box, relief: false, scale: TEX / 960 });
+			next++;
+			requestIdleCallback(step);
 		};
-		const filled = () => {
-			for (const x of [-1, 1]) {
-				for (const y of [-1, 1]) {
-					const point = new Vector3(x, y, 0.5).unproject(current).sub(current.position);
-					if (point.z >= -1e-5) return false;
-					const along = (0.02 - current.position.z) / point.z;
-					if (!(along > 0)) return false;
-					const hx = current.position.x + point.x * along;
-					const hy = current.position.y + point.y * along;
-					if (Math.abs(hx) >= view.halfW || Math.abs(hy) >= view.halfH) return false;
-				}
-			}
-			return true;
-		};
-		let near = 0.4;
-		let far = 40;
-		for (let step = 0; step < 20; step++) {
-			const dist = (near + far) / 2;
-			place(dist);
-			if (filled()) near = dist;
-			else far = dist;
-		}
-		place(near * 0.98);
+		requestIdleCallback(step);
 	}
 
-	useTask(() => {
-		if (!geometry) {
-			const built = build(world, frame);
-			geometry = built.geo;
-			texture = built.tex;
-			context = built.context;
-			view = built.view;
-		}
-		const current = camera.current;
-		if (current instanceof PerspectiveCamera) cover(current);
-		const pulse = (Math.sin(performance.now() / 480) + 1) / 2;
-		const key = `${origin}:${index}:${t.toFixed(3)}:${pulse.toFixed(2)}:${frame?.lon0}:${frame?.lat0}`;
-		if (key === last || !context || !texture) return;
-		last = key;
-		paint(context, world, origin, index, t, pulse, { frame });
-		texture.needsUpdate = true;
-		if (onpins && current instanceof PerspectiveCamera) {
-			const pins = [];
-			for (const place of placesOf(world)) {
-				const pt = project(world, place.lon, place.lat, 1, 1, frame);
-				if (!pt) continue;
-				const x = (pt[0] - 0.5) * view.halfW * 2;
-				const y = (0.5 - pt[1]) * view.halfH * 2;
-				const clip = new Vector3(x, y, 0.05).project(current);
-				if (clip.z > 1 || clip.z < -1) continue;
-				const shift = NUDGE[place.name] ?? { x: 0, y: 0 };
-				const sx = (clip.x * 0.5 + 0.5) * 100 + shift.x;
-				const sy = (-clip.y * 0.5 + 0.5) * 100 + shift.y;
-				if (sx < 1.5 || sx > 98.5 || sy < 2 || sy > 98) continue;
-				pins.push({
-					name: place.name,
-					glow: place.glow,
-					kind: place.kind,
-					x: sx,
-					y: sy
-				});
-			}
-			const pinKey = pins.map((pin) => `${pin.name}:${pin.x.toFixed(1)}:${pin.y.toFixed(1)}`).join('|');
-			if (pinKey !== lastPins) {
-				lastPins = pinKey;
-				onpins(pins);
+	/**
+	 * @param {PerspectiveCamera} current
+	 * @param {{ x: number, y: number, dist: number }} shot
+	 */
+	function place(current, shot) {
+		current.position.set(shot.x, shot.y - shot.dist * Math.cos(EL), shot.dist * Math.sin(EL));
+		current.lookAt(shot.x, shot.y, 0.02);
+		current.updateProjectionMatrix();
+		current.updateMatrixWorld();
+	}
+
+	/**
+	 * True when all four corners of the view land on the mesh, so no edge of the ground shows.
+	 * @param {PerspectiveCamera} current
+	 */
+	function onGround(current) {
+		for (const x of [-1, 1]) {
+			for (const y of [-1, 1]) {
+				const ray = new Vector3(x, y, 0.5).unproject(current).sub(current.position);
+				if (ray.z >= -1e-6) return false;
+				const k = (0.02 - current.position.z) / ray.z;
+				const gx = current.position.x + ray.x * k;
+				const gy = current.position.y + ray.y * k;
+				if (Math.abs(gx) >= half.w || Math.abs(gy) >= half.h) return false;
 			}
 		}
+		return true;
+	}
+
+	/**
+	 * Where a scene sits on the theater and how far back the camera stands to hold it, then
+	 * pulled in and nudged until the view stays on the ground.
+	 * @param {PerspectiveCamera} current
+	 * @param {import('./sheets.js').Frame} box
+	 */
+	function solve(current, box) {
+		const ground = home ?? box;
+		const u = (/** @type {number} */ lon) => (lon - ground.lon0) / (ground.lon1 - ground.lon0);
+		const v = (/** @type {number} */ lat) => (lat - ground.lat0) / (ground.lat1 - ground.lat0);
+		const x0 = (u(box.lon0) - 0.5) * half.w * 2;
+		const x1 = (u(box.lon1) - 0.5) * half.w * 2;
+		const y0 = (v(box.lat0) - 0.5) * half.h * 2;
+		const y1 = (v(box.lat1) - 0.5) * half.h * 2;
+		const shot = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, dist: 4 };
+		const hx = Math.max(0.05, Math.abs(x1 - x0) / 2);
+		const hy = Math.max(0.05, Math.abs(y1 - y0) / 2);
+		for (let step = 0; step < 14; step++) {
+			place(current, shot);
+			let reach = 0.001;
+			for (const [x, y] of [
+				[shot.x - hx, shot.y - hy],
+				[shot.x + hx, shot.y - hy],
+				[shot.x - hx, shot.y + hy],
+				[shot.x + hx, shot.y + hy]
+			]) {
+				const p = new Vector3(x, y, 0.02).project(current);
+				reach = Math.max(reach, Math.abs(p.x), Math.abs(p.y));
+			}
+			shot.dist = Math.min(20, Math.max(0.3, shot.dist * (reach / 0.92)));
+		}
+		for (let step = 0; step < 24; step++) {
+			place(current, shot);
+			if (onGround(current)) break;
+			shot.dist *= 0.95;
+			shot.x *= 0.97;
+			shot.y *= 0.97;
+		}
+		return shot;
+	}
+
+	useTask(
+		(delta) => {
+			const current = camera.current;
+			if (!(current instanceof PerspectiveCamera) || !home || !context || !texture) return;
+			if (size.current.width < 8 || size.current.height < 8) return;
+			const box = frame ?? home;
+			const key = `${box.lon0}:${box.lat0}:${box.lon1}:${box.lat1}:${current.aspect.toFixed(3)}`;
+			if (key !== goalKey) {
+				const first = goalKey === '';
+				goalKey = key;
+				goal = solve(current, box);
+				if (still || first) aim = { ...goal };
+			}
+			const dx = goal.x - aim.x;
+			const dy = goal.y - aim.y;
+			const dd = goal.dist - aim.dist;
+			const moving = Math.hypot(dx, dy) > 0.0004 || Math.abs(dd) > 0.0006;
+			if (moving) {
+				const k = still ? 1 : 1 - Math.exp(-EASE * Math.min(0.05, delta));
+				aim = { x: aim.x + dx * k, y: aim.y + dy * k, dist: aim.dist + dd * k };
+			} else aim = { ...goal };
+			place(current, aim);
+
+			let dirty = moving;
+			const paintKey = `${origin}:${index}:${t.toFixed(4)}`;
+			if (paintKey !== painted) {
+				painted = paintKey;
+				paint(context, world, origin, index, t, PULSE, { frame: home, relief: false, scale: TEX / 960 });
+				texture.needsUpdate = true;
+				dirty = true;
+			}
+			if (onpins && (dirty || lastPins === '')) emitPins(current);
+			if (dirty) invalidate();
+		},
+		{ autoInvalidate: false }
+	);
+
+	/** @param {PerspectiveCamera} current */
+	function emitPins(current) {
+		if (!onpins || !home) return;
+		const pins = [];
+		for (const spot of placesOf(world)) {
+			const pt = project(world, spot.lon, spot.lat, 1, 1, home);
+			if (!pt) continue;
+			const x = (pt[0] - 0.5) * half.w * 2;
+			const y = (0.5 - pt[1]) * half.h * 2;
+			const clip = new Vector3(x, y, 0.05).project(current);
+			if (clip.z > 1 || clip.z < -1) continue;
+			const shift = NUDGE[spot.name] ?? { x: 0, y: 0 };
+			const sx = (clip.x * 0.5 + 0.5) * 100 + shift.x;
+			const sy = (-clip.y * 0.5 + 0.5) * 100 + shift.y;
+			if (sx < 1.5 || sx > 98.5 || sy < 2 || sy > 98) continue;
+			pins.push({ name: spot.name, glow: spot.glow, kind: spot.kind, x: sx, y: sy });
+		}
+		const pinKey = pins.map((pin) => `${pin.name}:${pin.x.toFixed(1)}:${pin.y.toFixed(1)}`).join('|');
+		if (pinKey === lastPins) return;
+		lastPins = pinKey;
+		onpins(pins);
+	}
+
+	$effect(() => {
+		// A new moment or a new box needs at least one frame, even with the camera at rest.
+		void origin;
+		void index;
+		void t;
+		void frame;
 		invalidate();
 	});
 
 	onDestroy(() => {
 		alive = false;
-		geometry?.dispose();
-		texture?.dispose();
 	});
 </script>
 
 <T.PerspectiveCamera makeDefault fov={36} near={0.05} far={40} position={[0, -2, 2]} />
-{#if geometry && texture}
-	<T.AmbientLight intensity={0.74} />
-	<T.DirectionalLight position={[1.6, 2.6, 1.6]} intensity={1.4} />
-	<T.Mesh {geometry}>
-		<T.MeshStandardMaterial map={texture} roughness={0.88} metalness={0} />
-	</T.Mesh>
+{#if ground}
+	<T is={ground.group} />
 {/if}

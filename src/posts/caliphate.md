@@ -33,10 +33,12 @@ Now recast it with today's countries. America plays Rome, China plays Persia, Ja
 
 <Stage />
 
-Press play, or pick a moment. The right-hand map squeezes the Pacific so China and America fit in one picture. The coastlines are accurate, but the ocean is much narrower than it really is. Click any map to enlarge it, and use the arrow button to replay it.
+Press play, or pick a moment. When a map needs both sides of an ocean, it shows them side by side, each at its own scale, and leaves the water out. Click any map to enlarge it, and use the arrow button to replay it.
 
 
 ## The cast
+
+**Rome → America.** Rome began as a town on the Tiber and became the sea empire of the Mediterranean, then split. The half that lasted was the eastern one, ruled from Constantinople, and that is the half America plays: a republic that took a continent and then the sea, drawn in the darker red. Europe plays the western half, in the lighter red. It is older, more crowded, and no longer the center.
 
 **Persia → China.** The Persian Empire of Cyrus and Darius was the first huge empire. Alexander conquered it, and about five centuries later the Sasanians rebuilt it. China's Qing dynasty was similarly huge. It fell apart, Japan invaded, and the People's Republic put it back together. So the Achaemenids line up with the Qing, and the Sasanians line up with the People's Republic.
 
@@ -81,3 +83,5 @@ None of this will happen. South Korea's fertility rate was 0.80 in 2025, the low
 I drew it anyway, because a map can show a resemblance that a forecast can't. The part I actually believe is the setup: a divided people stuck between two superpowers, with a holy site on the border. The part I don't believe is the green, which is mostly wishful thinking.
 
 I'm just a random guy on the internet, so take all of this with a grain of salt.
+
+<p style="font-size: 0.8em; opacity: 0.7">The terrain on the maps is modeled and lit in Blender from the Mapzen Terrain Tiles on AWS, which contain 3DEP, SRTM, and GMTED2010 data courtesy of the U.S. Geological Survey and ETOPO1 data courtesy of NOAA. Coastlines and modern borders are from Natural Earth.</p>

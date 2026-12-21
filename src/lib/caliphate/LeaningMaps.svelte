@@ -25,7 +25,7 @@
 <style>
 	.lean {
 		width: min(460px, 78%);
-		height: 210px;
+		height: 250px;
 		margin: 0.15rem auto 0;
 	}
 

@@ -3,25 +3,10 @@
  * and the cell's canvas is only the camera. Land outside the subject stays in the
  * mesh, so a crop never ends in an empty ocean where a continent continues.
  */
-import {
-	AmbientLight,
-	BufferAttribute,
-	BufferGeometry,
-	CanvasTexture,
-	Color,
-	DirectionalLight,
-	Mesh,
-	MeshStandardMaterial,
-	NeutralToneMapping,
-	PerspectiveCamera,
-	Scene,
-	SRGBColorSpace,
-	Vector3,
-	WebGLRenderer
-} from 'three';
+import { CanvasTexture, Color, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { RISE, createGround, loadLights } from './ground.js';
 import { createMarches, paintMarches } from './marches.js';
-import { insetAspect, NUDGE, paint, placesOf, project, reliefFor, sample, screenPins, squareFrame } from './sheets.js';
-import { groundHeight, loadRelief, metresAt } from './relief.js';
+import { insetAspect, NUDGE, paint, panelsOf, placesOf, project, reliefBoxes, screenPins, squareFrame } from './sheets.js';
 
 const SEA = '#9cb7d1';
 /** Radians up from the ground. Far enough over that a wide sheet stays readable. */
@@ -29,9 +14,11 @@ const EL = 0.98;
 /** One play of a map's change, and the beat before it starts. */
 const DURATION = 2600;
 const HOLD = 280;
-/** The texture a window paints: finer in the expanded view. */
+/** The texture a window paints, sized to the cell's device pixels and kept in steps so a small resize never rebuilds. */
 const BOARD = 960;
-const BOARD_LARGE = 1600;
+const BOARD_MIN = 768;
+const BOARD_MAX = 2048;
+const BOARD_STEP = 256;
 
 /**
  * An eased play head: smoothstep for a gentle start, blended with ease-out so the change
@@ -60,9 +47,12 @@ export function glide(t) {
  *   borders?: boolean,
  *   solo?: boolean,
  *   dramatic?: boolean,
+ *   keepFrame?: boolean,
  *   cities?: string[] | false,
  *   labels?: { lon: number, lat: number, text: string, flag?: string }[],
- *   marches?: import('./marches.js').March[]
+ *   marches?: import('./marches.js').March[],
+ *   duration?: number,
+ *   hold?: number
  * }} MapSpec
  */
 
@@ -85,7 +75,8 @@ export function glide(t) {
  * @param {WindowOpts} opts
  * @returns {WindowOpts}
  */
-const squared = (opts) => ({ ...opts, frame: opts.frame ? squareFrame(opts.frame) : undefined });
+const squared = (opts) =>
+	opts.keepFrame || !opts.frame ? opts : { ...opts, frame: squareFrame(opts.frame) };
 
 /**
  * One frame of the map's change onto a 2D board.
@@ -95,11 +86,12 @@ const squared = (opts) => ({ ...opts, frame: opts.frame ? squareFrame(opts.frame
  * @param {number} progress 0 to 1, before easing
  * @param {number} scale
  */
-function paintBoard(ctx, opts, frame, progress, scale) {
+function paintBoard(ctx, opts, frame, progress, scale, relief = true) {
 	const period = opts.period ?? 0;
 	const head = glide(progress);
 	paint(ctx, opts.world, opts.from ?? period, period, opts.dramatic ? Math.pow(head, 0.55) : head, 0.35, {
 		frame: frame ?? undefined,
+		relief,
 		scale,
 		star: opts.star,
 		hide: opts.hide,
@@ -187,9 +179,9 @@ function paintFlat(canvas, opts, progress) {
  * @param {WindowOpts} raw
  */
 export function mountWindow(canvas, raw) {
-	const opts = squared(raw);
+	const live = { current: squared(raw) };
 	const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-	let progress = still || opts.autoplay === false ? 1 : 0;
+	let progress = still || live.current.autoplay === false ? 1 : 0;
 	/** @type {ReturnType<typeof openWindow> | null} */
 	let relief = null;
 	let mounted = true;
@@ -197,7 +189,7 @@ export function mountWindow(canvas, raw) {
 
 	const show = () => {
 		if (relief) relief.show(progress);
-		else paintFlat(canvas, opts, progress);
+		else paintFlat(canvas, live.current, progress);
 	};
 
 	const play = () => {
@@ -207,36 +199,38 @@ export function mountWindow(canvas, raw) {
 			show();
 			return;
 		}
-		const start = performance.now() + HOLD;
+		const spec = live.current;
+		const start = performance.now() + (spec.hold ?? HOLD);
+		const length = spec.duration ?? (spec.dramatic ? 5200 : DURATION);
 		progress = 0;
 		show();
 		const step = (/** @type {number} */ now) => {
 			if (!mounted) return;
-			progress = Math.min(1, Math.max(0, (now - start) / (opts.dramatic ? 5200 : DURATION)));
+			progress = Math.min(1, Math.max(0, (now - start) / length));
 			show();
 			if (progress < 1) tick = requestAnimationFrame(step);
 		};
 		tick = requestAnimationFrame(step);
 	};
-	if (opts.controls) opts.controls.replay = play;
+	if (live.current.controls) live.current.controls.replay = play;
 
-	if (opts.seed) {
-		canvas.width = opts.seed.width;
-		canvas.height = opts.seed.height;
-		canvas.getContext('2d')?.drawImage(opts.seed, 0, 0);
-	} else paintFlat(canvas, opts, progress);
+	if (live.current.seed) {
+		canvas.width = live.current.seed.width;
+		canvas.height = live.current.seed.height;
+		canvas.getContext('2d')?.drawImage(live.current.seed, 0, 0);
+	} else paintFlat(canvas, live.current, progress);
 
-	loadRelief(reliefFor(opts.world, opts.frame ?? null)).then(() => {
-		if (mounted && !relief) paintFlat(canvas, opts, progress);
+	loadLights(reliefBoxes(live.current.world, live.current.frame ?? null)).then(() => {
+		if (mounted && !relief) paintFlat(canvas, live.current, progress);
 	});
 	const near = new IntersectionObserver(
 		(entries) => {
 			const visible = entries.some((entry) => entry.isIntersecting);
-			if (visible && !relief && !opts.flat) relief = openWindow(canvas, opts, progress);
+			if (visible && !relief && !live.current.flat) relief = openWindow(canvas, live, progress);
 			else if (!visible && relief) {
 				relief.stop();
 				relief = null;
-				paintFlat(canvas, opts, progress);
+				paintFlat(canvas, live.current, progress);
 			}
 		},
 		{ rootMargin: '240px' }
@@ -252,7 +246,7 @@ export function mountWindow(canvas, raw) {
 			const full = fits
 				? entry.intersectionRatio >= 0.92
 				: entry.intersectionRatio >= 0.7 && entry.intersectionRect.height >= rootH * 0.85;
-			if (full && armed && opts.autoplay !== false) {
+			if (full && armed && live.current.autoplay !== false) {
 				armed = false;
 				play();
 			} else if (entry.intersectionRatio === 0) {
@@ -266,16 +260,39 @@ export function mountWindow(canvas, raw) {
 	);
 	seen.observe(canvas);
 	const resize = new ResizeObserver(() => {
-		if (!relief) paintFlat(canvas, opts, progress);
+		if (!relief) paintFlat(canvas, live.current, progress);
 	});
 	resize.observe(canvas);
-	return () => {
-		mounted = false;
-		cancelAnimationFrame(tick);
-		near.disconnect();
-		seen.disconnect();
-		resize.disconnect();
-		relief?.stop();
+
+	/** @param {WindowOpts} next */
+	const frameKey = (frame) =>
+		frame ? `${frame.lon0},${frame.lon1},${frame.lat0},${frame.lat1}` : '';
+
+	return {
+		stop() {
+			mounted = false;
+			cancelAnimationFrame(tick);
+			near.disconnect();
+			seen.disconnect();
+			resize.disconnect();
+			relief?.stop();
+		},
+		/** Swap the painted year without building a new window. @param {WindowOpts} next */
+		update(next) {
+			const incoming = squared(next);
+			const prev = live.current;
+			const same =
+				prev.world.id === incoming.world.id &&
+				prev.period === incoming.period &&
+				idOf(prev.marks) === idOf(incoming.marks) &&
+				idOf(prev.fromMarks) === idOf(incoming.fromMarks) &&
+				idOf(prev.marches) === idOf(incoming.marches) &&
+				frameKey(prev.frame) === frameKey(incoming.frame);
+			live.current = incoming;
+			if (incoming.controls) incoming.controls.replay = play;
+			if (same) return;
+			play();
+		}
 	};
 }
 
@@ -286,7 +303,7 @@ export function mountWindow(canvas, raw) {
  * @param {WindowOpts} opts
  * @param {number} start
  */
-function openWindow(display, opts, start) {
+function openWindow(display, live, start) {
 	const glCanvas = document.createElement('canvas');
 	const renderer = new WebGLRenderer({
 		canvas: glCanvas,
@@ -295,30 +312,23 @@ function openWindow(display, opts, start) {
 		preserveDrawingBuffer: true
 	});
 	renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
-	renderer.toneMapping = NeutralToneMapping;
-	renderer.outputColorSpace = SRGBColorSpace;
 	const scene = new Scene();
 	scene.background = new Color(SEA);
 	const camera = new PerspectiveCamera(34, 1, 0.04, 80);
-	scene.add(new AmbientLight(0xfff6ea, 0.78));
-	const sun = new DirectionalLight(0xfff1dc, 1.7);
-	sun.position.set(-1.6, 2.4, 1.2);
-	scene.add(sun);
-	const fillLight = new DirectionalLight(0xd5e2ee, 0.38);
-	fillLight.position.set(1.4, 0.5, -0.6);
-	scene.add(fillLight);
 
 	let disposed = false;
 	let progress = start;
-	/** @type {BufferGeometry | null} */
-	let geometry = null;
+	/** @type {ReturnType<typeof createGround> | null} */
+	let ground = null;
 	/** @type {CanvasTexture | null} */
 	let texture = null;
-	/** @type {Mesh | null} */
-	let mesh = null;
-	/** @type {((progress: number) => void) | null} */
+	/** @type {((progress: number, spec: MapSpec) => void) | null} */
 	let repaint = null;
-	let painted = '';
+	/** @type {((lon: number, lat: number) => Vector3 | null) | null} */
+	let placeOn = null;
+	let reach = 1;
+	let built = '';
+	let marched = -1;
 	/** @type {Vector3[]} */
 	let corners = [];
 	/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */
@@ -446,56 +456,58 @@ function openWindow(display, opts, start) {
 
 	const draw = () => {
 		if (disposed) return;
+		const opts = live.current;
 		const width = display.clientWidth || 0;
 		if (width < 8) return;
 		const ratio = insetAspect(opts.world, opts.frame ?? null);
-		const height = Math.max(8, Math.round(width / ratio));
+		const measured = display.clientHeight || 0;
+		const height = measured > 12 ? measured : Math.max(8, Math.round(width / ratio));
 		renderer.setSize(width, height, false);
 		camera.aspect = width / Math.max(1, height);
 
-		const size = width > 560 ? BOARD_LARGE : BOARD;
+		const dense = Math.max(width, height) * Math.min(devicePixelRatio || 1, 2) * 1.5;
+		const size = Math.min(BOARD_MAX, Math.max(BOARD_MIN, Math.ceil(dense / BOARD_STEP) * BOARD_STEP));
 		const key = [
 			opts.world.id,
-			opts.period ?? 0,
 			opts.frame ? `${opts.frame.lon0},${opts.frame.lon1},${opts.frame.lat0},${opts.frame.lat1}` : 'sheet',
-			opts.star === false ? '0' : '1',
-			(opts.hide ?? []).join(','),
-			opts.underlay ? 'u' : '',
-			idOf(opts.marks),
 			size
 		].join('|');
-		if (key !== painted) {
-			painted = key;
-			geometry?.dispose();
+		if (key !== built) {
+			built = key;
 			texture?.dispose();
-			if (mesh) {
-				scene.remove(mesh);
-				const material = mesh.material;
-				if (!Array.isArray(material)) material.dispose();
+			if (ground) {
+				scene.remove(ground.group);
+				ground.dispose();
 			}
-			const built = buildSheet(opts, size, progress);
-			geometry = built.geometry;
-			texture = built.texture;
-			repaint = built.repaint;
-			mesh = new Mesh(
-				geometry,
-				new MeshStandardMaterial({ map: texture, roughness: 0.9, metalness: 0 })
-			);
-			scene.add(mesh);
+			const sheetOf = buildSheet(opts, size, progress, () => {
+				// Another plate landed: campaign arrows re-seat on the new heights.
+				marched = -1;
+				draw();
+			});
+			ground = sheetOf.ground;
+			texture = sheetOf.texture;
+			repaint = sheetOf.repaint;
+			placeOn = sheetOf.place;
+			reach = sheetOf.visible;
+			marched = -1;
+			scene.add(ground.group);
+			corners = sheetOf.corners;
+			bounds = sheetOf.bounds;
+			fill = sheetOf.fill;
+			meshSize = { width: sheetOf.width, depth: sheetOf.depth };
+			sheet = sheetOf.box;
+		}
+		if (marched !== idOf(opts.marches) && placeOn) {
+			marched = idOf(opts.marches);
 			if (marches) {
 				scene.remove(marches.group);
 				marches.dispose();
 				marches = null;
 			}
 			if (opts.marches?.length) {
-				marches = createMarches(opts.marches, built.place, built.visible);
+				marches = createMarches(opts.marches, placeOn, reach);
 				scene.add(marches.group);
 			}
-			corners = built.corners;
-			bounds = built.bounds;
-			fill = built.fill;
-			meshSize = { width: built.width, depth: built.depth };
-			sheet = built.box;
 		}
 		if (corners.length) fit(corners, bounds, fill);
 		display.dataset.cam = `${fill} ${camera.position.x.toFixed(2)},${camera.position.y.toFixed(2)},${camera.position.z.toFixed(2)}`;
@@ -510,11 +522,6 @@ function openWindow(display, opts, start) {
 
 	const observer = new ResizeObserver(draw);
 	observer.observe(display);
-	loadRelief(reliefFor(opts.world, sheetBox(opts).box)).then(() => {
-		if (disposed) return;
-		painted = '';
-		draw();
-	});
 	draw();
 
 	return {
@@ -522,7 +529,7 @@ function openWindow(display, opts, start) {
 		show(next) {
 			progress = next;
 			if (repaint && texture) {
-				repaint(progress);
+				repaint(progress, live.current);
 				texture.needsUpdate = true;
 			}
 			draw();
@@ -530,9 +537,8 @@ function openWindow(display, opts, start) {
 		stop() {
 			disposed = true;
 			observer.disconnect();
-			geometry?.dispose();
 			texture?.dispose();
-			if (mesh && !Array.isArray(mesh.material)) mesh.material.dispose();
+			ground?.dispose();
 			if (marches) {
 				scene.remove(marches.group);
 				marches.dispose();
@@ -546,23 +552,23 @@ function openWindow(display, opts, start) {
  * @param {MapSpec} opts
  * @param {number} size board width in pixels
  * @param {number} progress
+ * @param {() => void} onload called as each plate of the ground arrives
  */
-function buildSheet(opts, size, progress) {
+function buildSheet(opts, size, progress, onload) {
 	const { world } = opts;
 	const { view, box } = sheetBox(opts);
-	const regions = reliefFor(world, box);
 	const board = document.createElement('canvas');
 	const ratio = insetAspect(world, box);
 	board.width = size;
 	board.height = Math.max(1, Math.round(size / ratio));
 	const context = board.getContext('2d');
 	const scale = 0.7 * (size / BOARD);
-	const repaint = (/** @type {number} */ next) => {
-		if (context) paintBoard(context, opts, box, next, scale);
+	/** @param {number} next @param {MapSpec} [spec] */
+	const repaint = (next, spec = opts) => {
+		if (context) paintBoard(context, spec, box, next, scale, false);
 	};
 	repaint(progress);
 	const texture = new CanvasTexture(board);
-	texture.colorSpace = SRGBColorSpace;
 	texture.anisotropy = 8;
 	texture.needsUpdate = true;
 
@@ -573,52 +579,21 @@ function buildSheet(opts, size, progress) {
 	const yDeg = box ? box.lat1 - box.lat0 : 1;
 	const width = 2;
 	const depth = box ? width * (yDeg / xDeg) : width / ratio;
-	const span = Math.min(width, depth);
-	const cols = 168;
-	const rows = Math.max(56, Math.min(168, Math.round(cols * (depth / width))));
-	const positions = new Float32Array(cols * rows * 3);
-	const uvs = new Float32Array(cols * rows * 2);
+	const viewX = view && box ? width * ((view.lon1 - view.lon0) / (box.lon1 - box.lon0)) : width;
+	const viewZ = view && box ? depth * ((view.lat1 - view.lat0) / (box.lat1 - box.lat0)) : depth;
+	const visible = Math.max(0.4, Math.min(viewX, viewZ));
+	const ground = createGround({
+		map: texture,
+		panels: panelsOf(world, box),
+		width,
+		depth,
+		up: 'y',
+		rise: RISE * Math.min(width, depth),
+		onload
+	});
 
 	/** @param {number} u @param {number} vNorth */
-	const locate = (u, vNorth) => {
-		if (!box) {
-			const [lon, lat] = sample(world, u, vNorth);
-			return { lon, lat, x: (u - 0.5) * width, z: (0.5 - vNorth) * depth };
-		}
-		const lon = box.lon0 + u * (box.lon1 - box.lon0);
-		const lat = box.lat0 + vNorth * (box.lat1 - box.lat0);
-		return { lon, lat, x: (u - 0.5) * width, z: (0.5 - vNorth) * depth };
-	};
-
-	for (let row = 0; row < rows; row++) {
-		const vNorth = row / (rows - 1);
-		for (let col = 0; col < cols; col++) {
-			const u = col / (cols - 1);
-			const at = locate(u, vNorth);
-			const y = groundHeight(metresAt(regions, at.lon, at.lat), span);
-			const vertex = (row * cols + col) * 3;
-			positions[vertex] = at.x;
-			positions[vertex + 1] = y;
-			positions[vertex + 2] = at.z;
-			const uv = (row * cols + col) * 2;
-			uvs[uv] = u;
-			uvs[uv + 1] = vNorth;
-		}
-	}
-
-	const indices = [];
-	for (let row = 0; row < rows - 1; row++) {
-		for (let col = 0; col < cols - 1; col++) {
-			const a = row * cols + col;
-			// North is −Z and height is +Y, so this order faces the camera above the sheet.
-			indices.push(a, a + 1, a + cols, a + 1, a + cols + 1, a + cols);
-		}
-	}
-	const geometry = new BufferGeometry();
-	geometry.setAttribute('position', new BufferAttribute(positions, 3));
-	geometry.setAttribute('uv', new BufferAttribute(uvs, 2));
-	geometry.setIndex(indices);
-	geometry.computeVertexNormals();
+	const locate = (u, vNorth) => ({ x: (u - 0.5) * width, z: (0.5 - vNorth) * depth });
 
 	const corners = view
 		? [
@@ -639,9 +614,6 @@ function buildSheet(opts, size, progress) {
 				new Vector3(width / 2, 0.04, -depth / 2)
 			];
 
-	const viewX = view && box ? width * ((view.lon1 - view.lon0) / (box.lon1 - box.lon0)) : width;
-	const viewZ = view && box ? depth * ((view.lat1 - view.lat0) / (box.lat1 - box.lat0)) : depth;
-	const visible = Math.max(0.4, Math.min(viewX, viewZ));
 	const lift = visible * 0.006;
 
 	/**
@@ -665,21 +637,11 @@ function buildSheet(opts, size, progress) {
 		u = Math.min(1, Math.max(0, u));
 		vNorth = Math.min(1, Math.max(0, vNorth));
 		const at = locate(u, vNorth);
-		let metres = 0;
-		for (const [dx, dy] of [
-			[0, 0],
-			[0.06, 0],
-			[-0.06, 0],
-			[0, 0.06],
-			[0, -0.06]
-		]) {
-			metres = Math.max(metres, metresAt(regions, lon + dx, lat + dy) ?? 0);
-		}
-		return new Vector3(at.x, groundHeight(metres, span) + lift, at.z);
+		return new Vector3(at.x, ground.heightAt(lon, lat) + lift, at.z);
 	};
 
 	return {
-		geometry,
+		ground,
 		texture,
 		repaint,
 		corners,

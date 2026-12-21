@@ -67,11 +67,12 @@
 		MARCH_ROME,
 		MARCH_SASANIAN
 	} from './marches.js';
-	import { PLACES as AT, antique, atlantic, modern, pacificWar } from './sheets.js';
+	import { PLACES as AT, antique, atlantic, facing, modern, pacificWar } from './sheets.js';
 	import { lower48 } from './coasts.js';
 	import FitImages from './FitImages.svelte';
 	import Inset from './Inset.svelte';
 	import LeaningMaps from './LeaningMaps.svelte';
+	import { LEANING } from './leaning.js';
 
 	const lower48Marks = [{ rings: lower48, color: 'romeEast', outline: true }];
 
@@ -98,7 +99,14 @@
 						quote: 'God effected that the whole world should be illumined from the very beginning by two eyes.',
 						by: 'Khosrow II, in Theophylact Simocatta 4.11',
 						body: 'Rome was a sea empire and Persia a land empire. They fought over the same borderlands for about seven centuries, and neither ever knocked the other out.',
-						map: { world: antique, period: 3, focus: EYES }
+						map: { world: antique, period: 3, focus: EYES },
+						images: [
+							{
+								src: '/blog/caliphate/derafsh.jpg',
+								alt: 'The Derafsh Kaviani, the royal banner of Sasanian Persia',
+								title: 'The Derafsh Kaviani, the banner of the Persian kings.'
+							}
+						],
 					},
 					right: {
 						title: 'America and China',
@@ -106,8 +114,15 @@
 						flags: ['us', 'cn'],
 						quote: 'The Pacific Ocean… will become the chief theatre of events in the world’s great hereafter.',
 						by: 'William H. Seward, 1852',
-						body: 'Same setup today, with America as the sea power and China as the land power. I narrowed the Pacific so both fit on one map.',
-						map: { world: modern, period: 3, focus: EYES, star: false }
+						body: 'Same setup today, with America as the sea power and China as the land power. Each is drawn at its own scale, with the ocean left out between them.',
+						map: { world: facing, period: 3, focus: EYES, star: false },
+						images: [
+							{
+								src: '/blog/caliphate/great-hall.jpg',
+								alt: 'The Great Hall of the People on Tiananmen Square',
+								title: 'The Great Hall of the People in Beijing.'
+							}
+						],
 					}
 				}
 			]
@@ -132,7 +147,14 @@
 							spread: AT.rome,
 							focus: ['romeEast'],
 							frame: ITALY
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/forum.jpg',
+								alt: 'The Roman Forum, with the temple columns along the old civic square',
+								title: 'The Roman Forum, the civic center of the town on the Tiber.'
+							}
+						],
 					},
 					right: {
 						title: 'The thirteen colonies',
@@ -150,7 +172,14 @@
 							spread: AT.jamestown,
 							focus: ['romeEast'],
 							frame: { lon0: -100, lon1: -56, lat0: 23, lat1: 52 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/join-or-die.jpg',
+								alt: 'Benjamin Franklin, Join, or Die, a snake cut into the colonies',
+								title: 'Benjamin Franklin, Join, or Die, 1754.'
+							}
+						],
 					}
 				}
 			]
@@ -168,6 +197,13 @@
 						quote: 'They took in hand for the first time to build ships.',
 						by: 'Polybius 1.20',
 						body: 'Rome took Sicily, then North Africa, Greece, and finally Egypt, until it controlled the whole Mediterranean coast.',
+						images: [
+							{
+								src: '/blog/caliphate/caesar-statue.jpg',
+								alt: 'Statue of Julius Caesar in military dress',
+								title: 'Caesar in Rome. The Republic took the whole Mediterranean coast.'
+							}
+						],
 						map: {
 							world: antique,
 							star: false,
@@ -320,7 +356,14 @@
 								by: 'Augustus, Res Gestae 34'
 							}
 						],
-						body: 'Rome went from many gods to Christianity. Emperors kept saying they ruled a republic long after the assemblies had stopped mattering.'
+						body: 'Rome went from many gods to Christianity. Emperors kept saying they ruled a republic long after the assemblies had stopped mattering.',
+						images: [
+							{
+								src: '/blog/caliphate/pantheon.jpg',
+								alt: 'The portico of the Pantheon in Rome',
+								title: 'The Pantheon. The building stayed. The gods inside it did not.'
+							}
+						],
 					},
 					right: {
 						title: 'Capital and the Constitution',
@@ -334,7 +377,14 @@
 								by: 'Benjamin Franklin, 1787, as recorded by James McHenry'
 							}
 						],
-						body: 'What Americans are expected to share is the Constitution and the free market. Religion is a personal choice, but everyone who takes office swears an oath to the Constitution.'
+						body: 'What Americans are expected to share is the Constitution and the free market. Religion is a personal choice, but everyone who takes office swears an oath to the Constitution.',
+						images: [
+							{
+								src: '/blog/caliphate/capitol.jpg',
+								alt: 'The west front of the United States Capitol',
+								title: 'The Capitol, where the oath to the Constitution is taken.'
+							}
+						],
 					}
 				},
 				{
@@ -352,7 +402,14 @@
 								by: 'Procopius, Wars 1.24, on the circus factions'
 							}
 						],
-						body: 'The Blues and Greens started as chariot-racing fan clubs and turned into political gangs. In 532 they rioted and burned much of Constantinople. Justinian survived it, and so did the factions.'
+						body: 'The Blues and Greens started as chariot-racing fan clubs and turned into political gangs. In 532 they rioted and burned much of Constantinople. Justinian survived it, and so did the factions.',
+						images: [
+							{
+								src: '/blog/caliphate/hagia.jpg',
+								alt: 'Hagia Sophia in Istanbul, seen across the water',
+								title: 'Hagia Sophia. The factions rioted in the city around this church.'
+							}
+						],
 					},
 					right: {
 						title: 'Red and Blue',
@@ -366,7 +423,14 @@
 								by: 'Barack Obama, Democratic National Convention, 2004'
 							}
 						],
-						body: 'America has red and blue parties, plus huge sporting events like the Super Bowl. People identify with their side much the way Byzantines identified with their color.'
+						body: 'America has red and blue parties, plus huge sporting events like the Super Bowl. People identify with their side much the way Byzantines identified with their color.',
+						images: [
+							{
+								src: '/blog/caliphate/obama.jpg',
+								alt: 'Barack Obama speaking at a podium',
+								title: 'Barack Obama. The line in the quote is his, from 2004.'
+							}
+						],
 					}
 				}
 			]
@@ -392,7 +456,14 @@
 							spread: AT.constantinople,
 							focus: ['romeEast', 'romeWest'],
 							frame: MED
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/walls.jpg',
+								alt: 'The land walls of Constantinople',
+								title: 'The land walls of Constantinople, the capital of the eastern half.'
+							}
+						],
 					},
 					right: {
 						title: 'America and Europe',
@@ -408,7 +479,14 @@
 							fromMarks: AMERICA_HALF_MARKS,
 							spread: AT.washington,
 							focus: ['romeEast', 'romeWest']
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/capitol.jpg',
+								alt: 'The west front of the United States Capitol',
+								title: 'The Capitol. America is the darker red, the half that kept the center.'
+							}
+						],
 					}
 				}
 			]
@@ -434,7 +512,14 @@
 							spread: 'southwest',
 							focus: ['romeEast'],
 							frame: MED
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/hagia.jpg',
+								alt: 'Hagia Sophia in Istanbul',
+								title: 'Hagia Sophia. After 476, what was left of Rome was ruled from this city.'
+							}
+						],
 					},
 					right: {
 						title: 'Decline of Europe',
@@ -450,7 +535,14 @@
 							fromMarks: ATLANTIC_MARKS,
 							spread: AT.washington,
 							focus: ['romeEast']
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/forum.jpg',
+								alt: 'The Roman Forum',
+								title: 'The Forum. The older half is still there. It is no longer the center.'
+							}
+						],
 					}
 				}
 			]
@@ -504,7 +596,14 @@
 							focus: ['persia'],
 							cities: ['Beijing'],
 							frame: CHINA
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/temple-heaven.jpg',
+								alt: 'The Hall of Prayer for Good Harvests at the Temple of Heaven in Beijing',
+								title: 'The Temple of Heaven in Beijing, where Qing emperors prayed for the harvest.'
+							}
+						]
 					}
 				}
 			]
@@ -597,12 +696,7 @@
 						flag: 'ir',
 						quote: 'They became Persians.',
 						by: 'on the Mongols in Iran, a later summary of the Ilkhanate’s end',
-						body: 'The Mongols conquered Iran in the 1250s. Within a couple of generations their khans had converted to Islam, used Persian, and ran a Persian-style court.',
-						points: [
-							'Yuan China — Mongol dynasty, Chinese state',
-							'Ilkhanate — Mongol dynasty, Persian state',
-							'Both ended up governing like the countries they conquered'
-						],
+						body: 'The Mongols conquered Iran in the 1250s. Within a couple of generations their khans had converted to Islam, used Persian, and ran a Persian-style court. Yuan China: Mongol dynasty, Chinese state. Ilkhanate: Mongol dynasty, Persian state. Both ended up governing like the countries they conquered.',
 						map: {
 							world: antique,
 							star: false,
@@ -632,12 +726,7 @@
 						flag: 'cn',
 						quote: 'The Yuan unified the empire; the Ming restored the rites.',
 						by: 'Ming historiography, on the succession of Heaven',
-						body: 'Kublai Khan founded the Yuan as a Chinese-style dynasty, moved his capital to Beijing, and governed through Chinese institutions.',
-						points: [
-							'Yuan — Mongol emperors of China',
-							'Qing — Manchu emperors of China',
-							'Foreign rulers both times, but the country stayed China'
-						],
+						body: 'Kublai Khan founded the Yuan as a Chinese-style dynasty, moved his capital to Beijing, and governed through Chinese institutions. Yuan: Mongol emperors of China. Qing: Manchu emperors of China. Foreign rulers both times, but the country stayed China.',
 						map: {
 							world: modern,
 							star: false,
@@ -742,7 +831,14 @@
 								{ lon: 42.2, lat: 42.4, text: 'Colchians' }
 							],
 							frame: { lon0: 24, lon1: 66, lat0: 12, lat1: 46 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/apadana.jpg',
+								alt: 'The Apadana stair at Persepolis, with carved delegations bringing gifts',
+								title: 'The Apadana at Persepolis, where the delegations brought tribute.'
+							}
+						],
 					},
 					right: {
 						title: 'Qing tribute',
@@ -766,7 +862,14 @@
 								{ lon: 84, lat: 28, text: 'Nepal' }
 							],
 							frame: { lon0: 73, lon1: 145, lat0: 8, lat1: 54 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/temple-heaven.jpg',
+								alt: 'The Hall of Prayer for Good Harvests at the Temple of Heaven',
+								title: 'The Temple of Heaven, the court the tributaries came to.'
+							}
+						],
 					}
 				}
 			]
@@ -833,26 +936,39 @@
 			]
 		},
 		{
-			id: 'captive-culture',
-			kicker: 'Domains',
-			line: 'Greek poleis and Japanese domains: many small states, one culture.',
+			id: 'pantheon',
+			kicker: 'The pantheon',
+			line: 'The gods the Greeks carved, and the heroes Japan later drew. It sits here because the culture arrives before the soft power does.',
 			pairs: [
 				{
-					sub: 'The original',
-					line: 'What each style looks like.',
 					left: {
 						title: 'The Greek gods',
 						when: 'the original',
 						flag: 'gr',
 						quote: 'Captive Greece took her savage conqueror captive.',
 						by: 'Horace, Epistles 2.1',
-						body: 'Zeus, Athena, and Apollo as the Greeks carved them. Rome copied this style for centuries.',
-						ratio: '16 / 9',
+						body: 'Zeus, Athena, and Apollo as the Greeks carved them, and Laocoön as Rome kept copying them. These are the statues, not a later illustration of the myth.',
+						ratio: '3 / 4',
 						images: [
 							{
-								src: '/image_greek.jpg',
-								alt: 'Zeus seated between Athena and Apollo on a Greek pediment',
-								title: 'Zeus between Athena and Apollo on a Greek pediment.'
+								src: '/blog/caliphate/zeus.jpg',
+								alt: 'Marble head of Zeus from Otricoli, in the Vatican Museums',
+								title: 'Zeus, from Otricoli. Vatican Museums.'
+							},
+							{
+								src: '/blog/caliphate/athena.jpg',
+								alt: 'A Roman marble Athena, a copy of the Greek type',
+								title: 'Athena. A Roman copy of the Greek type.'
+							},
+							{
+								src: '/blog/caliphate/apollo.jpg',
+								alt: 'The Apollo Belvedere, a marble statue of the god',
+								title: 'The Apollo Belvedere.'
+							},
+							{
+								src: '/blog/caliphate/laocoon.jpg',
+								alt: 'The Laocoön group, a Hellenistic marble of the priest and his sons',
+								title: 'The Laocoön. Rome kept this kind of Greek marble in front of people for centuries.'
 							}
 						]
 					},
@@ -862,17 +978,34 @@
 						flag: 'jp',
 						quote: 'Japan has been reinventing its influence as a cultural power.',
 						by: 'Douglas McGray, 2002',
-						body: 'Japan lost the war, but its animation became popular around the world afterward, including in America.',
-						ratio: '16 / 9',
+						body: 'The older Japan put its gods at the shrine gate. The later Japan put its heroes in magazines and on screens, and that is what traveled.',
+						ratio: '3 / 4',
 						images: [
 							{
-								src: '/image_anime.jpeg',
-								alt: 'A lineup of famous anime heroes standing together',
-								title: 'Well-known anime characters together.'
+								src: '/blog/caliphate/torii.jpg',
+								alt: 'The torii of Itsukushima Shrine standing in the water',
+								title: 'The torii at Itsukushima, the gate of a Shinto shrine.'
+							},
+							{
+								src: '/blog/caliphate/lakeside.jpg',
+								alt: 'Lakeside by Kuroda Seiki, a woman in a summer kimono beside a lake',
+								title: 'Kuroda Seiki, Lakeside, 1897. Japan painting in the Western manner.'
+							},
+							{
+								src: '/blog/caliphate/manga.jpg',
+								alt: 'Shelves of manga in a Japanese bookshop',
+								title: 'Manga on the shelf. The heroes live in print, not in a poster of someone else’s characters.'
 							}
 						]
 					}
-				},
+				}
+			]
+		},
+		{
+			id: 'captive-culture',
+			kicker: 'Domains',
+			line: 'Greek poleis and Japanese domains: many small states, one culture.',
+			pairs: [
 				{
 					sub: 'The early form',
 					line: 'The poleis and the han were many small states inside one culture.',
@@ -946,6 +1079,13 @@
 							}
 						],
 						body: 'The Sasanian king ruled with the backing of the Zoroastrian priests and a large bureaucracy. The system was built around the throne, and it didn’t much matter who sat on it.',
+						images: [
+							{
+								src: '/blog/caliphate/persepolis.jpg',
+								alt: 'The Gate of All Nations at Persepolis',
+								title: 'Persepolis, the court of the king who ruled in the god’s name.'
+							}
+						],
 					},
 					right: {
 						title: 'The Party',
@@ -960,6 +1100,13 @@
 							}
 						],
 						body: 'The Party has an official ideology and a monopoly on power. Its officials fill roughly the role the priests did in Persia, and the general secretary sits about where the king did.',
+						images: [
+							{
+								src: '/blog/caliphate/great-hall.jpg',
+								alt: 'The Great Hall of the People in Beijing',
+								title: 'The Great Hall of the People, the hall of the party that replaced the court.'
+							}
+						],
 					}
 				}
 			]
@@ -982,7 +1129,14 @@
 							period: 3,
 							focus: CLIENTS.antique,
 							frame: { lon0: 32, lon1: 56, lat0: 12, lat1: 37 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/allat.jpg',
+								alt: 'A relief of the Arab goddess Allat, armed',
+								title: 'Allat, an Arab goddess of the border kingdoms between Rome and Persia.'
+							}
+						],
 					},
 					right: {
 						title: 'South and North Korea',
@@ -996,7 +1150,14 @@
 							period: 3,
 							focus: CLIENTS.modern,
 							frame: { lon0: 124, lon1: 131, lat0: 33, lat1: 43.5 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/dmz.jpg',
+								alt: 'The Korean Demilitarized Zone, fences and a watchtower',
+								title: 'The Demilitarized Zone, the line between the two Korean states.'
+							}
+						],
 					}
 				}
 			]
@@ -1018,7 +1179,14 @@
 							period: 3,
 							focus: ['romeEast'],
 							frame: { lon0: 33.6, lon1: 37.2, lat0: 30.6, lat1: 33.8 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/dome-rock.jpg',
+								alt: 'The Dome of the Rock on the Temple Mount in Jerusalem',
+								title: 'The Dome of the Rock in Jerusalem.'
+							}
+						],
 					},
 					right: {
 						title: 'Mount Paektu',
@@ -1031,7 +1199,14 @@
 							period: 7,
 							focus: ['caliphate'],
 							frame: { lon0: 126.2, lon1: 131, lat0: 40.2, lat1: 43.6 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/heaven-lake.jpg',
+								alt: 'Heaven Lake in the crater of Mount Paektu',
+								title: 'Heaven Lake, the crater lake of Mount Paektu, with the border running through it.'
+							}
+						],
 					}
 				}
 			]
@@ -1057,7 +1232,14 @@
 							spread: AT.medina,
 							focus: ['caliphate'],
 							frame: { lon0: 34, lon1: 60, lat0: 12, lat1: 32 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/medina.jpg',
+								alt: 'The Prophet’s Mosque in Medina, with its green dome',
+								title: 'The Prophet’s Mosque in Medina. The essay does not use a portrait.'
+							}
+						],
 					},
 					right: {
 						title: 'The Prophet',
@@ -1072,7 +1254,14 @@
 							spread: 'south',
 							focus: ['caliphate'],
 							frame: { lon0: 124, lon1: 132, lat0: 33.5, lat1: 43.5 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/sansin.jpg',
+								alt: 'A Korean painting of a mountain spirit seated among pines',
+								title: 'A Korean mountain spirit. The story has no prophet, so the sacred figure stays the older one.'
+							}
+						],
 					}
 				}
 			]
@@ -1098,7 +1287,14 @@
 							spread: AT.medina,
 							focus: ['caliphate'],
 							frame: { lon0: 30, lon1: 62, lat0: 10, lat1: 38 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/kaaba.jpg',
+								alt: 'The Kaaba in the courtyard of the Great Mosque at Mecca',
+								title: 'The Kaaba at Mecca, the center the tribes were brought to.'
+							}
+						],
 					},
 					right: {
 						title: 'Korea united',
@@ -1115,7 +1311,14 @@
 							spread: 'south',
 							focus: ['caliphate'],
 							frame: { lon0: 118, lon1: 136, lat0: 30, lat1: 46 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/dmz.jpg',
+								alt: 'Fences along the Korean Demilitarized Zone',
+								title: 'The Demilitarized Zone, the border a union would close.'
+							}
+						],
 					}
 				}
 			]
@@ -1139,7 +1342,14 @@
 							marks: ARABIA_632_MARKS,
 							focus: ['romeEast', 'persia', 'caliphate'],
 							frame: { lon0: -8, lon1: 68, lat0: 12, lat1: 48 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/umayyad.jpg',
+								alt: 'The Umayyad Mosque in Damascus, with its courtyard and mosaic',
+								title: 'The Umayyad Mosque in Damascus, the capital after the conquest.'
+							}
+						],
 					},
 					right: {
 						title: 'The Kaliphate',
@@ -1149,11 +1359,18 @@
 						by: 'Korean Declaration of Independence, 1919',
 						body: 'In the story this is the same moment: America and China are the two powers, and Korea is only the peninsula. Nothing has been taken yet.',
 						map: {
-							world: modern,
+							world: facing,
 							star: false,
 							marks: THREE_POWERS_MODERN,
 							focus: ['romeEast', 'persia', 'caliphate']
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/heaven-lake.jpg',
+								alt: 'Heaven Lake on Mount Paektu',
+								title: 'Heaven Lake. In the story the sacred center is this crater, not a new city.'
+							}
+						],
 					}
 				}
 			]
@@ -1179,7 +1396,14 @@
 							spread: AT.medina,
 							focus: ['caliphate', 'persia'],
 							frame: { lon0: -18, lon1: 62, lat0: -2, lat1: 44 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/quran.jpg',
+								alt: 'A page of the Quran in Arabic script',
+								title: 'A Quran page. Arabic is the language that stuck.'
+							}
+						],
 					},
 					right: {
 						title: 'The Koreanic world',
@@ -1196,7 +1420,14 @@
 							spread: AT.paektu,
 							focus: ['caliphate', 'persia'],
 							frame: { lon0: 118, lon1: 152, lat0: 30, lat1: 58 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/jangseung.jpg',
+								alt: 'Korean village guardian posts carved with faces',
+								title: 'Jangseung, the village guardians. The language around them stayed Korean.'
+							}
+						],
 					}
 				},
 				{
@@ -1213,7 +1444,14 @@
 							{ old: '𐭠𐭩𐭥𐭠𐭭', from: 'ایران', sound: 'ee-RAHN', gloss: 'Iran (ʾyrʾn)', script: 'pahlavi' },
 							{ old: '𐭬𐭫𐭪𐭠', from: 'شاه', sound: 'shah', gloss: 'king (written MLKA)', script: 'pahlavi' },
 							{ old: '𐭠𐭥𐭦𐭥𐭠𐭭', from: 'زبان', sound: 'zah-BAHN', gloss: 'language (uzwān)', script: 'pahlavi' }
-						]
+						],
+						images: [
+							{
+								src: '/blog/caliphate/quran.jpg',
+								alt: 'Arabic script on a Quran page',
+								title: 'Arabic script. Persian survived, and it is written in these letters.'
+							}
+						],
 					},
 					right: {
 						title: 'Chinese in Hangul',
@@ -1226,7 +1464,14 @@
 							{ old: '中国', from: '중궈', sound: 'joong-gwor', gloss: 'China' },
 							{ old: '北京', from: '베이징', sound: 'bay-JING', gloss: 'Beijing' },
 							{ old: '你好', from: '니하오', sound: 'nee-HOW', gloss: 'hello' }
-						]
+						],
+						images: [
+							{
+								src: '/blog/caliphate/jangseung.jpg',
+								alt: 'Korean village guardian posts',
+								title: 'Jangseung. The fiction’s claim is that the language stays, written in Hangul.'
+							}
+						],
 					}
 				}
 			]
@@ -1249,7 +1494,14 @@
 							from: 7,
 							spread: 'east',
 							focus: ['romeEast', 'caliphate']
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/hagia.jpg',
+								alt: 'Hagia Sophia',
+								title: 'Hagia Sophia, the church of the sea empire the Caliphate could not finish off.'
+							}
+						],
 					},
 					right: {
 						title: 'The Kaliphate and America',
@@ -1257,7 +1509,14 @@
 						quote: 'Whosoever commands the sea commands the trade… and consequently the world itself.',
 						by: 'Sir Walter Raleigh',
 						body: 'In the story, once China is worn down, the Kaliphate’s main rival is America across the Pacific, and neither side wins outright.',
-						map: { world: modern, period: 7, focus: ['caliphate', 'romeEast'] }
+						map: { world: facing, period: 7, focus: ['caliphate', 'romeEast'] },
+						images: [
+							{
+								src: '/blog/caliphate/capitol.jpg',
+								alt: 'The United States Capitol',
+								title: 'The Capitol, the sea power still standing across the ocean.'
+							}
+						],
 					}
 				}
 			]
@@ -1282,7 +1541,14 @@
 							focus: ['persia'],
 							frame: IRAN
 						},
-						ratio: '4 / 3'
+						ratio: '4 / 3',
+						images: [
+							{
+								src: '/blog/caliphate/pasargadae.jpg',
+								alt: 'The Tomb of Cyrus at Pasargadae on the Iranian plateau',
+								title: 'The Tomb of Cyrus at Pasargadae, on the plateau every Persian empire came back to.'
+							}
+						]
 					},
 					right: {
 						title: 'China proper',
@@ -1322,8 +1588,7 @@
 						flag: 'ir',
 						quote: 'I am Darius, the great king, king of kings… king of the countries containing all kinds of men.',
 						by: 'Darius I, Behistun',
-						body: 'Persia is about the modern border of Iran. Mesopotamia is the river plain, the Levant and the Caucasus are the west and the north, and Khorasan is the whole east, Afghanistan included.',
-						points: ['Persia', 'Mesopotamia', 'Khorasan', 'Levant', 'Caucasus'],
+						body: 'Persia is about the modern border of Iran. Mesopotamia is the river plain, the Levant and the Caucasus are the west and the north, and Khorasan is the whole east, Afghanistan included. The colors are the same ones as on the Chinese map: Persia and China proper share the red, Mesopotamia and Xinjiang the pale stone, the Levant and Manchuria the yellow, and the Caucasus and Mongolia the blue.',
 						map: {
 							world: antique,
 							star: false,
@@ -1353,8 +1618,7 @@
 						flag: 'cn',
 						quote: 'All under Heaven is the king’s land; the people on the shores are the king’s subjects.',
 						by: 'Classic of Poetry, Xiaoya',
-						body: 'The Qing realm in five regions. China proper in red, Manchuria in yellow, Mongolia in blue, Tibet in gray, Xinjiang in light gray.',
-						points: ['China proper', 'Manchuria', 'Mongolia', 'Tibet', 'Xinjiang'],
+						body: 'The Qing realm in five regions, in the same colors as the Persian map. China proper is red, Manchuria yellow, Mongolia blue, Xinjiang the pale stone, and Tibet gray.',
 						map: {
 							world: modern,
 							star: false,
@@ -1474,7 +1738,14 @@
 								{ lon: 66, lat: 29, text: 'M' }
 							],
 							frame: { lon0: 18, lon1: 72, lat0: 18, lat1: 46 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/alexander-bust.jpg',
+								alt: 'A marble bust of Alexander',
+								title: 'Alexander. His generals kept the east after he died.'
+							}
+						],
 					},
 					right: {
 						title: 'The century of humiliation',
@@ -1482,12 +1753,12 @@
 						flag: 'qing',
 						quote: 'The Island of Hongkong, to be possessed in perpetuity by Her Britannic Majesty, Her Heirs and Successors.',
 						by: 'Treaty of Nanking, Article III, 1842',
-						body: 'After the Opium Wars and the unequal treaties, Britain, France, Russia, and Japan carved off the edges. Inside what was left, warlords held their own shades of the country. China was not one state, and it did not forget.',
+						body: 'This map starts where the Japanese occupation ended. The occupation then gives way to what the century actually left: the unequal treaties, the carved-off edges, and the warlords, each in his own shade of the country. China was not one state, and it did not forget.',
 						map: {
 							world: modern,
 							star: false,
 							marks: HUMILIATION_MARKS,
-							fromMarks: QING_TRIBUTARY_MARKS,
+							fromMarks: JAPAN_1942_ALONE_MARKS,
 							focus: ['greece', 'romeWest', 'steppe'],
 							dramatic: true,
 							mood: 'rain',
@@ -1498,7 +1769,14 @@
 								{ lon: 106, lat: 14, text: 'France', flag: 'fr' }
 							],
 							frame: { lon0: 73, lon1: 145, lat0: 8, lat1: 54 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/opium.jpg',
+								alt: 'A nineteenth-century scene of the Opium War',
+								title: 'The Opium War, the start of the treaties that carved the edges off.'
+							}
+						],
 					}
 				}
 			]
@@ -1541,12 +1819,12 @@
 						flag: 'roc',
 						quote: 'The revolution is not yet complete. Let all our comrades strive on.',
 						by: 'Sun Yat-sen, political testament, 1925',
-						body: 'After the Qing fell, the Republic claimed most of what the PRC holds today, minus Tibet. Warlords, the Japanese invasion, and the civil war meant it never really governed all of it.',
+						body: 'This map starts where the century of humiliation ended: warlords, foreign concessions, and the carved-off edges. The Republic puts the old country back in one color, claiming most of what the PRC holds today, minus Tibet. It never really governed all of it.',
 						map: {
 							world: modern,
 							star: false,
 							marks: ROC_MARKS,
-							fromMarks: QING_MARKS,
+							fromMarks: HUMILIATION_MARKS,
 							spread: AT.wuchang,
 							focus: ['persia'],
 							frame: CHINA
@@ -1707,6 +1985,11 @@
 						body: 'Korea kept a dense popular religion beside whatever the court adopted. Mountain gods, village guardians, and mudang rites sat under Buddhism and Confucianism. The later teachings never cleared them out.',
 						images: [
 							{
+								src: '/blog/caliphate/jangseung.jpg',
+								alt: 'Korean jangseung village guardian poles',
+								title: 'Jangseung, the carved guardians that stood at the edge of a Korean village.'
+							},
+							{
 								src: '/blog/caliphate/mudang.jpg',
 								alt: 'A Korean mudang performing a gut',
 								title: 'A mudang performing a gut, the shaman rite that never left the villages.'
@@ -1728,12 +2011,14 @@
 						flag: 'sa',
 						quote: '…and bestowed upon him the dignity of king, a thing which among the Romans had never before been done.',
 						by: 'Procopius 1.17, on the Ghassanid phylarch',
-						body: 'Arabic sat between two imperial cultures. The Ghassanids took ranks, churches, and Aramaic from Rome. The Lakhmids sat at the Persian court, and the poets of al-Hira knew both. The script, the cavalry, and a great deal of the vocabulary came from the empires. The language stayed Arabic.',
-						points: [
-							'Ghassanids — Roman pay, Roman rank, Arab kings',
-							'Lakhmids — a Persian client court at al-Hira',
-							'Loanwords and the script from both sides'
-						]
+						body: 'Arabic sat between two imperial cultures. The Ghassanids took ranks, churches, and Aramaic from Rome. The Lakhmids sat at the Persian court, and the poets of al-Hira knew both. The script, the cavalry, and a great deal of the vocabulary came from the empires. The language stayed Arabic. Ghassanids — Roman pay, Roman rank, Arab kings. Lakhmids — a Persian client court at al-Hira. Loanwords and the script from both sides.',
+						images: [
+							{
+								src: '/blog/caliphate/betyl.jpg',
+								alt: 'A Nabataean betyl, a standing stone of an Arab god',
+								title: 'A betyl, the standing stone of a god from the Arab border between the two empires.'
+							}
+						],
 					},
 					right: {
 						title: 'China on one side, America on the other',
@@ -1741,12 +2026,14 @@
 						flags: ['kr', 'kp'],
 						quote: 'The speech of this country is different from that of China.',
 						by: 'King Sejong, 1446',
-						body: 'Korea took its writing, its law, its Buddhism, and the shape of its court from China, and later its republic, its army, and a great deal of its public life from America. Hangul is the refusal in the middle: the language stayed Korean under both.',
-						points: [
-							'From China — characters, law, Buddhism, the civil service',
-							'From America — the republic, the armed forces, the postwar public culture',
-							'Hangul, so the language did not become either empire’s'
-						]
+						body: 'Korea took its writing, its law, its Buddhism, and the shape of its court from China, and later its republic, its army, and a great deal of its public life from America. Hangul is the refusal in the middle: the language stayed Korean under both. From China — characters, law, Buddhism, the civil service. From America — the republic, the armed forces, the postwar public culture. Hangul, so the language did not become either empire’s.',
+						images: [
+							{
+								src: '/blog/caliphate/mudang.jpg',
+								alt: 'A Korean shaman in ritual dress',
+								title: 'A mudang. The cult stayed Korean between the two powers.'
+							}
+						],
 					}
 				}
 			]
@@ -1826,12 +2113,7 @@
 						flag: 'vexillum',
 						quote: 'Africa was the granary of the Roman people.',
 						by: 'on the African provinces, a later summary of the grain fleet',
-						body: 'North Africa had few people and no big native state. Rome held it for centuries, and when the Caliphate took it, Arabic gradually replaced the older languages across much of the region.',
-						points: [
-							'Historically sparse, not a dense state',
-							'One empire held it for centuries: Rome',
-							'Grain and oil for the power across the sea'
-						],
+						body: 'North Africa had few people and no big native state. Rome held it for centuries, and when the Caliphate took it, Arabic gradually replaced the older languages across much of the region. Historically sparse, not a dense state. One empire held it for centuries: Rome. Grain and oil for the power across the sea.',
 						map: {
 							world: antique,
 							star: false,
@@ -1862,12 +2144,7 @@
 						flag: 'kr',
 						quote: 'Siberia is a country that could feed the world, if it were filled.',
 						by: 'a later commonplace on the Russian east',
-						body: 'Siberia is similar: few people and centuries of Russian rule. In the story, the Kaliphate takes it and Korean becomes the main language.',
-						points: [
-							'Historically sparse, not a dense state',
-							'One empire held it for centuries: Russia',
-							'Oil, gas, and timber East Asia would want'
-						],
+						body: 'Siberia is similar: few people and centuries of Russian rule. In the story, the Kaliphate takes it and Korean becomes the main language. Historically sparse, not a dense state. One empire held it for centuries: Russia. Oil, gas, and timber East Asia would want.',
 						map: {
 							world: modern,
 							star: false,
@@ -1943,7 +2220,7 @@
 						quote: 'The United States is a Pacific power, and we are here to stay.',
 						by: 'Barack Obama, Canberra, 2011',
 						body: 'In the story, America is still around, still has its navy, and still backs Japan and Taiwan. It just isn’t at its peak anymore.',
-						map: { world: modern, period: 6, focus: ['romeEast', 'caliphate'] },
+						map: { world: facing, period: 6, focus: ['romeEast', 'caliphate'] },
 						ratio: '4 / 3',
 						images: [
 							{
@@ -1963,18 +2240,20 @@
 						flag: 'kaviani',
 						quote: 'He put al-Nuʿmān to death, and the kingdom of al-Ḥīra was abolished.',
 						by: 'al-Tabari, on Khosrow II',
-						body: 'Around 602, Khosrow II had the Lakhmid king killed. As a result:',
-						points: [
-							'No Arab king in al-Hira',
-							'A Persian governor instead',
-							'No buffer state left on the desert frontier'
-						],
+						body: 'Around 602, Khosrow II had the Lakhmid king killed. As a result: No Arab king in al-Hira. A Persian governor instead. No buffer state left on the desert frontier.',
 						map: {
 							world: antique,
 							period: 3,
 							focus: CLIENTS.antique,
 							frame: { lon0: 32, lon1: 56, lat0: 12, lat1: 37 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/taq-kasra.jpg',
+								alt: 'The Arch of Ctesiphon',
+								title: 'Taq Kasra at Ctesiphon, the Persian court the Lakhmid kings sat beside.'
+							}
+						],
 					},
 					right: {
 						title: 'The North Korean incident',
@@ -1982,18 +2261,20 @@
 						flags: ['cn', 'kp'],
 						quote: 'When whales fight, the shrimp’s back is broken.',
 						by: 'Korean proverb',
-						body: 'Something big happens in North Korea in the next few decades. Some possibilities:',
-						points: [
-							'Kim Jong-Un succession crisis',
-							'China tries annexing DPRK',
-							'Major AI / crypto hack'
-						],
+						body: 'Something big happens in North Korea in the next few decades. Some possibilities: Kim Jong-Un succession crisis. China tries annexing DPRK. Major AI / crypto hack.',
 						map: {
 							world: modern,
 							period: 3,
 							focus: CLIENTS.modern,
 							frame: { lon0: 124, lon1: 131, lat0: 33, lat1: 43.5 }
-						}
+						},
+						images: [
+							{
+								src: '/blog/caliphate/dmz.jpg',
+								alt: 'A watchtower on the Korean Demilitarized Zone',
+								title: 'The Demilitarized Zone, the border the incident is about.'
+							}
+						],
 					}
 				},
 				{
@@ -2021,12 +2302,7 @@
 						flag: 'sa',
 						quote: 'Knowledge is the lost property of the believer.',
 						by: 'a saying attributed in later collections',
-						body: 'In the story, the Kaliphate leads in AI the way Baghdad once led in astronomy and medicine.',
-						points: [
-							'Research labs and endowments across the Kaliphate',
-							'Korean as a major language for AI models',
-							'Researchers drawn in from China and beyond, the way Baghdad drew Persian and Greek scholarship'
-						],
+						body: 'In the story, the Kaliphate leads in AI the way Baghdad once led in astronomy and medicine. Research labs and endowments across the Kaliphate. Korean as a major language for AI models. Researchers drawn in from China and beyond, the way Baghdad drew Persian and Greek scholarship.',
 						ratio: '4 / 3',
 						images: [
 							{
@@ -2048,22 +2324,7 @@
 			sub: 'Rome and America',
 			line: 'Each grows from a small republic into a superpower, splits into two halves, and watches its western half decline.',
 			sections: ['seed', 'reach', 'peoples', 'claim', 'two-romes', 'west-falls', 'house'],
-			maps: [
-				{
-					world: antique,
-					star: false,
-					marks: TRAJAN_MARKS,
-					focus: ['romeEast'],
-					frame: { lon0: -12, lon1: 48, lat0: 20, lat1: 58 }
-				},
-				{
-					world: modern,
-					star: false,
-					marks: [{ iso: 'USA', color: 'romeEast' }],
-					focus: ['romeEast'],
-					frame: { lon0: -126, lon1: -66, lat0: 24, lat1: 50 }
-				}
-			]
+			maps: LEANING.rome
 		},
 		{
 			id: 'persia',
@@ -2071,85 +2332,35 @@
 			sub: 'Persia and China',
 			line: 'The land empire, from the country at its center out to the bureaucracy that outlasts its conquerors.',
 			sections: ['core', 'parts', 'tributary', 'width', 'broken', 'humiliation', 'parthian', 'comeback', 'absorb'],
-			maps: [
-				{
-					world: antique,
-					star: false,
-					marks: ACHAEMENID_MARKS,
-					focus: ['persia'],
-					frame: { lon0: 20, lon1: 78, lat0: 14, lat1: 46 }
-				},
-				{
-					world: modern,
-					star: false,
-					marks: PRC_MARKS,
-					focus: ['persia'],
-					frame: CHINA
-				}
-			]
+			maps: LEANING.persia
 		},
 		{
 			id: 'greece',
 			kicker: 'The Archipelago',
 			sub: 'Greece and Japan',
 			line: 'Small states in the water, then a conqueror, then an ally, then a culture that outlasts the defeat.',
-			sections: ['captive-culture', 'macedon', 'conquest', 'philhellene'],
-			maps: [
-				{
-					world: antique,
-					star: false,
-					marks: GREECE_FREE_MARKS,
-					focus: ['greece'],
-					frame: { lon0: 19, lon1: 29, lat0: 34, lat1: 42 }
-				},
-				{
-					world: modern,
-					star: false,
-					marks: [{ iso: 'JPN', color: 'greece' }],
-					focus: ['greece'],
-					frame: { lon0: 128, lon1: 146, lat0: 30, lat1: 46 }
-				}
-			]
+			sections: ['captive-culture', 'macedon', 'conquest', 'pantheon', 'philhellene'],
+			maps: LEANING.greece
 		},
 		{
 			id: 'wars',
 			kicker: 'The two eyes',
 			line: 'The long standoff, and the war that leaves both sides exhausted.',
-			sections: ['two-eyes', 'faith', 'final-war']
+			sections: ['two-eyes', 'faith']
 		},
 		{
 			id: 'arabia',
 			kicker: 'The Peninsula',
 			sub: 'Arabia and Korea',
 			line: 'A people between two empires, with its own holy place and its own language.',
-			sections: ['hired-cousins', 'holy-place', 'prophet', 'union', 'cults', 'between', 'tribes'],
-			maps: [
-				{
-					world: antique,
-					star: false,
-					solo: true,
-					marks: ARABIA_NATION_MARKS,
-					focus: ['caliphate'],
-					frame: { lon0: 32, lon1: 62, lat0: 12, lat1: 33 }
-				},
-				{
-					world: modern,
-					star: false,
-					solo: true,
-					marks: [
-						{ iso: 'KOR', color: 'caliphate' },
-						{ iso: 'PRK', color: 'caliphate' }
-					],
-					focus: ['caliphate'],
-					frame: { lon0: 124, lon1: 131, lat0: 33, lat1: 43.5 }
-				}
-			]
+			sections: ['hired-cousins', 'holy-place', 'cults', 'between', 'tribes'],
+			maps: LEANING.arabia
 		},
 		{
 			id: 'predictions',
 			kicker: 'Predictions',
 			line: 'The made-up part. Every guess about what happens next lives here.',
-			sections: ['third-power', 'language', 'long-war', 'predictions']
+			sections: ['prophet', 'union', 'third-power', 'language', 'long-war', 'final-war', 'predictions']
 		}
 	].map((chapter) => ({
 		...chapter,
@@ -2190,17 +2401,10 @@
 			{#if item.body}
 				<p>{item.body}</p>
 			{/if}
-			{#if item.points?.length}
-				<ul class="points">
-					{#each item.points as line (line)}
-						<li>{line}</li>
-					{/each}
-				</ul>
-			{/if}
 			{#if item.examples?.length}
-				<ul class="script">
+				<div class="script">
 					{#each item.examples as row (`${row.from}-${row.sound ?? row.to}`)}
-						<li>
+						<div>
 							{#if row.old}
 								<span class={['old', row.script]}>{row.old}</span>
 							{/if}
@@ -2211,9 +2415,9 @@
 								<span class="to">{row.to}</span>
 							{/if}
 							<span class="gloss">{row.gloss}</span>
-						</li>
+						</div>
 					{/each}
-				</ul>
+				</div>
 			{/if}
 			{#each item.links ?? [] as link (link.href)}
 				<a href={link.href}>{link.label}</a>
@@ -2408,14 +2612,6 @@
 		flex-direction: column;
 	}
 
-	.points {
-		margin: 0.15rem 0 0.5rem;
-		padding-left: 1.1rem;
-		color: var(--ink);
-		font-size: 0.98rem;
-		line-height: 1.45;
-	}
-
 	.script {
 		display: grid;
 		gap: 0.35rem;
@@ -2424,7 +2620,7 @@
 		list-style: none;
 	}
 
-	.script li {
+	.script > div {
 		display: grid;
 		grid-template-columns: auto auto 1fr auto;
 		gap: 0.55rem 0.7rem;
@@ -2542,7 +2738,7 @@
 			grid-row: auto;
 		}
 
-		.script li {
+		.script > div {
 			grid-template-columns: auto 1fr;
 		}
 

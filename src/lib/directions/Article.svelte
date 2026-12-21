@@ -38,7 +38,8 @@
 	/** Titled images become figures with their title as the caption. @param {HTMLElement} root */
 	function captionImages(root) {
 		for (const img of root.querySelectorAll('img[title]')) {
-			if (img.parentElement?.tagName === 'FIGURE') continue;
+			// Skip images already in a figure, and the paired FitImages frames on the caliphate page.
+			if (img.closest('figure') || img.classList.contains('fit')) continue;
 			const figure = document.createElement('figure');
 			const caption = document.createElement('figcaption');
 			caption.textContent = img.getAttribute('title');
