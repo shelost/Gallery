@@ -102,11 +102,9 @@ async function draftOf(j) {
   return (drafts[k] = d);
 }
 
-/* Fill a rail with a draft's slides; while it is still being written, grey slides stand for the rest. A rail
-   that shows its slides large says how wide to draw them (data-w); the rest are drawn 540 wide. */
+/* Fill a rail with a draft's slides; while it is still being written, grey slides stand for the rest. */
 function fillRail(rail, draft, writing) {
   const n = draft?.slides?.length || 0;
-  const w = Number(rail.dataset.w) || 540;
   const want = writing ? Math.max(PH, n + 1) : n;
   const figs = $$("figure", rail);
   for (let i = figs.length; i < want; i++) {
@@ -116,7 +114,7 @@ function fillRail(rail, draft, writing) {
   $$("figure", rail).slice(want).forEach((f) => f.remove());
   for (let i = 0; i < n; i++) {
     const fig = $$("figure", rail)[i];
-    slideUrl(draft, i, w, fig).then((u) => {
+    slideUrl(draft, i, 540, fig).then((u) => {
       const img = $("img", fig);
       if (img.getAttribute("src") === u) return;
       img.onload = () => { if (fig.classList.contains("ph")) slideArrived(fig); fig.classList.remove("ph", "bad"); };
