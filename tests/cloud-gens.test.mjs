@@ -114,3 +114,28 @@ test('the board up: its list, and the copy kept only when the list changes', asy
 	assert.equal(store.writes.length, 2);
 	assert.equal(store.data.get(SAVED).jobs.length, 2);
 });
+
+// Dec 21: the board answered, but with 43 of its carousels and none of the ~200 remixes still in storage, and that
+// list replaced the copy and the page's list: the send set showed no remixes. A list under half the copy's is
+// partial: the copy is served under the board's list and kept. A list with no remixes gets storage's added.
+test('a board that answers with under half the copy: the copy under the board, and the copy kept', async () => {
+	const cloud = fakeCloud();
+	const many = Array.from({ length: 40 }, (_, i) => ({ id: idAt(T0 + i * 1e3, `m${String(i).padStart(3, '0')}`), handle: 'made.up', status: 'done', remix: reel('FakeReel0001') }));
+	const store = fakeStore({ [SAVED]: { at: '2026-12-19T09:00:00Z', from: 'board', sig: `${many.length}:1`, jobs: many } });
+	const got = await cloudGens({ ask: cloud.ask, read: store.read, write: store.write, now: () => T0 });
+	assert.equal(got.jobs.length, many.length + 1, "the copy's 40 and the board's one");
+	assert.equal(got.jobs[0].id, A, "the board's own first");
+	assert.deepEqual(got.cloud, { ok: true, from: 'saved', at: '2026-12-19T09:00:00Z', short: 1 });
+	assert.equal(store.writes.length, 0, 'the short list never replaces the copy');
+});
+
+test('a board that answers with no remixes: its list with the remixes from storage, kept as the copy', async () => {
+	const cloud = fakeCloud();
+	cloud.boardJobs.splice(0, 1, { id: N, handle: 'made.up', status: 'done' });
+	const store = fakeStore();
+	const got = await cloudGens({ ask: cloud.ask, read: store.read, write: store.write, now: () => T0 });
+	assert.deepEqual(got.jobs.map((j) => j.id).sort(), [A, B, N, P].sort(), "the board's one plus storage's remixes");
+	assert.equal(got.jobs.find((j) => j.id === P).doNotShip, true, 'a purged run stays marked');
+	assert.equal(got.cloud.ok, true);
+	assert.equal(store.data.get(SAVED).jobs.length, got.jobs.length);
+});
