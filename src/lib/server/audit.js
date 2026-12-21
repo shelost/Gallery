@@ -5,7 +5,7 @@ import { env } from '$env/dynamic/private';
 import { dev } from '$app/environment';
 import { BlobPreconditionFailedError, get, head, list, put } from '@vercel/blob';
 import { THUMB_WIDTHS, imageCache, thumbnail } from './thumbs.js';
-import { cloudGens } from './cloud-gens.js';
+import { cloudBoard } from './cloud-board.js';
 
 /*
  * The /carousel site (once /audit) is private: one shared password (AUDIT_PASSWORD, set in Vercel), kept as a
@@ -177,6 +177,9 @@ function cloud(path, init = {}) {
 	});
 }
 
+/* The board's /jobs and /gens, asked once for many requests (cloud-board.js). */
+const board = cloudBoard({ ask: (path) => cloud(path).catch(() => null), read: readStore, write: writeStore });
+
 /*
  * One file from the cloud's storage. The page asks for .jpg wherever the Mac recompressed a .png, but the
  * cloud keeps its pictures as it wrote them, so a .jpg it lacks is asked again as .png (a creator's
@@ -202,13 +205,11 @@ async function cloudFile(clean, headers) {
 /*
  * The finished carousels: the Mac's (_gens/state.json in Blob) and the cloud's, newest first. The cloud's come
  * from its job board, or while that is down from the last copy of its list or its storage (cloud-gens.js);
- * `cloud` says which, so the page can tell "new runs are paused" from "there are none".
+ * `cloud` says which, so the page can tell "new runs are paused" from "there are none". The board is asked
+ * at most once a minute per instance, however many pages load (cloud-board.js).
  */
 async function withCloudGens(headers) {
-	const [mac, fromCloud] = await Promise.all([
-		readStore('_gens/state.json').catch(() => ({})),
-		cloudGens({ ask: (path) => cloud(path).catch(() => null), read: readStore, write: writeStore })
-	]);
+	const [mac, fromCloud] = await Promise.all([readStore('_gens/state.json').catch(() => ({})), board.gens()]);
 	const jobs = [...(mac.jobs ?? []), ...fromCloud.jobs];
 	return new Response(JSON.stringify({ ...mac, jobs, cloud: fromCloud.cloud }), { headers });
 }
@@ -231,10 +232,14 @@ export async function profileGrids(handle) {
 	return [...new Set([...fromBlob, ...fromCloud].filter(ok))].sort();
 }
 
-/* What the cloud is doing: its requests, and today's spending against its cap. Null when it is off or down. */
+/*
+ * What the cloud is doing: its requests, and today's spending against its cap. Null when it is off, or down with
+ * no answer kept; `stale: true` when it is down and this is its last answer. Shared by every request on this
+ * instance for a few seconds (cloud-board.js), so the page's polls and the spend line don't each read the board.
+ */
 export async function readCloudQueue() {
 	if (!cloudOn()) return null;
-	return cloud('/jobs').then((r) => (r.ok ? r.json() : null), () => null);
+	return board.jobs();
 }
 
 /*
@@ -282,7 +287,10 @@ export async function addCloudJob(handle, prompt, visitor, series = null) {
 	}).catch(() => null);
 	if (!res) return { reason: 'offline' };
 	const body = await res.json().catch(() => ({}));
-	if (res.ok && body.item) return { item: body.item };
+	if (res.ok && body.item) {
+		board.jobsChanged();
+		return { item: body.item };
+	}
 	return { reason: body.reason ?? (res.status === 404 ? 'no-profile' : 'offline') };
 }
 export const cloudReady = cloudOn;
