@@ -116,7 +116,7 @@ await step('remix', async () => {
 		const figs = [...document.querySelectorAll('#view .rx .rx-car figure')];
 		return figs.length > 0 && figs.every((f) => f.querySelector('img')?.src.startsWith('blob:') && f.querySelector('img').naturalWidth > 0);
 	}, card, { timeout: 30000, polling: 250 });
-	for (const s of ['.rx-h .rx-pass', '.rx-h .rx-sug', '.rx-h .rx-pick', '.rx-h .rx-zip', '.rx-h .rx-dl', '.rx-said .rx-tx', '.rx-script .rx-sc']) if (!(await page.$(`${card} ${s}`))) fail('remix', `missing ${s}`);
+	for (const s of ['.rx-h .rx-sug', '.rx-h .rx-pick', '.rx-h .rx-zip', '.rx-h .rx-dl', '.rx-said .rx-tx', '.rx-script .rx-sc']) if (!(await page.$(`${card} ${s}`))) fail('remix', `missing ${s}`);
 	// The send set (Heewon, Dec 21): three remix slots and two original slots. One remix passed, so it fills the
 	// first; the slots nothing passing can fill say so, and nothing that failed stands in a slot.
 	const set = await page.$eval('#view .rx-g', (g) => ({
@@ -129,7 +129,7 @@ await step('remix', async () => {
 	if (set.slot !== 'Remix 1') fail('remix', `the remix stands in ${set.slot}`);
 	if (set.heads !== 'Remixes / Originals') fail('remix', `the send set reads ${set.heads}`);
 	if (set.empty !== '2 remix slots open. / 2 original slots open.') fail('remix', `open slots read ${set.empty}`);
-	if (set.picked !== '0 of 5 picked') fail('remix', `the creator reads ${set.picked}`);
+	if (set.picked) fail('remix', `the creator still counts picks: ${set.picked}`);
 	if (set.cands) fail('remix', 'Other candidates shows with nothing in it');
 	// The carousel leads its card, across the whole of it, four or five slides to a screen; the whole card fits
 	// one screen.
@@ -169,7 +169,7 @@ await step('remix', async () => {
 			carBoxed: cs(c.querySelector('.rx-carw')).backgroundColor !== 'rgba(0, 0, 0, 0)',
 		};
 	});
-	if (look.line !== 'rx-ti,rx-st,rx-sug,rx-acts') fail('remix', `the line under the carousel holds ${look.line}`);
+	if (look.line !== 'rx-ti,rx-sug,rx-acts') fail('remix', `the line under the carousel holds ${look.line}`);
 	if (look.acts !== 'rx-pick,rx-zip,rx-ln rx-dl') fail('remix', `its actions are ${look.acts}`);
 	if (look.shown) fail('remix', 'the reel or what was said shows outside Details');
 	if (look.video) fail('remix', 'the reel loads before its fold is opened');
@@ -179,7 +179,6 @@ await step('remix', async () => {
 	const picks = () => page.evaluate(() => fetch('/audit/picks', { cache: 'no-store' }).then((r) => r.json()));
 	await page.click(`${card} .rx-pick`);
 	await page.waitForSelector(`${card} .rx-sug.rx-mine`, { timeout: 10000 });
-	await page.waitForFunction(() => document.querySelector('#view .rx-gh small')?.textContent === '1 of 5 picked', null, { timeout: 10000 }).catch(() => fail('remix', "the creator doesn't count the pick"));
 	await page.waitForTimeout(500);
 	if (JSON.stringify((await picks())[HANDLE]) !== JSON.stringify({ remix: [`${HANDLE}/${GEN}`] })) fail('remix', `the pick was kept as ${JSON.stringify(await picks())}`);
 	await page.reload();
@@ -248,8 +247,8 @@ await step('remix', async () => {
 	if (!(await railEndInView(card))) fail('remix', "the carousel's last slide can't be reached with its arrows");
 });
 
-/* A remix that didn't pass: no slot shows it. The open slots say none has passed, and it waits, drawn smaller,
-   under Other candidates, which is shut and draws nothing until it's opened; its Details say what failed. */
+/* A remix that didn't pass: no slot shows it. The open slots say none is ready, and it waits, drawn smaller, under
+   Every other version, open from the start; nothing beside its title says pass or fail, its Details say what failed. */
 await step('remix-failed', async () => {
 	await page.route(QUALITY, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(failedVoice) }));
 	await page.route('**/audit/records', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ records: { [`${HANDLE}/${GEN}`]: failedVoice } }) }));
@@ -264,16 +263,19 @@ await step('remix-failed', async () => {
 	}));
 	if (set.inSlot) fail('remix-failed', 'a carousel that failed stands in a slot');
 	if (set.heads !== 'Remixes / Originals') fail('remix-failed', `the send set reads ${set.heads}`);
-	if (!/^3 remix slots open\. No remix of .+'s has passed all five of today's checks yet\./.test(set.empty)) fail('remix-failed', `the open slots read "${set.empty}"`);
-	if (set.cands !== 'Other candidates 1') fail('remix-failed', `the candidates read ${set.cands}`);
-	if (set.drawn) fail('remix-failed', 'the candidates are drawn while shut');
-	await page.click('#view .rx-cands-b');
+	if (!/^3 remix slots open\. No remix of .+'s is ready to send yet\./.test(set.empty)) fail('remix-failed', `the open slots read "${set.empty}"`);
+	if (set.cands !== 'Every other version 1') fail('remix-failed', `the other versions read ${set.cands}`);
+	if (!set.drawn) fail('remix-failed', 'the other versions are shut');
 	const card = `#view .rx-cands .rx.rx-c[data-job="${GEN}"]`;
-	await page.waitForSelector(`${card} .rx-car figure img[src^="blob:"]`, { timeout: 30000 });
+	await page.waitForFunction((sel) => {
+		const c = document.querySelector(sel);
+		c?.scrollIntoView({ block: 'center' });
+		return !!c?.querySelector('.rx-car figure img[src^="blob:"]');
+	}, card, { timeout: 30000, polling: 250 });
 	await page.waitForTimeout(500);
-	const c = await page.$eval(card, (c) => ({ visible: getComputedStyle(c).visibility === 'visible' && c.getBoundingClientRect().height > 0, fail: c.querySelector('.rx-fail')?.textContent, pick: c.querySelector('.rx-pick')?.className, slot: c.querySelector('.rx-slot')?.textContent }));
+	const c = await page.$eval(card, (c) => ({ visible: getComputedStyle(c).visibility === 'visible' && c.getBoundingClientRect().height > 0, said: c.querySelector('.rx-st')?.textContent.trim(), pick: c.querySelector('.rx-pick')?.className, slot: c.querySelector('.rx-slot')?.textContent }));
 	if (!c.visible) fail('remix-failed', "the candidates don't open");
-	if (c.fail !== "Didn't pass" || c.slot !== 'Remix' || c.pick !== 'rx-pick rx-pick-q') fail('remix-failed', `the candidate reads ${JSON.stringify(c)}`);
+	if (c.said || !/^Remix · \w{3} \d{1,2}$/.test(c.slot || '') || c.pick !== 'rx-pick rx-pick-q') fail('remix-failed', `the candidate reads ${JSON.stringify(c)}`);
 	// Its Details: Checks has a line per failed check saying what it found; the line opens to the findings.
 	const seen = (sel) => page.$eval(card, (c, sel) => { const el = c.querySelector(sel); if (!el) return false; const b = el.getBoundingClientRect(); return getComputedStyle(el).visibility === 'visible' && b.height > 0 && !!el.offsetParent && b.bottom <= el.closest('.rx-dd-i, .rx-det-i, .rx')?.getBoundingClientRect().bottom + 1; }, sel);
 	await page.click(`${card} .rx-dl`);
