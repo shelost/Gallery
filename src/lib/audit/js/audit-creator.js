@@ -105,6 +105,32 @@ function acctSeg(h, A) {
   return `<div class="seg seg-sm" id="acct-f" role="group" aria-label="Account">${[["", "All", total], ...accts.map((x) => [x, `@${x}`, n[x]])].map(([id, l, c]) => `<button type="button" class="${id === on ? "on" : ""}" data-acct="${esc(id)}" aria-pressed="${id === on}">${esc(l)} <small>${c}</small></button>`).join("")}</div>`;
 }
 
+/* When their posts come from more than one account (a creator with a second or third Instagram), each account is
+   its own series: how many posts, of what kind, how long and how often, read off the posts alone (no model). */
+const postAccounts = (h, A) => [...new Set(sortedPosts(A).map(([, p]) => acctOf(h, p)))];
+function acctBreakdown(h, A) {
+  const accts = postAccounts(h, A);
+  if (accts.length < 2) return "";
+  const all = sortedPosts(A);
+  const reelP = (p) => /reel|clip|video/i.test(p.kind || "");
+  const med = (xs) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const month = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const rows = accts.map((x) => {
+    const ps = all.filter(([, p]) => acctOf(h, p) === x).map(([, p]) => p);
+    const reels = ps.filter(reelP), cars = ps.filter((p) => !reelP(p) && p.slides.length > 1), singles = ps.length - cars.length - reels.length;
+    const ts = ps.map((p) => Date.parse(p.date)).filter(Number.isFinite).sort((a, b) => a - b);
+    const months = ts.length > 1 ? (ts[ts.length - 1] - ts[0]) / 2.63e9 : 0;
+    const words = ps.map((p) => (p.caption || "").trim().split(/\s+/).filter(Boolean).length);
+    const tags = ps.filter((p) => /#\w/.test(p.caption || "")).length;
+    const slides = med(cars.map((p) => p.slides.length));
+    return `<tr><td><a href="${esc(IG(x))}" target="_blank" rel="noreferrer">@${esc(x)}</a></td><td>${ps.length}</td><td>${cars.length}</td><td>${reels.length}</td><td>${singles}</td>
+      <td>${slides ?? "—"}</td><td>${ts.length ? `${esc(month(ts[0]))} – ${esc(month(ts[ts.length - 1]))}` : "—"}</td><td>${months >= 1 ? (ps.length / months).toFixed(1) : "—"}</td>
+      <td>${med(words) ?? "—"}</td><td>${ps.length ? Math.round((100 * tags) / ps.length) : 0}%</td></tr>`;
+  }).join("");
+  return `<section class="blk"><h2 id="acct-h" data-toc>Accounts</h2><p class="note">Each of their accounts as its own series, from its posts here.</p>
+    <div class="qr-tw"><table class="t"><thead><tr><th>Account</th><th>Posts</th><th>Carousels</th><th>Reels</th><th>Single</th><th>Slides (median)</th><th>Posted</th><th>Posts a month</th><th>Caption words (median)</th><th>With hashtags</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
 /* ---------- Series ----------
    The kinds of carousel a creator makes (<h>/series.json, from daydream's scripts/ovid-series.ts): each a name, what it is,
    its carousels and a cover for each. "other" holds what fits no series of three or more. */
@@ -147,11 +173,12 @@ function seriesSection(h, A) {
 function redrawPosts() {
   const tmp = document.createElement("div");
   tmp.innerHTML = thumbify(render());
-  for (const sel of ["#ex", "#ig-old", "#posts .count"]) {
+  for (const sel of ["#ex", "#ig-old", "#posts .count", "#tp-g", "#tp-h .count", "#tp-n"]) {
     const now = $(sel), next = $(sel, tmp);
     if (now && next) now.replaceWith(next);
   }
   for (const img of $$("#ex img[data-full], #ig-old img[data-full]")) if (img.complete && img.naturalWidth) img.classList.add("in");
+  if (state.view === "posts") tpAfter();
 }
 /* Picking in a picker glides its highlight over and redraws the list. */
 function pick(b, attr) {
@@ -185,6 +212,7 @@ function analysisPage(h, A, d) {
     <section class="blk"><h2 id="style" data-toc>Style</h2>${terse(styles(A, d))}</section>
     <section class="blk"><h2 id="voice-h" data-toc>Voice</h2>${voiceView(h)}</section>
     ${seriesSection(h, A)}
+    ${acctBreakdown(h, A)}
     <section class="blk"><h2 id="uses-h" data-toc>What Assembly uses</h2>${usesBento(h)}</section>
     <section class="blk"><h2 id="cov-h" data-toc>Coverage</h2>${coverageView(h)}</section>
     ${state.progress?.[h]?.steps ? `<section class="blk"><h2 id="prog-h" data-toc>Pipeline</h2><div class="prog" id="prog">${progressView(h)}</div></section>` : ""}

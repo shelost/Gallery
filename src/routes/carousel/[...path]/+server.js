@@ -15,7 +15,12 @@ const PAGE = pinAssets(page);
 
 const HTML = { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'private, no-store' };
 
-export function GET({ cookies }) {
+/* A creator's other accounts live on their one page now: an old address for one lands there, on that account. */
+const MERGED = { studywrana: 'ranastudies_', 'its.ranazaky': 'ranastudies_' };
+
+export function GET({ cookies, params }) {
+	const m = /^@([\w.]+)(\/.*)?$/.exec(params.path || '');
+	if (m && MERGED[m[1]]) redirect(308, `/carousel/@${MERGED[m[1]]}${m[2] || ''}?acct=${encodeURIComponent(m[1])}`);
 	if (allowed(cookies)) return new Response(PAGE, { headers: HTML });
 	return new Response(login(env.AUDIT_PASSWORD ? '' : 'This page isn’t set up yet.'), { status: 401, headers: HTML });
 }

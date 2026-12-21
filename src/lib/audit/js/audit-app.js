@@ -2,7 +2,7 @@
    Each page has its own address: /carousel/create, /carousel/@<creator>[/<view>] (analysis, library or sandbox),
    /carousel/remix, /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
    still work (audit-legacy.js). */
-const HANDLES = ["ranastudies_", "studywrana", "its.ranazaky", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee", "trainwithcharan", "miahniycole"];
+const HANDLES = ["ranastudies_", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee", "trainwithcharan", "miahniycole"];
 const REELS = ["parth_jairam.exe"];
 // The creators: these first, then anyone the pipeline reports on or the manifest lists (see load), so a new creator needs no code.
 const CREATORS = ["jayhoovy", ...HANDLES, ...REELS];
@@ -37,10 +37,14 @@ function canonical() {
   if (want !== location.pathname) history.replaceState(null, "", want + location.hash);
 }
 canonical();
+/* ?acct=<handle> opens a creator's page on one of their accounts (the server sends a merged account's old address here). */
+const ACCT_Q = new URLSearchParams(location.search).get("acct");
+if (ACCT_Q !== null) history.replaceState(null, "", location.pathname + location.hash);
 /* Names from creators' private data (accountsOf), remembered so the sidebar doesn't show a handle first on the next visit. */
 const NAMES_KEY = "carousel:names";
 const savedNames = () => { try { return JSON.parse(localStorage.getItem(NAMES_KEY)) || {}; } catch { return {}; } };
 const state = { ...route(), names: savedNames(), links: {}, acct: {}, series: {}, ser: {}, overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, jobEdits: {}, queue: [], avatars: { jayhoovy: true }, looks: {} };
+if (ACCT_Q && /^[\w.]{1,40}$/.test(ACCT_Q) && state.tab) state.acct[state.tab] = ACCT_Q;
 
 /* Anyone the pipeline has reported on, or the manifest lists, joins the creators. */
 function addCreators(progress, manifest) {
