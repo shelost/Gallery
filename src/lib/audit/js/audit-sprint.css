@@ -83,3 +83,9 @@
   .sp-row { grid-template-columns: 1fr; gap: 6px; }
   .sp-sec { margin-top: 44px; }
 }
+
+/* The rest of the sprint, under one quiet fold; its sections sit closer together inside it. */
+.sp-more { margin: 40px 0 0; max-width: 880px; font-size: var(--t-body); color: var(--ink2); }
+.sp-more > summary { font-size: var(--t-body); color: var(--ink2); }
+.sp-more .sp-sec { margin-top: 32px; }
+.sp-src .sp-tw { margin: 10px 0 0; }
