@@ -86,7 +86,7 @@ function spGoalStatus() {
 function spGoals() {
   return `<section class="sp-sec sp-ssg"><h2 data-toc>Super Specific Goals</h2>
     <div class="sp-goal" data-sp="ssg"><p class="sp-gk">Last week</p><p class="sp-big">Send the creators these newly improved carousels for feedback</p><p class="sp-gs">${spGoalStatus()}</p></div>
-    <div class="sp-goal"><p class="sp-gk">This week · suggested</p><p class="sp-big">Open carousel making to anyone, Midjourney-style</p><p class="sp-hs">A standalone page where anyone types a prompt and gets a carousel, without the password and without the sidebar; signing in turns the sidebar on. The page is built (<a href="/carousel/studio">Studio</a>, Gallery #106); it opens to visitors once its public switch is on.</p><p class="sp-gs">${spNum("In progress")}</p></div>
+    <div class="sp-goal"><p class="sp-gk">This week · suggested</p><p class="sp-big">Open carousel making to anyone, Midjourney-style</p><p class="sp-hs">A standalone <a href="/carousel/studio">Studio</a> page: no password, no sidebar. Built; opens to visitors once its public switch is on.</p><p class="sp-gs">${spNum("In progress")}</p></div>
   </section>`;
 }
 
@@ -101,10 +101,10 @@ function spCarousels(rows) {
   const depth = (s) => esc(s || "–");
   const table = `<div class="sp-tw"><table class="sp-t"><thead><tr><th></th><th>Carousels</th><th>Slides</th><th>Words on slides</th><th>Depth</th></tr></thead><tbody>${rows.map((c) => `<tr><th scope="row">${esc(spFirst(c.handle))}</th>${cell(spN(c.before.carousels), spN(c.now.carousels))}${cell(spN(c.before.slides), spN(c.now.slides))}${cell(spN(c.before.words), spN(c.now.words))}${cell(depth(c.before.level), depth(c.now.level))}</tr>`).join("")}</tbody></table></div>`;
   const when = rows.map((c) => `${esc(spFirst(c.handle))} ${esc(spDay(c.before.at))} → ${esc(spDay(c.now.at))}`).join(", ");
-  return `<section class="sp-sec"><h2 data-toc>Carousels each profile learned from</h2>
-    <p class="sp-lede">Before is each profile as it stood before this sprint's rebuild; now is today's. Their voice, look and layout are learned from these carousels.</p>
-    ${spKey}<div class="sp-chart">${bars}</div>${table}
-    ${spSource(`Each creator's voice profile counts its own sample (voice.json, <code>sample</code>). Before: the copy of the profile kept just before the rebuild; now: the live profile. Profiles made ${when}. Depth is the profile's own judgement of how much it had to learn from.`)}
+  /* The chart alone; the table and where the numbers come from fold under it (Heewon, Dec 21: simpler). */
+  return `<section class="sp-sec"><h2 data-toc>Carousels each voice learned from</h2>
+    ${spKey}<div class="sp-chart">${bars}</div>
+    <details class="sp-src"><summary>Numbers</summary>${table}<p>Each creator's voice profile counts its own sample (voice.json, <code>sample</code>). Before: the copy of the profile kept just before the rebuild; now: the live profile. Profiles made ${when}. Depth is the profile's own judgement of how much it had to learn from.</p></details>
   </section>`;
 }
 
@@ -180,17 +180,11 @@ function spReady() {
   const hs = rxCreators();
   const per = hs.map((h) => {
     const set = rxSet(h), r = rxPassing(set.remix.slots), o = rxPassing(set.original.slots);
-    const pool = [...set.remix.pool, ...set.original.pool];
-    return { h, r, o, old: pool.filter((j) => rxQ(j)?.passed && !rxOk(j)).length, origChecked: set.original.pool.filter((j) => rxQ(j)).length };
+    return { h, r, o };
   });
-  const cells = per.map((x) => `<li><span class="sp-rn">${avatarImg(x.h)}${esc(spFirst(x.h))}</span><b>${x.r + x.o} of 5</b><span class="sp-rd">${x.r} of 3 remixes · ${x.o} of 2 originals</span></li>`).join("");
-  const why = [];
-  if (t.waiting) why.push(`Still checking ${spN(t.waiting)} ${t.waiting === 1 ? "carousel" : "carousels"}, so this can still go up.`);
-  const old = spSum(per.map((x) => x.old));
-  if (old) why.push(`${spN(old)} ${old === 1 ? "carousel" : "carousels"} ${old === 1 ? "is" : "are"} being made again on today's checks, so slots will change tonight.`);
-  if (!t.waiting && per.every((x) => !x.origChecked)) why.push("None of the originals has been checked yet.");
+  const cells = per.map((x) => `<li><span class="sp-rn">${avatarImg(x.h)}${esc(spFirst(x.h))}</span><b>${x.r + x.o} of 5</b></li>`).join("");
   const answer = t.n === t.cap ? "Yes." : t.waiting ? "Not yet, still checking." : "Not yet.";
-  return `<div class="sp-ready"><p class="sp-q"><b>Do we have five for each creator? ${answer}</b> ${esc(why.join(" "))}</p><ul>${cells}</ul></div>`;
+  return `<div class="sp-ready"><p class="sp-q"><b>Five for each creator? ${answer}</b></p><ul>${cells}</ul></div>`;
 }
 
 /* The sprint's part of the page, above the send set. */
@@ -198,7 +192,9 @@ function sprintTop() {
   if (sp.doc === undefined) return `<p class="empty">Loading…</p>`;
   const rows = spRows();
   const missing = sp.doc === null ? `<p class="rx-down" role="status">Couldn't read the creators' profiles just now, so the training numbers are left out. Reload in a moment.</p>` : "";
-  return `${spHeads(rows)}${missing}${spGoals()}${spCarousels(rows)}${spElsewhere(rows)}${spLayout()}${spThenNow()}${spAlso()}`;
+  /* The rest of the sprint, folded shut: other platforms, the layout check, a carousel then and now, the speed fix. */
+  const more = `${spElsewhere(rows)}${spLayout()}${spThenNow()}${spAlso()}`.replace(/ data-toc/g, "");
+  return `${spHeads(rows)}${missing}${spGoals()}${spCarousels(rows)}<details class="sp-src sp-more"><summary>More from the sprint</summary>${more}</details>`;
 }
 function sprintAfter() {
   if (sp.doc === undefined) spLoad().then(() => state.tab === "remix" && draw(false, true));

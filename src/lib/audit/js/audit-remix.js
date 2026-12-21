@@ -638,13 +638,13 @@ const rxCreators = () => {
 /* The page: Sprint 1's summary and its before and afters (audit-sprint.js), then the send set. */
 function remixView() {
   const names = Object.keys(SP_LAYOUT).map(spFirst);
-  const top = `<div class="rx-top sp-top"><h1>Sprint 1</h1><p class="sub">What this sprint changed for ${esc(names.slice(0, -1).join(", "))} and ${esc(names.at(-1))}, before and after, then the five carousels to send each of them.</p></div>`;
+  const top = `<div class="rx-top sp-top"><h1>Sprint 1</h1><p class="sub">${esc(names.slice(0, -1).join(", "))} and ${esc(names.at(-1))}.</p></div>`;
   return `<section class="wide rx-page sp">${top}${sprintTop()}${sendSetView()}</section>`;
 }
 function sendSetView() {
   const all = rxReels();
   const down = rxBoardDown() ? `<p class="rx-down" role="status">New runs are paused while the cloud's job queue is down. These are the carousels already made.</p>` : "";
-  const head = `<div class="sp-send"><h2 class="sp-sh" data-toc>The send set</h2><p class="sub">Five carousels to send each creator: three remade from their reels, two of their own. A slot fills only with one ready to send, and a suggested one waits for your pick; nothing is sent from here.</p>${down}</div>`;
+  const head = `<div class="sp-send"><h2 class="sp-sh" data-toc>Carousels to send</h2><p class="sub">Three remixes and two originals each. Rate any of them 1 to 3; 3s rise to the top.</p>${down}</div>`;
   if (!all.length) {
     const why = !state.loaded && !state.gens ? "Loading…" : rxListKnown() ? "No carousels have been remade from a reel yet." : "Couldn't load the carousels right now. Try again in a moment.";
     return `${head}<p class="empty">${why}</p>`;
