@@ -1,7 +1,7 @@
 /* /carousel/remix: the carousel made from a reel, then the reel, each in a card of its own (Heewon, Dec 21:
    "simplify"). The carousel leads each card, across it and unboxed, four or five slides to a screen; under it its
-   title, whether it passed and a Details link; then only the reel, as a plain video, and what was said in it.
-   Everything else waits in Details. One size for body text, one for everything quieter. On a phone the two stack,
+   title, whether it passed, Download and a Details link; then only the reel, as a plain video, and three lines of
+   what was said in it. Everything else waits in Details, each part folded shut (Heewon: "way too much text"). One size for body text, one for everything quieter. On a phone the two stack,
    the carousel one slide to the card's width. */
 .rx-page { max-width: 1480px; margin: 0 auto; }
 .rx-top .sub { margin-top: 8px; }
@@ -46,7 +46,8 @@
 .rx-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink3); opacity: .3; transition: opacity var(--dur-1) ease, background-color var(--dur-1) ease; }
 .rx-dots i.on { background: var(--acc); opacity: 1; }
 
-/* Under it, one line: its title, whether it passed in a word, a link to an edit where there is one, and Details. */
+/* Under it, one line: its title, whether it passed in a word, a link to an edit where there is one, Download
+   and Details. */
 .rx-h { grid-area: head; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 14px 0 0; }
 .rx-t:empty { align-self: center; min-height: 1.25em; border-radius: var(--r-xs); background: var(--soft); width: 40%; }
 .rx-t { margin: 0; min-width: 0; font-size: var(--t-h2); line-height: 1.25; font-weight: 650; letter-spacing: -.02em; text-wrap: balance; }
@@ -57,7 +58,13 @@
 .rx-ln { padding: 0; border: 0; background: none; font: inherit; font-size: var(--t-cap); color: var(--ink2); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
 .rx-ln:hover { color: var(--ink); text-decoration-color: currentColor; }
 .rx-ln:focus-visible { outline: none; border-radius: 4px; box-shadow: var(--focus); }
-.rx-dl { margin-left: auto; }
+.rx-dl { flex: none; align-self: center; }
+/* Download: quiet, an icon and the word; while it builds, it says how far it has got and fills behind its label. */
+.rx-zip { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 6px; height: 28px; margin-left: auto; padding: 0 11px 0 9px; border: 1px solid var(--line); border-radius: 999px; background: linear-gradient(to right, var(--soft) var(--p), transparent 0) no-repeat; color: var(--ink); font: inherit; font-size: var(--t-cap); font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease; }
+.rx-zip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.rx-zip:hover { background-color: var(--soft); }
+.rx-zip.busy { cursor: progress; color: var(--ink2); }
+.rx-zip:focus-visible { outline: none; box-shadow: var(--focus); }
 
 /* Under the line, side by side and nothing else: the reel, as tall as the carousel's slides, and what was said. */
 .rx-bento { grid-area: bento; min-width: 0; display: grid; grid-template-columns: max-content minmax(0, 62ch); justify-content: start; gap: 0 32px; margin: 20px 0 0; }
@@ -87,27 +94,44 @@
 @keyframes rx-pulse { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .rx-run::before { animation: none; } }
 
-/* What was said: five lines fading out; a click opens Details, where it runs in full. */
+/* What was said: three lines fading out; a click or Enter opens the rest in place, eased, and closes it again. */
 .rx-tx { overflow: hidden; font-size: var(--t-body); line-height: 1.6; color: var(--ink); }
 .rx-tx p { margin: 0; }
 .rx-tx p + p { margin-top: 10px; }
-.rx-said .rx-tx { max-height: calc(1.6em * 5); cursor: pointer; }
-.rx-said .rx-tx.over { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4em), transparent); }
-.rx.det .rx-said .rx-tx { max-height: none; cursor: auto; -webkit-mask-image: none; mask-image: none; }
+.rx-said .rx-tx { max-height: calc(1.6em * 3); transition: max-height var(--dur-2) var(--ease); }
+.rx-said .rx-tx.over { cursor: pointer; }
+.rx-said .rx-tx.over:not(.open) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.6em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 1.6em), transparent); }
+.rx-said .rx-tx:focus-visible { outline: none; border-radius: var(--r-xs); box-shadow: var(--focus); }
 
-/* Details: the checks' findings, an edit's note, the words on the reel's screen, its caption, its moments, and
-   the carousel's words slide by slide (a column of their own). */
-.rx-det { grid-area: det; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: 24px 40px; margin: 24px 0 0; padding: 20px 0 0; border-top: 1px solid var(--line); }
-.rx-det[hidden] { display: none; }
-.rx-det > :not(.rx-words) { grid-column: 1; }
-.rx-xtra { display: contents; }
-.rx-words { grid-column: 2; grid-row: 1 / span 6; }
-.rx-dp:empty { display: none; }
+/* Details: a stack of folds, each a row with its name and a quiet count, shut until asked for: the checks (a line
+   per failed check, each its own fold), the carousel's words, the words on the reel's screen, its caption, its
+   moments and an edit's note. The stack, and each fold, open with a short eased height and fade that a second
+   click turns around midway (a grid row going 0fr to 1fr, so no height is measured). */
+.rx-det, .rx-dd-p { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows var(--dur-2) var(--ease), opacity var(--dur-2) var(--ease), visibility 0s var(--dur-2); }
+.rx-det-i, .rx-dd-i { min-height: 0; overflow: hidden; }
+.rx.det .rx-det, .rx-dd.open > .rx-dd-p { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
+.rx-det { grid-area: det; min-width: 0; }
+.rx-stack { max-width: 760px; margin-top: 18px; border-top: 1px solid var(--line); }
+.rx-dd[hidden] { display: none; }
+.rx-dd { border-bottom: 1px solid var(--line); }
+.rx-dd-b { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 2px; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--t-body); text-align: left; cursor: pointer; }
+.rx-dd-l { flex: 1; min-width: 0; }
+.rx-dd-m { flex: none; font-size: var(--t-cap); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.rx-dd-b svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ink3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-2) var(--ease); }
+.rx-dd.open > .rx-dd-b svg { transform: rotate(180deg); }
+.rx-dd-b:hover .rx-dd-l { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+.rx-dd-b:focus-visible { outline: none; border-radius: var(--r-xs); box-shadow: var(--focus); }
+.rx-dd-i > :first-child { margin-top: 2px; }
+.rx-dd-i > :last-child { margin-bottom: 14px; }
+/* A failed check's line inside Checks: one line, its findings folded under it. */
+.rx-dd-s { border-bottom: 0; }
+.rx-dd-s > .rx-dd-b { min-height: 32px; padding: 4px 2px; }
+.rx-dd-s .rx-dd-l b, .rx-ck b { font-weight: 600; }
+.rx-dd-s .rx-dd-i > :last-child { margin-bottom: 8px; }
+.rx-ck { margin: 0; padding: 6px 2px; font-size: var(--t-body); }
 .rx-sub, .rx-edn { margin: 0; font-size: var(--t-body); line-height: 1.6; color: var(--ink); white-space: pre-line; }
-.rx-qp { list-style: none; margin: 0; padding: 0; font-size: var(--t-body); line-height: 1.6; color: var(--ink); }
-.rx-qp > li + li { margin-top: 8px; }
-.rx-qp b { font-weight: 600; }
-.rx-qp ul { margin: 2px 0 0; padding-left: 18px; }
+.rx-qp { margin: 0; padding-left: 18px; font-size: var(--t-body); line-height: 1.6; color: var(--ink2); }
+.rx-qp > li + li { margin-top: 4px; }
 /* The reel's moments, in a row of stills one height, each time on its still; more than fit scroll. */
 .rx-mo-row { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
 .rx-fr { position: relative; flex: none; width: 64px; margin: 0; }
@@ -146,8 +170,6 @@
   .rx-vid .rx-emb { transform: translateX(-26px) scale(.503) translateY(-54px); }
   .rx-m { flex-direction: column; align-items: flex-start; gap: 2px; }
   .rx-m .rx-dot { display: none; }
-  .rx-said .rx-tx { max-height: calc(1.6em * 7); }
-  .rx-det { grid-template-columns: minmax(0, 1fr); }
-  .rx-det > *, .rx-words { grid-column: 1; grid-row: auto; }
+  .rx-zip { margin-left: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .rx-p, .rx-sc li, .rx-fi img, .rx-go, .rx-dots i, .rx-play { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rx-p, .rx-sc li, .rx-fi img, .rx-go, .rx-dots i, .rx-play, .rx-zip, .rx-said .rx-tx, .rx-det, .rx-dd-p, .rx-dd-b svg { transition: none; } }
