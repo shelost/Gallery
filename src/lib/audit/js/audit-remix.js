@@ -2,7 +2,7 @@
    Each card has the reel (Instagram's embed, its plays and the day it went up), what was said in it, the
    carousel's words slide by slide, and the carousel, drawn by the same renderer as Create. Grouped by creator,
    the groups and the cards in each ordered by plays, so the reels that did best come first.
-   Nothing of theirs is in this repo: the list is /gens, the reel and its transcript are the run's own
+   Nothing of theirs is in this repo: the list is /gens (or, while the cloud's job board is down, its last copy: cloud-gens.js), the reel and its transcript are the run's own
    source.json and the words are its carousel.json, all read at runtime behind the password.
    Each reel shows its newest carousel that passed, else its newest, with the engine's five checks on it (its quality.json: voice,
    coherence, layout, look, photos) and, where one failed, what it found. Reels kept off the page are listed
@@ -253,10 +253,19 @@ function rxPick(all) {
   return [...byReel.values()];
 }
 
+/* The cloud's job board is down (cloud-gens.js): its list is the last copy, or rebuilt from its storage, and
+   nothing new runs until it's back. One plain line says so, so the page never reads as everything gone. */
+const rxBoardDown = () => state.gens?.cloud?.ok === false;
+/* Whether "none" can be said: the list was read, and the cloud's part of it with it. */
+const rxListKnown = () => !!state.gens && !(rxBoardDown() && !state.gens.cloud.from);
 function remixView() {
   const all = rxReels();
-  if (!all.length) return `<h1>Remix</h1><p class="empty">${state.loaded || state.gens ? "No carousels have been remade from a reel yet." : "Loading…"}</p>`;
-  const top = `<div class="rx-top"><h1>Remix</h1><p class="sub">Each creator's best reels, remade as carousels in their style. The reel and what was said in it, beside the carousel and its words.</p></div>`;
+  if (!all.length) {
+    const why = !state.loaded && !state.gens ? "Loading…" : rxListKnown() ? "No carousels have been remade from a reel yet." : "Couldn't load the carousels right now. Try again in a moment.";
+    return `<h1>Remix</h1><p class="empty">${why}</p>`;
+  }
+  const down = rxBoardDown() ? `<p class="rx-down" role="status">New runs are paused while the cloud's job queue is down. These are the carousels already made.</p>` : "";
+  const top = `<div class="rx-top"><h1>Remix</h1><p class="sub">Each creator's best reels, remade as carousels in their style. The reel and what was said in it, beside the carousel and its words.</p>${down}</div>`;
   if (rx.rules === undefined) return `<section class="wide rx-page">${top}<p class="empty">Loading…</p></section>`;
   if (!rx.rules) return `<section class="wide rx-page">${top}<p class="empty">Couldn't load which reels to show. Try again in a moment.</p></section>`;
   /* Every run's record first: which one a reel shows depends on which passed. */
@@ -362,7 +371,7 @@ async function rxRefresh() {
   rx.busy = true;
   rx.genAt = Date.now();
   try {
-    const before = rxShownSig();
+    const before = rxShownSig(), wasDown = rxBoardDown();
     const gens = await getJson("_gens/state.json").catch(() => null);
     if (gens) { state.gens = gens; applyJobEdits(); }
     /* New runs' records, and the shown runs' again (a run can be graded again later). */
@@ -376,7 +385,8 @@ async function rxRefresh() {
     /* A reel come or gone changes the groups and their counts: the page is drawn again. */
     /* So does a reel that newly passed (or stopped passing): passes go first. */
     const passKey = (o) => Object.entries(o).map(([c, v]) => `${c}${rxPassed(v.j) ? "+" : ""}`).sort().join();
-    if (Object.keys(after).sort().join() !== Object.keys(before).sort().join() || passKey(after) !== passKey(before)) return draw(false, true);
+    /* And the board going down or coming back: the line saying new runs are paused comes or goes. */
+    if (Object.keys(after).sort().join() !== Object.keys(before).sort().join() || passKey(after) !== passKey(before) || wasDown !== rxBoardDown()) return draw(false, true);
     for (const [code, a] of Object.entries(after)) {
       if (before[code]?.sig === a.sig) continue;
       rx.upd[code] = Date.now();

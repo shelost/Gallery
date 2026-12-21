@@ -2,6 +2,7 @@
    carousel, the reel's words and the carousel's words fill the right; on a phone they stack, reel first. */
 .rx-page { max-width: 1480px; margin: 0 auto; }
 .rx-top .sub { margin-top: 8px; }
+.rx-down { margin: 12px 0 0; padding: 9px 12px; border-radius: var(--r-xs); background: var(--soft); color: var(--ink2); font-size: var(--t-small); line-height: 1.45; }
 .rx-bar { position: sticky; top: 56px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 20px 0 0; padding: 10px 0; background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border-bottom: 1px solid var(--line); }
 .rx-f { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
 .rx-p { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--soft); color: var(--ink2); font: inherit; font-size: 13px; cursor: pointer; transition: background-color var(--dur-1) ease, color var(--dur-1) ease; }

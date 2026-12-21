@@ -83,6 +83,29 @@ await step('remix', async () => {
 	for (const s of ['.rx-said .rx-tx', '.rx-script .rx-sc', '.rx-q .rx-pass']) if (!(await page.$(`#view .rx ${s}`))) fail('remix', `missing ${s}`);
 });
 
+/* The cloud's job board down (Dec 20: its Durable Object reads spent, /jobs and /gens 500 until midnight UTC).
+   The server then sends the last copy of the list marked { cloud: { ok: false } } (tests/cloud-gens.test.mjs);
+   the page keeps its cards and says new runs are paused. With no list at all it says it couldn't load, never
+   that no carousel was ever made. */
+const boardDown = (edit) => page.route('**/audit/files/_gens/state.json', async (route) => {
+	const res = await route.fetch();
+	route.fulfill({ response: res, json: edit(await res.json()) });
+});
+await step('remix-board-down', async () => {
+	await boardDown((s) => ({ ...s, cloud: { ok: false, from: 'saved', at: '2026-12-20T12:00:00Z' } }));
+	await page.goto(`${base}/carousel/remix`);
+	await page.waitForSelector(`#view .rx[data-job="${GEN}"]`, { timeout: 20000 });
+	if (!(await page.$('#view .rx-down'))) fail('remix-board-down', 'no line saying new runs are paused');
+	await page.unrouteAll();
+});
+await step('remix-list-unknown', async () => {
+	await boardDown(() => ({ jobs: [], cloud: { ok: false, from: null } }));
+	await page.goto(`${base}/carousel/remix`);
+	await page.waitForFunction(() => /Couldn.t load the carousels/.test(document.querySelector('#view')?.textContent || ''), null, { timeout: 20000 });
+	if (/No carousels have been remade/.test(await page.textContent('#view'))) fail('remix-list-unknown', 'an unread list shown as empty');
+	await page.unrouteAll();
+});
+
 await browser.close();
 if (failures.length) {
 	console.error(`Smoke test failed:\n${failures.map((f) => `  ${f}`).join('\n')}`);
