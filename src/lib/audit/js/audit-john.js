@@ -21,6 +21,7 @@ const PEOPLE = {
   bakingforbusiness: { name: "Amanda Schonberg", bio: "Baking for Business, bakery business mentor" },
   ranastudies_: { name: "Rana Zaky", bio: "UC Berkeley student, study motivation, building @youlearn.ai" },
   "parth_jairam.exe": { name: "Parth Jairam" },
+  akingforall: { name: "King for All 삼한왕검", bio: "Heewon's Korean mythology, Character of the Day posts from the story's own paintings" },
   trainwithcharan: { name: "Charan Singh", bio: "fitness coach and content creator on Stan, Hyrox and running" },
   miahniycole: { name: "Miah Niycole", bio: "filmmaker and photographer, travel and creator business" },
 };
