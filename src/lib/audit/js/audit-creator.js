@@ -177,8 +177,8 @@ function analysisPage(h, A, d) {
   if (!(h in (state.coverage ??= {}))) getJson(`${h}/coverage.json`).then((c) => { state.coverage[h] = c; if (cur.h === h && state.view === "analysis" && $("#cov")) $("#cov").outerHTML = coverageView(h); });
   voiceLoad(h);
   return `<div class="p-top">${hero(h)}${heroStats(h, A)}</div>
+    <section class="blk"><h2 id="cloud-h" data-toc>Word cloud</h2>${cloudView(h)}</section>
     <section class="blk"><h2 id="little-h" data-toc>The little things</h2>${littleView(h)}</section>
-    <section class="blk"><h2 id="cloud-h" data-toc>In their words</h2>${cloudView(h)}</section>
     <section class="blk"><h2 id="style" data-toc>Style</h2>${terse(styles(A, d))}</section>
     <section class="blk"><h2 id="voice-h" data-toc>Voice</h2>${voiceView(h)}</section>
     ${seriesSection(h, A)}
