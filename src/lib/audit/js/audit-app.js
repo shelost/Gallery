@@ -272,6 +272,9 @@ function draw(first, quiet) {
     const restore = quiet ? keepInputs() : null;
     v.innerHTML = html;
     v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "remix", "engine", "changelog", "quality"].includes(state.tab) ? state.tab : state.tab === "detext" ? "recycle" : "study";
+    // The page's CSS keys off body[data-view], not body:has(#view[data-view]): a :has() over the whole page made
+    // every element added anywhere (the editor adds hundreds as it measures words) restyle the page.
+    document.body.dataset.view = v.dataset.view;
     after();
     if (quiet) { restore(); scrollTo(0, y); return; }
     scrollTo(0, 0);
