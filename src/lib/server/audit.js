@@ -63,6 +63,7 @@ export async function file(path, opts = {}) {
 	const image = isImage(type);
 	const headers = { ...ROBOTS, 'cache-control': image ? imageCache(clean) : FRESH, 'content-type': type };
 	if (clean === '_gens/state.json' && cloudOn()) return withCloudGens(headers);
+	if (clean === 'remix/page.json') return remixRules(headers);
 	/* A cloud run's carousel as the engine made it, and the copy the editor saved over it, apart (`editedCopy`). */
 	const run = RUN_COPY.exec(clean);
 	if (run?.[2] === 'original') return cloudFile(`${run[1]}/carousel.json`, headers);
@@ -200,6 +201,52 @@ async function cloudFile(clean, headers) {
 	const got = await cloudGet(clean);
 	if (!got) return new Response('Not found', { status: 404 });
 	return new Response(got.res.body, { headers: got.type ? { ...headers, 'content-type': got.type } : headers });
+}
+
+/*
+ * One JSON file as the cloud keeps it: the creators' profiles are rebuilt there, a cloud run's records are written
+ * there, and Blob can hold an older copy of the same path. Only where the cloud says it hasn't got the file (a Mac
+ * sandbox run's), or is off (locally without its keys, the smoke test), the store's copy: Blob, or audit-data/
+ * locally. A cloud that doesn't answer in time gives null, never the older copy, so a stale profile is never
+ * shown as today's. One ask of each.
+ */
+export async function freshJson(path) {
+	const clean = normalize(path).replace(/^(\.\.(\/|$))+/, '');
+	if (!clean || clean.startsWith('/') || clean.includes('..')) return null;
+	if (cloudOn()) {
+		const url = `${env.AUDIT_WORKER_URL.replace(/\/$/, '')}/files/${clean.split('/').map(encodeURIComponent).join('/')}`;
+		const res = await fetch(url, { headers: { authorization: `Bearer ${env.AUDIT_WORKER_TOKEN}` }, signal: AbortSignal.timeout(20000) }).catch(() => null);
+		if (!res) return null;
+		if (res.ok) return res.json().catch(() => null);
+		if (res.status !== 404) return null;
+	}
+	const token = env.BLOB_READ_WRITE_TOKEN;
+	if (token) {
+		const blob = await get(`audit/${clean}`, { access: 'private', token, useCache: false }).catch(() => null);
+		return blob?.statusCode === 200 ? new Response(blob.stream).json().catch(() => null) : null;
+	}
+	const body = await readFile(join(process.cwd(), 'audit-data/files', clean)).catch(() => null);
+	if (!body) return null;
+	try { return JSON.parse(body.toString('utf8')); } catch { return null; }
+}
+
+/*
+ * The Remix page's rules (remix/page.json: { hide: [reel codes] }), from wherever they were written: the cloud's
+ * storage and Blob both, their hide lists joined, so a reel kept off the page in one is never shown for the
+ * other's older copy. Null when neither has them.
+ */
+async function remixRules(headers) {
+	const token = env.BLOB_READ_WRITE_TOKEN;
+	const [cloudCopy, storeCopy] = await Promise.all([
+		cloudGet('remix/page.json').then((g) => (g ? g.res.json() : null)).catch(() => null),
+		token
+			? get('audit/remix/page.json', { access: 'private', token, useCache: false }).then((b) => (b?.statusCode === 200 ? new Response(b.stream).json() : null)).catch(() => null)
+			: readFile(join(process.cwd(), 'audit-data/files/remix/page.json')).then((b) => JSON.parse(b.toString('utf8'))).catch(() => null)
+	]);
+	const copies = [cloudCopy, storeCopy].filter((c) => c && Array.isArray(c.hide));
+	if (!copies.length) return new Response('Not found', { status: 404 });
+	const hide = [...new Set(copies.flatMap((c) => c.hide.map(String)))];
+	return new Response(JSON.stringify({ ...copies[0], hide }), { headers });
 }
 
 /*

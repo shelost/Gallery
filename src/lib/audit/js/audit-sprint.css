@@ -1,0 +1,85 @@
+/* /carousel/sprint-1: Sprint 1's summary above the send set (audit-sprint.js). Calm: three numbers, then a few
+   plain charts, each a pair of thin bars per creator on one scale, before in grey (the reference) and now in the
+   page's one accent, each labelled at its end, and still (the page redraws as its records come in, so nothing
+   grows in); a table under the first for the exact counts. The then-and-now
+   carousels reuse the changelog's strips (.cl-ba, .cl-strip). */
+.sp .sp-top .sub { max-width: 62ch; }
+
+/* The summary: a few large sentences, each with its number in the accent's ink (the one colour on the page), and a
+   quiet line under it saying what it counts. */
+.sp-heads { display: grid; gap: 26px; margin: 36px 0 0; max-width: 880px; }
+.sp-big { margin: 0; font-size: clamp(26px, 3.2vw, 36px); line-height: 1.12; font-weight: 650; letter-spacing: -.03em; color: var(--ink); text-wrap: balance; }
+.sp-num { font-style: normal; color: var(--acc-ink); font-variant-numeric: tabular-nums; }
+.sp-hs { margin: 6px 0 0; max-width: 70ch; font-size: var(--t-body); line-height: 1.5; color: var(--ink2); }
+
+/* Super Specific Goals: the same big sentences, each under a small line saying which week it is. */
+.sp-ssg .sp-goal { margin: 22px 0 0; padding: 22px 0 0; border-top: 1px solid var(--line); }
+.sp-ssg h2 + .sp-goal { border-top: 0; padding-top: 0; }
+.sp-gk { margin: 0 0 6px; font-size: var(--t-small); color: var(--ink3); }
+.sp-gs { margin: 10px 0 0; font-size: var(--t-lede); font-weight: 600; color: var(--ink); }
+.sp-gs .sp-num { font-weight: 650; }
+
+.sp-sec { margin: 56px 0 0; max-width: 880px; }
+.sp-sec h2 { margin: 0; font-size: var(--t-h2); letter-spacing: -.02em; }
+.sp-lede { margin: 6px 0 0; max-width: 64ch; font-size: var(--t-body); line-height: 1.55; color: var(--ink2); }
+
+/* The key: two small swatches, set once above a chart. */
+.sp-key { display: flex; gap: 16px; margin: 18px 0 0; font-size: var(--t-cap); color: var(--ink2); }
+.sp-key span { display: inline-flex; align-items: center; gap: 6px; }
+.sp-key span::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--sp-c); }
+.sp-key .was, .sp-b.was { --sp-c: color-mix(in srgb, var(--ink3) 45%, transparent); }
+.sp-key .now, .sp-b.now { --sp-c: var(--acc); }
+
+.sp-chart { display: grid; gap: 14px; margin: 14px 0 0; }
+.sp-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 14px; }
+.sp-who { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--t-body); font-weight: 550; }
+.sp-who .av, .sp-who .av-txt { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; font-size: 10px; }
+.sp-bars { display: grid; gap: 2px; min-width: 0; }
+/* A bar: thin, square at its baseline and rounded at its end, its value just past it. */
+.sp-b { display: flex; align-items: center; gap: 8px; height: 16px; min-width: 0; }
+.sp-b i { flex: none; width: calc((100% - 88px) * var(--v, 0)); height: 10px; border-radius: 0 4px 4px 0; background: var(--sp-c); }
+.sp-b span { flex: none; font-size: var(--t-cap); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sp-b.now span { color: var(--ink); font-weight: 600; }
+.sp-by { margin: 4px 0 0; font-size: var(--t-cap); line-height: 1.45; color: var(--ink3); }
+
+.sp-tw { margin: 22px 0 0; overflow-x: auto; }
+.sp-t { width: 100%; border-collapse: collapse; font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+.sp-t th, .sp-t td { padding: 8px 12px 8px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.sp-t thead th { font-weight: 500; color: var(--ink3); font-size: var(--t-cap); }
+.sp-t tbody th { font-weight: 550; }
+.sp-t .was { color: var(--ink3); }
+
+.sp-src { margin: 14px 0 0; font-size: var(--t-cap); color: var(--ink3); }
+.sp-src summary { width: max-content; cursor: pointer; list-style: none; border-radius: var(--r-xs); }
+.sp-src summary::-webkit-details-marker { display: none; }
+.sp-src summary::after { content: " ›"; }
+.sp-src[open] summary::after { content: " ‹"; }
+.sp-src summary:focus-visible { outline: none; box-shadow: var(--focus); }
+.sp-src p { margin: 6px 0 0; max-width: 72ch; line-height: 1.5; }
+.sp-src code { font-size: inherit; }
+
+.sp-pills { margin: 16px 0 0; }
+.sp-tn .cl-ba { margin: 14px 0 0; }
+
+.sp-also { margin: 12px 0 0; padding: 0; list-style: none; font-size: var(--t-body); line-height: 1.55; color: var(--ink2); }
+.sp-also b { color: var(--ink); font-weight: 600; }
+.sp-cite { margin-left: 4px; font-size: var(--t-cap); color: var(--ink3); }
+
+/* The send set: its own heading after the sprint, and the answer to "do we have five for each?" */
+.sp-send { margin: 72px 0 0; padding: 28px 0 0; border-top: 1px solid var(--line); }
+.sp-sh { margin: 0; font-size: var(--t-h1); letter-spacing: -.03em; }
+.sp-send .sub { margin-top: 8px; }
+.sp-ready { margin: 20px 0 0; }
+.sp-q { margin: 0; max-width: 72ch; font-size: var(--t-body); line-height: 1.55; color: var(--ink2); }
+.sp-q b { color: var(--ink); font-weight: 600; }
+.sp-ready ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.sp-ready li { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--r-m); background: var(--soft); }
+.sp-rn { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-small); color: var(--ink2); }
+.sp-rn .av, .sp-rn .av-txt { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; font-size: 8px; }
+.sp-ready li b { font-size: var(--t-h2); font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sp-rd { font-size: var(--t-cap); color: var(--ink3); }
+
+@media (max-width: 640px) {
+  .sp-row { grid-template-columns: 1fr; gap: 6px; }
+  .sp-sec { margin-top: 44px; }
+}

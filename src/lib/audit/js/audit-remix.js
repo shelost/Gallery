@@ -1,4 +1,4 @@
-/* /carousel/remix: the send set. For each creator, five carousels to send them (Heewon, Dec 21): three remade
+/* /carousel/sprint-1 (once /carousel/remix), under Sprint 1's summary (audit-sprint.js): the send set. For each creator, five carousels to send them (Heewon, Dec 21): three remade
    from their own reels and two of their own (made from their profile in Create, not from a reel). Every one has to
    pass the engine's five checks (its quality.json: voice, coherence, layout, look, photos). Heewon picks each
    slot; until a slot is picked it shows the best carousel that passed, marked Suggested, and a slot nothing
@@ -49,53 +49,80 @@ function rxQuality(q) {
     checks[k] = { passed: c?.passed === true, problems: Array.isArray(c?.problems) ? c.problems.map(String) : [] };
   }
   /* A remix saved before runs measured contrast isn't failed for it: its card says so instead. */
-  return { passed: q.passed === true && RX_CHECKS.every(([k]) => checks[k].passed), checks, unmeasured: q.contrast === "not measured" };
+  return { passed: q.passed === true && RX_CHECKS.every(([k]) => checks[k].passed), checks, unmeasured: q.contrast === "not measured", version: Number(q.version) || 0 };
 }
+/* Today's gate: a pass counts for the send set only from this version of the checks on. v16 set remix words at their
+   reel's scale (daydream-svelte #472); v17 (#474) only added the checks for originals, remixes' unchanged. A pass on
+   an older gate is an old pass: the run is being made again, and its card says so. */
+const RX_GATE = 16;
+const rxCurrent = (q) => !!q && q.version >= RX_GATE;
 /* A creator's originals: the carousels made for them that weren't remade from a reel (Create and the sandbox).
    Only for the creators with a send set, the ones with remixes. */
 const rxOrigs = () => {
   const hs = new Set(rxReels().map((j) => j.handle));
   return (state.gens?.jobs || []).filter((j) => (!j.status || j.status === "done") && !j.remix && j.carousel && hs.has(j.handle));
 };
-/* Each run's record, six at a time; true when one changed. Only the cloud engine keeps records, so an original the
-   Mac's sandbox made has none to ask for. */
-async function rxGrade(list) {
-  const next = list.slice();
+/* Each run's record, read by the server in lots (/audit/records: one request for fifty, read side by side and kept
+   a minute there), three lots at a time; `onLot` after each lot that changed something, so the page fills in as
+   they come. True when one changed. Every original is asked too, wherever it was made: originals are graded since
+   daydream-svelte #474. A lot the server can't answer is asked record by record, as the page used to. */
+const RX_LOT = 50;
+async function rxGrade(list, onLot) {
+  const lots = [];
+  for (let i = 0; i < list.length; i += RX_LOT) lots.push(list.slice(i, i + RX_LOT));
   let changed = false;
+  const set = (j, raw) => {
+    const q = rxQuality(raw);
+    if (JSON.stringify(q) === JSON.stringify(rx.q[rxKey(j)])) return false;
+    rx.q[rxKey(j)] = q;
+    return true;
+  };
   const one = async () => {
-    for (let j; (j = next.shift()); ) {
-      const q = !j.remix && j.from !== "cloud" ? null : rxQuality(await getJson(`${j.handle}/gens/${j.id}/quality.json`).catch(() => null));
-      if (JSON.stringify(q) !== JSON.stringify(rx.q[rxKey(j)])) changed = true;
-      rx.q[rxKey(j)] = q;
+    for (let lot; (lot = lots.shift()); ) {
+      const got = await fetch("/audit/records", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ keys: lot.map(rxKey) }) })
+        .then((r) => (r.ok ? r.json() : null), () => null);
+      let moved = false;
+      for (const j of lot) {
+        const raw = got?.records ? got.records[rxKey(j)] : await getJson(`${j.handle}/gens/${j.id}/quality.json`).catch(() => null);
+        if (set(j, raw)) moved = true;
+      }
+      if (moved) { changed = true; onLot?.(); }
     }
   };
-  await Promise.all(Array.from({ length: 6 }, one));
+  await Promise.all(Array.from({ length: 3 }, one));
   return changed;
 }
-/* Every remix's record, then every original's; the page draws again once each lot is in. A run can be graded again
-   later (a newer quality gate re-checks old runs), so with `again` the remixes' records are read afresh (and an
-   original's, if it had one), the old ones standing meanwhile, and the page draws again only if one changed: which
-   run a reel shows, and what a slot suggests, can turn on it. An original with no record is asked once a visit:
-   the checks run only on remixes so far, and asking each again would be a hundred misses a minute. */
+/* The page's rules and the picks, and beside them every remix's record, then every original's. The send set is
+   drawn as soon as the rules and picks are in, and fills in as each lot of records lands: a run whose record hasn't
+   come yet is never shown as passing or suggested (rxOk). Remixes come first, the most played reels first, since
+   those are the ones the slots suggest. A run can be graded again later (a newer gate re-checks old runs), so with
+   `again` the remixes' records are read afresh (and an original's, if it had one), the old ones standing
+   meanwhile, and the page draws again only if one changed. An original with no record is asked once a visit:
+   asking each again would be a hundred misses a minute. */
 async function rxLoadQuality(again = false) {
+  const lot = () => { if (state.tab === "remix" && rx.rules) rxRedraw(); };
+  let rules = null;
   if (rx.rules === undefined && !rx.rulesAsked) {
     rx.rulesAsked = true;
-    const [r, p] = await Promise.all([
+    rules = Promise.all([
       getJson("remix/page.json").catch(() => null),
       fetch("/audit/picks", { cache: "no-store" }).then((x) => (x.ok ? x.json() : null), () => null),
-    ]);
-    rx.rules = r && Array.isArray(r.hide) ? { hide: new Set(r.hide.map(String)) } : null;
-    rx.picks = p && typeof p === "object" ? p : null;
-    if (state.tab === "remix") draw(false, true);
+    ]).then(([r, p]) => {
+      rx.rules = r && Array.isArray(r.hide) ? { hide: new Set(r.hide.map(String)) } : null;
+      rx.picks = p && typeof p === "object" ? p : null;
+      if (state.tab === "remix") draw(false, true);
+    });
   }
   const due = (j) => !(rxKey(j) in rx.qAsked) || (again && (j.remix || rx.q[rxKey(j)]));
   rx.qAt = Date.now();
-  for (const list of [rxReels().filter(due), rxOrigs().filter(due)]) {
-    if (!list.length) continue;
-    for (const j of list) rx.qAsked[rxKey(j)] = true;
-    const changed = await rxGrade(list);
-    if ((changed || !again) && state.tab === "remix") rxRedraw();
-  }
+  const grade = (async () => {
+    for (const list of [rxReels().filter(due).sort((x, y) => rxPlays(y) - rxPlays(x)), rxOrigs().filter(due)]) {
+      if (!list.length) continue;
+      for (const j of list) rx.qAsked[rxKey(j)] = true;
+      if (await rxGrade(list, again ? null : lot) && again) lot();
+    }
+  })();
+  await Promise.all([rules, grade]);
 }
 /* Back on the page after a while (another tab, another page of the site): the records are read again. */
 const RX_STALE = 60e3;
@@ -259,8 +286,9 @@ function rxExtras(card, j) {
    before the checks). Which checks failed and what they found are in Details. */
 function rxState(j) {
   const q = rxShownQ(j);
-  if (q === null) return `<span class="rx-nc" title="The five checks haven't run on this carousel">Not checked</span>`;
+  if (q === null) return `<span class="rx-nc" title="The five checks haven't run on this carousel">Not checked yet</span>`;
   if (!q) return "";
+  if (q.passed && !rxCurrent(q)) return `<span class="rx-nc" title="It passed an older version of the checks and is being made again on today's">Passed an older check</span>`;
   if (q.passed) return `<span class="rx-pass">Passed</span>`;
   const failed = RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([, label]) => label);
   return failed.length ? `<span class="rx-fail" title="${esc(`Didn't pass: ${failed.join(", ")}`)}">Didn't pass</span>` : "";
@@ -324,13 +352,13 @@ const RX_FOUND = {
 };
 function rxChecksMeta(j) {
   const q = rxShownQ(j);
-  if (q === null) return "Not checked";
-  if (!q || q.passed) return "";
+  if (q === null) return "Not checked yet";
+  if (!q || q.passed) return q?.passed && !rxCurrent(q) ? "Passed an older check" : "";
   return `${RX_CHECKS.filter(([k]) => !q.checks[k].passed).length} of ${RX_CHECKS.length} failed`;
 }
 function rxChecks(j) {
   const q = rxShownQ(j);
-  if (q === null) return `<p class="rx-wait">${j.remix ? "Made before the quality checks." : "The five checks run only on remixes so far, so this one hasn't been checked."}</p>`;
+  if (q === null) return `<p class="rx-wait">${j.remix ? "Made before the quality checks." : "Not checked yet."}</p>`;
   if (!q || q.passed) return "";
   return RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([k, label]) => {
     const ps = q.checks[k].problems;
@@ -444,7 +472,7 @@ function rxPick(all) {
   for (const j of all.slice().sort((a, b) => madeAt(b) - madeAt(a))) {
     if (rx.rules.hide.has(rxCode(j.remix.url))) continue;
     const had = byReel.get(j.remix.url);
-    if (!had || (rxQ(j)?.passed === true && rxQ(had)?.passed !== true)) byReel.set(j.remix.url, j);
+    if (!had || (rxOk(j) && !rxOk(had))) byReel.set(j.remix.url, j);
   }
   return [...byReel.values()];
 }
@@ -456,7 +484,8 @@ const rxBoardDown = () => state.gens?.cloud?.ok === false;
 const rxListKnown = () => !!state.gens && !(rxBoardDown() && !state.gens.cloud.from);
 
 /* ---------- The send set ---------- */
-const rxOk = (j) => rxQ(j)?.passed === true;
+/* Passed all five on today's gate: a record still loading (undefined), none (null) and an old pass never count. */
+const rxOk = (j) => rxQ(j)?.passed === true && rxCurrent(rxQ(j));
 const rxHidden = (j) => !!j.remix && rx.rules.hide.has(rxCode(j.remix.url));
 const rxFirst = (h) => String(nameOf(h)).replace(/^@/, "").split(" ")[0];
 /* One creator's five slots and the rest. Each kind's slots hold, in order, what Heewon picked for them (a pick
@@ -497,7 +526,7 @@ const rxPicked = (set) => [...set.remix.slots, ...set.original.slots].filter((x)
 const rxPassing = (slots) => slots.filter((x) => x && rxOk(x.j)).length;
 /* What decides how a creator's part of the page looks, so a refresh redraws only a creator whose part changed. */
 function rxGroupSig(h) {
-  const set = rxSet(h), q = (j) => { const r = rxQ(j); return r === undefined ? "?" : r === null ? "-" : r.passed ? "+" : "x"; };
+  const set = rxSet(h), q = (j) => { const r = rxQ(j); return r === undefined ? "?" : r === null ? "-" : rxOk(j) ? "+" : r.passed ? "o" : "x"; };
   const slot = (x) => (x ? `${rxKey(x.j)}${x.how[0]}${q(x.j)}` : "_");
   return [...set.remix.slots.map(slot), ...set.original.slots.map(slot), "|", ...set.cands.map((j) => `${rxKey(j)}${q(j)}`), rx.cands[h] ? "o" : "", rx.candsAll[h] ? "a" : "", rx.pickErr[h] || "", rx.picks === null ? "n" : ""].join(" ");
 }
@@ -508,10 +537,11 @@ function rxEmpty(h, kind, n, set) {
   const pool = set[kind].pool, left = set.cands.filter((j) => rxKind(j) === kind).length;
   const open = n === 1 ? `1 ${one} slot open.` : `${n} ${one} slots open.`;
   let why;
-  if (kind === "original" && pool.some((j) => rxQ(j) === undefined)) why = "Checking the originals…";
-  else if (kind === "original" && pool.length && pool.every((j) => rxQ(j) === null)) why = `The five checks run only on remixes so far, so none of ${first}'s ${pool.length} ${pool.length === 1 ? "original has" : "originals have"} been checked.`;
+  const old = pool.filter((j) => rxQ(j)?.passed && !rxOk(j)).length;
+  if (pool.some((j) => rxQ(j) === undefined)) why = `Checking ${first}'s ${plural_}…`;
+  else if (pool.length && pool.every((j) => rxQ(j) === null)) why = `None of ${first}'s ${pool.length} ${pool.length === 1 ? plural_.replace(/s$/, "") : plural_} has been checked yet.`;
   else if (!pool.length) why = `${first} has no ${plural_} yet.`;
-  else why = `No ${n < set[kind].slots.length ? "other " : ""}${one} of ${first}'s has passed all five checks yet.`;
+  else why = `No ${n < set[kind].slots.length ? "other " : ""}${one} of ${first}'s has passed all five of today's checks yet.${old ? ` ${old} passed an older check and ${old === 1 ? "is" : "are"} being made again.` : ""}`;
   const more = left ? `<button type="button" class="rx-ln" data-rx="cands-go">${left} ${left === 1 ? "candidate" : "candidates"} below</button>` : "";
   return `<div class="rx-empty"><p><b>${open}</b> ${why}</p>${more}</div>`;
 }
@@ -524,8 +554,8 @@ function rxSection(h, kind, set) {
     while (i < cap && !slots[i]) { n++; i++; }
     out.push(rxEmpty(h, kind, n, set));
   }
-  const passing = rxPassing(slots);
-  return `<section class="rx-sec"><h3 class="rx-sh">${RX_KIND[kind][1].replace(/^./, (c) => c.toUpperCase())} <span>${passing} of ${cap} passing</span></h3>${out.join("")}</section>`;
+  /* Just the kind: how many pass is said once, over the send set, not on every heading (Heewon, Dec 21). */
+  return `<section class="rx-sec"><h3 class="rx-sh">${RX_KIND[kind][1].replace(/^./, (c) => c.toUpperCase())}</h3>${out.join("")}</section>`;
 }
 /* Everything else of theirs, folded shut; its cards are drawn only once it's opened, eight at first. */
 const RX_CANDS = 8;
@@ -534,7 +564,7 @@ function rxCands(h, set) {
   if (!list.length) return "";
   const open = !!rx.cands[h];
   const body = open ? rxCandsBody(h, set) : "";
-  return `<section class="rx-cands${open ? " open" : ""}"><button type="button" class="rx-cands-b" data-rx="cands" aria-expanded="${open}"><span class="rx-dd-l">Other candidates</span><span class="rx-dd-m">${list.length}${ok ? ` · ${ok} passing` : ""}</span>${RX_CHEV_D}</button><div class="rx-cands-p"><div class="rx-cands-i">${body}</div></div></section>`;
+  return `<section class="rx-cands${open ? " open" : ""}"><button type="button" class="rx-cands-b" data-rx="cands" aria-expanded="${open}"><span class="rx-dd-l">Other candidates</span><span class="rx-dd-m">${list.length}</span>${RX_CHEV_D}</button><div class="rx-cands-p"><div class="rx-cands-i">${body}</div></div></section>`;
 }
 function rxCandsBody(h, set) {
   const list = set.cands, shown = rx.candsAll[h] ? list : list.slice(0, RX_CANDS);
@@ -591,6 +621,7 @@ function rxRedraw() {
   for (const h of rxCreators()) rxPaint(h);
   rxPills();
   rxMarks();
+  sprintRefresh();
 }
 
 /* John's first (Heewon, Dec 20), then the rest by their best reel's plays. */
@@ -599,27 +630,29 @@ const rxCreators = () => {
   for (const j of rxReels()) if (!rxHidden(j)) best.set(j.handle, Math.max(best.get(j.handle) ?? -1, rxPlays(j)));
   return [...best.keys()].sort((a, b) => (b === RX_FIRST) - (a === RX_FIRST) || best.get(b) - best.get(a));
 };
+/* The page: Sprint 1's summary and its before and afters (audit-sprint.js), then the send set. */
 function remixView() {
+  const names = Object.keys(SP_LAYOUT).map(spFirst);
+  const top = `<div class="rx-top sp-top"><h1>Sprint 1</h1><p class="sub">What this sprint changed for ${esc(names.slice(0, -1).join(", "))} and ${esc(names.at(-1))}, before and after, then the five carousels to send each of them.</p></div>`;
+  return `<section class="wide rx-page sp">${top}${sprintTop()}${sendSetView()}</section>`;
+}
+function sendSetView() {
   const all = rxReels();
+  const down = rxBoardDown() ? `<p class="rx-down" role="status">New runs are paused while the cloud's job queue is down. These are the carousels already made.</p>` : "";
+  const head = `<div class="sp-send"><h2 class="sp-sh" data-toc>The send set</h2><p class="sub">Five carousels to send each creator: three remade from their reels, two of their own. Each has to pass all five checks. A suggested one waits for your pick; nothing is sent from here.</p>${down}</div>`;
   if (!all.length) {
     const why = !state.loaded && !state.gens ? "Loading…" : rxListKnown() ? "No carousels have been remade from a reel yet." : "Couldn't load the carousels right now. Try again in a moment.";
-    return `<h1>Remix</h1><p class="empty">${why}</p>`;
+    return `${head}<p class="empty">${why}</p>`;
   }
-  const down = rxBoardDown() ? `<p class="rx-down" role="status">New runs are paused while the cloud's job queue is down. These are the carousels already made.</p>` : "";
-  const top = `<div class="rx-top"><h1>Remix</h1><p class="sub">Five carousels to send each creator: three remade from their reels, two of their own. Each has to pass all five checks. A suggested one waits for your pick; nothing is sent from here.</p>${down}</div>`;
-  if (rx.rules === undefined || rx.picks === undefined) return `<section class="wide rx-page">${top}<p class="empty">Loading…</p></section>`;
-  if (!rx.rules) return `<section class="wide rx-page">${top}<p class="empty">Couldn't load which reels to show. Try again in a moment.</p></section>`;
-  /* Every remix's record first: which one a reel shows, and which a slot suggests, depends on which passed. */
-  if (all.some((j) => !rxHidden(j) && rxQ(j) === undefined)) return `<section class="wide rx-page">${top}<p class="empty">Checking each carousel…</p></section>`;
+  if (rx.rules === undefined || rx.picks === undefined) return `${head}<p class="empty">Loading…</p>`;
+  if (!rx.rules) return `${head}<p class="empty">Couldn't load which reels to show. Try again in a moment.</p>`;
   const hs = rxCreators();
   if (rx.who && !hs.includes(rx.who)) rx.who = "";
   const noPicks = rx.picks === null ? `<p class="rx-down" role="status">Couldn't load your picks, so these are only suggestions for now. Reload in a moment to pick.</p>` : "";
   const pill = (h, label, count) => `<button type="button" class="rx-p${rx.who === h ? " on" : ""}" data-rx="who" data-who="${esc(h)}" aria-pressed="${rx.who === h}">${label}${count}</button>`;
-  return `<section class="wide rx-page">
-    ${top}${noPicks}
+  return `${head}${spReady()}${noPicks}
     <div class="rx-bar"><div class="rx-f" role="group" aria-label="Creator">${pill("", "All", "")}${hs.map((h) => pill(h, `${avatarImg(h)}${esc(nameOf(h))}`, `<span title="Picked">${rxPicked(rxSet(h))}/5</span>`)).join("")}</div></div>
-    ${hs.length ? hs.map(rxGroup).join("") : `<p class="empty">No carousels to show yet.</p>`}
-  </section>`;
+    ${hs.length ? hs.map(rxGroup).join("") : `<p class="empty">No carousels to show yet.</p>`}`;
 }
 
 /* Fills a card once its reel and its draft are in: the slides, the script and the words. */
@@ -773,6 +806,7 @@ async function rxSavePicks(h, kind, keys) {
   }
   rxPaint(h);
   rxPills();
+  sprintRefresh();
 }
 /* Pick into slot i (a suggested slot's own), or into the first slot not yet picked; unpick slot i. */
 function rxPickAt(h, kind, i, key) {
@@ -785,6 +819,7 @@ function rxPickAt(h, kind, i, key) {
 }
 
 function remixAfter() {
+  sprintAfter();
   rxLoadQuality();
   rxFreshen();
   if (!rx.genAt) rx.genAt = Date.now();
