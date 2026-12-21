@@ -166,8 +166,8 @@ function rxCard(j) {
     plays >= 0 ? `<b>${shortCount(plays)}</b> plays` : "",
     when ? `Posted ${esc(dayOf(when))}` : "",
     `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open reel ↗</a>`,
-  ].filter(Boolean).join(`<i class="rx-dot"></i>`);
-  return `<article class="mj-row rx" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" id="rx-${esc(fid(rxKey(j)))}">
+  ].filter(Boolean).join(`<i class="rx-dot"></i>`) + `<span class="rx-live">${rxLiveMark(code)}</span>`;
+  return `<article class="mj-row rx" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-reel="${esc(code)}" id="rx-${esc(fid(rxKey(j)))}">
     <div class="rx-reel">${code ? `<iframe src="https://www.instagram.com/reel/${esc(code)}/embed/" title="The reel on Instagram" loading="lazy" scrolling="no" allowtransparency="true" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : ""}</div>
     <header class="rx-h">${rxFailNote(j)}<h3 class="rx-t">${rxKey(j) in drafts ? esc(cover || cap1(rx.src[rxKey(j)]?.caption?.split("\n")[0] || "") || "Carousel") : ""}</h3>
       <p class="rx-m">${meta}</p>${rxChecks(j)}</header>
@@ -253,9 +253,82 @@ function rxClamp(card) {
 const rxSeen = new IntersectionObserver((es) => {
   for (const e of es) if (e.isIntersecting) { rxSeen.unobserve(e.target); rxFill(e.target); }
 }, { rootMargin: "600px" });
+/* ---------- Live: new runs and grades come in while the page is open ----------
+   The page polls the queue every few seconds already (livePoll). On Remix, a reel whose remake is queued or
+   running says "Re-running…" (a queued job's reel is its source.json, written before it runs); once a minute,
+   or as soon as a run finishes, the finished runs and their quality records are read again. A reel whose shown
+   run changes, or whose shown run is graded again, has only its own card drawn again, marked "Updated". */
+Object.assign(rx, { run: {}, srcOf: {}, genAt: 0, upd: {} });
+const RX_POLL = 60e3;
+function rxLiveMark(code) {
+  if (rx.run[code]) return `<span class="rx-run">${rx.run[code] === "running" ? "Re-running…" : "Queued to re-run"}</span>`;
+  const at = rx.upd[code];
+  return at ? `<span class="rx-upd" title="This card changed while the page was open">Updated ${new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>` : "";
+}
+function rxMarks() {
+  for (const card of $$("#view .rx[data-reel]")) {
+    const slot = $(".rx-live", card), html = rxLiveMark(card.dataset.reel);
+    if (slot && slot.innerHTML !== html) slot.innerHTML = html;
+  }
+}
+/* Which run each reel shows, and what decides it: the run and its record. */
+function rxShownSig() {
+  const out = {};
+  for (const j of rxPick(rxReels())) out[rxCode(j.remix.url)] = { j, sig: `${j.id} ${JSON.stringify(rxQ(j) ?? null)}` };
+  return out;
+}
+async function rxLive(prevQ) {
+  if (state.tab !== "remix" || !rx.rules || document.hidden) return;
+  const items = (state.queue || []).filter((x) => x.remix);
+  const live = items.filter((x) => x.status !== "done" && x.status !== "failed");
+  await Promise.all(live.filter((x) => !rx.srcOf[x.id]).map((x) => getJson(`${x.handle}/gens/${x.id}/source.json`).then((s) => { const c = rxCode(s?.url); if (c) rx.srcOf[x.id] = c; }, () => {})));
+  const run = {};
+  for (const x of live) if (rx.srcOf[x.id]) run[rx.srcOf[x.id]] = run[rx.srcOf[x.id]] === "running" ? "running" : x.status;
+  const runChanged = JSON.stringify(run) !== JSON.stringify(rx.run);
+  rx.run = run;
+  const finished = items.some((x) => x.status === "done" && prevQ?.some((y) => y.id === x.id && y.status !== "done"));
+  if (finished || Date.now() - rx.genAt > RX_POLL) return rxRefresh();
+  if (runChanged) rxMarks();
+}
+async function rxRefresh() {
+  if (rx.busy) return;
+  rx.busy = true;
+  rx.genAt = Date.now();
+  try {
+    const before = rxShownSig();
+    const gens = await getJson("_gens/state.json").catch(() => null);
+    if (gens) { state.gens = gens; applyJobEdits(); }
+    /* New runs' records, and the shown runs' again (a run can be graded again later). */
+    const shown = new Set(Object.values(before).map((v) => rxKey(v.j)));
+    const next = rxReels().filter((j) => !(rxKey(j) in rx.qAsked) || shown.has(rxKey(j)));
+    for (const j of next) rx.qAsked[rxKey(j)] = true;
+    const one = async () => { for (let j; (j = next.shift()); ) rx.q[rxKey(j)] = rxQuality(await getJson(`${j.handle}/gens/${j.id}/quality.json`).catch(() => null)); };
+    await Promise.all(Array.from({ length: 6 }, one));
+    if (state.tab !== "remix") return;
+    const after = rxShownSig();
+    /* A reel come or gone changes the groups and their counts: the page is drawn again. */
+    if (Object.keys(after).sort().join() !== Object.keys(before).sort().join()) return draw(false, true);
+    for (const [code, a] of Object.entries(after)) {
+      if (before[code]?.sig === a.sig) continue;
+      rx.upd[code] = Date.now();
+      const old = $(`#view .rx[data-reel="${CSS.escape(code)}"]`);
+      if (!old) continue;
+      const t = document.createElement("template");
+      t.innerHTML = thumbify(rxCard(a.j)).trim();
+      const card = t.content.firstElementChild;
+      old.replaceWith(card);
+      rxSeen.observe(card);
+    }
+    rxMarks();
+  } finally {
+    rx.busy = false;
+  }
+}
+
 function remixAfter() {
   rxLoadQuality();
   rxFreshen();
+  if (!rx.genAt) rx.genAt = Date.now();
   for (const card of $$("#view .rx[data-job]")) rxSeen.observe(card);
 }
 

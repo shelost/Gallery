@@ -40,6 +40,14 @@
 .rx-m b { color: var(--ink); font-weight: 600; }
 .rx-m a { color: var(--ink2); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
 .rx-m a:hover { color: var(--ink); text-decoration-color: currentColor; }
+/* A reel being remade right now, or a card that changed while the page was open. */
+.rx-live:empty { display: none; }
+.rx-live { display: inline-flex; margin-left: 2px; }
+.rx-run, .rx-upd { display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--soft); font-size: var(--t-cap); color: var(--ink2); }
+.rx-run::before, .rx-upd::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); }
+.rx-run::before { animation: rx-pulse 1.4s ease-in-out infinite; }
+@keyframes rx-pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .rx-run::before { animation: none; } }
 .rx-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink3); opacity: .6; }
 /* The five checks: a mark for each, and what the failed ones found. */
 .rx-q { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; font-size: var(--t-cap); color: var(--ink2); }
