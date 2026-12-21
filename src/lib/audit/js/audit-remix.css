@@ -12,13 +12,10 @@
 .rx-p.on span { color: rgba(255,255,255,.6); }
 .rx-p:focus-visible { outline: none; box-shadow: var(--focus); }
 @media (hover: hover) and (pointer: fine) { .rx-p:not(.on):hover { background: #ececef; color: var(--ink); } }
-.rx-key { display: flex; gap: 14px; margin: 0; font-size: var(--t-cap); color: var(--ink3); }
-.rx-key .rx-l { margin: 0; padding-left: 9px; }
 /* Passed / Didn't pass: the quality checks' two lists. */
 .rx-ss { display: inline-flex; flex: none; padding: 2px; border-radius: 999px; background: var(--soft); }
 /* With the toggle in the bar the creators take a row of their own under it, instead of a narrow column beside it. */
 .rx-bar:has(.rx-ss) .rx-f { order: 1; flex-basis: 100%; }
-.rx-bar:has(.rx-ss) .rx-key { margin-left: auto; }
 .rx-s { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink2); font: inherit; font-size: 13px; cursor: pointer; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, box-shadow var(--dur-1) ease; }
 .rx-s span { font-size: 12px; color: var(--ink3); font-variant-numeric: tabular-nums; }
 .rx-s.on { background: var(--bg); color: var(--ink); box-shadow: var(--e1); }
@@ -52,6 +49,10 @@
 .rx-c.no::before { background: var(--bad); }
 .rx-c.none { color: var(--ink3); }
 .rx-c.none::before { background: var(--line); }
+/* A run that didn't pass, said before anything else on its card. */
+.rx-fail { margin: 0 0 10px; padding: 9px 12px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--bad) 9%, transparent); color: var(--bad); font-size: var(--t-small); line-height: 1.45; }
+.rx-fail b { font-weight: 600; }
+.rx-fail span { color: var(--ink2); }
 .rx-qp { list-style: none; margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r-xs); background: var(--soft); font-size: var(--t-small); line-height: 1.5; color: var(--ink); }
 .rx-qp > li + li { margin-top: 8px; }
 .rx-qp b { font-weight: 600; }
@@ -72,32 +73,30 @@
 
 .rx-cols { grid-area: cols; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
 .rx-k { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: var(--t-small); font-weight: 600; color: var(--ink); }
-.rx-own { margin-left: auto; font-weight: 500; color: var(--ink3); font-variant-numeric: tabular-nums; }
 .rx-wait { margin: 0; color: var(--ink3); font-size: var(--t-small); }
 
 /* The reel's words, closed past a few lines. */
 .rx-tx-w + .rx-tx-w { margin-top: 16px; }
 .rx-tx-w h4 { margin: 0 0 4px; font-size: var(--t-cap); font-weight: 500; color: var(--ink3); }
-.rx-tx { margin: 0; white-space: pre-wrap; font-size: var(--t-small); line-height: 1.6; color: var(--ink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
-.rx-tx-w.cap .rx-tx { -webkit-line-clamp: 3; color: var(--ink2); }
-.rx-tx.open { display: block; -webkit-line-clamp: unset; }
+/* Closed past about eight lines (the caption, three); its paragraphs keep a gap between them. */
+.rx-tx { max-height: calc(1.6em * 8 + 20px); overflow: hidden; font-size: var(--t-small); line-height: 1.6; color: var(--ink); }
+.rx-tx p { margin: 0; }
+.rx-tx p + p { margin-top: 10px; }
+.rx-tx-w.cap .rx-tx { max-height: calc(1.6em * 3); color: var(--ink2); white-space: pre-wrap; }
+.rx-tx.open { max-height: none; }
+.rx-tx-w:has(.rx-more:not([hidden])) .rx-tx:not(.open) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4em), transparent); }
 .rx-more { margin: 4px 0 0; padding: 2px 0; border: 0; background: none; font: inherit; font-size: var(--t-cap); color: var(--ink2); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
 .rx-more:hover { color: var(--ink); text-decoration-color: currentColor; }
 .rx-more:focus-visible { outline: none; border-radius: 4px; box-shadow: var(--focus); }
 
 /* The carousel's words, a row per slide; a bar marks a line taken from the reel. */
 .rx-sc { list-style: none; margin: 0; padding: 0; }
-.rx-sc li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 7px 8px; margin: 0 -8px; border-radius: var(--r-xs); cursor: pointer; transition: background-color var(--dur-1) ease; }
+.rx-sc li { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px; padding: 7px 8px; margin: 0 -8px; border-radius: var(--r-xs); cursor: pointer; transition: background-color var(--dur-1) ease; }
 .rx-sc li:hover { background: var(--soft); }
 .rx-n { font-size: var(--t-cap); color: var(--ink3); padding-top: 2px; font-variant-numeric: tabular-nums; }
-.rx-l { position: relative; margin: 0; padding-left: 10px; font-size: var(--t-small); line-height: 1.5; color: var(--ink); }
+.rx-l { margin: 0; font-size: var(--t-small); line-height: 1.5; color: var(--ink); }
 .rx-l + .rx-l { margin-top: 3px; }
-.rx-l::before { content: ""; position: absolute; left: 0; top: .3em; bottom: .3em; width: 2px; border-radius: 1px; background: transparent; }
-.rx-l.own::before { background: var(--acc); }
-.rx-l.near::before { background: var(--acc); opacity: .35; }
-.rx-l.new::before { background: var(--line); }
 .rx-l.none { color: var(--ink3); }
-.rx-key .rx-l { margin: 0; font-size: var(--t-cap); color: var(--ink3); }
 
 @media (max-width: 1180px) {
   .mj-row.rx { grid-template-columns: 260px minmax(0, 1fr); gap: 14px 24px; }
@@ -108,7 +107,6 @@
   .rx-f { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
   .rx-f::-webkit-scrollbar { display: none; }
   .rx-p { flex: none; }
-  .rx-key { width: 100%; }
   .rx-gh { margin-top: 28px; }
   .mj-row.rx { container-type: inline-size; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "reel" "mo" "car" "cols"; gap: 14px; padding: 22px 0 28px; }
   .rx-reel { width: min(100%, 360px); justify-self: center; }
