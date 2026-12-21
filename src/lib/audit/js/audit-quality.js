@@ -17,6 +17,8 @@ function qrLoad() {
 const qrName = (h) => qr.doc?.names?.[h] || nameOf(h);
 const qrPct = (n, d) => (d ? Math.round((100 * n) / d) : 0);
 const qrList = (x) => (Array.isArray(x) ? x : []);
+/* An item's status since the report was written (what shipped, what it waits on): one small grey line. */
+const qrStatus = (s) => (s ? `<p class="qr-st">${esc(s)}</p>` : "");
 
 function qrChip(verdict, qualifier) {
   const v = QR_VERDICT[verdict] ? verdict : "partly";
@@ -50,6 +52,7 @@ function qrPoint(p, i) {
     <aside class="cl-when">${qrChip(p.verdict, p.qualifier)}<span class="qr-who">${esc(p.who)}</span></aside>
     <div class="cl-body">
       <h2 data-toc data-toc-title="${esc(p.title)}">${esc(p.title)}</h2>
+      ${qrStatus(p.status)}
       <p class="cl-sum">${esc(p.ask)}</p>
       ${sources ? `<ul class="qr-src">${sources}</ul>` : ""}
       ${sides}
@@ -98,15 +101,15 @@ function qrFocus(j) {
   </section>`;
 }
 function qrVerdicts(points, others) {
-  const all = [...points.map((p) => [p.title, p.verdict, p.qualifier, p.id]), ...others.map((o) => [o.title, o.verdict, o.qualifier, ""])];
-  return `<section class="qr-sec"><h2 data-toc>Verdicts</h2><ul class="qr-vl">${all.map(([t, v, q, id]) => `<li>${qrChip(v, q)}${id ? `<a href="#${esc(id)}">${esc(t)}</a>` : `<span>${esc(t)}</span>`}</li>`).join("")}</ul></section>`;
+  const all = [...points.map((p) => [p.title, p.verdict, p.qualifier, p.id, p.status]), ...others.map((o) => [o.title, o.verdict, o.qualifier, "", o.status])];
+  return `<section class="qr-sec"><h2 data-toc>Verdicts</h2><ul class="qr-vl">${all.map(([t, v, q, id, st]) => `<li>${qrChip(v, q)}<div>${id ? `<a href="#${esc(id)}">${esc(t)}</a>` : `<span>${esc(t)}</span>`}${qrStatus(st)}</div></li>`).join("")}</ul></section>`;
 }
 function qualityView() {
   if (qr.doc === undefined) return `<section class="cl wide"><div class="eg-state"><i class="eg-spin"></i><p>Loading the report…</p></div></section>`;
   if (!qr.doc) return `<section class="cl wide"><div class="cl-in"><header class="cl-head"><h1>Quality</h1></header><p class="empty">The report isn't in the store yet.</p></div></section>`;
   const d = qr.doc, points = qrList(d.points), others = qrList(d.others), checks = qrList(d.checks);
   return `<section class="cl wide qr"><div class="cl-in">
-    <header class="cl-head"><h1>${esc(d.title || "Quality")}</h1><p class="sub">${d.subtitle ? `${esc(d.subtitle)} ` : ""}As of ${esc(d.generated)}.</p></header>
+    <header class="cl-head"><h1>${esc(d.title || "Quality")}</h1><p class="sub">${d.subtitle ? `${esc(d.subtitle)} ` : ""}As of ${esc(d.generated)}.${d.updated ? ` Statuses updated ${esc(d.updated)}.` : ""}</p></header>
     <div class="qr-sum">${qrList(d.summary).map((s) => `<p>${esc(s)}</p>`).join("")}</div>
     ${qrToday(d.today)}
     ${qrVersions(d.stats, checks)}
@@ -114,7 +117,7 @@ function qualityView() {
     ${qrFocus(d.john)}
     ${qrVerdicts(points, others)}
     ${points.map(qrPoint).join("")}
-    ${others.length ? `<section class="qr-sec"><h2 data-toc>Other feedback</h2><ul class="qr-vl qr-oth">${others.map((o) => `<li>${qrChip(o.verdict, o.qualifier)}<div><b>${esc(o.title)}</b><span>${esc(o.who)} · ${esc(o.date)}</span><p>${esc(o.note)}</p></div></li>`).join("")}</ul></section>` : ""}
+    ${others.length ? `<section class="qr-sec"><h2 data-toc>Other feedback</h2><ul class="qr-vl qr-oth">${others.map((o) => `<li>${qrChip(o.verdict, o.qualifier)}<div><b>${esc(o.title)}</b><span>${esc(o.who)} · ${esc(o.date)}</span><p>${esc(o.note)}</p>${qrStatus(o.status)}</div></li>`).join("")}</ul></section>` : ""}
     ${d.caveat ? `<p class="qr-cav">${esc(d.caveat)}</p>` : ""}
   </div></section>`;
 }
