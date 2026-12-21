@@ -11,7 +11,7 @@
 .qr-dim { color: var(--ink3); }
 
 /* Verdict chips: one colour each, so the list reads at a glance. */
-.qr-v { justify-self: start; display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: var(--t-cap); font-weight: 600; white-space: nowrap; }
+.qr-v { justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; max-width: 100%; padding: 5px 10px; border-radius: 12px; font-size: var(--t-cap); font-weight: 600; white-space: nowrap; }
 .qr-v i { font-style: normal; font-weight: 450; opacity: .8; }
 .qr-fixed { background: rgba(23,128,58,.1); color: var(--ok); }
 .qr-partly { background: rgba(162,88,15,.1); color: var(--warn); }
