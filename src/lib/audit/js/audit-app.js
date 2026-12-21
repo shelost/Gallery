@@ -1,6 +1,6 @@
 /* /carousel: loads the data, draws the sidebar and the picked page, keeps the outline on the right in step, and moves between pages.
    Each page has its own address: /carousel/create, /carousel/@<creator>[/<view>] (analysis, library or sandbox),
-   /carousel/remix, /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
+   /carousel/sprint-1 (once /carousel/remix), /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
    still work (audit-legacy.js). */
 const HANDLES = ["ranastudies_", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee", "trainwithcharan", "miahniycole", "akingforall"];
 const REELS = ["parth_jairam.exe"];
@@ -9,10 +9,11 @@ const CREATORS = ["jayhoovy", ...HANDLES, ...REELS];
 const VIEWS = [["analysis", "Analysis"], ["posts", "Posts"], ["library", "Resources"], ["sandbox", "Sandbox"]];
 const STUDIES = [["fonts", "Fonts"], ["detext", "Recycle"], ["devices", "Device test"]];
 /* The pages that aren't a creator: their tab inside the page, their address, their name. */
-const PAGES = [["jobs", "create", "Create"], ["remix", "remix", "Remix"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["quality", "quality", "Quality"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
+const PAGES = [["jobs", "create", "Create"], ["remix", "sprint-1", "Sprint 1"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["quality", "quality", "Quality"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
 const BASE = "/carousel";
-/* Old names for a page's address, kept so their links still land: /carousel/recycling and /carousel/jobs. */
-const ALIAS = { recycling: "recycle", jobs: "create", detext: "recycle" };
+/* Old names for a page's address, kept so their links still land: /carousel/recycling, /carousel/jobs and
+   /carousel/remix (Sprint 1 since Dec 21, with the send set under it). */
+const ALIAS = { recycling: "recycle", jobs: "create", detext: "recycle", remix: "sprint-1" };
 const pathOf = (tab, view = "analysis") => {
   const p = PAGES.find(([t]) => t === tab);
   return p ? `${BASE}/${p[1]}` : `${BASE}/@${encodeURIComponent(tab)}${view && view !== "analysis" ? `/${view}` : ""}`;
@@ -158,7 +159,7 @@ function drawNav() {
   const t = state.tab;
   const row = (tab, label, iconKey, extra = "") => `<a href="${esc(pathOf(tab))}" class="nv${tab === t ? " on" : ""}"${tab === t ? ` aria-current="page"` : ""} data-tab="${esc(tab)}">${icon(iconKey)}<span class="nl">${esc(label)}</span>${extra}</a>`;
   const creator = (h) => `<a href="${esc(pathOf(h))}" class="nv nc${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-h="${esc(h)}">${avatarImg(h)}<span class="nl">${esc(nameOf(h))}</span><i class="dot"></i></a>`;
-  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Remix", "remix")}
+  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 1", "remix")}
     <p class="nh">Creators</p>${CREATORS.map(creator).join("")}
     <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("quality", "Quality", "quality")}
     <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;

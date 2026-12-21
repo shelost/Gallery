@@ -1,0 +1,221 @@
+/* /carousel/sprint-1 (once /carousel/remix): what Sprint 1 changed for the four creators we interviewed, before and
+   after, then the send set (audit-remix.js), which stays as it was: Heewon still picks from it (Dec 21).
+   Every number is read from stored data at runtime, or is an aggregate count with its source named here:
+   - Carousels learned from, and the other platforms' posts: /audit/sprint (src/routes/audit/sprint), each
+     creator's voice profile before the Dec 21 rebuild (its backup in the cloud's storage) and now.
+   - Remix layout: SP_LAYOUT below. Slides passing the layout check, before and after the fix that set remix words
+     at their reel's scale (daydream-svelte #472, its Proof table: every shown remix re-laid out with no model
+     calls, origin/main's engine against the fix, layout check v16).
+   - The viewer's slide turn: SP_TURN below (Gallery #103, its Numbers table).
+   - A carousel then and now: picked here from the creator's own runs (state.gens), never named in this repo.
+   - The send set's readiness: the runs' own quality.json, as the send set reads them. */
+const sp = { doc: undefined, who: "jayhoovy" };
+
+/* daydream-svelte #472, "Proof": [passing before, passing after, slides] per creator, Dec 21. */
+const SP_LAYOUT = { jayhoovy: [9, 55, 67], bakingforbusiness: [10, 38, 40], "sugar.sparrow": [2, 38, 38], ranastudies_: [7, 21, 24] };
+/* Gallery #103, "Numbers": one slide turn in the full-screen viewer, its worst frame, before and after. */
+const SP_TURN = ["471–556 ms", "33–42 ms"];
+const SP_PLATFORM = { tiktok: "TikTok", "tiktok-spoken": "TikTok (spoken)", youtube: "YouTube", x: "X", linkedin: "LinkedIn", threads: "Threads", "stanley-brain": "Stanley Brain", pinterest: "Pinterest", podcast: "Podcast", blog: "Blog", facebook: "Facebook", skool: "Skool", stan: "Stan", website: "Website", substack: "Substack", "instagram-reels": "Instagram reels" };
+const spPlatform = (k) => SP_PLATFORM[k] || String(k).replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
+const spN = (x) => (Number.isFinite(x) ? x.toLocaleString("en-US") : "–");
+const spFirst = (h) => String(nameOf(h)).replace(/^@/, "").split(" ")[0];
+const spSum = (xs) => xs.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
+const spDay = (iso) => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""; };
+
+function spLoad() {
+  if (sp.loading) return sp.loading;
+  return (sp.loading = fetch("/audit/sprint", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null), () => null)
+    .then((d) => (sp.doc = Array.isArray(d?.creators) ? d : null)));
+}
+/* The creators with both sides of their profile read. */
+const spRows = () => (sp.doc?.creators || []).filter((c) => c.before && c.now);
+
+/* A pair of thin bars on one scale, before (grey, the reference) and now (the accent), each labelled at its end. */
+function spPair(label, before, now, max, beforeText, nowText, tip) {
+  const w = (v) => Math.max(0.006, (Number(v) || 0) / (max || 1)).toFixed(4);
+  return `<div class="sp-row" title="${esc(tip)}"><span class="sp-who">${label}</span><div class="sp-bars" role="img" aria-label="${esc(tip)}">
+    <div class="sp-b was"><i style="--v:${w(before)}"></i><span>${beforeText}</span></div>
+    <div class="sp-b now"><i style="--v:${w(now)}"></i><span>${nowText}</span></div></div></div>`;
+}
+const spKey = `<p class="sp-key" aria-hidden="true"><span class="was">Before</span><span class="now">Now</span></p>`;
+const spWho = (h) => `${avatarImg(h)}<span>${esc(spFirst(h))}</span>`;
+
+/* What's ready to send, live: across the creators with a send set, the carousels in their slots that pass all five
+   of today's checks (rxOk; a held reel is never in a slot). While records are still coming in, how many are left. */
+function spToSend() {
+  if (typeof rx === "undefined" || !rx.rules || rx.picks === undefined) return null;
+  const hs = rxCreators();
+  let n = 0;
+  for (const h of hs) { const set = rxSet(h); n += rxPassing(set.remix.slots) + rxPassing(set.original.slots); }
+  const waiting = [...rxReels(), ...rxOrigs()].filter((j) => !rxHidden(j) && rxQ(j) === undefined).length;
+  return { n, cap: hs.length * 5, creators: hs.length, waiting };
+}
+const spNum = (x) => `<em class="sp-num">${x}</em>`;
+function spSendLine() {
+  const t = spToSend();
+  if (!t) return { big: `We have ${spNum("…")} carousels to send`, sub: "Reading the send set…" };
+  const sub = `of ${t.cap}: five for ${t.creators === 1 ? "the one creator" : `each of the ${t.creators === 4 ? "four" : t.creators} creators`}, each passing all five of today's checks.${t.waiting ? ` Still checking ${spN(t.waiting)} ${t.waiting === 1 ? "carousel" : "carousels"}.` : ""}`;
+  return { big: `We have ${spNum(spN(t.n))} ${t.n === 1 ? "carousel" : "carousels"} to send`, sub, t };
+}
+
+/* The sprint in a few sentences, each with its number in colour: what's ready, then what changed. */
+function spHeads(rows) {
+  const out = [];
+  const send = spSendLine();
+  out.push(`<div class="sp-head" data-sp="send"><p class="sp-big">${send.big}</p><p class="sp-hs">${esc(send.sub)}</p></div>`);
+  if (rows.length) {
+    const b = spSum(rows.map((c) => c.before.carousels)), n = spSum(rows.map((c) => c.now.carousels));
+    const all = sp.doc?.creators || [], miss = all.filter((c) => !c.before).map((c) => spFirst(c.handle));
+    out.push(`<div class="sp-head"><p class="sp-big">Trained on ${spNum(`+${spN(n - b)}`)} carousels</p><p class="sp-hs">${esc(`${spN(n)} now, up from ${spN(b)} before this sprint, across ${rows.length === 4 ? "the four creators" : `${rows.length} creators`}.${miss.length ? ` Left out: ${miss.join(", ")}, whose profile before couldn't be read.` : ""}`)}</p></div>`);
+    const e = spSum(rows.map((c) => c.elsewhere?.posts)), eb = spSum(rows.map((c) => c.beforeElsewhere?.posts));
+    const plats = new Set(rows.flatMap((c) => Object.keys(c.elsewhere?.by || {})));
+    if (e) out.push(`<div class="sp-head"><p class="sp-big">Their voices read ${spNum(`+${spN(e - eb)}`)} posts beyond Instagram</p><p class="sp-hs">${esc(`From ${plats.size} other platforms${plats.has("stanley-brain") ? " and Stanley Brain" : ""}; ${eb ? `${spN(eb)} before` : "none before this sprint"}.`)}</p></div>`);
+  }
+  const L = Object.values(SP_LAYOUT), all = spSum(L.map((x) => x[2])), lb = spSum(L.map((x) => x[0])), la = spSum(L.map((x) => x[1]));
+  out.push(`<div class="sp-head"><p class="sp-big">${spNum(`${Math.round((100 * la) / all)}%`)} of remix slides placed well</p><p class="sp-hs">${esc(`Up from ${Math.round((100 * lb) / all)}%: ${la} of ${all} slides pass the layout check, from ${lb}.`)}</p></div>`);
+  return `<div class="sp-heads">${out.join("")}</div>`;
+}
+
+function spGoalStatus() {
+  const t = spToSend();
+  return `${t ? `${spNum(spN(t.n))} of ${spN(t.cap)}` : spNum("…")} ready to send · we want to send them tonight`;
+}
+/* Super Specific Goals: last week's and this week's, each with where it stands. Last week's status is the live
+   count of what's ready to send. */
+function spGoals() {
+  return `<section class="sp-sec sp-ssg"><h2 data-toc>Super Specific Goals</h2>
+    <div class="sp-goal" data-sp="ssg"><p class="sp-gk">Last week</p><p class="sp-big">Send the creators these newly improved carousels for feedback</p><p class="sp-gs">${spGoalStatus()}</p></div>
+    <div class="sp-goal"><p class="sp-gk">This week · suggested</p><p class="sp-big">Open the create page to anyone, Midjourney-style</p><p class="sp-hs">A standalone page to make carousels at /carousel/create, usable without the password and without the sidebar; signing in turns the sidebar on.</p><p class="sp-gs">${spNum("In progress")}</p></div>
+  </section>`;
+}
+
+const spSource = (body) => `<details class="sp-src"><summary>Source</summary><p>${body}</p></details>`;
+
+function spCarousels(rows) {
+  if (!rows.length) return "";
+  const max = Math.max(...rows.map((c) => Math.max(c.before.carousels || 0, c.now.carousels || 0)));
+  const bars = rows.map((c) => spPair(spWho(c.handle), c.before.carousels, c.now.carousels, max, spN(c.before.carousels), spN(c.now.carousels),
+    `${spFirst(c.handle)}: ${spN(c.before.carousels)} carousels before, ${spN(c.now.carousels)} now`)).join("");
+  const cell = (a, b) => `<td><span class="was">${a}</span> → ${b}</td>`;
+  const depth = (s) => esc(s || "–");
+  const table = `<div class="sp-tw"><table class="sp-t"><thead><tr><th></th><th>Carousels</th><th>Slides</th><th>Words on slides</th><th>Depth</th></tr></thead><tbody>${rows.map((c) => `<tr><th scope="row">${esc(spFirst(c.handle))}</th>${cell(spN(c.before.carousels), spN(c.now.carousels))}${cell(spN(c.before.slides), spN(c.now.slides))}${cell(spN(c.before.words), spN(c.now.words))}${cell(depth(c.before.level), depth(c.now.level))}</tr>`).join("")}</tbody></table></div>`;
+  const when = rows.map((c) => `${esc(spFirst(c.handle))} ${esc(spDay(c.before.at))} → ${esc(spDay(c.now.at))}`).join(", ");
+  return `<section class="sp-sec"><h2 data-toc>Carousels each profile learned from</h2>
+    <p class="sp-lede">Before is each profile as it stood before this sprint's rebuild; now is today's. Their voice, look and layout are learned from these carousels.</p>
+    ${spKey}<div class="sp-chart">${bars}</div>${table}
+    ${spSource(`Each creator's voice profile counts its own sample (voice.json, <code>sample</code>). Before: the copy of the profile kept just before the rebuild; now: the live profile. Profiles made ${when}. Depth is the profile's own judgement of how much it had to learn from.`)}
+  </section>`;
+}
+
+function spElsewhere(rows) {
+  const list = rows.filter((c) => c.elsewhere);
+  if (!list.length) return "";
+  const max = Math.max(...list.map((c) => c.elsewhere.posts || 0));
+  const row = (c) => {
+    const by = Object.entries(c.elsewhere.by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(spPlatform(k))} ${spN(v)}`).join(" · ");
+    return `<div class="sp-row" title="${esc(`${spFirst(c.handle)}: ${spN(c.elsewhere.posts)} posts from other platforms`)}"><span class="sp-who">${spWho(c.handle)}</span><div class="sp-bars"><div class="sp-b now"><i style="--v:${Math.max(0.006, c.elsewhere.posts / (max || 1)).toFixed(4)}"></i><span>${spN(c.elsewhere.posts)} posts</span></div><p class="sp-by">${by}</p></div></div>`;
+  };
+  const brain = list.filter((c) => c.elsewhere.by["stanley-brain"] > 0).map((c) => esc(spFirst(c.handle)));
+  const none = list.every((c) => !c.beforeElsewhere?.posts);
+  return `<section class="sp-sec"><h2 data-toc>What else the voice reads now</h2>
+    <p class="sp-lede">${none ? "Before this sprint each voice learned from Instagram alone. " : ""}Now it also reads the creator's posts on their other platforms${brain.length ? `, and ${brain.length === 1 ? `for ${brain[0]}` : `for ${brain.join(" and ")}`} their Stanley Brain` : ""}.</p>
+    <div class="sp-chart">${list.map(row).join("")}</div>
+    ${spSource("The live voice profile's <code>elsewhere</code>: posts read from each platform. The profiles before the rebuild have none.")}
+  </section>`;
+}
+
+function spLayout() {
+  const hs = Object.keys(SP_LAYOUT);
+  const bars = hs.map((h) => {
+    const [b, a, n] = SP_LAYOUT[h];
+    return spPair(spWho(h), b, a, n, `${b} of ${n}`, `${a} of ${n}`, `${spFirst(h)}: ${b} of ${n} slides passed the layout check before the fix, ${a} after`);
+  }).join("");
+  return `<section class="sp-sec"><h2 data-toc>Remix layout</h2>
+    <p class="sp-lede">Slides of the remixes on this page that pass the layout check, before and after remix words were set at their reel's own scale and kept off what the photo is about.</p>
+    ${spKey}<div class="sp-chart">${bars}</div>
+    ${spSource("daydream-svelte #472 (Dec 21), its Proof table: every shown remix re-laid out with no model calls, the engine before the fix against the fix, layout check v16. Each bar is out of that creator's slides.")}
+  </section>`;
+}
+
+/* An early carousel of the creator's beside one in their send set: the first carousel made for them, as it was
+   drawn that day where its slides were saved, and the send set's first remix (picked, else suggested). */
+function spThenNow() {
+  const jobs = (state.gens?.jobs || []).filter((j) => j.handle === sp.who && (!j.status || j.status === "done") && j.carousel);
+  if (!jobs.length) return "";
+  const then = jobs.slice().sort((a, b) => madeAt(a) - madeAt(b))[0];
+  const set = rx.rules ? rxSet(sp.who) : null;
+  const now = set?.remix.slots.find(Boolean)?.j || jobs.filter((j) => j.remix && rxOk(j)).sort((a, b) => madeAt(b) - madeAt(a))[0];
+  const side = (j, label, note) => {
+    if (!j) return `<div class="cl-side"><p class="cl-lab">${esc(label)}</p><p class="qr-none">Nothing to show yet.</p></div>`;
+    const when = dayOf(new Date(madeAt(j)));
+    const shots = Array.isArray(j.slides) && j.slides.length && j.slides.every((s) => /^[\w.-]+\.jpe?g$/.test(String(s)));
+    const strip = shots
+      ? `<div class="cl-strip">${j.slides.slice(0, 12).map((s, i) => `<figure class="sl"><img src="${esc(src(`${j.handle}/gens/${j.id}/${s}`))}" alt="${esc(label)}, slide ${i + 1}" data-z></figure>`).join("")}</div>`
+      : `<div class="cl-strip qr-rail" data-h="${esc(j.handle)}" data-id="${esc(j.id)}"><p class="qr-wait">Drawing the slides…</p></div>`;
+    return `<div class="cl-side"><p class="cl-lab">${esc(label)}<span>${esc([when, note].filter(Boolean).join(" · "))}</span></p>${strip}</div>`;
+  };
+  const hs = Object.keys(SP_LAYOUT).filter((h) => (state.gens?.jobs || []).some((j) => j.handle === h));
+  const pills = hs.map((h) => `<button type="button" class="rx-p${sp.who === h ? " on" : ""}" data-sp="who" data-who="${esc(h)}" aria-pressed="${sp.who === h}">${avatarImg(h)}${esc(spFirst(h))}</button>`).join("");
+  const nowNote = now ? (set?.remix.slots.find(Boolean)?.how === "picked" ? "picked to send" : "in the send set") : "";
+  return `<section class="sp-sec sp-tn"><h2 data-toc>A carousel, then and now</h2>
+    <p class="sp-lede">The first carousel made for ${esc(spFirst(sp.who))}, beside the first one we'd send.</p>
+    <div class="rx-f sp-pills" role="group" aria-label="Creator">${pills}</div>
+    <div class="cl-ba">${side(then, "Then", "the first carousel made")}${side(now, "Now", nowNote)}</div>
+  </section>`;
+}
+
+function spAlso() {
+  return `<section class="sp-sec"><h2 data-toc>Also</h2><ul class="sp-also">
+    <li><b>The full-screen carousel turns without freezing.</b> A slide turn's slowest frame went from ${SP_TURN[0]} to ${SP_TURN[1]}. <span class="sp-cite">Gallery #103</span></li>
+  </ul></section>`;
+}
+
+/* Do we have five for each? Over the send set's cards: for each creator, how many of the five slots hold a carousel
+   that passes today's checks, and why the rest are open (still being checked, an old pass being made again, or
+   never checked). */
+function spReady() {
+  const t = spToSend();
+  if (!t || !t.creators) return "";
+  const hs = rxCreators();
+  const per = hs.map((h) => {
+    const set = rxSet(h), r = rxPassing(set.remix.slots), o = rxPassing(set.original.slots);
+    const pool = [...set.remix.pool, ...set.original.pool];
+    return { h, r, o, old: pool.filter((j) => rxQ(j)?.passed && !rxOk(j)).length, origChecked: set.original.pool.filter((j) => rxQ(j)).length };
+  });
+  const cells = per.map((x) => `<li><span class="sp-rn">${avatarImg(x.h)}${esc(spFirst(x.h))}</span><b>${x.r + x.o} of 5</b><span class="sp-rd">${x.r} of 3 remixes · ${x.o} of 2 originals</span></li>`).join("");
+  const why = [];
+  if (t.waiting) why.push(`Still checking ${spN(t.waiting)} ${t.waiting === 1 ? "carousel" : "carousels"}, so this can still go up.`);
+  const old = spSum(per.map((x) => x.old));
+  if (old) why.push(`${spN(old)} ${old === 1 ? "carousel" : "carousels"} passed an older version of the checks and ${old === 1 ? "is" : "are"} being made again on today's, so slots will change tonight.`);
+  if (!t.waiting && per.every((x) => !x.origChecked)) why.push("None of the originals has been checked yet.");
+  const answer = t.n === t.cap ? "Yes." : t.waiting ? "Not yet, still checking." : "Not yet.";
+  return `<div class="sp-ready"><p class="sp-q"><b>Do we have five for each creator? ${answer}</b> ${esc(why.join(" "))}</p><ul>${cells}</ul></div>`;
+}
+
+/* The sprint's part of the page, above the send set. */
+function sprintTop() {
+  if (sp.doc === undefined) return `<p class="empty">Loading…</p>`;
+  const rows = spRows();
+  const missing = sp.doc === null ? `<p class="rx-down" role="status">Couldn't read the creators' profiles just now, so the training numbers are left out. Reload in a moment.</p>` : "";
+  return `${spHeads(rows)}${missing}${spGoals()}${spCarousels(rows)}${spElsewhere(rows)}${spLayout()}${spThenNow()}${spAlso()}`;
+}
+function sprintAfter() {
+  if (sp.doc === undefined) spLoad().then(() => state.tab === "remix" && draw(false, true));
+  qrFill();
+}
+/* The send set's records (rx.rules, rx.picks, each run's checks) come in after the first draw: the parts that read
+   them are drawn again in place, so the send set's own cards are left as they are. */
+function sprintRefresh() {
+  const tn = $("#view .sp-tn"), rd = $("#view .sp-ready");
+  const send = $('#view [data-sp="send"]'), goal = $('#view [data-sp="ssg"] .sp-gs');
+  if (send) { const l = spSendLine(); send.innerHTML = `<p class="sp-big">${l.big}</p><p class="sp-hs">${esc(l.sub)}</p>`; }
+  if (goal) goal.innerHTML = spGoalStatus();
+  if (tn) { const t = document.createElement("template"); t.innerHTML = thumbify(spThenNow()); const fresh = t.content.firstElementChild; if (fresh && fresh.outerHTML !== tn.outerHTML) { tn.replaceWith(fresh); qrFill(); } }
+  if (rd) { const html = spReady(); if (html && rd.outerHTML !== html) rd.outerHTML = html; }
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest('[data-sp="who"]');
+  if (!b) return;
+  sp.who = b.dataset.who;
+  sprintRefresh();
+});

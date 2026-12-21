@@ -86,15 +86,30 @@ const REEL_VIDS = `**/audit/reel/${HANDLE}`;
 /* A record for the fixture run that didn't pass its voice check, so Checks has a line to fold. */
 const QUALITY = `**/audit/files/${HANDLE}/gens/${GEN}/quality.json*`;
 const ok = { passed: true, problems: [] };
-const failedVoice = { passed: false, checks: { voice: { passed: false, problems: ['A made-up first problem', 'A made-up second problem'] }, coherence: ok, layout: ok, look: ok, photos: ok } };
+const failedVoice = { passed: false, version: 17, checks: { voice: { passed: false, problems: ['A made-up first problem', 'A made-up second problem'] }, coherence: ok, layout: ok, look: ok, photos: ok } };
 /* A PNG's width and height, from its IHDR. */
 const pngSize = (b) => ({ png: b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47, w: new DataView(b.buffer, b.byteOffset).getUint32(16), h: new DataView(b.buffer, b.byteOffset).getUint32(20) });
+/* Sprint 1 (Dec 21): the old /carousel/remix lands on /carousel/sprint-1, whose summary draws before any carousel's
+   record is in, and counts what's ready to send from the records once they are: the fixture's one passing remix. */
+await step('sprint', async () => {
+	await page.goto(`${base}/carousel/remix`);
+	await page.waitForSelector('#view .sp-heads', { timeout: 20000 });
+	if (!page.url().endsWith('/carousel/sprint-1')) fail('sprint', `the Remix page's address became ${page.url()}`);
+	if ((await page.textContent('#view h1'))?.trim() !== 'Sprint 1') fail('sprint', 'the page is not titled Sprint 1');
+	await page.waitForFunction(() => /^We have 1 carousel to send$/.test(document.querySelector('#view [data-sp="send"] .sp-big')?.textContent || ''), null, { timeout: 20000 })
+		.catch(async () => fail('sprint', `the headline reads "${await page.textContent('#view [data-sp="send"] .sp-big').catch(() => '')}"`));
+	if (!(await page.$('#view .sp-ssg .sp-goal'))) fail('sprint', 'the Super Specific Goals are missing');
+	if (!(await page.$('#view .sp-ready'))) fail('sprint', "the send set doesn't say whether there are five for each creator");
+});
+
 await step('remix', async () => {
 	await page.route(REEL_VIDS, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify([REEL]) }));
 	await page.goto(`${base}/carousel/remix`);
 	// The fixture's remix passed its checks, so it is the creator's first remix slot, suggested until picked.
 	const card = `#view .rx-sec .rx[data-job="${GEN}"]`;
 	await page.waitForSelector(card, { timeout: 20000 });
+	// The send set sits under the sprint's summary, and a carousel is drawn once it's on screen.
+	await page.$eval(card, (c) => c.scrollIntoView({ block: 'center' }));
 	// The carousel drawn by the renderer: every slide becomes a drawn picture.
 	await page.waitForFunction(() => {
 		const figs = [...document.querySelectorAll('#view .rx .rx-car figure')];
@@ -168,6 +183,7 @@ await step('remix', async () => {
 	if (JSON.stringify((await picks())[HANDLE]) !== JSON.stringify({ remix: [`${HANDLE}/${GEN}`] })) fail('remix', `the pick was kept as ${JSON.stringify(await picks())}`);
 	await page.reload();
 	await page.waitForSelector(`${card} .rx-sug.rx-mine`, { timeout: 20000 }).catch(() => fail('remix', "the pick doesn't last a reload"));
+	await page.$eval(card, (c) => c.scrollIntoView({ block: 'center' })).catch(() => {});
 	await page.click(`${card} [data-rx="unpick"]`);
 	await page.waitForSelector(`${card} .rx-pick`, { timeout: 10000 });
 	await page.waitForTimeout(500);
@@ -232,6 +248,7 @@ await step('remix', async () => {
    under Other candidates, which is shut and draws nothing until it's opened; its Details say what failed. */
 await step('remix-failed', async () => {
 	await page.route(QUALITY, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(failedVoice) }));
+	await page.route('**/audit/records', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ records: { [`${HANDLE}/${GEN}`]: failedVoice } }) }));
 	await page.goto(`${base}/carousel/remix`);
 	await page.waitForSelector('#view .rx-g', { timeout: 20000 });
 	const set = await page.$eval('#view .rx-g', (g) => ({
@@ -243,7 +260,7 @@ await step('remix-failed', async () => {
 	}));
 	if (set.inSlot) fail('remix-failed', 'a carousel that failed stands in a slot');
 	if (set.heads !== 'Remixes 0 of 3 passing / Originals 0 of 2 passing') fail('remix-failed', `the send set reads ${set.heads}`);
-	if (!/^3 remix slots open\. No remix of .+'s has passed all five checks yet\./.test(set.empty)) fail('remix-failed', `the open slots read "${set.empty}"`);
+	if (!/^3 remix slots open\. No remix of .+'s has passed all five of today's checks yet\./.test(set.empty)) fail('remix-failed', `the open slots read "${set.empty}"`);
 	if (set.cands !== 'Other candidates 1') fail('remix-failed', `the candidates read ${set.cands}`);
 	if (set.drawn) fail('remix-failed', 'the candidates are drawn while shut');
 	await page.click('#view .rx-cands-b');
@@ -266,6 +283,7 @@ await step('remix-failed', async () => {
 	await page.waitForTimeout(400);
 	if (!(await seen('[data-dd="check-voice"] .rx-qp li'))) fail('remix-failed', "a check's line doesn't open to its findings");
 	await page.unroute(QUALITY);
+	await page.unroute('**/audit/records');
 });
 
 /* On a phone: one slide to a screen, swiped through to the last. */
@@ -273,7 +291,13 @@ await step('remix-phone', async () => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto(`${base}/carousel/remix`);
 	const card = `#view .rx[data-job="${GEN}"]`;
-	await page.waitForSelector(`${card} .rx-car figure img[src^="blob:"]`, { timeout: 30000 });
+	await page.waitForSelector(card, { timeout: 20000 });
+	// Under the sprint's summary, whose pictures can still move it as they load: kept on screen until it's drawn.
+	await page.waitForFunction((sel) => {
+		const c = document.querySelector(sel);
+		c?.scrollIntoView({ block: 'center' });
+		return !!c?.querySelector('.rx-car figure img[src^="blob:"]');
+	}, card, { timeout: 30000, polling: 250 });
 	const fit = await page.$eval(card, (c) => {
 		const rail = c.querySelector('.rx-car'), f = c.querySelector('.rx-car figure');
 		const b = c.getBoundingClientRect();
