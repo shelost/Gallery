@@ -1,5 +1,6 @@
-/* /carousel/remix: a reel beside the carousel made from it. On a computer the reel stands on the left and the
-   carousel, the reel's words and the carousel's words fill the right; on a phone they stack, reel first. */
+/* /carousel/remix: the carousel made from a reel, then the reel. The carousel leads each card, large and across
+   it; under it a line with its title and whether it passed; then, smaller, the reel on the left and its plays,
+   checks, moments and words on the right. On a phone they stack, the carousel one slide to a screen. */
 .rx-page { max-width: 1480px; margin: 0 auto; }
 .rx-top .sub { margin-top: 8px; }
 .rx-down { margin: 12px 0 0; padding: 9px 12px; border-radius: var(--r-xs); background: var(--soft); color: var(--ink2); font-size: var(--t-small); line-height: 1.45; }
@@ -30,14 +31,38 @@
 .rx-gh small { font-size: var(--t-small); font-weight: 500; color: var(--ink3); letter-spacing: 0; }
 
 /* One reel and its carousel. */
-.mj-row.rx { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-areas: "reel head" "reel mo" "reel car" "reel cols"; grid-template-rows: auto auto auto 1fr; gap: 14px 32px; padding: 28px 0; border-top: 1px solid var(--line); scroll-margin-top: 120px; }
+.mj-row.rx { display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: "car car" "head head" "reel side"; gap: 0 32px; padding: 28px 0 40px; border-top: 1px solid var(--line); scroll-margin-top: 120px; }
 .rx-g .mj-row.rx:first-of-type { border-top: 0; padding-top: 16px; }
 .rx-reel { grid-area: reel; align-self: start; }
 .rx-reel iframe { display: block; width: 100%; height: 560px; border: 0; border-radius: var(--r-m); background: var(--soft); box-shadow: var(--e1); }
-.rx-h { grid-area: head; min-width: 0; }
-.rx-t:empty { min-height: 1.25em; border-radius: var(--r-xs); background: var(--soft); width: 60%; }
-.rx-t { margin: 0; font-size: var(--t-h2); line-height: 1.25; font-weight: 650; letter-spacing: -.02em; text-wrap: balance; }
-.rx-m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 0; font-size: var(--t-small); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.rx-side { grid-area: side; min-width: 0; display: grid; gap: 14px; align-content: start; }
+.rx-side > :empty { display: none; }
+
+/* The carousel, as a post: slides at 4:5, as tall as fits the screen under the bar, side by side; its arrows
+   (Instagram's white rounds, as in the Posts viewer) and a dot per slide, lit for the ones in full view. */
+.rx-carw { grid-area: car; position: relative; min-width: 0; --rx-h: clamp(360px, calc(100svh - 250px), 720px); }
+.rx-carw .rx-car { gap: 4px; margin: 0; padding: 0; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.rx-carw .rx-car::-webkit-scrollbar { display: none; }
+.rx-carw .rx-car .sl { width: auto; height: var(--rx-h); aspect-ratio: 4 / 5; border-radius: 4px; }
+.rx-carw .rx-car .sl .n { left: 10px; bottom: 10px; font-size: var(--t-cap); padding: 1px 7px; }
+.rx-go { position: absolute; top: calc(var(--rx-h) / 2 - 16px); z-index: 2; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.9); color: #000; cursor: pointer; box-shadow: 0 0 5px rgba(0,0,0,.15); transition: background-color var(--dur-1) ease, opacity var(--dur-1) ease; }
+.rx-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.rx-go:hover { background: #fff; }
+.rx-go:focus-visible { outline: none; box-shadow: var(--focus); }
+.rx-go[hidden] { display: none; }
+.rx-go-l { left: 12px; } .rx-go-r { right: 12px; }
+.rx-dots { display: flex; justify-content: center; gap: 4px; height: 6px; margin: 12px 0 0; }
+.rx-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink3); opacity: .3; transition: opacity var(--dur-1) ease, background-color var(--dur-1) ease; }
+.rx-dots i.on { background: var(--acc); opacity: 1; }
+
+/* Under it, one line: what it is and whether it passed; the slide count and, for an edited run, which copy, at its end. */
+.rx-h { grid-area: head; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 14px 0 24px; }
+.rx-t:empty { min-height: 1.25em; border-radius: var(--r-xs); background: var(--soft); width: 40%; }
+.rx-t { margin: 0; min-width: 0; font-size: var(--t-h2); line-height: 1.25; font-weight: 650; letter-spacing: -.02em; text-wrap: balance; }
+.rx-st { margin: 0; min-width: 0; flex: 0 1 auto; font-size: var(--t-small); line-height: 1.45; }
+.rx-st:empty, .rx-cnt:empty { display: none; }
+.rx-cnt { display: flex; align-items: center; gap: 10px; margin: 0 0 0 auto; font-size: var(--t-cap); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.rx-m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: var(--t-small); color: var(--ink3); font-variant-numeric: tabular-nums; }
 .rx-m b { color: var(--ink); font-weight: 600; }
 .rx-m a { color: var(--ink2); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
 .rx-m a:hover { color: var(--ink); text-decoration-color: currentColor; }
@@ -51,37 +76,34 @@
 @media (prefers-reduced-motion: reduce) { .rx-run::before { animation: none; } }
 .rx-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink3); opacity: .6; }
 /* The five checks: a mark for each, and what the failed ones found. */
-.rx-q { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; font-size: var(--t-cap); color: var(--ink2); }
+.rx-q { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: var(--t-cap); color: var(--ink2); }
 .rx-c { display: inline-flex; align-items: center; gap: 5px; }
-.rx-pass { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); font-weight: 600; }
+.rx-pass { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); font-weight: 600; }
 .rx-c::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 .rx-c.no { color: var(--bad); }
 .rx-c.no::before { background: var(--bad); }
 .rx-c.none { color: var(--ink3); }
 .rx-c.none::before { background: var(--line); }
-/* A run that didn't pass, said before anything else on its card. */
-.rx-fail { margin: 0 0 10px; padding: 9px 12px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--bad) 9%, transparent); color: var(--bad); font-size: var(--t-small); line-height: 1.45; }
+/* A run that didn't pass, said right beside its title. */
+.rx-fail { display: inline-block; padding: 2px 10px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--bad) 9%, transparent); color: var(--bad); }
 .rx-fail b { font-weight: 600; }
 .rx-fail span { color: var(--ink2); }
-.rx-qp { list-style: none; margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r-xs); background: var(--soft); font-size: var(--t-small); line-height: 1.5; color: var(--ink); }
+.rx-qp { list-style: none; margin: 8px 0 0; padding: 10px 12px; border-radius: var(--r-xs); background: var(--soft); font-size: var(--t-small); line-height: 1.5; color: var(--ink); }
 .rx-qp > li + li { margin-top: 8px; }
 .rx-qp b { font-weight: 600; }
 .rx-qp ul { margin: 2px 0 0; padding-left: 16px; }
-.rx-carw { grid-area: car; min-width: 0; }
-.rx-car { margin: 0; }
-/* The reel's moments over the carousel's slides, each row named, so one sequence reads against the other. */
+/* The reel's moments, named, to read against the carousel's slides above. */
 .rx-rl { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; font-size: var(--t-cap); font-weight: 600; color: var(--ink2); }
 .rx-rl span { font-weight: 500; color: var(--ink3); font-variant-numeric: tabular-nums; }
-.rx-mo { grid-area: mo; min-width: 0; }
+.rx-mo { min-width: 0; }
 .rx-mo-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; overscroll-behavior-x: contain; }
 .rx-fr { flex: 1 1 0; min-width: 72px; max-width: 112px; margin: 0; }
 .rx-fi { aspect-ratio: 9 / 16; border-radius: 3px; overflow: hidden; background: var(--soft); }
 .rx-fi img { display: block; width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; transition: opacity var(--dur-2) ease; }
 .rx-fr figcaption { margin-top: 4px; font-size: var(--t-cap); color: var(--ink3); font-variant-numeric: tabular-nums; }
-.rx-car .sl { width: clamp(150px, 13vw, 210px); }
-.rx-car .sl.hl { box-shadow: 0 0 0 2px var(--ink); }
+.rx-car .sl.hl { box-shadow: inset 0 0 0 3px var(--ink); }
 
-.rx-cols { grid-area: cols; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.rx-cols { display: grid; margin-top: 6px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
 .rx-k { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: var(--t-small); font-weight: 600; color: var(--ink); }
 .rx-wait { margin: 0; color: var(--ink3); font-size: var(--t-small); }
 
@@ -109,7 +131,7 @@
 .rx-l.none { color: var(--ink3); }
 
 @media (max-width: 1180px) {
-  .mj-row.rx { grid-template-columns: 260px minmax(0, 1fr); gap: 14px 24px; }
+  .mj-row.rx { grid-template-columns: 260px minmax(0, 1fr); column-gap: 24px; }
   .rx-cols { grid-template-columns: 1fr; gap: 22px; }
 }
 @media (max-width: 860px) {
@@ -118,18 +140,21 @@
   .rx-f::-webkit-scrollbar { display: none; }
   .rx-p { flex: none; }
   .rx-gh { margin-top: 28px; }
-  .mj-row.rx { container-type: inline-size; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "reel" "mo" "car" "cols"; gap: 14px; padding: 22px 0 28px; }
-  .rx-reel { width: min(100%, 360px); justify-self: center; }
-  .rx-car { scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 10px; scroll-padding: 0 16px; }
-  .rx-car .sl { width: 66cqw; }
-  .rx-car .sl .n { opacity: 1; }
+  .mj-row.rx { container-type: inline-size; grid-template-columns: minmax(0, 1fr); grid-template-areas: "car" "head" "reel" "side"; gap: 0; padding: 22px 0 32px; }
+  /* One slide to a screen, edge to edge (past the page's 16px and the section's 12px), swiped; the dots under it say where you are. */
+  .rx-carw { --rx-bleed: 28px; }
+  .rx-carw .rx-car { margin: 0 calc(-1 * var(--rx-bleed)); gap: 0; }
+  .rx-carw .rx-car .sl { width: 100%; height: auto; border-radius: 0; scroll-snap-stop: always; }
+  .rx-carw .rx-car .sl .n { opacity: 1; }
+  .rx-go { display: none; }
+  .rx-h { margin: 12px 0 20px; }
+  .rx-reel { width: min(100%, 360px); justify-self: center; margin-bottom: 20px; }
   .rx-mo-row { margin: 0 -16px; padding: 0 16px 4px; }
   .rx-fr { flex: none; width: 22cqw; max-width: none; }
   .rx-t { font-size: 18px; }
 }
-@media (prefers-reduced-motion: reduce) { .rx-p, .rx-s, .rx-sc li, .rx-fi img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rx-p, .rx-s, .rx-sc li, .rx-fi img, .rx-go, .rx-dots i { transition: none; } }
 
-/* A run changed in the editor: As made / Edited beside the carousel's label, and a line on the edit. */
-.rx-rl .rx-ver { margin-left: auto; font-weight: inherit; color: inherit; }
+/* A run changed in the editor: As made / Edited at the end of the line under the carousel, and a line on the edit. */
 .rx-ver .rx-s { height: 24px; padding: 0 10px; font-size: 12px; }
-.rx-edn { margin: 0 0 10px; padding: 9px 12px; border-radius: var(--r-xs); background: var(--soft); color: var(--ink2); font-size: var(--t-small); line-height: 1.45; }
+.rx-edn { margin: 0; padding: 9px 12px; border-radius: var(--r-xs); background: var(--soft); color: var(--ink2); font-size: var(--t-small); line-height: 1.45; }
