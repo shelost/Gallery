@@ -41,27 +41,36 @@ function rxQuality(q) {
   /* A remix saved before runs measured contrast isn't failed for it: its card says so instead. */
   return { passed: q.passed === true && RX_CHECKS.every(([k]) => checks[k].passed), checks, unmeasured: q.contrast === "not measured" };
 }
-/* Every remix's record, a few at a time; the page draws again once they're in. */
-async function rxLoadQuality() {
+/* Every remix's record, a few at a time; the page draws again once they're in. A run can be graded again
+   later (a newer quality gate re-checks old runs), so with `again` every record is read afresh, the old ones
+   standing meanwhile, and the page draws again only if one changed: which run a reel shows can turn on it. */
+async function rxLoadQuality(again = false) {
   if (rx.rules === undefined && !rx.rulesAsked) {
     rx.rulesAsked = true;
     const r = await getJson("remix/page.json").catch(() => null);
     rx.rules = r && Array.isArray(r.hide) ? { hide: new Set(r.hide.map(String)) } : null;
     if (state.tab === "remix") draw(false, true);
   }
-  const todo = rxReels().filter((j) => !(rxKey(j) in rx.qAsked));
+  const todo = rxReels().filter((j) => again || !(rxKey(j) in rx.qAsked));
   if (!todo.length) return;
   for (const j of todo) rx.qAsked[rxKey(j)] = true;
+  rx.qAt = Date.now();
   const next = todo.slice();
+  let changed = !again;
   const one = async () => {
     for (let j; (j = next.shift()); ) {
-      const q = await getJson(`${j.handle}/gens/${j.id}/quality.json`).catch(() => null);
-      rx.q[rxKey(j)] = rxQuality(q);
+      const q = rxQuality(await getJson(`${j.handle}/gens/${j.id}/quality.json`).catch(() => null));
+      if (again && JSON.stringify(q) !== JSON.stringify(rx.q[rxKey(j)])) changed = true;
+      rx.q[rxKey(j)] = q;
     }
   };
   await Promise.all(Array.from({ length: 6 }, one));
-  if (state.tab === "remix") draw(false, true);
+  if (changed && state.tab === "remix") draw(false, true);
 }
+/* Back on the page after a while (another tab, another page of the site): the records are read again. */
+const RX_STALE = 60e3;
+const rxFreshen = () => { if (state.tab === "remix" && rx.qAt && Date.now() - rx.qAt > RX_STALE) rxLoadQuality(true); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) rxFreshen(); });
 
 /* The reel's moments, as the page reads its moments.json: only its own stills, in order, ten at most; null when there are none. */
 const rxMoKey = (j) => `${j.handle}/${rxCode(j.remix.url)}`;
@@ -85,51 +94,34 @@ function rxMoments(j) {
 
 const dayOf = (d) => (d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
 
-/* Each line of the carousel against the reel: how much of it is the reel's own words, said in their order.
-   A word counts only inside a run of RUN words that appears as is in what was said, shown or captioned (a
-   shorter line, only when all of it does). Counting word pairs scored slogans stitched from two-word fragments
-   of the reel as the creator's own words. Mostly theirs reads as "from the reel"; little of it, "rewritten". */
-const RUN = 4;
-const rxWords = (s) => String(s || "").toLowerCase().replace(/[’']/g, "").match(/[\p{L}\p{N}$£€%]+/gu) || [];
-function rxPairs(src) {
-  /* Every run of 1 to RUN words, by length. */
-  const runs = Array.from({ length: RUN + 1 }, () => new Set());
-  for (const part of [src?.transcript, src?.screen, src?.caption]) {
-    const w = rxWords(part);
-    for (let k = 1; k <= RUN; k++) for (let i = 0; i + k <= w.length; i++) runs[k].add(w.slice(i, i + k).join(" "));
-  }
-  return { runs };
-}
-function rxShare(text, ref) {
-  const w = rxWords(text);
-  if (!w.length) return { n: 0, hit: 0 };
-  if (w.length < RUN) return { n: w.length, hit: ref.runs[w.length].has(w.join(" ")) ? w.length : 0 };
-  const hit = new Array(w.length).fill(false);
-  for (let i = 0; i + RUN <= w.length; i++) if (ref.runs[RUN].has(w.slice(i, i + RUN).join(" "))) for (let j = i; j < i + RUN; j++) hit[j] = true;
-  return { n: w.length, hit: hit.filter(Boolean).length };
-}
-const rxKind = (s) => (!s.n ? "" : s.hit / s.n >= 0.7 ? "own" : s.hit / s.n >= 0.35 ? "near" : "new");
-
-/* The carousel's words, slide by slide: the cover, each slide, the close. */
+/* The carousel's written words, slide by slide, as they are on the slides (Heewon, Dec 21: a plain list, nothing
+   scored). A row opens the carousel at its slide. */
 const rxLines = (sl) => (sl?.textItems || []).map((t) => String(t.text || "").trim()).filter(Boolean);
 function rxScript(j) {
-  const d = drafts[rxKey(j)], src = rx.src[rxKey(j)];
-  if (!d?.slides) return { html: `<p class="rx-wait">${rx.noDraft[rxKey(j)] ? "This carousel didn't load. Open it to try again." : "Loading…"}</p>`, share: null };
-  const ref = src ? rxPairs(src) : null;
-  let n = 0, hit = 0;
-  const last = d.slides.length - 1;
+  const d = drafts[rxKey(j)];
+  if (!d?.slides) return `<p class="rx-wait">${rx.noDraft[rxKey(j)] ? "This carousel didn't load. Open it to try again." : "Loading…"}</p>`;
   const items = d.slides.map((sl, i) => {
-    const label = i === 0 ? "Cover" : i === last ? "Close" : String(i + 1);
-    const lines = rxLines(sl).map((t) => {
-      const s = ref ? rxShare(t, ref) : { n: 0, hit: 0 };
-      n += s.n;
-      hit += s.hit;
-      const k = rxKind(s);
-      return `<p class="rx-l ${k}"${k ? ` title="${k === "own" ? "Their words from the reel" : k === "near" ? "Partly their words from the reel" : "Rewritten"}"` : ""}>${esc(t)}</p>`;
-    }).join("");
-    return `<li data-rx="slide" data-i="${i}"><span class="rx-n">${label}</span><div>${lines || `<p class="rx-l none">No words</p>`}</div></li>`;
+    const lines = rxLines(sl).map((t) => `<p class="rx-l">${esc(t)}</p>`).join("");
+    return `<li data-rx="slide" data-i="${i}"><span class="rx-n">Slide ${i + 1}</span><div>${lines || `<p class="rx-l none">No words</p>`}</div></li>`;
   }).join("");
-  return { html: `<ol class="rx-sc">${items}</ol>`, share: ref && n ? hit / n : null };
+  return `<ol class="rx-sc">${items}</ol>`;
+}
+
+/* The transcript in paragraphs, its own sentences unchanged: a new one where the speaker moves on ("Number two",
+   "Lastly", "3.") or once a paragraph runs past about sixty words. The transcripts carry no timestamps, so the
+   sentences and their signposts are all there is to go on. */
+const RX_TURN = /^["“'(]?(?:number (?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b|(?:first|second|third|fourth|fifth)(?:ly)?\b|next\b|lastly\b|finally\b|and finally\b|last but not least\b|(?:step|tip|rule|book|reason) (?:one|two|three|four|five|\d+)\b|#?\d+[.):]\s)/i;
+function rxParas(text) {
+  const sentences = String(text || "").replace(/\s+/g, " ").trim().split(/(?<=[.!?…])\s+(?=["“'(]?[A-Z0-9])/).filter(Boolean);
+  const out = [];
+  let cur = [], words = 0;
+  for (const s of sentences) {
+    if (cur.length && (RX_TURN.test(s) || words >= 60)) { out.push(cur.join(" ")); cur = []; words = 0; }
+    cur.push(s);
+    words += s.split(" ").length;
+  }
+  if (cur.length) out.push(cur.join(" "));
+  return out;
 }
 
 /* What was said in the reel, the words on its screen, and its caption, each closed past a few lines. */
@@ -137,8 +129,21 @@ function rxSaid(j) {
   const src = rx.src[rxKey(j)];
   if (src === undefined) return `<p class="rx-wait">Loading…</p>`;
   if (!src) return `<p class="rx-wait">The reel's words weren't kept with this run.</p>`;
-  const part = (label, text, cls = "") => (text ? `<div class="rx-tx-w${cls}"><h4>${label}</h4><p class="rx-tx">${esc(text)}</p><button type="button" class="rx-more" data-rx="more" hidden>Show all</button></div>` : "");
-  return part("What they say", src.transcript) + part("On screen", src.screen) + part("Caption", src.caption, " cap") || `<p class="rx-wait">No words in this reel.</p>`;
+  const part = (label, body, cls = "") => (body ? `<div class="rx-tx-w${cls}"><h4>${label}</h4><div class="rx-tx">${body}</div><button type="button" class="rx-more" data-rx="more" hidden>Show all</button></div>` : "");
+  const paras = (text) => rxParas(text).map((t) => `<p>${esc(t)}</p>`).join("");
+  return part("Transcript", paras(src.transcript)) + part("On screen", src.screen && `<p>${esc(src.screen)}</p>`) + part("Caption", src.caption && `<p>${esc(src.caption)}</p>`, " cap") || `<p class="rx-wait">No words in this reel.</p>`;
+}
+
+/* A card whose run didn't pass says so first: the reel has no run that passed, so it shows its newest, and that
+   must not read as one that's fine. The first failed check and the first thing it found; the rest are below. */
+function rxFailNote(j) {
+  const q = rxQ(j);
+  if (!q || q.passed) return "";
+  const failed = RX_CHECKS.filter(([k]) => !q.checks[k].passed);
+  if (!failed.length) return "";
+  const [[k, label], ...more] = failed;
+  const first = q.checks[k].problems[0];
+  return `<p class="rx-fail" role="note"><b>Didn't pass: ${esc(label)}</b>${first ? `, ${esc(first)}` : ""}${more.length ? `<span> Also ${esc(more.map(([, l]) => l).join(", "))}.</span>` : ""}</p>`;
 }
 
 /* The five checks on a card, and on one that didn't pass, what each failed check found. */
@@ -155,7 +160,6 @@ function rxChecks(j) {
 function rxCard(j) {
   const url = j.remix.url, code = rxCode(url), when = postedAt(code), plays = rxPlays(j);
   const d = drafts[rxKey(j)], cover = d?.slides ? rxLines(d.slides[0])[0] : "";
-  const sc = rxScript(j);
   const n = d?.slides?.length || PH;
   const slides = Array.from({ length: n }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"><span class="n">${i + 1}</span></figure>`).join("");
   const meta = [
@@ -165,13 +169,13 @@ function rxCard(j) {
   ].filter(Boolean).join(`<i class="rx-dot"></i>`);
   return `<article class="mj-row rx" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" id="rx-${esc(fid(rxKey(j)))}">
     <div class="rx-reel">${code ? `<iframe src="https://www.instagram.com/reel/${esc(code)}/embed/" title="The reel on Instagram" loading="lazy" scrolling="no" allowtransparency="true" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : ""}</div>
-    <header class="rx-h"><h3 class="rx-t">${rxKey(j) in drafts ? esc(cover || cap1(rx.src[rxKey(j)]?.caption?.split("\n")[0] || "") || "Carousel") : ""}</h3>
+    <header class="rx-h">${rxFailNote(j)}<h3 class="rx-t">${rxKey(j) in drafts ? esc(cover || cap1(rx.src[rxKey(j)]?.caption?.split("\n")[0] || "") || "Carousel") : ""}</h3>
       <p class="rx-m">${meta}</p>${rxChecks(j)}</header>
     <div class="rx-mo" data-group>${rxMoments(j)}</div>
     <div class="rx-carw"><p class="rx-rl">The carousel${d?.slides ? `<span>${d.slides.length} slides</span>` : ""}</p><div class="mj-s rail rx-car" data-act="open">${slides}</div></div>
     <div class="rx-cols">
       <section class="rx-col"><h4 class="rx-k">The reel</h4><div class="rx-said">${rxSaid(j)}</div></section>
-      <section class="rx-col"><h4 class="rx-k">The carousel<span class="rx-own">${sc.share == null ? "" : `${Math.round(sc.share * 100)}% their words`}</span></h4><div class="rx-script">${sc.html}</div></section>
+      <section class="rx-col"><h4 class="rx-k">The carousel</h4><div class="rx-script">${rxScript(j)}</div></section>
     </div>
   </article>`;
 }
@@ -207,8 +211,7 @@ function remixView() {
   const none = `<p class="empty">No carousels to show yet.</p>`;
   return `<section class="wide rx-page">
     ${top}
-    <div class="rx-bar"><div class="rx-f" role="group" aria-label="Creator">${pill("", "All", reels)}${groups.map(([h, js]) => pill(h, `${avatarImg(h)}${esc(nameOf(h))}`, js.length)).join("")}</div>
-      <p class="rx-key"><span class="rx-l own">From the reel</span><span class="rx-l near">Partly</span><span class="rx-l new">Rewritten</span></p></div>
+    <div class="rx-bar"><div class="rx-f" role="group" aria-label="Creator">${pill("", "All", reels)}${groups.map(([h, js]) => pill(h, `${avatarImg(h)}${esc(nameOf(h))}`, js.length)).join("")}</div></div>
     ${groups.length ? "" : none}
     ${groups.map(([h, js]) => `<div class="rx-g" data-who="${esc(h)}"${rx.who && rx.who !== h ? " hidden" : ""}>
       <h2 class="rx-gh" data-toc data-toc-title="${esc(nameOf(h))}"><a href="${esc(pathOf(h))}">${avatarImg(h)}<span>${esc(nameOf(h))}</span></a><small>${js.length} ${js.length === 1 ? "reel" : "reels"}</small></h2>
@@ -236,9 +239,7 @@ async function rxFill(card) {
     fillRail($(".rx-car", card), d, false);
     $(".rx-carw .rx-rl", card).innerHTML = `The carousel<span>${d.slides.length} slides</span>`;
   }
-  const sc = rxScript(j);
-  $(".rx-script", card).innerHTML = sc.html;
-  $(".rx-own", card).textContent = sc.share == null ? "" : `${Math.round(sc.share * 100)}% their words`;
+  $(".rx-script", card).innerHTML = rxScript(j);
   const cover = d?.slides ? rxLines(d.slides[0])[0] : "";
   $(".rx-t", card).textContent = cover || cap1(src?.caption?.split("\n")[0] || "") || "Carousel";
 }
@@ -254,6 +255,7 @@ const rxSeen = new IntersectionObserver((es) => {
 }, { rootMargin: "600px" });
 function remixAfter() {
   rxLoadQuality();
+  rxFreshen();
   for (const card of $$("#view .rx[data-job]")) rxSeen.observe(card);
 }
 
