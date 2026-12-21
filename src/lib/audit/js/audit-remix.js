@@ -206,6 +206,7 @@ function rxFailNote(j) {
   return `<p class="rx-fail" role="note"><b>Didn't pass: ${esc(label)}</b>${first ? `, ${esc(first)}` : ""}${more.length ? `<span> Also ${esc(more.map(([, l]) => l).join(", "))}.</span>` : ""}</p>`;
 }
 
+const rxPassed = (j) => (rxShownQ(j)?.passed === true ? 1 : 0);
 /* The five checks on a card, and on one that didn't pass, what each failed check found. */
 function rxChecks(j) {
   const q = rxShownQ(j);
@@ -214,7 +215,7 @@ function rxChecks(j) {
   const chips = RX_CHECKS.map(([k, label]) => `<span class="rx-c ${q.checks[k].passed ? "ok" : "no"}" title="${esc(q.checks[k].passed ? `${label}: passed` : `${label}: didn't pass`)}">${label}</span>`).join("");
   const found = q.passed ? "" : RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([k, label]) => `<li><b>${label}</b><ul>${(q.checks[k].problems.length ? q.checks[k].problems : ["No reason was given"]).map((p) => `<li>${esc(p)}</li>`).join("")}</ul></li>`).join("");
   const unmeasured = q.unmeasured ? `<span class="rx-c none" title="Made before runs measured how well the words read on their photos">Contrast not measured</span>` : "";
-  return `<div class="rx-q">${chips}${unmeasured}</div>${found ? `<ul class="rx-qp">${found}</ul>` : ""}`;
+  return `<div class="rx-q">${q.passed ? `<span class="rx-pass">Passed</span>` : ""}${chips}${unmeasured}</div>${found ? `<ul class="rx-qp">${found}</ul>` : ""}`;
 }
 
 function rxCard(j) {
@@ -263,8 +264,8 @@ function remixView() {
   const shown = rxPick(all);
   const by = new Map();
   for (const j of shown) (by.get(j.handle) || by.set(j.handle, []).get(j.handle)).push(j);
-  /* John's first (Heewon, Dec 20), then the rest by their best reel's plays. */
-  const groups = [...by].map(([h, js]) => [h, js.sort((a, b) => rxPlays(b) - rxPlays(a))]).sort((a, b) => (b[0] === RX_FIRST) - (a[0] === RX_FIRST) || rxPlays(b[1][0]) - rxPlays(a[1][0]));
+  /* John's first (Heewon, Dec 20), then the rest by their best reel's plays; in each, the reels that passed first. */
+  const groups = [...by].map(([h, js]) => [h, js.sort((a, b) => rxPassed(b) - rxPassed(a) || rxPlays(b) - rxPlays(a))]).sort((a, b) => (b[0] === RX_FIRST) - (a[0] === RX_FIRST) || rxPlays(b[1][0]) - rxPlays(a[1][0]));
   if (rx.who && !by.has(rx.who)) rx.who = "";
   const reels = shown.length;
   const pill = (h, label, count) => `<button type="button" class="rx-p${rx.who === h ? " on" : ""}" data-rx="who" data-who="${esc(h)}" aria-pressed="${rx.who === h}">${label}<span>${count}</span></button>`;
@@ -373,7 +374,9 @@ async function rxRefresh() {
     if (state.tab !== "remix") return;
     const after = rxShownSig();
     /* A reel come or gone changes the groups and their counts: the page is drawn again. */
-    if (Object.keys(after).sort().join() !== Object.keys(before).sort().join()) return draw(false, true);
+    /* So does a reel that newly passed (or stopped passing): passes go first. */
+    const passKey = (o) => Object.entries(o).map(([c, v]) => `${c}${rxPassed(v.j) ? "+" : ""}`).sort().join();
+    if (Object.keys(after).sort().join() !== Object.keys(before).sort().join() || passKey(after) !== passKey(before)) return draw(false, true);
     for (const [code, a] of Object.entries(after)) {
       if (before[code]?.sig === a.sig) continue;
       rx.upd[code] = Date.now();
