@@ -5,7 +5,7 @@
  *   node scripts/world-cliopatria.js
  *
  * Downloads the release zip into node_modules/.cache/cliopatria the first time, then writes
- * static/world/: an index of every row (name, first and last year, which shape it uses) and
+ * static/blog/world/: an index of every row (name, first and last year, which shape it uses) and
  * the shapes in chunks, grouped by the year they first appear, so a page loads only the
  * chunks the year on screen needs.
  *
@@ -14,7 +14,7 @@
  * are dropped, identical shapes are stored once, and RELATION rows (alliances) are left out.
  * Each ring is [lon, lat, dlon, dlat, ...] in hundredths of a degree.
  *
- * Also writes static/world/land.json from Natural Earth's 10m layers (public domain): the
+ * Also writes static/blog/world/land.json from Natural Earth's 10m layers (public domain): the
  * coastlines, lakes, and rivers drawn under every year.
  */
 import { execFileSync } from 'node:child_process';
@@ -24,7 +24,7 @@ import { naturalEarth } from './natural-earth.js';
 
 const ZIP = 'https://github.com/Seshat-Global-History-Databank/cliopatria/raw/main/cliopatria.geojson.zip';
 const CACHE = new URL('../node_modules/.cache/cliopatria/', import.meta.url);
-const OUT = new URL('../static/world/', import.meta.url);
+const OUT = new URL('../static/blog/world/', import.meta.url);
 /** Roughly this many characters of shapes per chunk. */
 const CHUNK = 1_600_000;
 

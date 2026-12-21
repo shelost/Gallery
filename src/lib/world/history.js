@@ -1,7 +1,7 @@
 /**
  * Who held what, in any year from 3400 BC to 2024, from Cliopatria: the Seshat Global History
  * Databank's map of every polity (CC BY 4.0), baked by scripts/world-cliopatria.js into
- * static/world/. Coastlines, lakes, and rivers are Natural Earth's (public domain).
+ * static/blog/world/. Coastlines, lakes, and rivers are Natural Earth's (public domain).
  */
 
 import { geoArea } from 'd3-geo';
@@ -149,7 +149,7 @@ function centreOf(ring) {
 
 /** @type {Promise<Index> | null} */
 let indexing = null;
-export const loadIndex = () => (indexing ??= fetch('/world/index.json').then((r) => r.json()));
+export const loadIndex = () => (indexing ??= fetch('/blog/world/index.json').then((r) => r.json()));
 
 /** @type {Map<number, Promise<void>>} */
 const chunks = new Map();
@@ -159,7 +159,7 @@ const raw = new Map();
 function loadChunk(chunk) {
 	let pending = chunks.get(chunk);
 	if (!pending) {
-		pending = fetch(`/world/chunks/${chunk}.json`)
+		pending = fetch(`/blog/world/chunks/${chunk}.json`)
 			.then((r) => r.json())
 			.then((/** @type {{ ids: number[], shapes: number[][][][] }} */ body) => {
 				body.ids.forEach((id, i) => raw.set(id, body.shapes[i]));
@@ -250,7 +250,7 @@ export const loadLand = (() => {
 	/** @type {Promise<any> | null} */
 	let pending = null;
 	return () =>
-		(pending ??= fetch('/world/land.json')
+		(pending ??= fetch('/blog/world/land.json')
 			.then((r) => r.json())
 			.then((/** @type {{ coarse: number[][][][], land: number[][][][], lakes: number[][][][], rivers: number[][] }} */ body) => {
 				/** @param {number[][][][]} polygons */
