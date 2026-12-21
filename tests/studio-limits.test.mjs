@@ -10,10 +10,17 @@
 //   7. A refused cloud call keeps the slot it booked (the visitor loses a carousel they never got).
 //   8. A visitor reads a carousel that isn't theirs: another visitor's run, another creator's files, the house's
 //      own profile, or a path that climbs out of their run.
+// "No limit" is its own setting (`none`), so these are written before it too:
+//   9. Unset limits read as "no limit" (the page opens to unlimited spending because a variable was forgotten).
+//  10. `none` still holds visitors back (the chosen setting is ignored and nobody can make a carousel).
+//  11. A typo of `none` (or any word) reads as "no limit" instead of holding everyone.
+//  12. With the visitor limit `none` and the address limit unset, the address still caps (3x of nothing) and holds
+//      everyone.
+//  13. With no limit, the cooldown stops holding (one visitor can fire asks back to back).
 // All data below is made up.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { admit, book, release, studioPath, todayOf } from '../src/lib/studio-limits.js';
+import { admit, book, leftToday, limitsFrom, release, studioPath, todayOf } from '../src/lib/studio-limits.js';
 
 const LIMITS = { perVisitorDay: 3, perAddressDay: 5, totalDay: 10, cooldownMs: 20_000 };
 const NOW = Date.parse('2026-12-21T12:00:00Z');
@@ -102,4 +109,56 @@ test('8. a visitor reads only their own runs under the house', () => {
 	assert.equal(ok('house.studio/gens/mxaaa111-aa11/%2e%2e/x.json'), false, 'encoded climb');
 	assert.equal(ok('house.studio/gens/mxaaa111-aa11'), false, 'the folder itself');
 	assert.equal(studioPath('house.studio/gens/mxaaa111-aa11/carousel.json', '', mine), false, 'no house set');
+});
+
+const env = (over) => ({ CAROUSEL_PER_VISITOR_DAY: 'none', CAROUSEL_PUBLIC_DAY_TOTAL: 'none', ...over });
+
+test('9. unset limits from the environment still admit nobody', () => {
+	for (const e of [{}, { CAROUSEL_PER_VISITOR_DAY: 'none' }, { CAROUSEL_PUBLIC_DAY_TOTAL: 'none' }, env({ CAROUSEL_PUBLIC_DAY_TOTAL: '' })]) {
+		assert.equal(admit({}, limitsFrom(e), who('v1'), NOW).reason, 'closed', JSON.stringify(e));
+	}
+});
+
+test('10. `none` for the visitor and the day total admits everyone, all day', () => {
+	const limits = limitsFrom(env());
+	const usage = {};
+	const asks = Array.from({ length: 50 }, (_, k) => [who('v1'), NOW + k * 60_000]);
+	assert.deepEqual(new Set(run(usage, asks, limits)), new Set(['ok']));
+	assert.equal(leftToday(usage, limits, who('v1'), NOW + 51 * 60_000), null, 'no count when nothing limits');
+	/* Upper case or spaces around it are the same setting. */
+	assert.equal(admit({}, limitsFrom(env({ CAROUSEL_PER_VISITOR_DAY: ' None ' })), who('v1'), NOW).ok, true);
+	/* A number still limits alongside `none`, and the count left is that number's. */
+	const capped = limitsFrom(env({ CAROUSEL_PUBLIC_DAY_TOTAL: '2' }));
+	const u2 = {};
+	assert.deepEqual(run(u2, [0, 1, 2].map((k) => [who(`v${k}`, `addr-${k}`), NOW + k * 60_000]), capped), ['ok', 'ok', 'day-total']);
+	assert.equal(leftToday(u2, capped, who('v9', 'addr-9'), NOW + 3 * 60_000), 0);
+});
+
+test('11. a typo of `none` holds everyone', () => {
+	for (const typo of ['nnoe', 'non', 'unlimited', 'infinity', 'Infinity', '-1', '0']) {
+		assert.equal(admit({}, limitsFrom(env({ CAROUSEL_PER_VISITOR_DAY: typo })), who('v1'), NOW).reason, 'closed', typo);
+		assert.equal(admit({}, limitsFrom(env({ CAROUSEL_PUBLIC_DAY_TOTAL: typo })), who('v1'), NOW).reason, 'closed', typo);
+		assert.equal(admit({}, limitsFrom(env({ CAROUSEL_PER_ADDRESS_DAY: typo })), who('v1'), NOW).reason, 'closed', typo);
+	}
+});
+
+test('12. the address limit follows a visitor limit of `none`, unless it is set itself', () => {
+	assert.equal(limitsFrom(env()).perAddressDay, 'none');
+	assert.equal(limitsFrom({ CAROUSEL_PER_VISITOR_DAY: '4', CAROUSEL_PUBLIC_DAY_TOTAL: 'none' }).perAddressDay, 12);
+	const capped = limitsFrom(env({ CAROUSEL_PER_ADDRESS_DAY: '2' }));
+	const usage = {};
+	assert.deepEqual(run(usage, [0, 1, 2].map((k) => [who(`v${k}`), NOW + k * 60_000]), capped), ['ok', 'ok', 'address-day']);
+	assert.equal(admit({}, limitsFrom(env({ CAROUSEL_PER_ADDRESS_DAY: 'none' })), who('v1'), NOW).ok, true);
+});
+
+test('13. with no limit, the cooldown still holds', () => {
+	const limits = limitsFrom(env());
+	assert.equal(limits.cooldownMs, 30_000);
+	const usage = {};
+	assert.deepEqual(run(usage, [[who('v1'), NOW], [who('v1'), NOW + 5000], [who('v2'), NOW + 6000], [who('v1'), NOW + 31_000]], limits), [
+		'ok',
+		'cooldown',
+		'cooldown',
+		'ok'
+	]);
 });
