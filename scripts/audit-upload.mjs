@@ -30,8 +30,8 @@ const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const files = [];
 for await (const f of walk(ROOT)) {
 	const rel = relative(ROOT, f);
-	// Grades, progress, the engine description and the sandbox queue are written live, on the site and by the scripts: never overwrite them.
-	if (rel === '_grades.json' || rel === '_jobs.json' || rel === '_progress.json' || rel === '_runner.json' || rel === '_engine.json' || rel.startsWith('_queue/')) continue;
+	// Grades, picks, progress, the engine description and the sandbox queue are written live, on the site and by the scripts: never overwrite them.
+	if (rel === '_grades.json' || rel === '_picks.json' || rel === '_jobs.json' || rel === '_progress.json' || rel === '_runner.json' || rel === '_engine.json' || rel.startsWith('_queue/')) continue;
 	if (only.length && !only.some((o) => rel === o || rel.startsWith(`${o}/`))) continue;
 	const { size, mtimeMs } = await stat(f);
 	if (seen[rel] !== `${size}:${mtimeMs}`) files.push([f, rel, `${size}:${mtimeMs}`]);
