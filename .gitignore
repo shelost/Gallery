@@ -28,6 +28,8 @@ scripts/news/.cache
 
 # Audit data: other creators’ posts, kept out of git and served from private Blob storage
 /audit-data
+# The smoke test's screenshots (tests/smoke)
+/.smoke
 
 # The carousel action box bundle (Stan's code): served from the private store, never committed
 /src/lib/audit/js/audit-editor.js
