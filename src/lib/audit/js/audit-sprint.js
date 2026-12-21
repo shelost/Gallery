@@ -48,13 +48,14 @@ function spToSend() {
   let n = 0;
   for (const h of hs) { const set = rxSet(h); n += rxPassing(set.remix.slots) + rxPassing(set.original.slots); }
   const waiting = [...rxReels(), ...rxOrigs()].filter((j) => !rxHidden(j) && rxQ(j) === undefined).length;
-  return { n, cap: hs.length * 5, creators: hs.length, waiting };
+  const three = Object.values(rx.ratings || {}).filter((v) => v === 3).length;
+  return { n, cap: hs.length * 5, creators: hs.length, waiting, three };
 }
 const spNum = (x) => `<em class="sp-num">${x}</em>`;
 function spSendLine() {
   const t = spToSend();
   if (!t) return { big: `We have ${spNum("…")} carousels to send`, sub: "Reading the send set…" };
-  const sub = `of ${t.cap}: five for ${t.creators === 1 ? "the one creator" : `each of the ${t.creators === 4 ? "four" : t.creators} creators`}, each ready to send.${t.waiting ? ` Still checking ${spN(t.waiting)} ${t.waiting === 1 ? "carousel" : "carousels"}.` : ""}`;
+  const sub = `of ${t.cap}: five for ${t.creators === 1 ? "the one creator" : `each of the ${t.creators === 4 ? "four" : t.creators} creators`}, each ready to send by the five checks.${t.three ? ` You've rated ${spN(t.three)} ${t.three === 1 ? "carousel" : "carousels"} 3.` : ""}${t.waiting ? ` Still checking ${spN(t.waiting)} ${t.waiting === 1 ? "carousel" : "carousels"}.` : ""}`;
   return { big: `We have ${spNum(spN(t.n))} ${t.n === 1 ? "carousel" : "carousels"} to send`, sub, t };
 }
 

@@ -170,7 +170,7 @@ await step('remix', async () => {
 		};
 	});
 	if (look.line !== 'rx-ti,rx-sug,rx-acts') fail('remix', `the line under the carousel holds ${look.line}`);
-	if (look.acts !== 'rx-pick,rx-zip,rx-ln rx-dl') fail('remix', `its actions are ${look.acts}`);
+	if (look.acts !== 'rx-rate,rx-pick,rx-zip,rx-ln rx-dl') fail('remix', `its actions are ${look.acts}`);
 	if (look.shown) fail('remix', 'the reel or what was said shows outside Details');
 	if (look.video) fail('remix', 'the reel loads before its fold is opened');
 	if (look.detailsOpen) fail('remix', 'Details shows without being asked for');
@@ -188,6 +188,16 @@ await step('remix', async () => {
 	await page.waitForSelector(`${card} .rx-pick`, { timeout: 10000 });
 	await page.waitForTimeout(500);
 	if ((await picks())[HANDLE]) fail('remix', `unpicked, the picks are ${JSON.stringify(await picks())}`);
+	// Rate it 3: kept on the server and still 3 after a reload; the same number again clears it.
+	const ratings = () => page.evaluate(() => fetch('/audit/ratings', { cache: 'no-store' }).then((r) => r.json()));
+	await page.click(`${card} [data-rx="rate"][data-n="3"]`);
+	await page.waitForTimeout(600);
+	if ((await ratings())[`${HANDLE}/${GEN}`] !== 3) fail('remix', `rated 3, the ratings are ${JSON.stringify(await ratings())}`);
+	await page.reload();
+	await page.waitForSelector(`${card} [data-rx="rate"][data-n="3"].on`, { timeout: 20000 }).catch(() => fail('remix', "the rating doesn't last a reload"));
+	await page.click(`${card} [data-rx="rate"][data-n="3"]`);
+	await page.waitForTimeout(600);
+	if (`${HANDLE}/${GEN}` in (await ratings())) fail('remix', `cleared, the ratings are ${JSON.stringify(await ratings())}`);
 	await page.waitForFunction((sel) => {
 		document.querySelector(sel)?.scrollIntoView({ block: 'center' });
 		return [...document.querySelectorAll('#view .rx .rx-car figure img')].every((i) => i.src.startsWith('blob:'));
