@@ -554,8 +554,8 @@ function rxSection(h, kind, set) {
     while (i < cap && !slots[i]) { n++; i++; }
     out.push(rxEmpty(h, kind, n, set));
   }
-  const passing = rxPassing(slots);
-  return `<section class="rx-sec"><h3 class="rx-sh">${RX_KIND[kind][1].replace(/^./, (c) => c.toUpperCase())} <span>${passing} of ${cap} passing</span></h3>${out.join("")}</section>`;
+  /* Just the kind: how many pass is said once, over the send set, not on every heading (Heewon, Dec 21). */
+  return `<section class="rx-sec"><h3 class="rx-sh">${RX_KIND[kind][1].replace(/^./, (c) => c.toUpperCase())}</h3>${out.join("")}</section>`;
 }
 /* Everything else of theirs, folded shut; its cards are drawn only once it's opened, eight at first. */
 const RX_CANDS = 8;
@@ -564,7 +564,7 @@ function rxCands(h, set) {
   if (!list.length) return "";
   const open = !!rx.cands[h];
   const body = open ? rxCandsBody(h, set) : "";
-  return `<section class="rx-cands${open ? " open" : ""}"><button type="button" class="rx-cands-b" data-rx="cands" aria-expanded="${open}"><span class="rx-dd-l">Other candidates</span><span class="rx-dd-m">${list.length}${ok ? ` · ${ok} passing` : ""}</span>${RX_CHEV_D}</button><div class="rx-cands-p"><div class="rx-cands-i">${body}</div></div></section>`;
+  return `<section class="rx-cands${open ? " open" : ""}"><button type="button" class="rx-cands-b" data-rx="cands" aria-expanded="${open}"><span class="rx-dd-l">Other candidates</span><span class="rx-dd-m">${list.length}</span>${RX_CHEV_D}</button><div class="rx-cands-p"><div class="rx-cands-i">${body}</div></div></section>`;
 }
 function rxCandsBody(h, set) {
   const list = set.cands, shown = rx.candsAll[h] ? list : list.slice(0, RX_CANDS);

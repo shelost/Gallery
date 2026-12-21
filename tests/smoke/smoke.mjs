@@ -127,7 +127,7 @@ await step('remix', async () => {
 		cands: !!g.querySelector('.rx-cands'),
 	}));
 	if (set.slot !== 'Remix 1') fail('remix', `the remix stands in ${set.slot}`);
-	if (set.heads !== 'Remixes 1 of 3 passing / Originals 0 of 2 passing') fail('remix', `the send set reads ${set.heads}`);
+	if (set.heads !== 'Remixes / Originals') fail('remix', `the send set reads ${set.heads}`);
 	if (set.empty !== '2 remix slots open. / 2 original slots open.') fail('remix', `open slots read ${set.empty}`);
 	if (set.picked !== '0 of 5 picked') fail('remix', `the creator reads ${set.picked}`);
 	if (set.cands) fail('remix', 'Other candidates shows with nothing in it');
@@ -263,7 +263,7 @@ await step('remix-failed', async () => {
 		drawn: !!g.querySelector('.rx-cands .rx'),
 	}));
 	if (set.inSlot) fail('remix-failed', 'a carousel that failed stands in a slot');
-	if (set.heads !== 'Remixes 0 of 3 passing / Originals 0 of 2 passing') fail('remix-failed', `the send set reads ${set.heads}`);
+	if (set.heads !== 'Remixes / Originals') fail('remix-failed', `the send set reads ${set.heads}`);
 	if (!/^3 remix slots open\. No remix of .+'s has passed all five of today's checks yet\./.test(set.empty)) fail('remix-failed', `the open slots read "${set.empty}"`);
 	if (set.cands !== 'Other candidates 1') fail('remix-failed', `the candidates read ${set.cands}`);
 	if (set.drawn) fail('remix-failed', 'the candidates are drawn while shut');

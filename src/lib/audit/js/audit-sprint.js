@@ -85,7 +85,7 @@ function spGoalStatus() {
 function spGoals() {
   return `<section class="sp-sec sp-ssg"><h2 data-toc>Super Specific Goals</h2>
     <div class="sp-goal" data-sp="ssg"><p class="sp-gk">Last week</p><p class="sp-big">Send the creators these newly improved carousels for feedback</p><p class="sp-gs">${spGoalStatus()}</p></div>
-    <div class="sp-goal"><p class="sp-gk">This week · suggested</p><p class="sp-big">Open the create page to anyone, Midjourney-style</p><p class="sp-hs">A standalone page to make carousels at /carousel/create, usable without the password and without the sidebar; signing in turns the sidebar on.</p><p class="sp-gs">${spNum("In progress")}</p></div>
+    <div class="sp-goal"><p class="sp-gk">This week · suggested</p><p class="sp-big">Open carousel making to anyone, Midjourney-style</p><p class="sp-hs">A standalone page where anyone types a prompt and gets a carousel, without the password and without the sidebar; signing in turns the sidebar on. The page is built (<a href="/carousel/studio">Studio</a>, Gallery #106); it opens to visitors once its public switch is on.</p><p class="sp-gs">${spNum("In progress")}</p></div>
   </section>`;
 }
 
