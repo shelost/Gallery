@@ -6,8 +6,8 @@
    A post can be kept off this tab without leaving the training set: <h>/trained/page.json { hide: [shortcode] }
    (named for the tab's first name),
    private like the rest. The grid waits for that list, so a hidden post never shows, even for a moment.
-   Newest first: the analysis doesn't know which posts are pinned. A tile opens the post: its slides (or a reel's
-   frames) large, a strip of them, and the caption.
+   Newest first: the analysis doesn't know which posts are pinned. A tile opens the post as Instagram opens it
+   (below: its post viewer for a carousel, its reel viewer for a reel).
    "Mix in remixes" puts Assembly's carousels remade from their reels among them, to judge whether they blend in:
    the run each Remix card shows, its cover drawn by the renderer, spread evenly through the grid, marked only by
    a small dot on hover. One opens in the carousel editor, as on Remix. */
@@ -129,7 +129,43 @@ function tpTile(h, id, p, i) {
     <img src="${esc(src(EXF(p.slides[0], h)))}" alt="" loading="lazy" decoding="async">${k ? `<span class="tp-k" title="${k === "reel" ? "Reel" : "Carousel"}">${TP_ICON[k]}</span>` : ""}</button>`;
 }
 
-/* The post, open: on dark, its slide large with arrows, the others in a strip under it, and the caption beside. */
+/* ---------- The post, open, as Instagram opens it ----------
+   A carousel (or a single picture) opens in Instagram's post viewer: on desktop the slides on the left and a
+   panel beside them (the account, the caption as the first comment, the action row, the date, "Add a comment…");
+   under 736px, Instagram's mobile post page (a "Post" bar, the slides full width, the dots in the action row,
+   the caption under it). The slides sit on a scroll-snap track, so a trackpad or a finger swipes them natively;
+   the arrows and ←/→ step them, and past either end ←/→ step to the next post.
+   A reel opens in Instagram's reel viewer: a 9:16 column with the account, caption and audio over its foot and
+   the action column beside it (inside it on a phone). No reel's video is stored yet, so it shows its first
+   frame, says so, and has no play or sound control until there is something to play.
+   The hearts, comments, shares, saves and "Follow" are drawn only; nothing here acts on Instagram. */
+const IG_ICON = {
+  heart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>`,
+  comment: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>`,
+  send: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>`,
+  save: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/></svg>`,
+  more: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>`,
+  smile: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg>`,
+  music: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+  up: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>`,
+  down: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`,
+};
+/* Instagram's two clocks: "18w" beside the caption, "April 26" (with the year when it isn't this one) under the actions. */
+function igAgo(iso) {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "";
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  return s < 60 ? "now" : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : s < 604800 ? `${Math.floor(s / 86400)}d` : `${Math.floor(s / 604800)}w`;
+}
+function igDay(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const same = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString("en-US", { month: "long", day: "numeric", ...(same ? {} : { year: "numeric" }) });
+}
+const igBtn = (icon, label, cls = "") => `<button type="button" class="ig-i ${cls}" aria-label="${label}" tabindex="-1">${IG_ICON[icon]}</button>`;
+const igAv = (h) => thumbify(avatarImg(h));
+
 const tp = { h: null, posts: [], at: 0, i: 0, from: null };
 function tpOpen(h, at, from) {
   Object.assign(tp, { h, posts: tpPosts(h) || [], at, i: 0, from });
@@ -142,42 +178,118 @@ function tpOpen(h, at, from) {
   el.classList.add("on");
   document.documentElement.style.overflow = "hidden";
   gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: T(0.2), ease: "power2.out" });
-  gsap.fromTo("#tp .tp-card", { scale: 0.97, y: 8 }, { scale: 1, y: 0, duration: T(0.28), ease: "expo.out" });
+  gsap.fromTo("#tp .ig-card", { scale: 0.97 }, { scale: 1, duration: T(0.24), ease: "expo.out" });
   $("#tp .tp-x")?.focus({ preventScroll: true });
 }
 function tpDraw() {
   const [id, p] = tp.posts[tp.at] || [];
   if (!p) return;
-  const h = tp.h, k = tpKind(p), n = p.slides.length, acct = acctOf(h, p);
-  $("#tp").innerHTML = `<div class="tp-bg"></div><div class="tp-card">
-    <div class="tp-stage"><img class="tp-big" alt="" src="${esc(src(EXF(p.slides[tp.i], h)))}">
-      ${n > 1 ? `<button type="button" class="tp-a tp-p" aria-label="Previous ${k === "reel" ? "frame" : "slide"}">${TP_ICON.prev}</button><button type="button" class="tp-a tp-n" aria-label="Next ${k === "reel" ? "frame" : "slide"}">${TP_ICON.next}</button><span class="tp-c">${tp.i + 1} / ${n}</span>` : ""}</div>
-    <aside class="tp-side">
-      <header class="tp-who">${thumbify(avatarImg(h))}<b>${esc(nameOf(h))}</b>${acct !== h ? `<span>@${esc(acct)}</span>` : ""}<button type="button" class="tp-x" aria-label="Close">${TP_ICON.close}</button></header>
-      <p class="tp-m">${[k === "reel" ? "Reel" : k === "carousel" ? "Carousel" : "Post", dateOf(p.date), plural(n, k === "reel" ? "frame" : "slide")].filter(Boolean).map(esc).join(" · ")}</p>
-      ${n > 1 ? `<div class="tp-s">${thumbify(p.slides.map((f, j) => `<button type="button" class="${j === tp.i ? "on" : ""}" data-tpi="${j}" aria-label="${k === "reel" ? "Frame" : "Slide"} ${j + 1}"><img src="${esc(src(EXF(f, h)))}" alt=""></button>`).join(""))}</div>` : ""}
-      <div class="tp-cap">${p.caption ? esc(p.caption) : `<span class="tp-none">No caption.</span>`}</div>
-      <a class="btn tp-ig" href="https://www.instagram.com/${k === "reel" ? "reel" : "p"}/${esc(id)}/" target="_blank" rel="noreferrer">Instagram ↗</a>
-    </aside></div>`;
+  const el = $("#tp");
+  const reel = tpKind(p) === "reel";
+  el.className = `on ${reel ? "is-reel" : "is-post"}`;
+  el.setAttribute("aria-label", reel ? "Reel" : "Post");
+  const prev = tp.at > 0, next = tp.at < tp.posts.length - 1;
+  const nav = reel
+    ? `<div class="ig-pn ig-pn-v">${prev ? `<button type="button" class="ig-go tp-pp" aria-label="Previous reel">${IG_ICON.up}</button>` : ""}${next ? `<button type="button" class="ig-go tp-np" aria-label="Next reel">${IG_ICON.down}</button>` : ""}</div>`
+    : `${prev ? `<button type="button" class="ig-go ig-go-l tp-pp" aria-label="Previous post">${TP_ICON.prev}</button>` : ""}${next ? `<button type="button" class="ig-go ig-go-r tp-np" aria-label="Next post">${TP_ICON.next}</button>` : ""}`;
+  el.innerHTML = `<div class="tp-bg"></div><button type="button" class="tp-x" aria-label="Close">${TP_ICON.close}</button>${nav}${reel ? igReel(id, p) : igPost(id, p)}`;
+  const track = $("#tp .ig-track");
+  if (track) {
+    track.addEventListener("scroll", igOnScroll, { passive: true });
+    igSync();
+  }
 }
-function tpTurn(d) {
-  const n = tp.posts[tp.at]?.[1].slides.length || 0;
-  if (n < 2) return;
-  tpGo((tp.i + d + n) % n);
+
+/* A carousel or a picture: Instagram's post viewer. */
+function igPost(id, p) {
+  const h = tp.h, acct = acctOf(h, p), n = p.slides.length;
+  const dots = n > 1 ? `<div class="ig-dots" aria-hidden="true">${p.slides.map((_, j) => `<i class="${j === 0 ? "on" : ""}"></i>`).join("")}</div>` : "";
+  const who = `<header class="ig-head">${igAv(h)}<span class="ig-u">${esc(acct)}</span><span class="ig-dot">•</span><span class="ig-follow">Follow</span>
+    <a class="ig-i ig-more" href="https://www.instagram.com/p/${esc(id)}/" target="_blank" rel="noreferrer" aria-label="Open on Instagram" title="Open on Instagram">${IG_ICON.more}</a></header>`;
+  const actions = `<section class="ig-acts"><span class="ig-l">${igBtn("heart", "Like")}${igBtn("comment", "Comment")}${igBtn("send", "Share")}</span>${dots.replace("ig-dots", "ig-dots ig-dots-m")}${igBtn("save", "Save", "ig-save")}</section>`;
+  const cap = p.caption ? `<span class="ig-u">${esc(acct)}</span> ${esc(p.caption)}` : `<span class="ig-u">${esc(acct)}</span>`;
+  return `<div class="ig-card ig-post">
+    <div class="ig-bar"><button type="button" class="ig-i tp-back" aria-label="Back">${TP_ICON.prev}</button><b>Post</b><span></span></div>
+    <div class="ig-head-m">${who}</div>
+    <div class="ig-media">
+      <div class="ig-track" tabindex="-1">${p.slides.map((f, j) => `<div class="ig-slide"><img src="${esc(src(EXF(f, h)))}" alt="${esc(`Slide ${j + 1} of ${n}`)}" ${j > 1 ? 'loading="lazy"' : ""} decoding="async" draggable="false"></div>`).join("")}</div>
+      ${n > 1 ? `<button type="button" class="ig-arr ig-arr-l tp-p" aria-label="Previous slide" hidden>${TP_ICON.prev}</button><button type="button" class="ig-arr ig-arr-r tp-n" aria-label="Next slide">${TP_ICON.next}</button>` : ""}
+      ${dots}
+    </div>
+    <aside class="ig-side">
+      ${who}
+      <div class="ig-cmts"><div class="ig-cap">${igAv(h)}<div><p>${cap}</p><time>${esc(igAgo(p.date))}</time></div></div></div>
+      ${actions}
+      <time class="ig-day" datetime="${esc(p.date || "")}">${esc(igDay(p.date))}</time>
+      <div class="ig-add">${igBtn("smile", "Emoji")}<span>Add a comment…</span><b>Post</b></div>
+    </aside>
+    <div class="ig-foot-m">${actions}<p class="ig-cap-m">${cap}</p><time class="ig-day">${esc(igDay(p.date))}</time></div>
+  </div>`;
+}
+
+/* A reel: Instagram's reel viewer, its first frame standing in for the video until one is stored. */
+function igReel(id, p) {
+  const h = tp.h, acct = acctOf(h, p);
+  const cap = (p.caption || "").trim();
+  return `<div class="ig-card ig-reel">
+    <div class="ig-vid">
+      <img src="${esc(src(EXF(p.slides[0], h)))}" alt="" decoding="async" draggable="false">
+      <span class="ig-novid">Video not captured yet</span>
+      <div class="ig-over">
+        <div class="ig-who">${igAv(h)}<span class="ig-u">${esc(acct)}</span><span class="ig-dot">•</span><span class="ig-follow">Follow</span></div>
+        ${cap ? `<button type="button" class="ig-rcap" aria-expanded="false"><span>${esc(cap)}</span></button>` : ""}
+        <div class="ig-aud">${IG_ICON.music}<span>${esc(acct)} · Original audio</span></div>
+      </div>
+    </div>
+    <div class="ig-col">
+      ${igBtn("heart", "Like")}${igBtn("comment", "Comment")}${igBtn("send", "Share")}${igBtn("save", "Save")}
+      <a class="ig-i" href="https://www.instagram.com/reel/${esc(id)}/" target="_blank" rel="noreferrer" aria-label="Open on Instagram" title="Open on Instagram">${IG_ICON.more}</a>
+      <span class="ig-audio">${igAv(h)}</span>
+    </div>
+  </div>`;
+}
+
+/* The slide in view follows the track, wherever it was moved from (arrow, key, swipe or trackpad). */
+function igOnScroll() {
+  cancelAnimationFrame(igOnScroll.f);
+  igOnScroll.f = requestAnimationFrame(igSync);
+}
+function igSync() {
+  const t = $("#tp .ig-track");
+  if (!t) return;
+  const n = t.children.length;
+  tp.i = Math.max(0, Math.min(n - 1, Math.round(t.scrollLeft / (t.clientWidth || 1))));
+  $$("#tp .ig-dots").forEach((d) => [...d.children].forEach((x, j) => x.classList.toggle("on", j === tp.i)));
+  const l = $("#tp .ig-arr-l"), r = $("#tp .ig-arr-r");
+  if (l) l.hidden = tp.i === 0;
+  if (r) r.hidden = tp.i === n - 1;
 }
 function tpGo(i) {
-  const [, p] = tp.posts[tp.at] || [];
-  if (!p || i === tp.i) return;
+  const t = $("#tp .ig-track");
+  if (!t) return;
+  t.scrollTo({ left: i * t.clientWidth, behavior: RM ? "auto" : "smooth" });
   tp.i = i;
-  $("#tp .tp-big").src = src(EXF(p.slides[i], tp.h));
-  $("#tp .tp-c").textContent = `${i + 1} / ${p.slides.length}`;
-  $$("#tp .tp-s button").forEach((b, j) => b.classList.toggle("on", j === i));
-  $("#tp .tp-s button.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  igSync();
+}
+/* ←/→: the next slide, and past the last (or before the first) the next post, as Instagram's keys do. */
+function tpTurn(d) {
+  const n = $("#tp .ig-track")?.children.length || 1;
+  const i = tp.i + d;
+  if (i >= 0 && i < n) return tpGo(i);
+  tpPost(d);
+}
+function tpPost(d) {
+  const at = tp.at + d;
+  if (at < 0 || at >= tp.posts.length) return;
+  tp.at = at;
+  tp.i = 0;
+  tpDraw();
+  $("#tp .tp-x")?.focus({ preventScroll: true });
 }
 function tpClose() {
   const el = $("#tp");
   if (!el?.classList.contains("on")) return;
-  gsap.to(el, { opacity: 0, duration: T(0.16), ease: "power2.in", onComplete: () => { el.classList.remove("on"); el.innerHTML = ""; document.documentElement.style.overflow = ""; } });
+  gsap.to(el, { opacity: 0, duration: T(0.16), ease: "power2.in", onComplete: () => { el.className = ""; el.innerHTML = ""; document.documentElement.style.overflow = ""; } });
   tp.from?.focus?.({ preventScroll: true });
 }
 document.addEventListener("click", (e) => {
@@ -189,14 +301,18 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest("#tp")) return;
   if (e.target.closest(".tp-p")) return tpTurn(-1);
   if (e.target.closest(".tp-n")) return tpTurn(1);
-  const s = e.target.closest("[data-tpi]");
-  if (s) return tpGo(+s.dataset.tpi);
-  // The dark around the post closes it; anything on the card doesn't.
-  if (e.target.closest(".tp-x") || !e.target.closest(".tp-card")) tpClose();
+  if (e.target.closest(".tp-pp")) return tpPost(-1);
+  if (e.target.closest(".tp-np")) return tpPost(1);
+  const rc = e.target.closest(".ig-rcap");
+  if (rc) return rc.setAttribute("aria-expanded", String(rc.getAttribute("aria-expanded") !== "true"));
+  // The dark around the post closes it; anything on the post doesn't.
+  if (e.target.closest(".tp-x, .tp-back") || !e.target.closest(".ig-card")) tpClose();
 });
 document.addEventListener("keydown", (e) => {
   if (!$("#tp")?.classList.contains("on")) return;
   if (e.key === "Escape") { e.stopPropagation(); tpClose(); }
-  else if (e.key === "ArrowLeft") tpTurn(-1);
-  else if (e.key === "ArrowRight") tpTurn(1);
+  else if (e.key === "ArrowLeft") { e.preventDefault(); tpTurn(-1); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); tpTurn(1); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); tpPost(-1); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); tpPost(1); }
 }, true);
