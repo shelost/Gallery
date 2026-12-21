@@ -484,6 +484,7 @@ async function ask(h, prompt, series) {
   state.queue = [r, ...state.queue];
   sandboxPending();
   liveBadge();
+  liveAsked();
   return r;
 }
 

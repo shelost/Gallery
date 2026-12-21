@@ -409,11 +409,12 @@ function runnerLine() {
 }
 /* What carousels have cost, from each model call's own price (/audit/spend): today and all time, the Mac and the
    cloud apart on hover, with what isn't counted, so the sum never reads as complete when it isn't. Asked for when
-   the line is first drawn, then every minute while the page is in view. */
+   the line is first drawn, then every minute while the page is in view and its live poll is awake (audit-deep.js):
+   the cloud's part is the job board's, which the server shares with the poll (cloud-board.js). */
 const usd = (n) => `$${Number(n || 0).toFixed(2)}`;
 let spendTimer = 0;
 async function loadSpend() {
-  if (document.visibilityState !== "visible" && state.spend) return;
+  if (state.spend && (document.visibilityState !== "visible" || (!liveTimer && !liveIn))) return;
   const s = await fetch("/audit/spend", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
   if (!s) return;
   state.spend = s;
