@@ -23,10 +23,6 @@ const browser = await chromium.launch({ channel: process.env.SMOKE_CHANNEL || 'c
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 let where = 'sign-in';
 page.on('pageerror', (e) => fail(where, `page error: ${e.message}${e.stack ? ` (${e.stack.split('\n').find((l) => /^\s+at /.test(l))?.trim() ?? ''})` : ''}`));
-/* The Remix cards frame each reel's Instagram embed. The fixture reel doesn't exist, and its embed page, as
-   Instagram serves it to CI's machines, can throw its own errors, which land here as this page's. The
-   smoke test is of this site, so Instagram is never asked. */
-await page.route(/^https:\/\/([\w-]+\.)*(instagram|cdninstagram|facebook)\.(com|net)\//, (r) => r.abort());
 /* Pictures of the fixture creator that fail to load. (The page also asks for the real creators it names in its
    code, whose files the fixtures don't have; those 404s are expected here.) */
 page.on('response', (r) => {
