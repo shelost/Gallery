@@ -4,6 +4,7 @@ import { dirname, join, normalize, extname } from 'node:path';
 import { env } from '$env/dynamic/private';
 import { dev } from '$app/environment';
 import { BlobPreconditionFailedError, get, head, list, put } from '@vercel/blob';
+import { THUMB_WIDTHS, imageCache, thumbnail } from './thumbs.js';
 
 /*
  * The /carousel site (once /audit) is private: one shared password (AUDIT_PASSWORD, set in Vercel), kept as a
@@ -46,21 +47,12 @@ const TYPES = {
 };
 const ROBOTS = { 'x-robots-tag': 'noindex, nofollow' };
 /*
- * How long a browser keeps a file. A sandbox run's files (<handle>/gens/<id>/…) are written once and never
- * change, so they keep for a week; the rest of the images keep a day and refresh behind the scenes for a week.
- * Data files change as the pipelines run, so they are always asked again, and come back as a 304 when unchanged.
+ * How long a browser keeps a file: pictures as thumbs.js imageCache says (a week for a sandbox run's, which never
+ * change; five minutes for the rest, which can be written again). Data files change as the pipelines run, so they
+ * are always asked again, and come back as a 304 when unchanged. Thumbnails (?w=, THUMB_WIDTHS) are thumbs.js's.
  */
-const WRITTEN_ONCE = /(^|\/)gens\/[\w-]+\//;
-const IMAGE_CACHE = (clean) => (WRITTEN_ONCE.test(clean) ? 'private, max-age=604800, immutable' : 'private, max-age=86400, stale-while-revalidate=604800');
 const FRESH = 'private, no-cache';
 const isImage = (type) => type.startsWith('image/') && type !== 'image/svg+xml';
-
-/*
- * Thumbnail widths a page may ask for (?w=): the picture comes back as WebP with its shorter side at least
- * that many pixels, so it still covers a 4:5 slide that wide. Each one is made once with sharp and kept in
- * the private store under audit/_thumbs/, beside the data, so the next visitor gets it straight away.
- */
-export const THUMB_WIDTHS = [96, 400, 800];
 
 /** One file of the audit's data, as a Response (404 if missing). opts: { w } a thumbnail width, { etag } the If-None-Match. */
 export async function file(path, opts = {}) {
@@ -68,7 +60,7 @@ export async function file(path, opts = {}) {
 	if (!clean || clean.startsWith('/') || clean.includes('..')) return new Response('Not found', { status: 404 });
 	const type = TYPES[extname(clean).toLowerCase()] ?? 'application/octet-stream';
 	const image = isImage(type);
-	const headers = { ...ROBOTS, 'cache-control': image ? IMAGE_CACHE(clean) : FRESH, 'content-type': type };
+	const headers = { ...ROBOTS, 'cache-control': image ? imageCache(clean) : FRESH, 'content-type': type };
 	if (clean === '_gens/state.json' && cloudOn()) return withCloudGens(headers);
 	/* A cloud run's carousel as the engine made it, and the copy the editor saved over it, apart (`editedCopy`). */
 	const run = RUN_COPY.exec(clean);
@@ -76,7 +68,7 @@ export async function file(path, opts = {}) {
 	if (run?.[2] === 'edited') return editedCopy(`${run[1]}/carousel.json`, headers);
 	const w = Number(opts.w);
 	if (image && THUMB_WIDTHS.includes(w)) {
-		const thumb = await thumbnail(clean, w, opts.etag).catch(() => null);
+		const thumb = await thumbFile(clean, w, opts.etag).catch(() => null);
 		if (thumb) return thumb;
 	}
 	const token = env.BLOB_READ_WRITE_TOKEN;
@@ -134,46 +126,28 @@ export async function gradeSavedEdit(handle, id) {
 let sharpLib;
 const loadSharp = () => (sharpLib ??= import('sharp').then((m) => m.default ?? m, (e) => { console.warn('audit thumbnails off: sharp did not load', e?.message); return null; }));
 
-/*
- * A thumbnail of one picture. A sandbox run's pictures never change, so theirs is kept by path; any other
- * picture's is kept under its ETag, so a picture written again gets a new thumbnail.
- */
-async function thumbnail(clean, w, inm) {
+/* A thumbnail of one picture, as a Response (thumbs.js makes and keeps it), or null to serve the picture whole. */
+async function thumbFile(clean, w, inm) {
 	const token = env.BLOB_READ_WRITE_TOKEN;
-	const headers = { ...ROBOTS, 'cache-control': IMAGE_CACHE(clean), 'content-type': 'image/webp' };
-	let tag = '';
-	if (token && !WRITTEN_ONCE.test(clean)) {
-		const meta = await head(`audit/${clean}`, { token }).catch(() => null);
-		if (!meta) return null;
-		tag = `@${meta.etag.replace(/\W/g, '').slice(-12)}`;
-	}
-	const key = `audit/_thumbs/${w}/${clean}${tag}.webp`;
-	if (token) {
-		const got = await get(key, { access: 'private', token, ...(inm ? { ifNoneMatch: inm } : {}) }).catch(() => null);
-		if (got?.statusCode === 304) return new Response(null, { status: 304, headers: { ...headers, etag: got.blob.etag } });
-		if (got?.statusCode === 200) return new Response(got.stream, { headers: { ...headers, etag: got.blob.etag } });
-	}
-	const sharp = await loadSharp();
-	if (!sharp) return null;
-	const original = await sourceBytes(clean);
-	if (!original) return null;
-	const bytes = await sharp(original, { failOn: 'none' }).rotate().resize(w, w, { fit: 'outside', withoutEnlargement: true }).webp({ quality: 74, effort: 3 }).toBuffer();
-	if (token) await put(key, bytes, { access: 'private', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'image/webp' }).catch(() => {});
-	return new Response(bytes, { headers });
+	const headers = { ...ROBOTS, 'cache-control': imageCache(clean), 'content-type': 'image/webp' };
+	const store = token && {
+		head: (path) => head(path, { token }),
+		get: (path, o = {}) => get(path, { access: 'private', token, ...o }),
+		put: (path, body, o = {}) => put(path, body, { access: 'private', token, ...o })
+	};
+	const t = await thumbnail({ store, sharp: await loadSharp(), clean, w, inm, otherBytes: token ? cloudBytes : localBytes });
+	if (!t) return null;
+	if (t.status === 304) return new Response(null, { status: 304, headers: { ...headers, etag: t.etag } });
+	return new Response(t.stream ?? t.bytes, { headers: t.etag ? { ...headers, etag: t.etag } : headers });
 }
 
-/* A file's bytes, wherever it lives: the private store, the cloud generator, or audit-data/ locally. */
-async function sourceBytes(clean) {
-	const token = env.BLOB_READ_WRITE_TOKEN;
-	if (token) {
-		const got = await get(`audit/${clean}`, { access: 'private', token }).catch(() => null);
-		if (got?.statusCode === 200) return Buffer.from(await new Response(got.stream).arrayBuffer());
-	} else {
-		const local = await readFile(join(process.cwd(), 'audit-data/files', clean)).catch(() => null);
-		if (local) return local;
-	}
+/* A picture's bytes from the cloud generator, or (locally, with no store) audit-data/ and then the cloud. */
+async function cloudBytes(clean) {
 	const got = await cloudGet(clean);
 	return got ? Buffer.from(await got.res.arrayBuffer()) : null;
+}
+async function localBytes(clean) {
+	return (await readFile(join(process.cwd(), 'audit-data/files', clean)).catch(() => null)) ?? cloudBytes(clean);
 }
 
 /*

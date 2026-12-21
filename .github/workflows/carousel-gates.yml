@@ -1,0 +1,58 @@
+# The /carousel site's gates, on every PR and on main: the thumbnail and publish-gate tests, then the built site
+# loaded in headless Chrome against synthetic fixtures (tests/smoke). No real creator data and no secrets: the
+# site's password is made up for each run, and with no Blob token the site reads the fixtures from audit-data/.
+name: Carousel gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: carousel-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Tests (thumbnails, publish gate)
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Fixtures, through the publish gate
+        run: |
+          node tests/smoke/fixtures.mjs
+          node scripts/audit-gate/validate.mjs --local audit-data/files
+
+      - name: Smoke test (Posts and Remix in headless Chrome)
+        run: |
+          AUDIT_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$AUDIT_PASSWORD"
+          export AUDIT_PASSWORD
+          npx vite preview --port 4199 --strictPort > preview.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:4199/carousel && break; sleep 1; done
+          SMOKE_URL=http://localhost:4199 node tests/smoke/smoke.mjs .smoke || { tail -50 preview.log; exit 1; }
+
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: .smoke/
+          if-no-files-found: ignore
