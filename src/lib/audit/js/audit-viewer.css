@@ -14,11 +14,13 @@
 
 /* The bar on top: whose it is and what it was asked for, then Overlay, Download and close, all quiet. */
 .cx-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; font-size: 13px; pointer-events: none; transition: opacity .15s ease; }
-.cx-top > * { pointer-events: auto; }
+.cx-top > * { pointer-events: var(--cx-top-pe, auto); }
 /* While words are edited their text bar takes the top, so the bar steps aside until Done; the photo panel,
-   with its own close, takes the right, so the actions step aside while it is open. */
-#cx.ed:has(.tb) .cx-top, #cx.ed:has(.library-open) .cx-top .cx-btn { opacity: 0; }
-#cx.ed:has(.tb) .cx-top > *, #cx.ed:has(.library-open) .cx-top .cx-btn { pointer-events: none; }
+   with its own close, takes the right, so the actions step aside while it is open.
+   No :has() rule here may end in a universal (`.cx-top > *`): with one, every element the editor adds to the page
+   restyled the whole view, and the editor adds hundreds as it measures words (about 600 per slide turned), which
+   froze each turn for ~0.7 s. The bar's children read --cx-top-pe instead. */
+#cx.ed:has(.tb) .cx-top, #cx.ed:has(.library-open) .cx-top .cx-btn { opacity: 0; --cx-top-pe: none; }
 #cx.ed .cx-top .cx-btn { transition: background-color .15s ease, color .15s ease, opacity .15s ease, transform .16s var(--e); }
 .cx-who { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 .cx-who .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }

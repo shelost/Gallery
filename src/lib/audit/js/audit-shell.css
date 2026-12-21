@@ -66,7 +66,7 @@ html.nav-closed #nav-btn { display: inline-grid; }
 }
 
 /* Recycle: the original and the cleaned copy side by side, every creator, as wide as the window allows. */
-main:has(#view[data-view="recycle"]) { padding: 18px 44px 96px 16px; }
+body[data-view="recycle"] main { padding: 18px 44px 96px 16px; }
 #view[data-view="recycle"] > * { max-width: none; }
 .rc-top { margin: 6px 0 6px; }
 .rc-top .sub { max-width: 760px; }
@@ -83,7 +83,7 @@ h2.rc-h::after { display: none; }
 .rc-p:hover img { opacity: .88; }
 .rc-p:focus-visible { outline: 2px solid rgba(91,76,255,.5); outline-offset: 2px; }
 @media (max-width: 860px) {
-  main:has(#view[data-view="recycle"]) { padding: 12px 10px 80px; }
+  body[data-view="recycle"] main { padding: 12px 10px 80px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
