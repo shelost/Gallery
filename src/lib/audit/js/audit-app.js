@@ -2,7 +2,7 @@
    Each page has its own address: /carousel/create, /carousel/@<creator>[/<view>] (analysis, library or sandbox),
    /carousel/remix, /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
    still work (audit-legacy.js). */
-const HANDLES = ["ranastudies_", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee", "trainwithcharan", "miahniycole"];
+const HANDLES = ["ranastudies_", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee", "trainwithcharan", "miahniycole", "akingforall"];
 const REELS = ["parth_jairam.exe"];
 // The creators: these first, then anyone the pipeline reports on or the manifest lists (see load), so a new creator needs no code.
 const CREATORS = ["jayhoovy", ...HANDLES, ...REELS];
