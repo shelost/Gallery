@@ -223,6 +223,22 @@ async function withCloudGens(headers) {
 	return new Response(JSON.stringify({ ...mac, jobs }), { headers });
 }
 
+/*
+ * Screenshots of a creator's real Instagram profile grid (<handle>/profile-grid*.png), wherever they were put:
+ * Blob or the cloud's storage. Their paths, oldest name first; [] when there are none.
+ */
+export async function profileGrids(handle) {
+	if (!/^[\w.]{1,40}$/.test(handle)) return [];
+	const prefix = `${handle}/profile-grid`;
+	const ok = (p) => p.startsWith(prefix) && /\.(png|jpe?g|webp)$/i.test(p);
+	const token = env.BLOB_READ_WRITE_TOKEN;
+	const [fromBlob, fromCloud] = await Promise.all([
+		token ? list({ prefix: `audit/${prefix}`, token }).then((r) => r.blobs.map((b) => b.pathname.replace(/^audit\//, '')), () => []) : [],
+		cloudOn() ? cloud(`/list?prefix=${encodeURIComponent(prefix)}`).then((r) => (r.ok ? r.json() : { files: [] })).then((r) => (r.files ?? []).map((f) => f.key), () => []) : []
+	]);
+	return [...new Set([...fromBlob, ...fromCloud].filter(ok))].sort();
+}
+
 /* What the cloud is doing: its requests, and today's spending against its cap. Null when it is off or down. */
 export async function readCloudQueue() {
 	if (!cloudOn()) return null;

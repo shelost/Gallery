@@ -1,8 +1,10 @@
-/* ---------- Trained on: every post the engine studied for a creator, as an Instagram profile grid ----------
+/* ---------- Posts: every post the engine studied for a creator, as an Instagram profile grid ----------
+   At the top, a screenshot of their real Instagram grid when one is kept (<h>/profile-grid*.png), to set it against.
    The set is the creator's analysis (<h>/analysis.json `posts`): the carousels and reels whose slides and frames
    were read and measured, the same set "Trained on N carousels" counts. Their pictures come from the private
    store (<h>/examples/), through /audit/files like every other picture here; nothing about them lives in this code.
-   A post can be kept off this tab without leaving the training set: <h>/trained/page.json { hide: [shortcode] },
+   A post can be kept off this tab without leaving the training set: <h>/trained/page.json { hide: [shortcode] }
+   (named for the tab's first name),
    private like the rest. The grid waits for that list, so a hidden post never shows, even for a moment.
    Newest first: the analysis doesn't know which posts are pinned. A tile opens the post: its slides (or a reel's
    frames) large, a strip of them, and the caption.
@@ -20,13 +22,28 @@ const TP_ICON = {
 const tpReel = (p) => /reel|clip|video/i.test(p.kind || "");
 const tpKind = (p) => (tpReel(p) ? "reel" : p.slides.length > 1 ? "carousel" : "");
 
+/* Their real Instagram grid, as captured: asked for once a visit; nothing is drawn until one is there. */
+const tpGrids = {};
+function tpProfile(h) {
+  if (!(h in tpGrids)) {
+    tpGrids[h] = [];
+    fetch(`/audit/profile-grid?handle=${encodeURIComponent(h)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : []), () => []).then((g) => {
+      tpGrids[h] = Array.isArray(g) ? g.filter((x) => typeof x === "string") : [];
+      if (tpGrids[h].length && cur?.h === h && state.view === "posts") draw(false, true);
+    });
+  }
+  const g = tpGrids[h];
+  if (!g.length) return "";
+  return `<section class="wide tp-ig-grid"><div class="wide-h"><h2 id="tp-ig" data-toc>On Instagram</h2><p class="note">Their profile grid as Instagram shows it, to set the posts below against.</p></div>
+    <div class="tp-shots" data-group>${g.map((p) => `<figure><img src="${esc(src(p))}" alt="${esc(nameOf(h))}'s Instagram grid" data-z data-nothumb="1"></figure>`).join("")}</div></section>`;
+}
 const tpHide = {};
 function tpPosts(h) {
   if (!(h in tpHide)) {
     tpHide[h] = undefined;
     getJson(`${h}/trained/page.json`).catch(() => null).then((r) => {
       tpHide[h] = new Set(Array.isArray(r?.hide) ? r.hide.map(String) : []);
-      if (cur?.h === h && state.view === "trained") draw(false, true);
+      if (cur?.h === h && state.view === "posts") draw(false, true);
     });
   }
   const hide = tpHide[h];
@@ -34,11 +51,11 @@ function tpPosts(h) {
 }
 function trainedPage(h, A) {
   const posts = tpPosts(h);
-  if (!posts) return `${hero(h)}<section class="wide tp"><div class="wide-h"><h2 id="tp-h" data-toc>Trained on</h2></div><p class="empty">Loading…</p></section>`;
+  if (!posts) return `${hero(h)}<section class="wide tp"><div class="wide-h"><h2 id="tp-h" data-toc>Posts</h2></div><p class="empty">Loading…</p></section>`;
   const reels = posts.filter(([, p]) => tpReel(p)).length, cars = posts.length - reels;
   const parts = [cars && plural(cars, "carousel"), reels && plural(reels, "reel")].filter(Boolean).join(" and ");
-  return `${hero(h)}
-    <section class="wide tp"><div class="wide-h"><h2 id="tp-h" data-toc>Trained on <small class="count">${posts.length}</small></h2>
+  return `${hero(h)}${tpProfile(h)}
+    <section class="wide tp"><div class="wide-h"><h2 id="tp-h" data-toc>Posts <small class="count">${posts.length}</small></h2>
       <p class="note">${parts || "Nothing yet"}: every post the engine studied for ${esc(nameOf(h))}, newest first.</p>
       ${tpHasGens(h) ? `<div class="bar-row"><label class="switch"><input type="checkbox" id="tp-mix" ${state.tpMix ? "checked" : ""}>Mix in remixes</label></div>` : ""}</div>
       ${posts.length ? tpGrid(h, posts) : `<p class="empty">No posts studied for this account yet.</p>`}</section>`;

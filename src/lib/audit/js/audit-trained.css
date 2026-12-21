@@ -1,8 +1,11 @@
-/* Trained on (audit-trained.js): an Instagram profile grid of the posts the engine studied, and the post opened. */
+/* Posts (audit-trained.js): their real Instagram grid, then a grid of the posts the engine studied, and the post opened. */
+.tp-shots { display: flex; gap: 12px; overflow-x: auto; }
+.tp-shots figure { margin: 0; flex: none; }
+.tp-shots img { display: block; max-height: 640px; max-width: 100%; border-radius: 10px; border: 1px solid #ececef; cursor: zoom-in; }
 .tp-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
 .tp-t { position: relative; display: block; aspect-ratio: 4 / 5; padding: 0; border: 0; overflow: hidden; background: #f1f1f3; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 300px; }
 .tp-t img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter .15s ease; }
-.tp-t:hover img { filter: brightness(.9); }
+.tp-t:hover img { filter: brightness(.96); }
 .tp-t:focus-visible { outline: 2px solid #6e56cf; outline-offset: 2px; }
 .tp-k { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); pointer-events: none; }
 /* A remix among them: drawn on arrival, marked only by a small dot while hovered. */
