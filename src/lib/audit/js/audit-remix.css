@@ -1,5 +1,5 @@
-/* /carousel/remix: the carousel made from a reel, then the reel. The carousel leads each card, across it and
-   unboxed, four or five slides to a screen; under it a line with its title and whether it passed; then a bento of
+/* /carousel/remix: the carousel made from a reel, then the reel, each in a card of its own. The carousel leads
+   each card, across it and unboxed, four or five slides to a screen; under it a line with its title and whether it passed; then a bento of
    the rest, a soft tile each: the reel, its plays and checks, its moments, what was said in it and the carousel's
    words, so a card fits one screen. On a phone the tiles stack, the carousel one slide to a screen. */
 .rx-page { max-width: 1480px; margin: 0 auto; }
@@ -31,9 +31,10 @@
 .rx-gh .av, .rx-gh .av-txt { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
 .rx-gh small { font-size: var(--t-small); font-weight: 500; color: var(--ink3); letter-spacing: 0; }
 
-/* One reel and its carousel: a unit of its own, a hairline and room above it. */
-.mj-row.rx { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "car" "head" "bento"; gap: 0; padding: 22px 0 24px; border-top: 1px solid var(--line); scroll-margin-top: 120px; }
-.rx-g .mj-row.rx:first-of-type { border-top: 0; padding-top: 16px; }
+/* One reel and its carousel: a card of its own on the page, white, rounded a step past its tiles, with a soft
+   two-layer shadow and no border; room between cards sets them apart. */
+.mj-row.rx { --rx-pad: 20px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "car" "head" "bento"; gap: 0; margin: 28px 0 0; padding: var(--rx-pad); border-radius: var(--r-l); background: var(--bg); box-shadow: 0 1px 2px rgba(20,20,40,.05), 0 10px 30px -12px rgba(20,20,40,.16); scroll-margin-top: 120px; }
+.rx-g .mj-row.rx:first-of-type { margin-top: 18px; }
 
 /* The bento under the carousel: the reel a tall tile at its left; beside it the plays and checks, what the
    failed checks found (on a run that didn't pass), and the moments; under them the transcript, wide, and the
@@ -166,9 +167,11 @@
   .rx-f::-webkit-scrollbar { display: none; }
   .rx-p { flex: none; }
   .rx-gh { margin-top: 28px; }
-  .mj-row.rx { container-type: inline-size; padding: 22px 0 32px; }
-  /* One slide to a screen, edge to edge (past the page's 16px and the section's 12px), swiped; the dots under it say where you are. */
-  .rx-carw { --rx-bleed: 28px; }
+  /* The card nearly edge to edge (6px in from the screen, past the page's 16px and the section's 12px), rounded less. */
+  .mj-row.rx { --rx-pad: 14px; container-type: inline-size; margin: 20px -22px 0; border-radius: var(--r-m); }
+  .rx-g .mj-row.rx:first-of-type { margin-top: 14px; }
+  /* One slide to the card's width, edge to edge of the card, swiped; the dots under it say where you are. */
+  .rx-carw { --rx-bleed: var(--rx-pad); }
   .rx-carw .rx-car { margin: 0 calc(-1 * var(--rx-bleed)); gap: 0; }
   .rx-carw .rx-car .sl { width: 100%; height: auto; border-radius: 0; scroll-snap-stop: always; }
   .rx-carw .rx-car .sl .n { opacity: 1; }

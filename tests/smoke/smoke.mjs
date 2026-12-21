@@ -92,10 +92,23 @@ await step('remix', async () => {
 	const card = `#view .rx[data-job="${GEN}"]`;
 	const lay = await page.$eval(card, (c) => {
 		const car = c.querySelector('.rx-carw'), box = (el) => el.getBoundingClientRect();
-		return { first: c.firstElementChild === car, carW: box(car).width, cardW: box(c).width, slideH: c.querySelector('.rx-car figure').offsetHeight, across: c.querySelector('.rx-car').clientWidth / (c.querySelector('.rx-car figure').offsetWidth + 4), cardH: box(c).height, screenH: innerHeight, belowReel: box(car).bottom <= box(c.querySelector('.rx-reel')).top };
+		return { first: c.firstElementChild === car, carW: box(car).width, cardW: c.clientWidth - parseFloat(getComputedStyle(c).paddingLeft) - parseFloat(getComputedStyle(c).paddingRight), slideH: c.querySelector('.rx-car figure').offsetHeight, across: c.querySelector('.rx-car').clientWidth / (c.querySelector('.rx-car figure').offsetWidth + 4), cardH: box(c).height, screenH: innerHeight, belowReel: box(car).bottom <= box(c.querySelector('.rx-reel')).top };
 	});
 	if (!lay.first || !lay.belowReel) fail('remix', 'the carousel is not first in its card');
 	if (lay.carW < lay.cardW - 1) fail('remix', `the carousel is ${Math.round(lay.carW)}px across a ${Math.round(lay.cardW)}px card`);
+	// Each remix is one card (Heewon, Dec 21): filled, rounded, with a soft shadow and no border, the carousel,
+	// its line and its tiles all inside it, and room above it instead of a hairline.
+	const shell = await page.$eval(card, (c) => {
+		const cs = getComputedStyle(c);
+		return {
+			fill: cs.backgroundColor !== 'rgba(0, 0, 0, 0)', radius: parseFloat(cs.borderTopLeftRadius), shadow: cs.boxShadow !== 'none',
+			border: parseFloat(cs.borderTopWidth) > 0, space: parseFloat(cs.marginTop),
+			inside: ['.rx-carw', '.rx-h', '.rx-bento'].every((p) => c.querySelector(`:scope > ${p}`)),
+		};
+	});
+	if (!shell.fill || shell.radius < 14 || !shell.shadow || shell.border) fail('remix', `the remix isn't a card: ${JSON.stringify(shell)}`);
+	if (!shell.inside) fail('remix', 'the carousel, its line or its tiles sit outside the card');
+	if (shell.space < 12) fail('remix', `only ${shell.space}px above the card`);
 	if (lay.slideH < 260 || lay.slideH > 340) fail('remix', `slides ${lay.slideH}px tall`);
 	if (lay.across < 4) fail('remix', `only ${lay.across.toFixed(1)} slides across`);
 	if (lay.cardH > lay.screenH) fail('remix', `a card ${Math.round(lay.cardH)}px tall on a ${lay.screenH}px screen`);
@@ -133,9 +146,12 @@ await step('remix-phone', async () => {
 	await page.waitForSelector(`${card} .rx-car figure img[src^="blob:"]`, { timeout: 30000 });
 	const fit = await page.$eval(card, (c) => {
 		const rail = c.querySelector('.rx-car'), f = c.querySelector('.rx-car figure');
-		return { slide: f.offsetWidth, rail: rail.clientWidth, screen: document.documentElement.clientWidth };
+		const b = c.getBoundingClientRect();
+		return { slide: f.offsetWidth, rail: rail.clientWidth, card: c.clientWidth, left: b.left, right: b.right, screen: document.documentElement.clientWidth };
 	});
-	if (Math.abs(fit.slide - fit.rail) > 1 || fit.rail < fit.screen - 1) fail('remix-phone', `a slide ${fit.slide}px wide in a ${fit.rail}px carousel on a ${fit.screen}px screen`);
+	// The card nearly edge to edge, and one slide across the whole of it.
+	if (fit.left > 8 || fit.right < fit.screen - 8) fail('remix-phone', `the card runs ${Math.round(fit.left)}–${Math.round(fit.right)} on a ${fit.screen}px screen`);
+	if (Math.abs(fit.slide - fit.rail) > 1 || Math.abs(fit.rail - fit.card) > 1) fail('remix-phone', `a slide ${fit.slide}px wide in a ${fit.rail}px carousel in a ${fit.card}px card`);
 	await page.$eval(`${card} .rx-car`, (rail) => rail.scrollTo({ left: rail.scrollWidth }));
 	await page.waitForTimeout(400);
 	if (!(await railEndInView(card))) fail('remix-phone', "the carousel's last slide can't be swiped to");
