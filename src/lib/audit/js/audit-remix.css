@@ -84,6 +84,12 @@
 .rx-st, .rx-cnt { margin: 0; flex: none; font-size: var(--t-cap); }
 .rx-nc { color: var(--ink3); font-weight: 500; }
 .rx-sug { flex: none; align-self: center; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--t-cap); color: var(--ink2); }
+/* Rating, 1 to 3: three small numbers; the chosen one in ink. */
+.rx-rate { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--paper-2); }
+.rx-rate button { min-width: 26px; height: 24px; padding: 0 6px; border: 0; border-radius: 999px; background: none; color: var(--ink3); font: inherit; font-size: var(--t-cap); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--dur-1) ease, color var(--dur-1) ease; }
+.rx-rate button:hover { color: var(--ink); }
+.rx-rate button.on { background: var(--ink); color: var(--bg); }
+.rx-rate button:focus-visible { outline: none; box-shadow: var(--focus); }
 .rx-acts { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
 /* Pick: the page's one filled button, on a suggested slot; among the candidates, an outline. */
 .rx-pick { display: inline-flex; align-items: center; height: 28px; padding: 0 14px; border: 1px solid var(--acc); border-radius: 999px; background: var(--acc); color: #fff; font: inherit; font-size: var(--t-cap); font-weight: 600; cursor: pointer; transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease; }
@@ -217,4 +223,4 @@
   .rx-m .rx-dot { display: none; }
   .rx-acts { margin-left: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .rx-p, .rx-sc li, .rx-fi img, .rx-go, .rx-dots i, .rx-play, .rx-zip, .rx-said .rx-tx, .rx-det, .rx-dd-p, .rx-dd-b svg, .rx-cands-p, .rx-cands-b svg, .rx-pick { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rx-p, .rx-sc li, .rx-fi img, .rx-go, .rx-dots i, .rx-play, .rx-zip, .rx-said .rx-tx, .rx-det, .rx-dd-p, .rx-dd-b svg, .rx-cands-p, .rx-cands-b svg, .rx-pick, .rx-rate button { transition: none; } }

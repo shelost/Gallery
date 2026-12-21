@@ -467,6 +467,20 @@ export const setPicks = (handle, kind, keys) =>
 		return all[handle] ?? {};
 	});
 
+/*
+ * Ratings on the Sprint 1 page: Heewon's 1 to 3 for any carousel made for a creator, 3 the ones to send, kept
+ * beside the picks so everyone signed in sees the same. Keyed "<handle>/<run id>" → 1 | 2 | 3. A rating sends
+ * nothing.
+ */
+export const readRatings = () => readStore('_ratings.json');
+/** One carousel's rating set (null clears it); answers every rating as stored. */
+export const setRating = (key, n) =>
+	updateStore('_ratings.json', (all) => {
+		if (n === null) delete all[key];
+		else all[key] = n;
+		return all;
+	});
+
 /* The engine page's description: one document kept only in the private store, never in the site's source. */
 export const readEngine = () => readStore('_engine.json');
 

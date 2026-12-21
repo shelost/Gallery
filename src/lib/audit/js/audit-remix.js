@@ -22,7 +22,7 @@
    the edit with its own record, the engine's checks run on it as drawn (quality.edited.json) (Heewon, Dec 20). */
 
 const rx = { src: {}, asked: {}, who: "", q: {}, qAsked: {}, rules: undefined, mo: {}, moAsked: {}, noDraft: {}, orig: {}, ed: {}, qe: {}, view: {},
-  picks: undefined, pickErr: {}, sig: {}, cands: {}, candsAll: {}, det: new Set() };
+  picks: undefined, ratings: {}, pickErr: {}, sig: {}, cands: {}, candsAll: {}, det: new Set() };
 const rxKey = (j) => `${j.handle}/${j.id}`;
 const rxCode = (url) => String(url || "").match(/instagram\.com\/(?:reels?|p)\/([\w-]{5,40})/)?.[1] || "";
 const rxReels = () => (state.gens?.jobs || []).filter((j) => (!j.status || j.status === "done") && j.remix?.kind === "reel" && REEL_URL.test(String(j.remix.url || "")));
@@ -107,7 +107,9 @@ async function rxLoadQuality(again = false) {
     rules = Promise.all([
       getJson("remix/page.json").catch(() => null),
       fetch("/audit/picks", { cache: "no-store" }).then((x) => (x.ok ? x.json() : null), () => null),
-    ]).then(([r, p]) => {
+      fetch("/audit/ratings", { cache: "no-store" }).then((x) => (x.ok ? x.json() : null), () => null),
+    ]).then(([r, p, g]) => {
+      rx.ratings = g && typeof g === "object" ? g : {};
       rx.rules = r && Array.isArray(r.hide) ? { hide: new Set(r.hide.map(String)) } : null;
       rx.picks = p && typeof p === "object" ? p : null;
       if (state.tab === "remix") draw(false, true);
@@ -435,8 +437,10 @@ function rxCard(j, o = {}) {
     : o.free ? `<button type="button" class="rx-pick rx-pick-q" data-rx="pick" data-kind="${kind}">Pick</button>`
     : `<span class="rx-full" title="Unpick one of the ${RX_KIND[kind][1]} to pick this one">${RX_KIND[kind][1].replace(/^./, (c) => c.toUpperCase())} full</span>`;
   const open = rx.det.has(rxKey(j));
+  const rate = rxRating(j);
+  const rating = `<span class="rx-rate" role="group" aria-label="Rating">${[1, 2, 3].map((n) => `<button type="button" data-rx="rate" data-n="${n}" aria-pressed="${rate === n}"${rate === n ? ' class="on"' : ""}>${n}</button>`).join("")}</span>`;
   /* What the card was drawn from, so drawing a creator again keeps a card that hasn't changed as it is (filled). */
-  const sig = esc(`${o.slot ?? ""}${o.how || ""}${o.free ? "f" : ""}${can ? "" : "n"}|${rxQ(j) === undefined ? "?" : rxQ(j) === null ? "-" : rxOk(j) ? "+" : rxQ(j).passed ? "o" : "x"}`);
+  const sig = esc(`${o.slot ?? ""}${o.how || ""}${o.free ? "f" : ""}${can ? "" : "n"}r${rate}|${rxQ(j) === undefined ? "?" : rxQ(j) === null ? "-" : rxOk(j) ? "+" : rxQ(j).passed ? "o" : "x"}`);
   return `<article class="mj-row rx${inSlot ? "" : " rx-c"}${open ? " det" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-reel="${esc(code)}" data-s="${sig}">
     <div class="rx-carw">
       <div class="mj-s rail rx-car" data-act="open" aria-label="The carousel">${slides}</div>
@@ -446,7 +450,7 @@ function rxCard(j, o = {}) {
     </div>
     <header class="rx-h"><div class="rx-ti"><span class="rx-slot">${label}</span><h3 class="rx-t">${title}</h3></div>
       <p class="rx-st">${rxState(j)}</p>${o.how === "suggested" ? `<span class="rx-sug" title="Not picked yet">Suggested</span>` : o.how === "picked" ? `<span class="rx-sug rx-mine">Picked</span>` : ""}<p class="rx-cnt">${rxCount(j)}</p><span class="rx-live">${rxLiveMark(code)}</span>
-      <span class="rx-acts">${act}<button type="button" class="rx-zip" data-rx="zip" style="--p: 0%">${RX_DL}<span>Download</span></button><button type="button" class="rx-ln rx-dl" data-rx="det" aria-expanded="${open}">${open ? "Hide details" : "Details"}</button></span></header>
+      <span class="rx-acts">${rating}${act}<button type="button" class="rx-zip" data-rx="zip" style="--p: 0%">${RX_DL}<span>Download</span></button><button type="button" class="rx-ln rx-dl" data-rx="det" aria-expanded="${open}">${open ? "Hide details" : "Details"}</button></span></header>
     <div class="rx-det"><div class="rx-det-i"><div class="rx-stack">
       ${j.remix ? rxDd("reel", "The reel", rxReelMeta(j), rxReel(j)) : rxDd("ask", "What it was asked", "", j.prompt ? `<p class="rx-sub">${esc(cap1(j.prompt))}</p>` : "")}
       ${rxDd("checks", "Checks", rxChecksMeta(j), rxChecks(j))}
@@ -515,16 +519,20 @@ function rxSet(h) {
      originals newest first. A reel kept off the page stays off. */
   const others = rxReels().filter((j) => j.handle === h && !rxHidden(j) && !inSlots.has(rxKey(j)))
     .sort((a, b) => rxPlays(b) - rxPlays(a) || String(a.remix.url).localeCompare(String(b.remix.url)) || madeAt(b) - madeAt(a));
-  out.cands = [...others, ...out.original.pool.filter((j) => !inSlots.has(rxKey(j)))];
+  /* Rated 3 first, then 2, then 1, then the unrated, each in the order above. */
+  out.cands = [...others, ...out.original.pool.filter((j) => !inSlots.has(rxKey(j)))]
+    .map((j, i) => [j, i]).sort((a, b) => rxRating(b[0]) - rxRating(a[0]) || a[1] - b[1]).map(([j]) => j);
   return out;
 }
+/* Heewon's 1 to 3 for a carousel, 0 when it has none. */
+const rxRating = (j) => Number(rx.ratings?.[rxKey(j)]) || 0;
 const rxPicked = (set) => [...set.remix.slots, ...set.original.slots].filter((x) => x?.how === "picked").length;
 const rxPassing = (slots) => slots.filter((x) => x && rxOk(x.j)).length;
 /* What decides how a creator's part of the page looks, so a refresh redraws only a creator whose part changed. */
 function rxGroupSig(h) {
   const set = rxSet(h), q = (j) => { const r = rxQ(j); return r === undefined ? "?" : r === null ? "-" : rxOk(j) ? "+" : r.passed ? "o" : "x"; };
   const slot = (x) => (x ? `${rxKey(x.j)}${x.how[0]}${q(x.j)}` : "_");
-  return [...set.remix.slots.map(slot), ...set.original.slots.map(slot), "|", ...set.cands.map((j) => `${rxKey(j)}${q(j)}`), rx.cands[h] ? "o" : "", rx.candsAll[h] ? "a" : "", rx.pickErr[h] || "", rx.picks === null ? "n" : ""].join(" ");
+  return [...set.remix.slots.map(slot), ...set.original.slots.map(slot), "|", ...set.cands.map((j) => `${rxKey(j)}${q(j)}${rxRating(j)}`), rx.cands[h] ? "o" : "", rx.candsAll[h] ? "a" : "", rx.pickErr[h] || "", rx.picks === null ? "n" : ""].join(" ");
 }
 
 /* Open slots, run together into one quiet box that says why they're open and where the rest are. */
@@ -846,6 +854,19 @@ document.addEventListener("click", (e) => {
       if (j) rxVids(j.handle).then(() => { const v = $(".rx-vid", card); if (card.isConnected && !v.firstElementChild) v.innerHTML = rxVid(j); });
       if (card) rxClamp(card);
     }
+    return;
+  }
+  /* A rating: shown at once, kept on the server; the same number again clears it. Put back if it can't be saved. */
+  if (b.dataset.rx === "rate") {
+    const card = b.closest(".rx[data-job]"), j = card && jobOf(card.dataset.h, card.dataset.job);
+    if (!j) return;
+    const key = rxKey(j), was = rx.ratings[key] ?? null, n = Number(b.dataset.n), next = was === n ? null : n;
+    const put = (v) => { if (v === null) delete rx.ratings[key]; else rx.ratings[key] = v; rxPaint(j.handle); sprintRefresh(); };
+    put(next);
+    fetch("/audit/ratings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key, rating: next }) })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r)))
+      .then((all) => { rx.ratings = all && typeof all === "object" ? all : rx.ratings; })
+      .catch(() => { put(was); rx.pickErr[j.handle] = "Couldn't save that rating. Try again in a moment."; rxPaint(j.handle, true); });
     return;
   }
   /* The send set: Pick (a suggested slot's own, or a candidate into the first slot not yet picked) and Unpick. */
