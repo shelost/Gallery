@@ -383,6 +383,26 @@ export const writeGrades = async (grades) => {
 	await mirrorToCloud('_grades.json', grades);
 };
 
+/*
+ * The send set (the Remix page): which carousels Heewon picked to send each creator, by slot. Keyed by handle:
+ * { remix: [key | null, …3], original: [key | null, …2] }, each key "<handle>/<run id>", null an open slot. Only
+ * the picks live here; the page suggests carousels for the open slots itself, and nothing here sends anything.
+ */
+export const SEND_SLOTS = { remix: 3, original: 2 };
+export const readPicks = () => readStore('_picks.json');
+/** One creator's picks of one kind set whole; answers that creator's picks as stored. */
+export const setPicks = (handle, kind, keys) =>
+	updateStore('_picks.json', (all) => {
+		const mine = { ...(all[handle] ?? {}) };
+		const list = keys.slice(0, SEND_SLOTS[kind]);
+		while (list.length && list[list.length - 1] === null) list.pop();
+		if (list.length) mine[kind] = list;
+		else delete mine[kind];
+		if (Object.keys(mine).length) all[handle] = mine;
+		else delete all[handle];
+		return all[handle] ?? {};
+	});
+
 /* The engine page's description: one document kept only in the private store, never in the site's source. */
 export const readEngine = () => readStore('_engine.json');
 
