@@ -282,17 +282,8 @@ function rxExtras(card, j) {
   rxDdSet(card, "caption", "", p(src?.caption));
 }
 
-/* Beside the title: whether it passed, in a word, or that it was never checked (an original, or a remix made
-   before the checks). Which checks failed and what they found are in Details. */
-function rxState(j) {
-  const q = rxShownQ(j);
-  if (q === null) return `<span class="rx-nc" title="The five checks haven't run on this carousel">Not checked yet</span>`;
-  if (!q) return "";
-  if (q.passed && !rxCurrent(q)) return `<span class="rx-nc" title="It passed an older version of the checks and is being made again on today's">Passed an older check</span>`;
-  if (q.passed) return `<span class="rx-pass">Passed</span>`;
-  const failed = RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([, label]) => label);
-  return failed.length ? `<span class="rx-fail" title="${esc(`Didn't pass: ${failed.join(", ")}`)}">Didn't pass</span>` : "";
-}
+/* Beside the title: nothing (Heewon, Dec 21). Whether it cleared the checks, and what they found, stays in Details. */
+const rxState = () => "";
 
 /* The reel as a plain video: its own mp4 where one is stored (audit/<handle>/reels/<code>.mp4, served by
    /audit/reel/<h>/<code>), on its first frame with a play mark; a click plays it with sound and pauses it. Only a
@@ -435,7 +426,8 @@ function rxCard(j, o = {}) {
   const n = d?.slides?.length || PH;
   const slides = Array.from({ length: n }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"><span class="n">${i + 1}</span></figure>`).join("");
   const title = rxKey(j) in drafts ? esc(cover || cap1(j.remix ? rx.src[rxKey(j)]?.caption?.split("\n")[0] || "" : j.prompt?.split("\n")[0] || "") || "Carousel") : "";
-  const label = inSlot ? `${RX_KIND[kind][0]} ${o.slot + 1}` : RX_KIND[kind][0];
+  const made = madeAt(j) ? new Date(madeAt(j)).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+  const label = inSlot ? `${RX_KIND[kind][0]} ${o.slot + 1}` : `${RX_KIND[kind][0]}${made ? ` · ${made}` : ""}`;
   const can = rx.picks !== null;
   const act = !can ? ""
     : o.how === "picked" ? `<button type="button" class="rx-ln" data-rx="unpick" data-kind="${kind}" data-i="${o.slot}">Unpick</button>`
@@ -444,7 +436,7 @@ function rxCard(j, o = {}) {
     : `<span class="rx-full" title="Unpick one of the ${RX_KIND[kind][1]} to pick this one">${RX_KIND[kind][1].replace(/^./, (c) => c.toUpperCase())} full</span>`;
   const open = rx.det.has(rxKey(j));
   /* What the card was drawn from, so drawing a creator again keeps a card that hasn't changed as it is (filled). */
-  const sig = esc(`${o.slot ?? ""}${o.how || ""}${o.free ? "f" : ""}${can ? "" : "n"}|${rxState(j)}`);
+  const sig = esc(`${o.slot ?? ""}${o.how || ""}${o.free ? "f" : ""}${can ? "" : "n"}|${rxQ(j) === undefined ? "?" : rxQ(j) === null ? "-" : rxOk(j) ? "+" : rxQ(j).passed ? "o" : "x"}`);
   return `<article class="mj-row rx${inSlot ? "" : " rx-c"}${open ? " det" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-reel="${esc(code)}" data-s="${sig}">
     <div class="rx-carw">
       <div class="mj-s rail rx-car" data-act="open" aria-label="The carousel">${slides}</div>
@@ -453,7 +445,7 @@ function rxCard(j, o = {}) {
       <div class="rx-dots" aria-hidden="true"></div>
     </div>
     <header class="rx-h"><div class="rx-ti"><span class="rx-slot">${label}</span><h3 class="rx-t">${title}</h3></div>
-      <p class="rx-st">${rxState(j)}</p>${o.how === "suggested" ? `<span class="rx-sug" title="Passed, and not picked yet">Suggested</span>` : o.how === "picked" ? `<span class="rx-sug rx-mine">Picked</span>` : ""}<p class="rx-cnt">${rxCount(j)}</p><span class="rx-live">${rxLiveMark(code)}</span>
+      <p class="rx-st">${rxState(j)}</p>${o.how === "suggested" ? `<span class="rx-sug" title="Not picked yet">Suggested</span>` : o.how === "picked" ? `<span class="rx-sug rx-mine">Picked</span>` : ""}<p class="rx-cnt">${rxCount(j)}</p><span class="rx-live">${rxLiveMark(code)}</span>
       <span class="rx-acts">${act}<button type="button" class="rx-zip" data-rx="zip" style="--p: 0%">${RX_DL}<span>Download</span></button><button type="button" class="rx-ln rx-dl" data-rx="det" aria-expanded="${open}">${open ? "Hide details" : "Details"}</button></span></header>
     <div class="rx-det"><div class="rx-det-i"><div class="rx-stack">
       ${j.remix ? rxDd("reel", "The reel", rxReelMeta(j), rxReel(j)) : rxDd("ask", "What it was asked", "", j.prompt ? `<p class="rx-sub">${esc(cap1(j.prompt))}</p>` : "")}
@@ -518,8 +510,12 @@ function rxSet(h) {
     }
     out[kind] = { slots, pool: pools[kind], free: slots.some((x) => x?.how !== "picked") };
   }
-  const rest = (j) => !inSlots.has(rxKey(j)) && !(j.remix && reelsIn.has(j.remix.url));
-  out.cands = [...out.remix.pool.filter(rest), ...out.original.pool.filter(rest)].sort((a, b) => rxOk(b) - rxOk(a));
+  /* Every other carousel of theirs, each version of each reel too (one already in a slot included), so an earlier
+     one can be judged against the newest: remixes by their reel's plays, a reel's versions newest first, then the
+     originals newest first. A reel kept off the page stays off. */
+  const others = rxReels().filter((j) => j.handle === h && !rxHidden(j) && !inSlots.has(rxKey(j)))
+    .sort((a, b) => rxPlays(b) - rxPlays(a) || String(a.remix.url).localeCompare(String(b.remix.url)) || madeAt(b) - madeAt(a));
+  out.cands = [...others, ...out.original.pool.filter((j) => !inSlots.has(rxKey(j)))];
   return out;
 }
 const rxPicked = (set) => [...set.remix.slots, ...set.original.slots].filter((x) => x?.how === "picked").length;
@@ -541,8 +537,8 @@ function rxEmpty(h, kind, n, set) {
   if (pool.some((j) => rxQ(j) === undefined)) why = `Checking ${first}'s ${plural_}…`;
   else if (pool.length && pool.every((j) => rxQ(j) === null)) why = `None of ${first}'s ${pool.length} ${pool.length === 1 ? plural_.replace(/s$/, "") : plural_} has been checked yet.`;
   else if (!pool.length) why = `${first} has no ${plural_} yet.`;
-  else why = `No ${n < set[kind].slots.length ? "other " : ""}${one} of ${first}'s has passed all five of today's checks yet.${old ? ` ${old} passed an older check and ${old === 1 ? "is" : "are"} being made again.` : ""}`;
-  const more = left ? `<button type="button" class="rx-ln" data-rx="cands-go">${left} ${left === 1 ? "candidate" : "candidates"} below</button>` : "";
+  else why = `No ${n < set[kind].slots.length ? "other " : ""}${one} of ${first}'s is ready to send yet.${old ? ` ${old} ${old === 1 ? "is" : "are"} being made again on today's checks.` : ""}`;
+  const more = left ? `<button type="button" class="rx-ln" data-rx="cands-go">${left} more below</button>` : "";
   return `<div class="rx-empty"><p><b>${open}</b> ${why}</p>${more}</div>`;
 }
 function rxSection(h, kind, set) {
@@ -562,12 +558,13 @@ const RX_CANDS = 8;
 function rxCands(h, set) {
   const list = set.cands, ok = list.filter(rxOk).length;
   if (!list.length) return "";
-  const open = !!rx.cands[h];
+  /* Open unless shut by hand: the other versions are there to be judged, not tucked away (Heewon, Dec 21). */
+  const open = rx.cands[h] !== false;
   const body = open ? rxCandsBody(h, set) : "";
-  return `<section class="rx-cands${open ? " open" : ""}"><button type="button" class="rx-cands-b" data-rx="cands" aria-expanded="${open}"><span class="rx-dd-l">Other candidates</span><span class="rx-dd-m">${list.length}</span>${RX_CHEV_D}</button><div class="rx-cands-p"><div class="rx-cands-i">${body}</div></div></section>`;
+  return `<section class="rx-cands${open ? " open" : ""}"><button type="button" class="rx-cands-b" data-rx="cands" aria-expanded="${open}"><span class="rx-dd-l">Every other version</span><span class="rx-dd-m">${list.length}</span>${RX_CHEV_D}</button><div class="rx-cands-p"><div class="rx-cands-i">${body}</div></div></section>`;
 }
 function rxCandsBody(h, set) {
-  const list = set.cands, shown = rx.candsAll[h] ? list : list.slice(0, RX_CANDS);
+  const list = set.cands, shown = list;
   return `${shown.map((j) => rxCard(j, { free: set[rxKind(j)].free })).join("")}${shown.length < list.length ? `<button type="button" class="rx-ln rx-all" data-rx="cands-all">Show all ${list.length}</button>` : ""}`;
 }
 /* The candidates' cards put in (opened the first time, or all of them asked for), the cards already there kept. */
@@ -587,10 +584,10 @@ function rxFillCands(h) {
   rx.sig[h] = rxGroupSig(h);
 }
 function rxGroup(h) {
-  const set = rxSet(h), picked = rxPicked(set);
+  const set = rxSet(h);
   const err = rx.pickErr[h] ? `<p class="rx-down" role="alert">${esc(rx.pickErr[h])}</p>` : "";
   return `<div class="rx-g" data-who="${esc(h)}"${rx.who && rx.who !== h ? " hidden" : ""}>
-    <h2 class="rx-gh" data-toc data-toc-title="${esc(nameOf(h))}"><a href="${esc(pathOf(h))}">${avatarImg(h)}<span>${esc(nameOf(h))}</span></a><small>${picked} of 5 picked</small></h2>${err}
+    <h2 class="rx-gh" data-toc data-toc-title="${esc(nameOf(h))}"><a href="${esc(pathOf(h))}">${avatarImg(h)}<span>${esc(nameOf(h))}</span></a></h2>${err}
     ${rxSection(h, "remix", set)}${rxSection(h, "original", set)}${rxCands(h, set)}</div>`;
 }
 /* One creator's part drawn again in place (a pick, a refresh that changed it). A card drawn from the same things
@@ -639,7 +636,7 @@ function remixView() {
 function sendSetView() {
   const all = rxReels();
   const down = rxBoardDown() ? `<p class="rx-down" role="status">New runs are paused while the cloud's job queue is down. These are the carousels already made.</p>` : "";
-  const head = `<div class="sp-send"><h2 class="sp-sh" data-toc>The send set</h2><p class="sub">Five carousels to send each creator: three remade from their reels, two of their own. Each has to pass all five checks. A suggested one waits for your pick; nothing is sent from here.</p>${down}</div>`;
+  const head = `<div class="sp-send"><h2 class="sp-sh" data-toc>The send set</h2><p class="sub">Five carousels to send each creator: three remade from their reels, two of their own. A slot fills only with one ready to send, and a suggested one waits for your pick; nothing is sent from here.</p>${down}</div>`;
   if (!all.length) {
     const why = !state.loaded && !state.gens ? "Loading…" : rxListKnown() ? "No carousels have been remade from a reel yet." : "Couldn't load the carousels right now. Try again in a moment.";
     return `${head}<p class="empty">${why}</p>`;
@@ -651,7 +648,7 @@ function sendSetView() {
   const noPicks = rx.picks === null ? `<p class="rx-down" role="status">Couldn't load your picks, so these are only suggestions for now. Reload in a moment to pick.</p>` : "";
   const pill = (h, label, count) => `<button type="button" class="rx-p${rx.who === h ? " on" : ""}" data-rx="who" data-who="${esc(h)}" aria-pressed="${rx.who === h}">${label}${count}</button>`;
   return `${head}${spReady()}${noPicks}
-    <div class="rx-bar"><div class="rx-f" role="group" aria-label="Creator">${pill("", "All", "")}${hs.map((h) => pill(h, `${avatarImg(h)}${esc(nameOf(h))}`, `<span title="Picked">${rxPicked(rxSet(h))}/5</span>`)).join("")}</div></div>
+    <div class="rx-bar"><div class="rx-f" role="group" aria-label="Creator">${pill("", "All", "")}${hs.map((h) => pill(h, `${avatarImg(h)}${esc(nameOf(h))}`, "")).join("")}</div></div>
     ${hs.length ? hs.map(rxGroup).join("") : `<p class="empty">No carousels to show yet.</p>`}`;
 }
 
@@ -786,7 +783,7 @@ async function rxRefresh() {
 function rxPills() {
   for (const p of $$("#view .rx-p[data-who]")) {
     const n = p.dataset.who && $("span", p);
-    if (n) n.textContent = `${rxPicked(rxSet(p.dataset.who))}/5`;
+    if (n) n.textContent = "";
   }
 }
 
@@ -863,10 +860,10 @@ document.addEventListener("click", (e) => {
     const g = b.closest(".rx-g"), h = g?.dataset.who;
     if (!h) return;
     if (b.dataset.rx === "cands-all") { rx.candsAll[h] = true; return rxFillCands(h); }
-    const go = b.dataset.rx === "cands-go", open = go || !rx.cands[h];
+    const go = b.dataset.rx === "cands-go", open = go || rx.cands[h] === false;
     const sec = $(".rx-cands", g);
     if (!sec) return;
-    if (open && !rx.cands[h]) {
+    if (open && rx.cands[h] === false) {
       rx.cands[h] = true;
       /* Its cards go in shut, and it opens a frame later, so it eases open rather than appearing. */
       if (!$(".rx-cands-i", sec).childElementCount) rxFillCands(h);

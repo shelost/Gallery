@@ -54,7 +54,7 @@ const spNum = (x) => `<em class="sp-num">${x}</em>`;
 function spSendLine() {
   const t = spToSend();
   if (!t) return { big: `We have ${spNum("…")} carousels to send`, sub: "Reading the send set…" };
-  const sub = `of ${t.cap}: five for ${t.creators === 1 ? "the one creator" : `each of the ${t.creators === 4 ? "four" : t.creators} creators`}, each passing all five of today's checks.${t.waiting ? ` Still checking ${spN(t.waiting)} ${t.waiting === 1 ? "carousel" : "carousels"}.` : ""}`;
+  const sub = `of ${t.cap}: five for ${t.creators === 1 ? "the one creator" : `each of the ${t.creators === 4 ? "four" : t.creators} creators`}, each ready to send.${t.waiting ? ` Still checking ${spN(t.waiting)} ${t.waiting === 1 ? "carousel" : "carousels"}.` : ""}`;
   return { big: `We have ${spNum(spN(t.n))} ${t.n === 1 ? "carousel" : "carousels"} to send`, sub, t };
 }
 
@@ -72,7 +72,7 @@ function spHeads(rows) {
     if (e) out.push(`<div class="sp-head"><p class="sp-big">Their voices read ${spNum(`+${spN(e - eb)}`)} posts beyond Instagram</p><p class="sp-hs">${esc(`From ${plats.size} other platforms${plats.has("stanley-brain") ? " and Stanley Brain" : ""}; ${eb ? `${spN(eb)} before` : "none before this sprint"}.`)}</p></div>`);
   }
   const L = Object.values(SP_LAYOUT), all = spSum(L.map((x) => x[2])), lb = spSum(L.map((x) => x[0])), la = spSum(L.map((x) => x[1]));
-  out.push(`<div class="sp-head"><p class="sp-big">${spNum(`${Math.round((100 * la) / all)}%`)} of remix slides placed well</p><p class="sp-hs">${esc(`Up from ${Math.round((100 * lb) / all)}%: ${la} of ${all} slides pass the layout check, from ${lb}.`)}</p></div>`);
+  out.push(`<div class="sp-head"><p class="sp-big">${spNum(`${Math.round((100 * la) / all)}%`)} of remix slides placed well</p><p class="sp-hs">${esc(`Up from ${Math.round((100 * lb) / all)}%: ${la} of ${all} slides clear the layout check, from ${lb}.`)}</p></div>`);
   return `<div class="sp-heads">${out.join("")}</div>`;
 }
 
@@ -128,10 +128,10 @@ function spLayout() {
   const hs = Object.keys(SP_LAYOUT);
   const bars = hs.map((h) => {
     const [b, a, n] = SP_LAYOUT[h];
-    return spPair(spWho(h), b, a, n, `${b} of ${n}`, `${a} of ${n}`, `${spFirst(h)}: ${b} of ${n} slides passed the layout check before the fix, ${a} after`);
+    return spPair(spWho(h), b, a, n, `${b} of ${n}`, `${a} of ${n}`, `${spFirst(h)}: ${b} of ${n} slides cleared the layout check before the fix, ${a} after`);
   }).join("");
   return `<section class="sp-sec"><h2 data-toc>Remix layout</h2>
-    <p class="sp-lede">Slides of the remixes on this page that pass the layout check, before and after remix words were set at their reel's own scale and kept off what the photo is about.</p>
+    <p class="sp-lede">Slides of the remixes on this page that clear the layout check, before and after remix words were set at their reel's own scale and kept off what the photo is about.</p>
     ${spKey}<div class="sp-chart">${bars}</div>
     ${spSource("daydream-svelte #472 (Dec 21), its Proof table: every shown remix re-laid out with no model calls, the engine before the fix against the fix, layout check v16. Each bar is out of that creator's slides.")}
   </section>`;
@@ -186,7 +186,7 @@ function spReady() {
   const why = [];
   if (t.waiting) why.push(`Still checking ${spN(t.waiting)} ${t.waiting === 1 ? "carousel" : "carousels"}, so this can still go up.`);
   const old = spSum(per.map((x) => x.old));
-  if (old) why.push(`${spN(old)} ${old === 1 ? "carousel" : "carousels"} passed an older version of the checks and ${old === 1 ? "is" : "are"} being made again on today's, so slots will change tonight.`);
+  if (old) why.push(`${spN(old)} ${old === 1 ? "carousel" : "carousels"} ${old === 1 ? "is" : "are"} being made again on today's checks, so slots will change tonight.`);
   if (!t.waiting && per.every((x) => !x.origChecked)) why.push("None of the originals has been checked yet.");
   const answer = t.n === t.cap ? "Yes." : t.waiting ? "Not yet, still checking." : "Not yet.";
   return `<div class="sp-ready"><p class="sp-q"><b>Do we have five for each creator? ${answer}</b> ${esc(why.join(" "))}</p><ul>${cells}</ul></div>`;
