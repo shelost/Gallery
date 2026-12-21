@@ -111,10 +111,11 @@ await step('remix', async () => {
 	// The send set sits under the sprint's summary, and a carousel is drawn once it's on screen.
 	await page.$eval(card, (c) => c.scrollIntoView({ block: 'center' }));
 	// The carousel drawn by the renderer: every slide becomes a drawn picture.
-	await page.waitForFunction(() => {
+	await page.waitForFunction((sel) => {
+		document.querySelector(sel)?.scrollIntoView({ block: 'center' });
 		const figs = [...document.querySelectorAll('#view .rx .rx-car figure')];
 		return figs.length > 0 && figs.every((f) => f.querySelector('img')?.src.startsWith('blob:') && f.querySelector('img').naturalWidth > 0);
-	}, null, { timeout: 30000 });
+	}, card, { timeout: 30000, polling: 250 });
 	for (const s of ['.rx-h .rx-pass', '.rx-h .rx-sug', '.rx-h .rx-pick', '.rx-h .rx-zip', '.rx-h .rx-dl', '.rx-said .rx-tx', '.rx-script .rx-sc']) if (!(await page.$(`${card} ${s}`))) fail('remix', `missing ${s}`);
 	// The send set (Heewon, Dec 21): three remix slots and two original slots. One remix passed, so it fills the
 	// first; the slots nothing passing can fill say so, and nothing that failed stands in a slot.
@@ -188,7 +189,10 @@ await step('remix', async () => {
 	await page.waitForSelector(`${card} .rx-pick`, { timeout: 10000 });
 	await page.waitForTimeout(500);
 	if ((await picks())[HANDLE]) fail('remix', `unpicked, the picks are ${JSON.stringify(await picks())}`);
-	await page.waitForFunction(() => [...document.querySelectorAll('#view .rx .rx-car figure img')].every((i) => i.src.startsWith('blob:')), null, { timeout: 30000 });
+	await page.waitForFunction((sel) => {
+		document.querySelector(sel)?.scrollIntoView({ block: 'center' });
+		return [...document.querySelectorAll('#view .rx .rx-car figure img')].every((i) => i.src.startsWith('blob:'));
+	}, card, { timeout: 30000, polling: 250 });
 	// Details opens to a stack of folds, every one shut: the reel, the carousel's words, the caption. (A card that
 	// passed has no Checks fold.)
 	const seen = (sel) => page.$eval(card, (c, sel) => { const el = c.querySelector(sel); if (!el) return false; const b = el.getBoundingClientRect(); return getComputedStyle(el).visibility === 'visible' && b.height > 0 && !!el.offsetParent && b.bottom <= el.closest('.rx-dd-i, .rx-det-i, .rx')?.getBoundingClientRect().bottom + 1; }, sel);
