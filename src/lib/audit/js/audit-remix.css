@@ -1,8 +1,9 @@
-/* /carousel/remix: the carousel made from a reel, then the reel, each in a card of its own (Heewon, Dec 21:
-   "simplify"). The carousel leads each card, across it and unboxed, four or five slides to a screen; under it its
-   title, whether it passed, Download and a Details link; then only the reel, as a plain video, and three lines of
-   what was said in it. Everything else waits in Details, each part folded shut (Heewon: "way too much text"). One size for body text, one for everything quieter. On a phone the two stack,
-   the carousel one slide to the card's width. */
+/* /carousel/remix: the send set (Heewon, Dec 21: "simplify"; "the goal is to have a set of carousels we are going to
+   send"). Each creator has five slots, three remixes and two originals, each a card with the carousel big across
+   it and one line under it: its slot, title, whether it passed, Suggested until picked, Pick, Download and Details.
+   Details folds away everything else, the reel included; every other carousel waits folded under Other candidates,
+   drawn smaller. One accent, on Pick and on the carousel's dots. On a phone the carousel goes one slide to the
+   card's width. */
 .rx-page { max-width: 1480px; margin: 0 auto; }
 .rx-top .sub { margin-top: 8px; }
 /* The engine being down: one quiet line, not a banner. */
@@ -27,12 +28,38 @@
 
 /* One reel and its carousel: a card of its own on the page, white, rounded, with a soft two-layer shadow and no
    border; room between cards sets them apart. */
-.mj-row.rx { --rx-pad: 24px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "car" "head" "bento" "det"; gap: 0; margin: 28px 0 0; padding: var(--rx-pad); border-radius: var(--r-l); background: var(--bg); box-shadow: 0 1px 2px rgba(20,20,40,.05), 0 10px 30px -12px rgba(20,20,40,.16); scroll-margin-top: 120px; }
-.rx-g .mj-row.rx:first-of-type { margin-top: 18px; }
+.mj-row.rx { --rx-pad: 24px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "car" "head" "det"; gap: 0; margin: 28px 0 0; padding: var(--rx-pad); border-radius: var(--r-l); background: var(--bg); box-shadow: 0 1px 2px rgba(20,20,40,.05), 0 10px 30px -12px rgba(20,20,40,.16); scroll-margin-top: 120px; }
+.rx-sec > .mj-row.rx:first-of-type, .rx-sec > .rx-empty:first-of-type { margin-top: 14px; }
+/* A candidate: the same card, smaller and quieter. */
+.mj-row.rx.rx-c { --rx-pad: 16px; margin-top: 14px; box-shadow: 0 1px 2px rgba(20,20,40,.05), 0 6px 18px -10px rgba(20,20,40,.14); }
+.rx-c .rx-carw { --rx-h: 180px; }
+.rx-c .rx-t { font-size: var(--t-h3); }
+
+/* A creator's two kinds: a plain heading saying how many of its slots hold a carousel that passed. */
+.rx-sec { margin-top: 28px; }
+.rx-sh { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: var(--t-h3); font-weight: 600; letter-spacing: -.01em; }
+.rx-sh span { font-size: var(--t-small); font-weight: 500; color: var(--ink3); font-variant-numeric: tabular-nums; }
+/* Open slots, together: a quiet dashed box saying why they're open, and a link to the candidates. */
+.rx-empty { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 14px 0 0; padding: 22px 24px; border: 1px dashed color-mix(in srgb, var(--ink3) 45%, transparent); border-radius: var(--r-l); }
+.rx-empty p { flex: 1 1 36ch; margin: 0; font-size: var(--t-body); line-height: 1.55; color: var(--ink2); }
+.rx-empty b { color: var(--ink); font-weight: 600; }
+
+/* Other candidates: one row like a fold of Details, larger; it eases open (0fr to 1fr) and is drawn only once opened. */
+.rx-cands { margin-top: 32px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.rx-cands-b { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 2px; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--t-h3); font-weight: 600; text-align: left; cursor: pointer; }
+.rx-cands-b .rx-dd-m { font-weight: 400; }
+.rx-cands-b svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ink3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-2) var(--ease); }
+.rx-cands.open > .rx-cands-b svg { transform: rotate(180deg); }
+.rx-cands-b:focus-visible { outline: none; border-radius: var(--r-xs); box-shadow: var(--focus); }
+.rx-cands-p { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows var(--dur-3) var(--ease), opacity var(--dur-2) var(--ease), visibility 0s var(--dur-3); }
+.rx-cands.open > .rx-cands-p { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
+.rx-cands-i { min-height: 0; overflow: hidden; padding: 0 8px; margin: 0 -8px; }
+.rx-cands-i > :last-child { margin-bottom: 24px; }
+.rx-all { display: block; margin: 18px auto 0; }
 
 /* The carousel, as a post: slides at 4:5, 280px tall, four or five across, side by side; its arrows
    (Instagram's white rounds, as in the Posts viewer) and a dot per slide, lit for the ones in full view. */
-.rx-carw { grid-area: car; position: relative; min-width: 0; --rx-h: 280px; }
+.rx-carw { grid-area: car; position: relative; min-width: 0; --rx-h: 300px; }
 .rx-carw .rx-car { gap: 4px; margin: 0; padding: 0; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .rx-carw .rx-car::-webkit-scrollbar { display: none; }
 .rx-carw .rx-car .sl { width: auto; height: var(--rx-h); aspect-ratio: 4 / 5; border-radius: 3px; }
@@ -46,12 +73,26 @@
 .rx-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink3); opacity: .3; transition: opacity var(--dur-1) ease, background-color var(--dur-1) ease; }
 .rx-dots i.on { background: var(--acc); opacity: 1; }
 
-/* Under it, one line: its title, whether it passed in a word, a link to an edit where there is one, Download
-   and Details. */
-.rx-h { grid-area: head; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 14px 0 0; }
+/* Under it, one line: its slot, its title, whether it passed, Suggested, a link to an edit where there is one,
+   and at its end Pick or Unpick, Download and Details. */
+.rx-h { grid-area: head; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 0; }
 .rx-t:empty { align-self: center; min-height: 1.25em; border-radius: var(--r-xs); background: var(--soft); width: 40%; }
 .rx-t { margin: 0; min-width: 0; font-size: var(--t-h2); line-height: 1.25; font-weight: 650; letter-spacing: -.02em; text-wrap: balance; }
+/* The slot and the title take the first line whole; whether it passed, Suggested or Picked and the actions share the second. */
+.rx-ti { flex: 1 0 100%; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+.rx-slot { flex: none; font-size: var(--t-small); color: var(--ink3); font-variant-numeric: tabular-nums; }
 .rx-st, .rx-cnt { margin: 0; flex: none; font-size: var(--t-cap); }
+.rx-nc { color: var(--ink3); font-weight: 500; }
+.rx-sug { flex: none; align-self: center; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--t-cap); color: var(--ink2); }
+.rx-acts { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+/* Pick: the page's one filled button, on a suggested slot; among the candidates, an outline. */
+.rx-pick { display: inline-flex; align-items: center; height: 28px; padding: 0 14px; border: 1px solid var(--acc); border-radius: 999px; background: var(--acc); color: #fff; font: inherit; font-size: var(--t-cap); font-weight: 600; cursor: pointer; transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease; }
+.rx-pick:hover { background: var(--acc-ink); border-color: var(--acc-ink); }
+.rx-pick.rx-pick-q { background: none; border-color: var(--line); color: var(--ink); }
+.rx-pick.rx-pick-q:hover { border-color: var(--ink3); background: var(--soft); }
+.rx-pick:focus-visible { outline: none; box-shadow: var(--focus); }
+.rx-full { font-size: var(--t-cap); color: var(--ink3); }
+.rx-sug.rx-mine { border-color: transparent; background: var(--soft); color: var(--ink); font-weight: 500; }
 .rx-st:empty, .rx-cnt:empty { display: none; }
 .rx-pass { color: var(--ok); font-weight: 500; }
 .rx-fail { color: color-mix(in srgb, var(--bad) 70%, var(--ink3)); font-weight: 500; }
@@ -60,14 +101,14 @@
 .rx-ln:focus-visible { outline: none; border-radius: 4px; box-shadow: var(--focus); }
 .rx-dl { flex: none; align-self: center; }
 /* Download: quiet, an icon and the word; while it builds, it says how far it has got and fills behind its label. */
-.rx-zip { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 6px; height: 28px; margin-left: auto; padding: 0 11px 0 9px; border: 1px solid var(--line); border-radius: 999px; background: linear-gradient(to right, var(--soft) var(--p), transparent 0) no-repeat; color: var(--ink); font: inherit; font-size: var(--t-cap); font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease; }
+.rx-zip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 9px; border: 1px solid var(--line); border-radius: 999px; background: linear-gradient(to right, var(--soft) var(--p), transparent 0) no-repeat; color: var(--ink); font: inherit; font-size: var(--t-cap); font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease; }
 .rx-zip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .rx-zip:hover { background-color: var(--soft); }
 .rx-zip.busy { cursor: progress; color: var(--ink2); }
 .rx-zip:focus-visible { outline: none; box-shadow: var(--focus); }
 
-/* Under the line, side by side and nothing else: the reel, as tall as the carousel's slides, and what was said. */
-.rx-bento { grid-area: bento; min-width: 0; display: grid; grid-template-columns: max-content minmax(0, 62ch); justify-content: start; gap: 0 32px; margin: 20px 0 0; }
+/* The reel's fold, side by side: the reel and what was said. */
+.rx-bento { min-width: 0; display: grid; grid-template-columns: max-content minmax(0, 62ch); justify-content: start; gap: 0 28px; margin: 4px 0 0; }
 .rx-k { margin: 0 0 8px; font-size: var(--t-cap); font-weight: 500; color: var(--ink3); }
 .rx-wait { margin: 0; color: var(--ink3); font-size: var(--t-cap); }
 /* The reel: our own copy of its video in a plain rounded frame, on its first frame with a play mark; a click
@@ -154,6 +195,7 @@
   .rx-f::-webkit-scrollbar { display: none; }
   .rx-p { flex: none; }
   .rx-gh { margin-top: 28px; }
+  .rx-empty { padding: 18px 16px; }
   /* The card nearly edge to edge (6px in from the screen, past the page's 16px and the section's 12px), rounded less. */
   .mj-row.rx { --rx-pad: 14px; margin: 20px -22px 0; border-radius: var(--r-m); }
   .rx-g .mj-row.rx:first-of-type { margin-top: 14px; }
@@ -170,6 +212,6 @@
   .rx-vid .rx-emb { transform: translateX(-26px) scale(.503) translateY(-54px); }
   .rx-m { flex-direction: column; align-items: flex-start; gap: 2px; }
   .rx-m .rx-dot { display: none; }
-  .rx-zip { margin-left: 0; }
+  .rx-acts { margin-left: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .rx-p, .rx-sc li, .rx-fi img, .rx-go, .rx-dots i, .rx-play, .rx-zip, .rx-said .rx-tx, .rx-det, .rx-dd-p, .rx-dd-b svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rx-p, .rx-sc li, .rx-fi img, .rx-go, .rx-dots i, .rx-play, .rx-zip, .rx-said .rx-tx, .rx-det, .rx-dd-p, .rx-dd-b svg, .rx-cands-p, .rx-cands-b svg, .rx-pick { transition: none; } }

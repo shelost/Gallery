@@ -91,72 +91,111 @@ const failedVoice = { passed: false, checks: { voice: { passed: false, problems:
 const pngSize = (b) => ({ png: b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47, w: new DataView(b.buffer, b.byteOffset).getUint32(16), h: new DataView(b.buffer, b.byteOffset).getUint32(20) });
 await step('remix', async () => {
 	await page.route(REEL_VIDS, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify([REEL]) }));
-	await page.route(QUALITY, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(failedVoice) }));
 	await page.goto(`${base}/carousel/remix`);
-	await page.waitForSelector(`#view .rx[data-job="${GEN}"]`, { timeout: 20000 });
+	// The fixture's remix passed its checks, so it is the creator's first remix slot, suggested until picked.
+	const card = `#view .rx-sec .rx[data-job="${GEN}"]`;
+	await page.waitForSelector(card, { timeout: 20000 });
 	// The carousel drawn by the renderer: every slide becomes a drawn picture.
 	await page.waitForFunction(() => {
 		const figs = [...document.querySelectorAll('#view .rx .rx-car figure')];
 		return figs.length > 0 && figs.every((f) => f.querySelector('img')?.src.startsWith('blob:') && f.querySelector('img').naturalWidth > 0);
 	}, null, { timeout: 30000 });
-	for (const s of ['.rx-said .rx-tx', '.rx-script .rx-sc', '.rx-h .rx-fail', '.rx-h .rx-zip', '.rx-h .rx-dl', '.rx-vid video']) if (!(await page.$(`#view .rx ${s}`))) fail('remix', `missing ${s}`);
-	// The carousel leads its card, across the whole of it, four or five slides to a screen (Heewon, Dec 21: not
-	// larger); the reel and the rest come after, and the whole card fits one screen.
-	const card = `#view .rx[data-job="${GEN}"]`;
+	for (const s of ['.rx-h .rx-pass', '.rx-h .rx-sug', '.rx-h .rx-pick', '.rx-h .rx-zip', '.rx-h .rx-dl', '.rx-said .rx-tx', '.rx-script .rx-sc']) if (!(await page.$(`${card} ${s}`))) fail('remix', `missing ${s}`);
+	// The send set (Heewon, Dec 21): three remix slots and two original slots. One remix passed, so it fills the
+	// first; the slots nothing passing can fill say so, and nothing that failed stands in a slot.
+	const set = await page.$eval('#view .rx-g', (g) => ({
+		slot: g.querySelector('.rx-sec .rx .rx-slot')?.textContent,
+		heads: [...g.querySelectorAll('.rx-sh')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()).join(' / '),
+		empty: [...g.querySelectorAll('.rx-empty b')].map((b) => b.textContent).join(' / '),
+		picked: g.querySelector('.rx-gh small')?.textContent,
+		cands: !!g.querySelector('.rx-cands'),
+	}));
+	if (set.slot !== 'Remix 1') fail('remix', `the remix stands in ${set.slot}`);
+	if (set.heads !== 'Remixes 1 of 3 passing / Originals 0 of 2 passing') fail('remix', `the send set reads ${set.heads}`);
+	if (set.empty !== '2 remix slots open. / 2 original slots open.') fail('remix', `open slots read ${set.empty}`);
+	if (set.picked !== '0 of 5 picked') fail('remix', `the creator reads ${set.picked}`);
+	if (set.cands) fail('remix', 'Other candidates shows with nothing in it');
+	// The carousel leads its card, across the whole of it, four or five slides to a screen; the whole card fits
+	// one screen.
 	const lay = await page.$eval(card, (c) => {
 		const car = c.querySelector('.rx-carw'), box = (el) => el.getBoundingClientRect();
-		return { first: c.firstElementChild === car, carW: box(car).width, cardW: c.clientWidth - parseFloat(getComputedStyle(c).paddingLeft) - parseFloat(getComputedStyle(c).paddingRight), slideH: c.querySelector('.rx-car figure').offsetHeight, across: c.querySelector('.rx-car').clientWidth / (c.querySelector('.rx-car figure').offsetWidth + 4), cardH: box(c).height, screenH: innerHeight, belowReel: box(car).bottom <= box(c.querySelector('.rx-reel')).top };
+		return { first: c.firstElementChild === car, carW: box(car).width, cardW: c.clientWidth - parseFloat(getComputedStyle(c).paddingLeft) - parseFloat(getComputedStyle(c).paddingRight), slideH: c.querySelector('.rx-car figure').offsetHeight, across: c.querySelector('.rx-car').clientWidth / (c.querySelector('.rx-car figure').offsetWidth + 4), cardH: box(c).height, screenH: innerHeight };
 	});
-	if (!lay.first || !lay.belowReel) fail('remix', 'the carousel is not first in its card');
+	if (!lay.first) fail('remix', 'the carousel is not first in its card');
 	if (lay.carW < lay.cardW - 1) fail('remix', `the carousel is ${Math.round(lay.carW)}px across a ${Math.round(lay.cardW)}px card`);
-	// Each remix is one card (Heewon, Dec 21): filled, rounded, with a soft shadow and no border, the carousel,
-	// its line and its tiles all inside it, and room above it instead of a hairline.
+	// Each carousel is one card: filled, rounded, with a soft shadow and no border, the carousel and its line inside
+	// it, and room above it instead of a hairline.
 	const shell = await page.$eval(card, (c) => {
 		const cs = getComputedStyle(c);
 		return {
 			fill: cs.backgroundColor !== 'rgba(0, 0, 0, 0)', radius: parseFloat(cs.borderTopLeftRadius), shadow: cs.boxShadow !== 'none',
 			border: parseFloat(cs.borderTopWidth) > 0, space: parseFloat(cs.marginTop),
-			inside: ['.rx-carw', '.rx-h', '.rx-bento'].every((p) => c.querySelector(`:scope > ${p}`)),
+			inside: ['.rx-carw', '.rx-h', '.rx-det'].every((p) => c.querySelector(`:scope > ${p}`)),
 		};
 	});
 	if (!shell.fill || shell.radius < 14 || !shell.shadow || shell.border) fail('remix', `the remix isn't a card: ${JSON.stringify(shell)}`);
-	if (!shell.inside) fail('remix', 'the carousel, its line or its tiles sit outside the card');
+	if (!shell.inside) fail('remix', 'the carousel or its line sit outside the card');
 	if (shell.space < 12) fail('remix', `only ${shell.space}px above the card`);
 	if (lay.slideH < 260 || lay.slideH > 340) fail('remix', `slides ${lay.slideH}px tall`);
 	if (lay.across < 4) fail('remix', `only ${lay.across.toFixed(1)} slides across`);
 	if (lay.cardH > lay.screenH) fail('remix', `a card ${Math.round(lay.cardH)}px tall on a ${lay.screenH}px screen`);
-	// Under it two things side by side and nothing more (Heewon, Dec 21: "simplify"): the reel as a plain video
-	// (our own copy, not Instagram's embed) and what was said in it, one small label over the words, three lines of
-	// them ("way too much text"); on the title line only the title, whether it passed, Download and Details, with
-	// no check dots or slide count; Details closed.
-	const tiles = await page.$eval(card, (c) => {
-		const box = (el) => el.getBoundingClientRect(), cs = (el) => getComputedStyle(el), clear = (el) => cs(el).backgroundColor === 'rgba(0, 0, 0, 0)';
-		const ts = [...c.querySelectorAll('.rx-bento > *')].filter((t) => t.offsetParent);
-		const reel = box(c.querySelector('.rx-reel')), said = box(c.querySelector('.rx-said'));
-		const shown = (sel) => [...c.querySelectorAll(sel)].filter((x) => x.offsetParent).length;
-		const tx = c.querySelector('.rx-said .rx-tx');
+	// Under the carousel one line and nothing more (Heewon, Dec 21: "hide most of the reel metadata underneath
+	// dropdowns"): its slot and title, whether it passed, Suggested, then Pick, Download and Details. The reel, its
+	// plays and what was said wait in Details, which is closed, and no video loads until the reel's fold opens.
+	const look = await page.$eval(card, (c) => {
+		const cs = (el) => getComputedStyle(el), box = (el) => el.getBoundingClientRect();
 		return {
-			cols: ts.map((t) => t.className).join(','),
-			beside: said.left >= reel.right && Math.abs(said.top - reel.top) <= 2,
-			labels: [...c.querySelectorAll('.rx-k')].filter((k) => k.offsetParent).map((k) => k.textContent).join(','),
-			embed: !!c.querySelector('.rx-vid iframe'),
 			line: [...c.querySelector('.rx-h').children].filter((x) => x.offsetParent).map((x) => x.className).join(','),
-			oldLine: shown('.rx-h .rx-q, .rx-h .rx-q i') + /\d+ slides?\b/.test(c.querySelector('.rx-h').textContent),
-			saidLines: tx.clientHeight / parseFloat(cs(tx).lineHeight), saidMore: tx.scrollHeight > tx.clientHeight + 2,
+			acts: [...c.querySelector('.rx-acts').children].map((x) => x.className).join(','),
+			shown: [...c.querySelectorAll('.rx-reel, .rx-said, .rx-m')].filter((x) => cs(x).visibility === 'visible' && box(x).height > 0 && box(x).bottom <= box(c).bottom).length,
+			video: !!c.querySelector('.rx-vid video, .rx-vid iframe'),
 			detailsOpen: cs(c.querySelector('.rx-det')).visibility !== 'hidden' || box(c.querySelector('.rx-det')).height > 1,
-			carBoxed: !clear(c.querySelector('.rx-carw')),
+			carBoxed: cs(c.querySelector('.rx-carw')).backgroundColor !== 'rgba(0, 0, 0, 0)',
 		};
 	});
-	if (tiles.cols !== 'rx-reel,rx-said') fail('remix', `under the title: ${tiles.cols}`);
-	if (!tiles.beside) fail('remix', "the reel and what was said aren't side by side");
-	if (tiles.labels !== 'From the reel') fail('remix', `labels shown: ${tiles.labels}`);
-	if (tiles.embed) fail('remix', "Instagram's embed shows for a reel whose video is stored");
-	if (tiles.line !== 'rx-t,rx-st,rx-zip,rx-ln rx-dl') fail('remix', `the title line holds ${tiles.line}`);
-	if (tiles.oldLine) fail('remix', 'check dots or a slide count on the title line');
-	if (tiles.saidLines > 3.05 || !tiles.saidMore) fail('remix', `what was said shows ${tiles.saidLines.toFixed(1)} lines${tiles.saidMore ? '' : ', all of it'}`);
-	if (tiles.detailsOpen) fail('remix', 'Details shows without being asked for');
-	if (tiles.carBoxed) fail('remix', 'the carousel is boxed');
-	// A click on what was said opens it in place, and a second closes it to three lines again.
+	if (look.line !== 'rx-ti,rx-st,rx-sug,rx-acts') fail('remix', `the line under the carousel holds ${look.line}`);
+	if (look.acts !== 'rx-pick,rx-zip,rx-ln rx-dl') fail('remix', `its actions are ${look.acts}`);
+	if (look.shown) fail('remix', 'the reel or what was said shows outside Details');
+	if (look.video) fail('remix', 'the reel loads before its fold is opened');
+	if (look.detailsOpen) fail('remix', 'Details shows without being asked for');
+	if (look.carBoxed) fail('remix', 'the carousel is boxed');
+	// Pick: the slot is Heewon's now, kept on the server (it is still picked after a reload); Unpick gives it back.
+	const picks = () => page.evaluate(() => fetch('/audit/picks', { cache: 'no-store' }).then((r) => r.json()));
+	await page.click(`${card} .rx-pick`);
+	await page.waitForSelector(`${card} .rx-sug.rx-mine`, { timeout: 10000 });
+	await page.waitForFunction(() => document.querySelector('#view .rx-gh small')?.textContent === '1 of 5 picked', null, { timeout: 10000 }).catch(() => fail('remix', "the creator doesn't count the pick"));
+	await page.waitForTimeout(500);
+	if (JSON.stringify((await picks())[HANDLE]) !== JSON.stringify({ remix: [`${HANDLE}/${GEN}`] })) fail('remix', `the pick was kept as ${JSON.stringify(await picks())}`);
+	await page.reload();
+	await page.waitForSelector(`${card} .rx-sug.rx-mine`, { timeout: 20000 }).catch(() => fail('remix', "the pick doesn't last a reload"));
+	await page.click(`${card} [data-rx="unpick"]`);
+	await page.waitForSelector(`${card} .rx-pick`, { timeout: 10000 });
+	await page.waitForTimeout(500);
+	if ((await picks())[HANDLE]) fail('remix', `unpicked, the picks are ${JSON.stringify(await picks())}`);
+	await page.waitForFunction(() => [...document.querySelectorAll('#view .rx .rx-car figure img')].every((i) => i.src.startsWith('blob:')), null, { timeout: 30000 });
+	// Details opens to a stack of folds, every one shut: the reel, the carousel's words, the caption. (A card that
+	// passed has no Checks fold.)
+	const seen = (sel) => page.$eval(card, (c, sel) => { const el = c.querySelector(sel); if (!el) return false; const b = el.getBoundingClientRect(); return getComputedStyle(el).visibility === 'visible' && b.height > 0 && !!el.offsetParent && b.bottom <= el.closest('.rx-dd-i, .rx-det-i, .rx')?.getBoundingClientRect().bottom + 1; }, sel);
+	await page.click(`${card} .rx-dl`);
+	await page.waitForTimeout(400);
+	const folds = await page.$eval(card, (c) => [...c.querySelectorAll('.rx-stack > .rx-dd')].filter((d) => !d.hidden).map((d) => `${d.dataset.dd}:${d.classList.contains('open') ? 'open' : 'shut'}`).join(','));
+	if (folds !== 'reel:shut,words:shut,caption:shut') fail('remix', `Details opened to ${folds}`);
+	if (!/12K plays/.test(await page.textContent(`${card} [data-dd="reel"] .rx-dd-m`))) fail('remix', "the reel's fold doesn't say its plays");
+	if (await seen('.rx-script .rx-sc li')) fail('remix', "the carousel's words show before their fold is opened");
+	// The reel's fold: the reel as a plain video (our own copy, not Instagram's embed) beside what was said, three
+	// lines of it, which a click opens in place and a second closes.
+	await page.click(`${card} [data-dd="reel"] > .rx-dd-b`);
+	await page.waitForSelector(`${card} .rx-vid video`, { timeout: 10000 }).catch(() => fail('remix', "the reel's video doesn't come when its fold opens"));
+	await page.waitForTimeout(400);
+	const reel = await page.$eval(card, (c) => {
+		const box = (el) => el.getBoundingClientRect(), tx = c.querySelector('.rx-said .rx-tx');
+		const r = box(c.querySelector('.rx-reel')), s = box(c.querySelector('.rx-said'));
+		return { beside: s.left >= r.right && Math.abs(s.top - r.top) <= 2, embed: !!c.querySelector('.rx-vid iframe'), label: c.querySelector('.rx-k')?.textContent, lines: tx.clientHeight / parseFloat(getComputedStyle(tx).lineHeight), more: tx.scrollHeight > tx.clientHeight + 2 };
+	});
+	if (!reel.beside) fail('remix', "the reel and what was said aren't side by side");
+	if (reel.embed) fail('remix', "Instagram's embed shows for a reel whose video is stored");
+	if (reel.label !== 'From the reel') fail('remix', `what was said is labelled ${reel.label}`);
+	if (reel.lines > 3.05 || !reel.more) fail('remix', `what was said shows ${reel.lines.toFixed(1)} lines${reel.more ? '' : ', all of it'}`);
 	await page.click(`${card} .rx-said .rx-tx`);
 	await page.waitForTimeout(400);
 	const opened = await page.$eval(`${card} .rx-said .rx-tx`, (t) => t.clientHeight >= t.scrollHeight - 2 && t.getAttribute('aria-expanded') === 'true');
@@ -164,22 +203,6 @@ await step('remix', async () => {
 	await page.waitForTimeout(400);
 	const closed = await page.$eval(`${card} .rx-said .rx-tx`, (t) => t.clientHeight / parseFloat(getComputedStyle(t).lineHeight) <= 3.05);
 	if (!opened || !closed) fail('remix', `what was said doesn't ${opened ? 'close' : 'open'} on a click`);
-	// Details opens to a stack of folds, every one shut: the checks, the carousel's words, the caption. Checks has a
-	// line per failed check saying what it found; the line opens to the findings themselves.
-	const seen = (sel) => page.$eval(card, (c, sel) => { const el = c.querySelector(sel); if (!el) return false; const b = el.getBoundingClientRect(); return getComputedStyle(el).visibility === 'visible' && b.height > 0 && !!el.offsetParent && b.bottom <= el.closest('.rx-dd-i, .rx-det-i, .rx')?.getBoundingClientRect().bottom + 1; }, sel);
-	await page.click(`${card} .rx-dl`);
-	await page.waitForTimeout(400);
-	const folds = await page.$eval(card, (c) => [...c.querySelectorAll('.rx-stack > .rx-dd')].filter((d) => !d.hidden).map((d) => `${d.dataset.dd}:${d.classList.contains('open') ? 'open' : 'shut'}`).join(','));
-	if (folds !== 'checks:shut,words:shut,caption:shut') fail('remix', `Details opened to ${folds}`);
-	if (await seen('.rx-script .rx-sc li')) fail('remix', "the carousel's words show before their fold is opened");
-	await page.click(`${card} [data-dd="checks"] > .rx-dd-b`);
-	await page.waitForTimeout(400);
-	const line = await page.$eval(`${card} [data-dd="check-voice"] .rx-dd-l`, (l) => l.textContent).catch(() => '');
-	if (!/^Voice: 2 lines not in .+'s words$/.test(line)) fail('remix', `the voice check reads "${line}"`);
-	if (await seen('[data-dd="check-voice"] .rx-qp li')) fail('remix', "a check's findings show before its line is opened");
-	await page.click(`${card} [data-dd="check-voice"] > .rx-dd-b`);
-	await page.waitForTimeout(400);
-	if (!(await seen('[data-dd="check-voice"] .rx-qp li'))) fail('remix', "a check's line doesn't open to its findings");
 	await page.click(`${card} [data-dd="words"] > .rx-dd-b`);
 	await page.waitForTimeout(400);
 	if (!(await seen('.rx-script .rx-sc li'))) fail('remix', "the carousel's words don't open");
@@ -197,13 +220,52 @@ await step('remix', async () => {
 	if (bad.length) fail('remix', `slides that aren't 1080x1350 PNGs: ${bad.map((p) => `${p.n} ${p.w}x${p.h}`).join(', ')}`);
 	if ((await page.textContent(`${card} .rx-zip`)).trim() !== 'Download') fail('remix', 'the Download button stays busy');
 	await page.unroute(REEL_VIDS);
-	await page.unroute(QUALITY);
 	// Its arrow turns through to the last slide, which then stands whole in view.
 	for (let i = 0; i < 20 && (await page.isVisible(`${card} .rx-go-r`)); i++) {
 		await page.click(`${card} .rx-go-r`);
 		await page.waitForTimeout(600);
 	}
 	if (!(await railEndInView(card))) fail('remix', "the carousel's last slide can't be reached with its arrows");
+});
+
+/* A remix that didn't pass: no slot shows it. The open slots say none has passed, and it waits, drawn smaller,
+   under Other candidates, which is shut and draws nothing until it's opened; its Details say what failed. */
+await step('remix-failed', async () => {
+	await page.route(QUALITY, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(failedVoice) }));
+	await page.goto(`${base}/carousel/remix`);
+	await page.waitForSelector('#view .rx-g', { timeout: 20000 });
+	const set = await page.$eval('#view .rx-g', (g) => ({
+		inSlot: !!g.querySelector('.rx-sec .rx'),
+		heads: [...g.querySelectorAll('.rx-sh')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()).join(' / '),
+		empty: g.querySelector('.rx-empty')?.textContent || '',
+		cands: [...(g.querySelector('.rx-cands-b')?.children || [])].map((x) => x.textContent).filter(Boolean).join(' '),
+		drawn: !!g.querySelector('.rx-cands .rx'),
+	}));
+	if (set.inSlot) fail('remix-failed', 'a carousel that failed stands in a slot');
+	if (set.heads !== 'Remixes 0 of 3 passing / Originals 0 of 2 passing') fail('remix-failed', `the send set reads ${set.heads}`);
+	if (!/^3 remix slots open\. No remix of .+'s has passed all five checks yet\./.test(set.empty)) fail('remix-failed', `the open slots read "${set.empty}"`);
+	if (set.cands !== 'Other candidates 1') fail('remix-failed', `the candidates read ${set.cands}`);
+	if (set.drawn) fail('remix-failed', 'the candidates are drawn while shut');
+	await page.click('#view .rx-cands-b');
+	const card = `#view .rx-cands .rx.rx-c[data-job="${GEN}"]`;
+	await page.waitForSelector(`${card} .rx-car figure img[src^="blob:"]`, { timeout: 30000 });
+	await page.waitForTimeout(500);
+	const c = await page.$eval(card, (c) => ({ visible: getComputedStyle(c).visibility === 'visible' && c.getBoundingClientRect().height > 0, fail: c.querySelector('.rx-fail')?.textContent, pick: c.querySelector('.rx-pick')?.className, slot: c.querySelector('.rx-slot')?.textContent }));
+	if (!c.visible) fail('remix-failed', "the candidates don't open");
+	if (c.fail !== "Didn't pass" || c.slot !== 'Remix' || c.pick !== 'rx-pick rx-pick-q') fail('remix-failed', `the candidate reads ${JSON.stringify(c)}`);
+	// Its Details: Checks has a line per failed check saying what it found; the line opens to the findings.
+	const seen = (sel) => page.$eval(card, (c, sel) => { const el = c.querySelector(sel); if (!el) return false; const b = el.getBoundingClientRect(); return getComputedStyle(el).visibility === 'visible' && b.height > 0 && !!el.offsetParent && b.bottom <= el.closest('.rx-dd-i, .rx-det-i, .rx')?.getBoundingClientRect().bottom + 1; }, sel);
+	await page.click(`${card} .rx-dl`);
+	await page.waitForTimeout(400);
+	await page.click(`${card} [data-dd="checks"] > .rx-dd-b`);
+	await page.waitForTimeout(400);
+	const line = await page.$eval(`${card} [data-dd="check-voice"] .rx-dd-l`, (l) => l.textContent).catch(() => '');
+	if (!/^Voice: 2 lines not in .+'s words$/.test(line)) fail('remix-failed', `the voice check reads "${line}"`);
+	if (await seen('[data-dd="check-voice"] .rx-qp li')) fail('remix-failed', "a check's findings show before its line is opened");
+	await page.click(`${card} [data-dd="check-voice"] > .rx-dd-b`);
+	await page.waitForTimeout(400);
+	if (!(await seen('[data-dd="check-voice"] .rx-qp li'))) fail('remix-failed', "a check's line doesn't open to its findings");
+	await page.unroute(QUALITY);
 });
 
 /* On a phone: one slide to a screen, swiped through to the last. */
@@ -223,7 +285,12 @@ await step('remix-phone', async () => {
 	await page.$eval(`${card} .rx-car`, (rail) => rail.scrollTo({ left: rail.scrollWidth }));
 	await page.waitForTimeout(400);
 	if (!(await railEndInView(card))) fail('remix-phone', "the carousel's last slide can't be swiped to");
-	// The reel and what was said stay side by side, inside the card.
+	// The line under it stays inside the card; in Details, the reel and what was said stay side by side in it.
+	const line = await page.$eval(card, (c) => { const cb = c.getBoundingClientRect(); return [...c.querySelectorAll('.rx-h > *')].filter((x) => x.offsetParent).every((x) => { const b = x.getBoundingClientRect(); return b.left >= cb.left && b.right <= cb.right + 1; }); });
+	if (!line) fail('remix-phone', 'the line under the carousel runs out of the card');
+	await page.click(`${card} .rx-dl`);
+	await page.click(`${card} [data-dd="reel"] > .rx-dd-b`);
+	await page.waitForTimeout(500);
 	const pair = await page.$eval(card, (c) => {
 		const cb = c.getBoundingClientRect(), r = c.querySelector('.rx-reel').getBoundingClientRect(), s = c.querySelector('.rx-said').getBoundingClientRect();
 		return s.left >= r.right && s.right <= cb.right + 1 && r.left >= cb.left;
@@ -290,4 +357,4 @@ if (failures.length) {
 	console.error(`Smoke test failed:\n${failures.map((f) => `  ${f}`).join('\n')}`);
 	process.exit(1);
 }
-console.log(`Smoke test passed: sign-in, Posts (${Object.keys(POSTS).length} tiles), Remix. Screenshots in ${out}/.`);
+console.log(`Smoke test passed: sign-in, Posts (${Object.keys(POSTS).length} tiles), Remix and its send set. Screenshots in ${out}/.`);
