@@ -1,0 +1,74 @@
+/* /carousel/quality (audit-quality.js): the report's numbers, its verdicts and its before-and-after points.
+   The points reuse the changelog's layout (.cl-r, .cl-ba, .cl-strip); this adds the rest. */
+.qr .cl-head .sub { max-width: 720px; }
+.qr-sum { max-width: 760px; margin: 28px 0 8px; display: grid; gap: 12px; }
+.qr-sum p { margin: 0; font-size: var(--t-lede); line-height: 1.55; color: var(--ink); }
+.qr-sec { padding: 44px 0 8px; border-top: 1px solid var(--hair); margin-top: 36px; }
+.qr-sec h2 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.014em; }
+.qr-sec h2::after { display: none; }
+.qr-lede { margin: 8px 0 0; max-width: 720px; font-size: var(--t-body); line-height: 1.55; color: var(--ink2); }
+.qr-h { margin: 22px 0 6px; font-size: var(--t-small); font-weight: 600; color: var(--ink); }
+.qr-dim { color: var(--ink3); }
+
+/* Verdict chips: one colour each, so the list reads at a glance. */
+.qr-v { justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; max-width: 100%; padding: 5px 10px; border-radius: 12px; font-size: var(--t-cap); font-weight: 600; white-space: nowrap; }
+.qr-v i { font-style: normal; font-weight: 450; opacity: .8; }
+.qr-fixed { background: rgba(23,128,58,.1); color: var(--ok); }
+.qr-partly { background: rgba(162,88,15,.1); color: var(--warn); }
+.qr-not { background: rgba(196,53,43,.1); color: var(--bad); }
+.qr-who { font-size: var(--t-small); color: var(--ink3); }
+
+/* Bars and tiles. */
+.qr-bar { display: block; height: 6px; border-radius: 999px; background: var(--soft); overflow: hidden; min-width: 60px; }
+.qr-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ink); }
+.qr-tiles { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; max-width: 900px; }
+.qr-tile { display: grid; gap: 8px; padding: 16px; border-radius: var(--r-m); box-shadow: var(--e1); }
+.qr-tn { font-size: var(--t-small); color: var(--ink2); }
+.qr-tile b { font-size: 28px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.qr-tile b span { font-size: var(--t-body); font-weight: 450; color: var(--ink3); }
+
+/* Tables. */
+.qr-tw { margin-top: 18px; overflow-x: auto; }
+.qr-t { border-collapse: collapse; font-size: var(--t-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qr-t th { text-align: left; font-weight: 500; color: var(--ink3); padding: 6px 14px 8px 0; border-bottom: 1px solid var(--hair-2); }
+.qr-t td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--hair); color: var(--ink); }
+.qr-t td:first-child { font-weight: 500; }
+.qr-wbar { width: 96px; }
+.qr-t th:nth-child(n+5), .qr-t td:nth-child(n+5) { padding-right: 12px; }
+.qr-per { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; max-width: 520px; }
+.qr-per li { display: grid; grid-template-columns: 150px 90px 1fr; align-items: center; gap: 12px; font-size: var(--t-small); }
+.qr-per span { color: var(--ink2); }
+.qr-per b { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* The focus section, the verdict list, other feedback. */
+.qr-why { margin: 18px 0 0; max-width: 760px; display: grid; grid-template-columns: 200px 1fr; gap: 12px 20px; }
+.qr-why dt { font-size: var(--t-body); font-weight: 600; }
+.qr-why dd { margin: 0; font-size: var(--t-body); line-height: 1.55; color: var(--ink); }
+.qr-open { margin: 14px 0 0; max-width: 720px; font-size: var(--t-body); line-height: 1.55; color: var(--ink); }
+.qr-vl { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; max-width: 760px; }
+.qr-vl li { display: grid; grid-template-columns: 170px 1fr; align-items: baseline; gap: 14px; font-size: var(--t-body); }
+.qr-vl a { color: var(--ink); text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { .qr-vl a:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.qr-oth li > div { display: grid; gap: 2px; }
+.qr-oth span { font-size: var(--t-small); color: var(--ink3); }
+.qr-oth p { margin: 4px 0 0; color: var(--ink); line-height: 1.5; }
+
+/* A point's sources, and the line under each strip. */
+.qr-src { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 4px; max-width: 720px; font-size: var(--t-small); color: var(--ink2); }
+.qr-src li { display: grid; grid-template-columns: 92px 1fr; gap: 10px; }
+.qr-src li span { color: var(--ink3); font-variant-numeric: tabular-nums; }
+.qr-note { margin: 8px 0 0; font-size: var(--t-small); line-height: 1.5; color: var(--ink2); }
+.qr-g { white-space: nowrap; font-weight: 500; color: var(--ink3); }
+.qr-g.ok { color: var(--ok); }
+.qr-g.bad { color: var(--bad); }
+.qr-rail { min-height: 120px; }
+.qr-wait, .qr-none { margin: 0; padding: 18px 0; font-size: var(--t-small); color: var(--ink3); }
+.qr-cav { margin: 48px 0 24px; padding-top: 20px; border-top: 1px solid var(--hair); max-width: 760px; font-size: var(--t-small); line-height: 1.55; color: var(--ink2); }
+.qr .cl-lab a { color: inherit; }
+
+@media (max-width: 760px) {
+  .qr-why { grid-template-columns: 1fr; gap: 4px; }
+  .qr-why dd { margin-bottom: 10px; }
+  .qr-vl li { grid-template-columns: 1fr; gap: 4px; }
+  .qr-per li { grid-template-columns: 110px 70px 1fr; }
+}
