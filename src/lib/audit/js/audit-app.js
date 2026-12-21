@@ -1,6 +1,6 @@
 /* /carousel: loads the data, draws the sidebar and the picked page, keeps the outline on the right in step, and moves between pages.
    Each page has its own address: /carousel/create, /carousel/@<creator>[/<view>] (analysis, library or sandbox),
-   /carousel/remix, /carousel/engine, /carousel/changelog, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
+   /carousel/remix, /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
    still work (audit-legacy.js). */
 const HANDLES = ["ranastudies_", "studywrana", "its.ranazaky", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee", "trainwithcharan", "miahniycole"];
 const REELS = ["parth_jairam.exe"];
@@ -9,7 +9,7 @@ const CREATORS = ["jayhoovy", ...HANDLES, ...REELS];
 const VIEWS = [["analysis", "Analysis"], ["posts", "Posts"], ["library", "Resources"], ["sandbox", "Sandbox"]];
 const STUDIES = [["fonts", "Fonts"], ["detext", "Recycle"], ["devices", "Device test"]];
 /* The pages that aren't a creator: their tab inside the page, their address, their name. */
-const PAGES = [["jobs", "create", "Create"], ["remix", "remix", "Remix"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
+const PAGES = [["jobs", "create", "Create"], ["remix", "remix", "Remix"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["quality", "quality", "Quality"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
 const BASE = "/carousel";
 /* Old names for a page's address, kept so their links still land: /carousel/recycling and /carousel/jobs. */
 const ALIAS = { recycling: "recycle", jobs: "create", detext: "recycle" };
@@ -50,7 +50,7 @@ function addCreators(progress, manifest) {
 
 async function load() {
   // Carousels on Jobs and the Sandbox are drawn by the renderer: fetch it while the data comes in, not after.
-  if (state.tab === "jobs" || state.tab === "remix" || state.view === "sandbox") RENDER().catch(() => {});
+  if (state.tab === "jobs" || state.tab === "remix" || state.tab === "quality" || state.view === "sandbox") RENDER().catch(() => {});
   // The page's own edits to jobs (removed, feedback) come with the first paint, so a removed job never flashes in.
   // The queue comes behind the first paint; Create holds its last height for it meanwhile (queueHold).
   const live = livePoll(true);
@@ -144,6 +144,7 @@ const ICONS = {
   remix: `<rect x="3" y="3.5" width="7" height="13" rx="1.8"/><path d="m5.6 7.6 2.4 2.4-2.4 2.4M13 5.5h3.5v9H13"/>`,
   engine: `<rect x="5" y="5" width="10" height="10" rx="2"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5"/>`,
   changelog: `<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 1.5"/>`,
+  quality: `<path d="M4 16V9.5M8.7 16V5M13.3 16v-4.5M18 16H2"/>`,
   fonts: `<path d="M3 16 7.5 4h1L13 16M4.6 12h6.8M14 10.5c.6-.7 1.4-1 2.2-1 1.2 0 1.8.7 1.8 1.9V16M18 13.2c-2.4 0-4 .5-4 1.5 0 .8.6 1.3 1.6 1.3 1.4 0 2.4-1 2.4-2.8"/>`,
   detext: `<path d="M7 5.5 9 2.5l2 3M5.5 13 2.5 13l1.5-3M14.5 13h3l-1.5-3M6.3 6.8 3.9 11M13.7 6.8l2.4 4.2M7.5 15.5h5"/>`,
   devices: `<rect x="2.5" y="4" width="15" height="10" rx="1.6"/><path d="M7 17h6M10 14v3"/>`,
@@ -155,7 +156,7 @@ function drawNav() {
   const creator = (h) => `<a href="${esc(pathOf(h))}" class="nv nc${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-h="${esc(h)}">${avatarImg(h)}<span class="nl">${esc(nameOf(h))}</span><i class="dot"></i></a>`;
   const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Remix", "remix")}
     <p class="nh">Creators</p>${CREATORS.map(creator).join("")}
-    <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}
+    <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("quality", "Quality", "quality")}
     <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
   const list = $("#nav-list");
   if (list.dataset.html !== html) { list.innerHTML = thumbify(html); list.dataset.html = html; }
@@ -235,6 +236,7 @@ function render() {
   if (t === "remix") return remixView();
   if (t === "engine") return engineView();
   if (t === "changelog") return changelogView();
+  if (t === "quality") return qualityView();
   if (t === "fonts") return fontsView(state.john, accts);
   if (t === "devices") return deviceView(state.devices);
   if (t === "detext") return detextView();
@@ -265,7 +267,7 @@ function draw(first, quiet) {
     drawn = html;
     const restore = quiet ? keepInputs() : null;
     v.innerHTML = html;
-    v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "remix", "engine", "changelog"].includes(state.tab) ? state.tab : state.tab === "detext" ? "recycle" : "study";
+    v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "remix", "engine", "changelog", "quality"].includes(state.tab) ? state.tab : state.tab === "detext" ? "recycle" : "study";
     after();
     if (quiet) { restore(); scrollTo(0, y); return; }
     scrollTo(0, 0);
@@ -291,6 +293,7 @@ function after() {
   if (state.tab === "jobs") jobsAfter();
   if (state.tab === "remix") remixAfter();
   if (state.tab === "changelog") changelogAfter();
+  if (state.tab === "quality") qualityAfter();
   if (state.tab === "engine") engineAfter();
   else engineLeave();
   if (state.tab === "fonts") fontsAfter(v);
