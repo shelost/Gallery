@@ -51,10 +51,10 @@ function rxQuality(q) {
   /* A remix saved before runs measured contrast isn't failed for it: its card says so instead. */
   return { passed: q.passed === true && RX_CHECKS.every(([k]) => checks[k].passed), checks, unmeasured: q.contrast === "not measured", version: Number(q.version) || 0 };
 }
-/* Today's gate: a pass counts for the send set only from this version of the checks on. v16 set remix words at their
-   reel's scale (daydream-svelte #472); v17 (#474) only added the checks for originals, remixes' unchanged. A pass on
-   an older gate is an old pass: the run is being made again, and its card says so. */
-const RX_GATE = 16;
+/* Today's gate: a pass counts for the send set only from this version of the checks on. v17 is the live engine's
+   (daydream-svelte #474, engine 5be31bb4): it checks originals too, and a v16 remix can fail its look check today.
+   A pass on an older gate is an old pass: the run is being made again, and doesn't count until it is. */
+const RX_GATE = 17;
 const rxCurrent = (q) => !!q && q.version >= RX_GATE;
 /* A creator's originals: the carousels made for them that weren't remade from a reel (Create and the sandbox).
    Only for the creators with a send set, the ones with remixes. */

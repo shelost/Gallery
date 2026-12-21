@@ -6,7 +6,11 @@
  * came back empty: the Remix page said no carousel had ever been remade, with all of them still in storage.
  * So the list never depends on the board alone:
  *   1. The board answered: its list, and a copy of it kept beside the data (SAVED) whenever it changes.
- *   2. It didn't: that copy.
+ *   2. It didn't: that copy. It answered with under half the copy's carousels (a partial answer: finished
+ *      carousels aren't taken away in bulk): that copy with the board's list on top, so a new run still shows,
+ *      and the short list never replaces it. It answered with no remixes at all (Dec 21: 43 carousels, none of
+ *      the ~200 remixes in storage): its list with the remixes rebuilt from storage (step 3), kept as the copy,
+ *      so the next answer like it is the short case above and storage isn't listed again.
  *   3. There is no copy yet: the remixes rebuilt from the cloud's storage itself (GET /list and each run's
  *      run.json, which the board doesn't touch), kept as the copy for next time.
  * Whichever it is, `cloud` says so ({ ok: false, from } when the board is down), so the page can say new runs
@@ -90,6 +94,13 @@ const sigOf = (jobs) => {
 	return `${jobs.length}:${h >>> 0}`;
 };
 let savedSig;
+/* Below this many carousels in the copy, a shrink is taken as it comes: a short list then can't hide much. */
+const SHORT_FLOOR = 20;
+/* The board's carousels, then the ones only the other list has; one per run, the board's copy first. */
+const joined = (board, more) => {
+	const seen = new Set(board.map((j) => `${j?.handle}/${j?.id}`));
+	return [...board, ...more.filter((j) => !seen.has(`${j?.handle}/${j?.id}`))];
+};
 
 /**
  * The cloud's finished carousels: { jobs, cloud }. `ask(path)` calls the cloud (a Response, or null when it
@@ -100,6 +111,19 @@ export async function cloudGens({ ask, read, write, now = () => Date.now() }) {
 	if (Array.isArray(live?.jobs)) {
 		const sig = sigOf(live.jobs);
 		savedSig ??= (await read(SAVED).catch(() => null))?.sig ?? null;
+		const had = Number(String(savedSig ?? '').split(':')[0]) || 0;
+		if (had >= SHORT_FLOOR && live.jobs.length < had / 2) {
+			const saved = await read(SAVED).catch(() => null);
+			if (Array.isArray(saved?.jobs) && saved.jobs.length) return { jobs: joined(live.jobs, saved.jobs), cloud: { ok: true, from: 'saved', at: saved.at ?? null, short: live.jobs.length } };
+		}
+		if (!live.jobs.some((j) => j?.remix)) {
+			const built = await remixesFromStorage(ask).catch(() => null);
+			if (built?.length) {
+				const jobs = joined(live.jobs, built), at = new Date(now()).toISOString(), s = sigOf(jobs);
+				await write(SAVED, { at, from: 'board+storage', sig: s, jobs }).then(() => (savedSig = s), () => {});
+				return { jobs, cloud: { ok: true, from: 'storage', at } };
+			}
+		}
 		if (sig !== savedSig) {
 			await write(SAVED, { at: new Date(now()).toISOString(), from: 'board', sig, jobs: live.jobs }).then(() => (savedSig = sig), () => {});
 		}
