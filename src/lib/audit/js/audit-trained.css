@@ -83,6 +83,15 @@
 #tp .ig-reel { position: relative; display: flex; align-items: flex-end; gap: 12px; }
 #tp .ig-vid { position: relative; height: min(calc(100dvh - 32px), 1000px); aspect-ratio: 9 / 16; border-radius: 8px; overflow: hidden; background: #000; color: #fff; }
 #tp .ig-vid > img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+/* A stored video: Instagram's corner speaker (a dark 28px disc) and, only while it is held paused, the play glyph. */
+#tp .ig-vid > video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
+#tp .ig-vid.has-v { cursor: pointer; }
+#tp .ig-play { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; display: grid; place-items: center; border-radius: 50%; background: rgba(0,0,0,.4); color: #fff; opacity: 0; transform: scale(1.2); transition: opacity .15s ease, transform .2s cubic-bezier(.2,.9,.3,1.2); pointer-events: none; }
+#tp .ig-play svg { width: 34px; height: 34px; margin-left: 4px; fill: currentColor; stroke-width: 1.5; }
+#tp .ig-vid.paused .ig-play { opacity: 1; transform: scale(1); }
+#tp .ig-snd { position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: 50%; background: rgba(38,38,38,.8); color: #fff; cursor: pointer; }
+#tp .ig-snd svg { width: 16px; height: 16px; }
+#tp .ig-snd:hover { background: rgba(38,38,38,.95); }
 #tp .ig-novid { position: absolute; top: 14px; left: 14px; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.55); font-size: 12px; line-height: 16px; }
 #tp .ig-over { position: absolute; left: 0; right: 0; bottom: 0; padding: 48px 16px 16px; display: grid; gap: 10px; background: linear-gradient(transparent, rgba(0,0,0,.5)); }
 #tp .ig-who { display: flex; align-items: center; }
@@ -125,10 +134,14 @@
   #tp .ig-vid { height: 100%; width: 100%; aspect-ratio: auto; border-radius: 0; }
   #tp .ig-over { padding-right: 64px; padding-bottom: 20px; }
   #tp .ig-col { position: absolute; right: 6px; bottom: 16px; }
+  /* The close button holds the top right corner, so the speaker sits under it; the card takes the vertical swipe. */
+  #tp .ig-snd { top: 62px; right: 16px; }
+  #tp .ig-reel { touch-action: pan-x; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tp-t img, .tp-dot { transition: none; }
   .tp-gen .tp-ph { animation: none; }
   #tp .ig-dots i, #tp .ig-arr { transition: none; }
   #tp .ig-track { scroll-behavior: auto; }
+  #tp .ig-play { transition: none; }
 }

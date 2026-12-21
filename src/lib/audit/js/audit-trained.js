@@ -46,6 +46,7 @@ function tpPosts(h) {
       if (cur?.h === h && state.view === "posts") draw(false, true);
     });
   }
+  tpVidsLoad(h);
   const hide = tpHide[h];
   return hide ? sortedPosts(state.deep[h]).filter(([id]) => !hide.has(id)) : null;
 }
@@ -136,8 +137,11 @@ function tpTile(h, id, p, i) {
    the caption under it). The slides sit on a scroll-snap track, so a trackpad or a finger swipes them natively;
    the arrows and ←/→ step them, and past either end ←/→ step to the next post.
    A reel opens in Instagram's reel viewer: a 9:16 column with the account, caption and audio over its foot and
-   the action column beside it (inside it on a phone). No reel's video is stored yet, so it shows its first
-   frame, says so, and has no play or sound control until there is something to play.
+   the action column beside it (inside it on a phone). A reel whose video is stored (<h>/reels/<code>.mp4, served
+   by /audit/reel/<h>/<code>) plays as Instagram plays it: muted and looping from its first frame, a click or tap
+   pauses and plays it, the speaker in its corner turns the sound on for every reel after it, and on a phone a
+   swipe up or down changes reel. With reduced motion it waits for a tap. A reel with no video stored shows its
+   first frame and says so.
    The hearts, comments, shares, saves and "Follow" are drawn only; nothing here acts on Instagram. */
 const IG_ICON = {
   heart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>`,
@@ -149,6 +153,10 @@ const IG_ICON = {
   music: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
   up: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>`,
   down: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`,
+  // lucide "volume-x", "volume-2" and "play".
+  muted: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>`,
+  sound: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>`,
+  play: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>`,
 };
 /* Instagram's two clocks: "18w" beside the caption, "April 26" (with the year when it isn't this one) under the actions. */
 function igAgo(iso) {
@@ -166,7 +174,20 @@ function igDay(iso) {
 const igBtn = (icon, label, cls = "") => `<button type="button" class="ig-i ${cls}" aria-label="${label}" tabindex="-1">${IG_ICON[icon]}</button>`;
 const igAv = (h) => thumbify(avatarImg(h));
 
-const tp = { h: null, posts: [], at: 0, i: 0, from: null };
+const tp = { h: null, posts: [], at: 0, i: 0, from: null, sound: false };
+/* Which of a creator's reels have a video stored, asked once a visit when their Posts tab first draws. */
+const tpVids = {};
+function tpVidsLoad(h) {
+  if (h in tpVids) return;
+  tpVids[h] = undefined;
+  fetch(`/audit/reel/${encodeURIComponent(h)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : []), () => []).then((c) => {
+    tpVids[h] = new Set(Array.isArray(c) ? c.map(String) : []);
+    // A reel opened before the list came back gets its video now.
+    const [id, p] = tp.posts[tp.at] || [];
+    if (tp.h === h && $("#tp")?.classList.contains("is-reel") && p && tpVids[h].has(id)) tpDraw();
+  });
+}
+const tpHasVid = (h, id) => !!tpVids[h]?.has(id);
 function tpOpen(h, at, from) {
   Object.assign(tp, { h, posts: tpPosts(h) || [], at, i: 0, from });
   let el = $("#tp");
@@ -193,6 +214,7 @@ function tpDraw() {
     ? `<div class="ig-pn ig-pn-v">${prev ? `<button type="button" class="ig-go tp-pp" aria-label="Previous reel">${IG_ICON.up}</button>` : ""}${next ? `<button type="button" class="ig-go tp-np" aria-label="Next reel">${IG_ICON.down}</button>` : ""}</div>`
     : `${prev ? `<button type="button" class="ig-go ig-go-l tp-pp" aria-label="Previous post">${TP_ICON.prev}</button>` : ""}${next ? `<button type="button" class="ig-go ig-go-r tp-np" aria-label="Next post">${TP_ICON.next}</button>` : ""}`;
   el.innerHTML = `<div class="tp-bg"></div><button type="button" class="tp-x" aria-label="Close">${TP_ICON.close}</button>${nav}${reel ? igReel(id, p) : igPost(id, p)}`;
+  igVidStart();
   const track = $("#tp .ig-track");
   if (track) {
     track.addEventListener("scroll", igOnScroll, { passive: true });
@@ -231,10 +253,16 @@ function igPost(id, p) {
 function igReel(id, p) {
   const h = tp.h, acct = acctOf(h, p);
   const cap = (p.caption || "").trim();
+  const poster = esc(src(EXF(p.slides[0], h)));
+  const media = tpHasVid(h, id)
+    ? `<video class="ig-v" src="/audit/reel/${encodeURIComponent(h)}/${encodeURIComponent(id)}" poster="${poster}" playsinline loop muted preload="auto" disablepictureinpicture aria-label="Reel"></video>
+      <span class="ig-play" aria-hidden="true">${IG_ICON.play}</span>
+      <button type="button" class="ig-snd" aria-label="${tp.sound ? "Mute" : "Unmute"}" aria-pressed="${tp.sound}">${IG_ICON[tp.sound ? "sound" : "muted"]}</button>`
+    : `<img src="${poster}" alt="" decoding="async" draggable="false">
+      <span class="ig-novid">Video not captured yet</span>`;
   return `<div class="ig-card ig-reel">
-    <div class="ig-vid">
-      <img src="${esc(src(EXF(p.slides[0], h)))}" alt="" decoding="async" draggable="false">
-      <span class="ig-novid">Video not captured yet</span>
+    <div class="ig-vid${tpHasVid(h, id) ? " has-v" : ""}">
+      ${media}
       <div class="ig-over">
         <div class="ig-who">${igAv(h)}<span class="ig-u">${esc(acct)}</span><span class="ig-dot">•</span><span class="ig-follow">Follow</span></div>
         ${cap ? `<button type="button" class="ig-rcap" aria-expanded="false"><span>${esc(cap)}</span></button>` : ""}
@@ -248,6 +276,87 @@ function igReel(id, p) {
     </div>
   </div>`;
 }
+
+/* The reel's video: muted and looping from the start, as Instagram starts one (with the sound on once it has been
+   turned on). A browser that won't start it with sound starts it muted; with reduced motion it waits for a tap. */
+function igVidStart() {
+  const v = $("#tp video.ig-v");
+  if (!v) return;
+  v.muted = !tp.sound;
+  // The play glyph shows only while it is held paused, never in the moment before it starts.
+  const box = v.closest(".ig-vid"), held = (on) => box.classList.toggle("paused", on);
+  v.addEventListener("play", () => held(false));
+  v.addEventListener("pause", () => held(true));
+  if (RM) return held(true);
+  v.play().catch(() => {
+    if (!v.isConnected) return;
+    if (v.muted) return held(true);
+    tp.sound = false;
+    v.muted = true;
+    igSndDraw();
+    v.play().catch(() => held(true));
+  });
+}
+function igVidToggle() {
+  const v = $("#tp video.ig-v");
+  if (!v) return;
+  if (v.paused) v.play().catch(() => {});
+  else v.pause();
+}
+function igSndDraw() {
+  const b = $("#tp .ig-snd");
+  if (!b) return;
+  b.innerHTML = IG_ICON[tp.sound ? "sound" : "muted"];
+  b.setAttribute("aria-label", tp.sound ? "Mute" : "Unmute");
+  b.setAttribute("aria-pressed", String(tp.sound));
+}
+function igSnd() {
+  const v = $("#tp video.ig-v");
+  tp.sound = !tp.sound;
+  if (v) {
+    v.muted = !tp.sound;
+    if (tp.sound && v.paused && !RM) v.play().catch(() => {});
+  }
+  igSndDraw();
+}
+
+/* On a phone a reel follows the finger up or down, and past a third of a hand's height (or a flick) the next or
+   previous one comes in from that side, as Instagram's reels do; at either end it springs back. */
+const igSw = { y: 0, x: 0, t: 0, dy: 0, on: false };
+document.addEventListener("touchstart", (e) => {
+  const r = e.target.closest("#tp.is-reel .ig-reel");
+  if (!r || e.touches.length !== 1 || e.target.closest(".ig-rcap[aria-expanded='true']")) return;
+  Object.assign(igSw, { y: e.touches[0].clientY, x: e.touches[0].clientX, t: performance.now(), dy: 0, on: true, card: r, lock: null });
+}, { passive: true });
+document.addEventListener("touchmove", (e) => {
+  if (!igSw.on) return;
+  const dy = e.touches[0].clientY - igSw.y, dx = e.touches[0].clientX - igSw.x;
+  igSw.lock ??= Math.abs(dy) > 8 ? "y" : Math.abs(dx) > 8 ? "x" : null;
+  if (igSw.lock !== "y") return;
+  e.preventDefault();
+  const end = (dy < 0 && tp.at >= tp.posts.length - 1) || (dy > 0 && tp.at <= 0);
+  igSw.dy = end ? dy / 3 : dy;
+  gsap.set(igSw.card, { y: igSw.dy });
+}, { passive: false });
+document.addEventListener("touchend", () => {
+  if (!igSw.on) return;
+  igSw.on = false;
+  const card = igSw.card, dy = igSw.dy, h = card.offsetHeight || innerHeight;
+  if (igSw.lock !== "y") return;
+  // A swipe isn't a tap: the click that follows it mustn't pause the reel.
+  igSw.swiped = performance.now();
+  const fast = Math.abs(dy) / (performance.now() - igSw.t) > 0.5;
+  const d = dy < 0 ? 1 : -1, next = tp.at + d;
+  if ((Math.abs(dy) > h / 3 || (fast && Math.abs(dy) > 30)) && next >= 0 && next < tp.posts.length) {
+    gsap.to(card, { y: -d * h, duration: RM ? 0 : T(0.2), ease: "power2.in", onComplete: () => {
+      tpPost(d);
+      const fresh = $("#tp .ig-card");
+      if (fresh && !RM) gsap.fromTo(fresh, { y: d * h * 0.35, opacity: 0.4 }, { y: 0, opacity: 1, duration: T(0.28), ease: "expo.out", clearProps: "transform,opacity" });
+    } });
+  } else {
+    gsap.to(card, { y: 0, duration: RM ? 0 : T(0.3), ease: "expo.out", clearProps: "transform" });
+  }
+}, { passive: true });
 
 /* The slide in view follows the track, wherever it was moved from (arrow, key, swipe or trackpad). */
 function igOnScroll() {
@@ -289,6 +398,7 @@ function tpPost(d) {
 function tpClose() {
   const el = $("#tp");
   if (!el?.classList.contains("on")) return;
+  $("#tp video.ig-v")?.pause();
   gsap.to(el, { opacity: 0, duration: T(0.16), ease: "power2.in", onComplete: () => { el.className = ""; el.innerHTML = ""; document.documentElement.style.overflow = ""; } });
   tp.from?.focus?.({ preventScroll: true });
 }
@@ -305,6 +415,12 @@ document.addEventListener("click", (e) => {
   if (e.target.closest(".tp-np")) return tpPost(1);
   const rc = e.target.closest(".ig-rcap");
   if (rc) return rc.setAttribute("aria-expanded", String(rc.getAttribute("aria-expanded") !== "true"));
+  if (e.target.closest(".ig-snd")) return igSnd();
+  // A click or tap on the playing reel (not on its account, caption or buttons) pauses it, and again plays it.
+  if (e.target.closest(".ig-vid.has-v") && !e.target.closest(".ig-who, button, a")) {
+    if (performance.now() - (igSw.swiped || 0) > 400) igVidToggle();
+    return;
+  }
   // The dark around the post closes it; anything on the post doesn't.
   if (e.target.closest(".tp-x, .tp-back") || !e.target.closest(".ig-card")) tpClose();
 });
@@ -315,4 +431,5 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowRight") { e.preventDefault(); tpTurn(1); }
   else if (e.key === "ArrowUp") { e.preventDefault(); tpPost(-1); }
   else if (e.key === "ArrowDown") { e.preventDefault(); tpPost(1); }
+  else if (e.key === " " && $("#tp video.ig-v")) { e.preventDefault(); igVidToggle(); }
 }, true);
