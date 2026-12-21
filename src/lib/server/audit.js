@@ -296,6 +296,23 @@ export async function addCloudJob(handle, prompt, visitor, series = null) {
 export const cloudReady = cloudOn;
 
 /*
+ * Whether the cloud holds a profile for `handle` (its profile.json). The Studio asks before it queues anything for
+ * its house profile: a request for a creator with no profile waits on the board until one lands, and would never run.
+ * Remembered for a few minutes either way, so the Studio's asks don't each reach the cloud.
+ */
+const profiles = new Map();
+export async function hasCloudProfile(handle) {
+	if (!cloudOn() || !/^[\w.]{1,40}$/.test(handle)) return false;
+	const kept = profiles.get(handle);
+	if (kept && Date.now() - kept.at < 5 * 60e3) return kept.ok;
+	const res = await cloud(`/files/${encodeURIComponent(handle)}/profile.json`).catch(() => null);
+	const ok = !!res?.ok;
+	await res?.body?.cancel().catch(() => {});
+	profiles.set(handle, { ok, at: Date.now() });
+	return ok;
+}
+
+/*
  * The page's own notes (removals and feedback in _jobs.json, grades in _grades.json) are training data
  * too: each change is copied whole to the cloud engine's storage, so it holds the same file. A copy that
  * fails is retried by the next change; it never fails the change itself.
@@ -311,7 +328,7 @@ async function mirrorToCloud(name, value) {
 }
 
 /* A small JSON object kept beside the data (Blob in production, audit-data/ locally). */
-async function readStore(name) {
+export async function readStore(name) {
 	if (env.BLOB_READ_WRITE_TOKEN) {
 		const got = await get(`audit/${name}`, { access: 'private', token: env.BLOB_READ_WRITE_TOKEN, useCache: false }).catch(() => null);
 		if (!got || got.statusCode !== 200) return {};
@@ -339,7 +356,7 @@ async function writeStore(name, value) {
  * Change a store in place: read it, let edit() change it, and write it back only if no one else wrote it
  * meanwhile (the Blob ETag); if someone did, read again and redo the change. Returns what edit() returns.
  */
-async function updateStore(name, edit) {
+export async function updateStore(name, edit) {
 	const token = env.BLOB_READ_WRITE_TOKEN;
 	if (!token) {
 		const value = await readStore(name);
