@@ -6,7 +6,7 @@ const HANDLES = ["ranastudies_", "bakingforbusiness", "sugar.sparrow", "abigailp
 const REELS = ["parth_jairam.exe"];
 // The creators: these first, then anyone the pipeline reports on or the manifest lists (see load), so a new creator needs no code.
 const CREATORS = ["jayhoovy", ...HANDLES, ...REELS];
-const VIEWS = [["analysis", "Analysis"], ["trained", "Trained on"], ["library", "Resources"], ["sandbox", "Sandbox"]];
+const VIEWS = [["analysis", "Analysis"], ["posts", "Posts"], ["library", "Resources"], ["sandbox", "Sandbox"]];
 const STUDIES = [["fonts", "Fonts"], ["detext", "Recycle"], ["devices", "Device test"]];
 /* The pages that aren't a creator: their tab inside the page, their address, their name. */
 const PAGES = [["jobs", "create", "Create"], ["remix", "remix", "Remix"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
@@ -19,7 +19,9 @@ const pathOf = (tab, view = "analysis") => {
 };
 const route = () => {
   const [a, b] = location.pathname.slice(BASE.length).split("/").filter(Boolean).map(decodeURIComponent);
-  if (a?.startsWith("@")) return { tab: a.slice(1), view: VIEWS.some(([id]) => id === b) ? b : "analysis" };
+  /* /trained was the Posts tab's first address. */
+  const v = b === "trained" ? "posts" : b;
+  if (a?.startsWith("@")) return { tab: a.slice(1), view: VIEWS.some(([id]) => id === v) ? v : "analysis" };
   const p = PAGES.find(([, path]) => path === (ALIAS[a] || a));
   return { tab: p ? p[0] : "jobs", view: "analysis" };
 };
@@ -27,7 +29,10 @@ const route = () => {
 function canonical() {
   const old = location.hash && legacyPath(location.hash, (h) => CREATORS.includes(h));
   if (old) return history.replaceState(null, "", old);
-  if (location.pathname.slice(BASE.length).startsWith("/@")) return;
+  if (location.pathname.slice(BASE.length).startsWith("/@")) {
+    if (/\/trained\/?$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/\/trained\/?$/, "/posts") + location.hash);
+    return;
+  }
   const want = pathOf(route().tab);
   if (want !== location.pathname) history.replaceState(null, "", want + location.hash);
 }

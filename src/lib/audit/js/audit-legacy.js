@@ -3,7 +3,7 @@
    page uses it for any old anchor it is still handed. isCreator: which first parts are creators (the /audit
    redirect takes anything that isn't a page as one; the page only the creators it knows, so #v0.0.2 stays an anchor). */
 const LEGACY_PAGES = { jobs: "/carousel/create", create: "/carousel/create", engine: "/carousel/engine", changelog: "/carousel/changelog", fonts: "/carousel/fonts", devices: "/carousel/devices", detext: "/carousel/recycle", recycle: "/carousel/recycle", recycling: "/carousel/recycle", comparison: "/carousel/changelog#v0.0.2" };
-const LEGACY_VIEWS = ["analysis", "trained", "library", "sandbox"];
+const LEGACY_VIEWS = ["analysis", "posts", "library", "sandbox"];
 function legacyPath(hash, isCreator) {
   const [t, v] = decodeURIComponent(String(hash || "").replace(/^#/, "")).split("/");
   if (!t) return "/carousel";
