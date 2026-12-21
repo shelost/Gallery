@@ -254,8 +254,36 @@ function rxVid(j) {
     const poster = rx.mo[rxMoKey(j)]?.list[0]?.src;
     return `<video src="/audit/reel/${encodeURIComponent(h)}/${encodeURIComponent(code)}#t=0.1"${poster ? ` poster="${esc(src(poster))}"` : ""} preload="metadata" playsinline loop data-rx="play" aria-label="The reel"></video><button type="button" class="rx-play" data-rx="play" aria-label="Play the reel">${RX_PLAY}</button>`;
   }
+  if (rx.embGone.has(code)) return rxStill(j, code);
   return `<iframe class="rx-emb" src="https://www.instagram.com/reel/${esc(code)}/embed/" title="The reel on Instagram" scrolling="no" allowtransparency="true" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 }
+
+/* A reel Instagram won't show signed out (taken down, made private, or an account it hides)
+   loads its embed's "the link may be broken" box, and never says MOUNTED as a playable embed does. Such a reel
+   shows our own still of it instead (its first moment, else its first frame from the creator's posts), with a line
+   saying why; the carousel was made from what we kept of it, never from Instagram. */
+Object.assign(rx, { embOk: new WeakSet(), embGone: new Set() });
+function rxStill(j, code) {
+  const still = rx.mo[rxMoKey(j)]?.list[0]?.src || `${j.handle}/examples/${code}_01.jpg`;
+  return `<img class="rx-still" src="${esc(src(still))}" alt="" decoding="async"><p class="rx-gone">Instagram won't show this reel</p>`;
+}
+addEventListener("message", (e) => {
+  if (e.origin !== "https://www.instagram.com" || typeof e.data !== "string" || !e.data.includes("MOUNTED")) return;
+  const f = $$(".rx-reel iframe").find((x) => x.contentWindow === e.source);
+  if (f) rx.embOk.add(f);
+});
+document.addEventListener("load", (e) => {
+  const f = e.target;
+  if (!f?.classList?.contains("rx-emb")) return;
+  setTimeout(() => {
+    const card = f.isConnected && !rx.embOk.has(f) && f.closest(".rx"), j = card && jobOf(card.dataset.h, card.dataset.job);
+    if (!j) return;
+    rx.embGone.add(rxCode(j.remix.url));
+    f.parentElement.innerHTML = rxStill(j, rxCode(j.remix.url));
+  }, 4000);
+}, true);
+/* A reel we hold no still of keeps just the line. */
+document.addEventListener("error", (e) => { if (e.target?.classList?.contains("rx-still")) e.target.remove(); }, true);
 
 const rxPassed = (j) => (rxShownQ(j)?.passed === true ? 1 : 0);
 /* Checks, in Details, on a card that didn't pass: one line per failed check saying what it found in a few words
