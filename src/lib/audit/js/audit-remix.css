@@ -121,6 +121,9 @@
 .rx-play:focus-visible { outline: none; box-shadow: var(--focus); }
 .rx.playing .rx-play { opacity: 0; pointer-events: none; }
 .rx-vid .rx-emb { display: block; width: 326px; height: 760px; border: 0; transform-origin: 0 0; transform: translateX(-37px) scale(.71) translateY(-54px); }
+/* A reel Instagram won't show: our still of it, and why, at its foot. */
+.rx-vid .rx-still { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rx-gone { position: absolute; inset: auto 0 0; margin: 0; padding: 28px 10px 9px; font-size: var(--t-cap); line-height: 1.35; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.6)); }
 .rx-m { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; white-space: nowrap; font-size: var(--t-cap); color: var(--ink3); font-variant-numeric: tabular-nums; }
 .rx-m b { color: var(--ink2); font-weight: 500; }
 .rx-m a { color: var(--ink2); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
