@@ -153,6 +153,8 @@ async function livePoll(first) {
     fetch("/audit/progress", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null),
     fetch("/audit/queue", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null),
   ]);
+  /* The first tick's answers can come back before audit-app.js, which declares state, has loaded; its own first poll follows. */
+  if (typeof state === "undefined") return;
   const prev = state.progress || {}, prevQ = state.queue;
   if (next) state.progress = next;
   if (q) Object.assign(state, { queue: q.items || [], runner: q.runner || null, mac: q.mac || null, cloud: q.cloud || null, queueIn: true });

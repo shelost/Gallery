@@ -22,7 +22,7 @@ const fail = (where, what) => failures.push(`${where}: ${what}`);
 const browser = await chromium.launch({ channel: process.env.SMOKE_CHANNEL || 'chrome', headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 let where = 'sign-in';
-page.on('pageerror', (e) => fail(where, `page error: ${e.message}`));
+page.on('pageerror', (e) => fail(where, `page error: ${e.message}${e.stack ? ` (${e.stack.split('\n').find((l) => /^\s+at /.test(l))?.trim() ?? ''})` : ''}`));
 /* Pictures of the fixture creator that fail to load. (The page also asks for the real creators it names in its
    code, whose files the fixtures don't have; those 404s are expected here.) */
 page.on('response', (r) => {
@@ -81,6 +81,30 @@ await step('remix', async () => {
 		return figs.length > 0 && figs.every((f) => f.querySelector('img')?.src.startsWith('blob:') && f.querySelector('img').naturalWidth > 0);
 	}, null, { timeout: 30000 });
 	for (const s of ['.rx-said .rx-tx', '.rx-script .rx-sc', '.rx-q .rx-pass']) if (!(await page.$(`#view .rx ${s}`))) fail('remix', `missing ${s}`);
+});
+
+/* The cloud's job board down (Dec 20: its Durable Object reads spent, /jobs and /gens 500 until midnight UTC).
+   The server then sends the last copy of the list marked { cloud: { ok: false } } (tests/cloud-gens.test.mjs);
+   the page keeps its cards and says new runs are paused. With no list at all it says it couldn't load, never
+   that no carousel was ever made. */
+const GENS = '**/audit/files/_gens/state.json';
+const boardDown = (edit) => page.route(GENS, async (route) => {
+	const res = await route.fetch();
+	route.fulfill({ response: res, json: edit(await res.json()) });
+});
+await step('remix-board-down', async () => {
+	await boardDown((s) => ({ ...s, cloud: { ok: false, from: 'saved', at: '2026-12-20T12:00:00Z' } }));
+	await page.goto(`${base}/carousel/remix`);
+	await page.waitForSelector(`#view .rx[data-job="${GEN}"]`, { timeout: 20000 });
+	if (!(await page.$('#view .rx-down'))) fail('remix-board-down', 'no line saying new runs are paused');
+	await page.unroute(GENS);
+});
+await step('remix-list-unknown', async () => {
+	await boardDown(() => ({ jobs: [], cloud: { ok: false, from: null } }));
+	await page.goto(`${base}/carousel/remix`);
+	await page.waitForFunction(() => /Couldn.t load the carousels/.test(document.querySelector('#view')?.textContent || ''), null, { timeout: 20000 });
+	if (/No carousels have been remade/.test(await page.textContent('#view'))) fail('remix-list-unknown', 'an unread list shown as empty');
+	await page.unroute(GENS);
 });
 
 await browser.close();
