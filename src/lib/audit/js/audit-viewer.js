@@ -18,9 +18,27 @@ const EDITOR = () => (window.__auditEditor ??= Promise.all([
   }),
 ]).then(([m]) => m, (e) => { window.__auditEditor = null; throw e; }));
 const cx = { j: null, d: null, i: 0, ed: null, side: null, dirty: false }; // side: the picture view's notes
+/*
+ * The photos a slide can swap to: the engine's own checked library (<handle>/library.json, what runs pick
+ * from and the quality checks vouch for) and the creator's uploads. Not the older library/library.json's
+ * converted and original lists: they still carry half-cleaned copies of the creator's own slides, their
+ * old words faint on them.
+ */
 function libraryPhotos(h) {
-  const lib = state.libs?.[h] || {};
-  return [...(lib.photos || []), ...(lib.converted || []), ...(lib.originals || []).filter((p) => !p.words)].map((p) => ({ key: p.src, name: p.name || "", url: src(p.src) }));
+  const checked = Array.isArray(state.engineLibs?.[h]) ? state.engineLibs[h] : [];
+  const uploads = (state.libs?.[h]?.photos || []).filter((p) => p.origin === "upload");
+  return [
+    ...uploads.map((p) => ({ key: p.src, name: p.name || "", url: src(p.src) })),
+    ...checked.filter((p) => p?.src && !/\.p\.jpg$/i.test(p.src)).map((p) => ({ key: p.src, name: "", url: src(p.src) })),
+  ];
+}
+/* Loads what the picker offers for a creator (`libraryPhotos`), then hands it to the open editor. */
+function loadPickerPhotos(j) {
+  state.engineLibs ??= {};
+  const asks = [];
+  if (!state.libs?.[j.handle]) asks.push(getJson(`${j.handle}/library/library.json`).then((l) => { if (l) state.libs[j.handle] = l; }, () => {}));
+  if (!(j.handle in state.engineLibs)) asks.push(getJson(`${j.handle}/library.json`).then((l) => { state.engineLibs[j.handle] = Array.isArray(l) ? l : []; }, () => {}));
+  if (asks.length) Promise.all(asks).then(() => { if (cx.j === j) cx.ed?.update({ photos: libraryPhotos(j.handle) }); });
 }
 function cxShell(html) {
   let el = $("#cx");
@@ -42,8 +60,14 @@ const viewerChrome = (j) => `<div class="cx-bg"></div><div class="cx-ed"></div>
     <button type="button" class="cx-btn txt ov-t${cf.ov ? " on" : ""}" data-lay="toggle" aria-pressed="${cf.ov}" title="Overlay, here and on every carousel in Create">Overlay</button><button type="button" class="cx-btn" data-cxa="download" aria-label="Download slides as PNGs" title="Download slides as PNGs">${VW_ICON.download}</button><button type="button" class="cx-btn" data-cxa="close" aria-label="Close" title="Close (Esc)">${VW_ICON.close}</button></header>
   <button type="button" class="cx-photo" data-cxa="photo" aria-label="Swap this slide's photo">${VW_ICON.photo}<span>Photo</span></button>`;
 
-async function openCx(j, at = 0) {
-  if (!state.libs?.[j.handle]) getJson(`${j.handle}/library/library.json`).then((l) => { if (l) { state.libs[j.handle] = l; cx.j === j && cx.ed?.update({ photos: libraryPhotos(j.handle) }); } });
+/*
+ * `opts.deck`: the copy to show instead of the run's draft; `opts.readOnly`: show it without the editor. The
+ * Remix page opens a run's original that way while an edited copy exists, so an edit made on the original
+ * can't save over the edited one (`rxOpenOpts`).
+ */
+const cxOptsFor = (j) => (typeof rxOpenOpts === "function" ? rxOpenOpts(j) : {});
+async function openCx(j, at = 0, opts = cxOptsFor(j)) {
+  loadPickerPhotos(j);
   flushSave();
   cxDrop();
   Object.assign(cx, { j, d: null, i: Math.max(0, j.slides.length ? Math.min(at, j.slides.length - 1) : at), dirty: false, side: null });
@@ -56,7 +80,7 @@ async function openCx(j, at = 0) {
     document.documentElement.style.overflow = "hidden";
     const landed = viewerIn(el, cx.from, j);
     /* Without the action box's bundle (it lives in the private store, put there by scripts/audit-editor/build.mjs), a draft opens in the picture view. */
-    const [d, box] = await Promise.all([draftOf(j), EDITOR().catch(() => null)]);
+    const [d, box] = await Promise.all([opts.deck || draftOf(j), opts.readOnly ? null : EDITOR().catch(() => null)]);
     if (cx.j !== j) return;
     cx.d = d && structuredClone(d);
     if (cx.d?.slides) cx.i = Math.min(cx.i, cx.d.slides.length - 1);
@@ -298,7 +322,7 @@ function scheduleSave() {
   const { j, d } = cx;
   savePending = () => fetch("/audit/carousel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: j.handle, id: j.id, carousel: d }) })
     .then((r) => r.ok, () => false)
-    .then((ok) => { if (cx.j === j) cx.ed?.update({ saveError: !ok }); });
+    .then((ok) => { if (cx.j === j) cx.ed?.update({ saveError: !ok }); if (ok && typeof rxSaved === "function") rxSaved(j, d); });
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flushSave, 700);
 }
