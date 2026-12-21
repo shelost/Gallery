@@ -7,6 +7,8 @@ const DAY = 864e5;
 /*
  * Every request of the last day: the cloud's (when it is set up) and the Mac sandbox's, newest
  * first. The runner is the cloud's while it answers, else the Mac's; `cloud` carries the day's spend.
+ * `cloudDown` says the cloud's board didn't answer (its last answer, if any, is what's shown), so the
+ * page asks less often until it does.
  */
 export async function GET({ cookies }) {
 	if (!allowed(cookies)) return new Response('Not found', { status: 404 });
@@ -18,7 +20,8 @@ export async function GET({ cookies }) {
 			items: all,
 			runner: cloud?.runner ?? (runner?.at ? runner : null),
 			mac: runner?.at ? runner : null,
-			cloud: cloud ? { spentToday: cloud.spentToday, capUsd: cloud.capUsd } : null
+			cloud: cloud ? { spentToday: cloud.spentToday, capUsd: cloud.capUsd } : null,
+			cloudDown: cloudReady() && (!cloud || cloud.stale === true)
 		},
 		{ headers: NO_STORE }
 	);

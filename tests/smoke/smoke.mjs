@@ -256,6 +256,35 @@ await step('remix-list-unknown', async () => {
 	await page.unroute(GENS);
 });
 
+/* How often an open tab asks for the queue (Dec 21: every 2-5 s, each ask a read of the cloud's job board, spent
+   the account's Durable Object reads). Five minutes on the page's clock: with nothing queued and no carousel asked
+   for, it asks once and stops; with something queued, no more than every 15 s. Focusing the tab asks again. */
+await step('poll-cadence', async () => {
+	const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+	await ctx.addCookies(await page.context().cookies());
+	const tab = await ctx.newPage();
+	const asks = [];
+	tab.on('request', (r) => new URL(r.url()).pathname === '/audit/queue' && r.method() === 'GET' && asks.push(r));
+	await tab.clock.install();
+	await tab.goto(`${base}/carousel`);
+	await tab.waitForSelector('#view', { timeout: 20000 });
+	await tab.waitForFunction(() => typeof state !== 'undefined' && state.queueIn, null, { timeout: 20000 });
+	const busy = await tab.evaluate(() => state.queue.some((q) => q.status === 'queued' || q.status === 'running'));
+	for (let i = 0; i < 20; i++) {
+		await tab.clock.runFor(15e3);
+		await tab.waitForTimeout(100);
+	}
+	const most = busy ? 1 + 20 : 1;
+	if (asks.length > most) fail('poll-cadence', `${asks.length} asks for the queue in five minutes${busy ? ' with something queued' : ' with nothing queued'} (at most ${most})`);
+	if (!busy) {
+		const before = asks.length;
+		await tab.evaluate(() => window.dispatchEvent(new Event('focus')));
+		await tab.waitForTimeout(300);
+		if (asks.length !== before + 1) fail('poll-cadence', `focusing an idle tab asked ${asks.length - before} times (want 1)`);
+	}
+	await ctx.close();
+});
+
 await browser.close();
 if (failures.length) {
 	console.error(`Smoke test failed:\n${failures.map((f) => `  ${f}`).join('\n')}`);

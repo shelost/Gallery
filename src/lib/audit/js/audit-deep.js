@@ -145,20 +145,19 @@ function liveBadge() {
   for (const a of $$("#nav .nc")) a.classList.toggle("live", running(a.dataset.h));
 }
 
-/* Polled every few seconds while the page is open: the pipelines' progress and the sandbox's queue.
+/* Polled while the page is open and in view: the pipelines' progress and the sandbox's queue.
    When a step or a queued carousel finishes, its results are fetched and the page redraws in place. */
 async function livePoll(first) {
   if (!first && document.visibilityState !== "visible") return;
-  const [next, q] = await Promise.all([
-    fetch("/audit/progress", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null),
-    fetch("/audit/queue", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null),
-  ]);
-  /* The first tick's answers can come back before audit-app.js, which declares state, has loaded; its own first poll follows. */
-  if (typeof state === "undefined") return;
+  liveAt = Date.now();
+  let failed = false;
+  const ask = (url) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : ((failed ||= r.status >= 500), null)), () => ((failed = true), null));
+  const [next, q] = await Promise.all([ask("/audit/progress"), ask("/audit/queue")]);
+  liveFailed = failed || !!q?.cloudDown;
   const prev = state.progress || {}, prevQ = state.queue;
   if (next) state.progress = next;
   if (q) Object.assign(state, { queue: q.items || [], runner: q.runner || null, mac: q.mac || null, cloud: q.cloud || null, queueIn: true });
-  if (first) return;
+  if (first) return liveNext();
   liveBadge();
   if (state.tab === "jobs") return jobsPoll(prevQ);
   if (state.tab === "engine") return egLive();
@@ -191,9 +190,35 @@ async function refreshHandle(h) {
   if (style) state.studies[h] = { md: style, format };
   if (state.tab === h) draw(true, true);
 }
-/* Every 5 s; every 2 s while a carousel is being written, so its live frames keep up. */
-(function tick() {
-  // state is declared by audit-app.js, which loads after this file: a poll that ends first must not stop the loop.
-  livePoll().finally(() => setTimeout(tick, typeof state !== "undefined" && state.queue.some((q) => q.status === "running") ? 2000 : 5000));
-})();
-document.addEventListener("visibilitychange", () => livePoll());
+/* How often: every 15 s while a carousel is queued or being written, every minute otherwise, every 2 minutes
+   after an ask fails or the cloud's board is down. With nothing queued or running and no carousel asked for in
+   the last 10 minutes it stops, until the tab is shown or focused again or a carousel is asked for.
+   Each ask reads the cloud's job board, a Durable Object whose reads are budgeted per day: on Dec 21, asking every
+   2-5 s read 5.1M rows by 03:49 UTC. The server shares one answer between asks too (cloud-board.js).
+   The loop starts with the page's first poll (load, in audit-app.js). */
+const LIVE = { busy: 15e3, idle: 60e3, failed: 120e3, quiet: 10 * 60e3 };
+let liveTimer = 0, liveAt = 0, liveAskedAt = 0, liveFailed = false, liveIn = null;
+const liveBusy = () => state.queue.some((q) => q.status === "queued" || q.status === "running");
+/* Whether the loop is asleep: nothing to watch, and nothing asked for lately. */
+const liveQuiet = () => !liveFailed && !liveBusy() && Date.now() - liveAskedAt > LIVE.quiet;
+function liveNext() {
+  clearTimeout(liveTimer);
+  liveTimer = liveQuiet() ? 0 : setTimeout(liveTick, liveFailed ? LIVE.failed : liveBusy() ? LIVE.busy : LIVE.idle);
+}
+function liveTick() {
+  clearTimeout(liveTimer);
+  liveTimer = 0;
+  return (liveIn ??= livePoll().finally(() => ((liveIn = null), liveNext())));
+}
+/* The tab is shown or focused: ask now if the last answer is older than a busy tick, and wake the loop if asleep. */
+function liveWake() {
+  if (typeof state === "undefined" || !state.queueIn || document.visibilityState !== "visible" || liveIn) return;
+  if (Date.now() - liveAt > LIVE.busy) liveTick();
+}
+/* A carousel was just asked for (it is already in state.queue): keep watching for the next 10 minutes. */
+function liveAsked() {
+  liveAskedAt = Date.now();
+  if (!liveIn) liveNext();
+}
+document.addEventListener("visibilitychange", liveWake);
+window.addEventListener("focus", liveWake);
