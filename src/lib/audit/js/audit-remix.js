@@ -85,10 +85,10 @@ function rxMomentsOf(m, j) {
   return list.length ? { list, duration: Number.isFinite(m.duration) ? m.duration : null } : null;
 }
 const rxClock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-/* The reel as a row of its moments, each with its time under it. */
+/* The reel as a row of its moments, each with its time on it: the inside of its own tile. */
 function rxMoments(j) {
   const m = rx.mo[rxMoKey(j)];
-  const label = (more = "") => `<p class="rx-rl">The reel${more}</p>`;
+  const label = (more = "") => `<h4 class="rx-k">The reel's moments${more}</h4>`;
   if (m === undefined) return `${label()}<div class="rx-mo-row" aria-busy="true">${`<figure class="rx-fr"><div class="rx-fi"></div><figcaption>&nbsp;</figcaption></figure>`.repeat(6)}</div>`;
   if (!m) return `${label()}<p class="rx-wait">No moments saved from this reel yet.</p>`;
   const more = `<span>${m.list.length} moments${m.duration ? ` · ${rxClock(m.duration)}` : ""}</span>`;
@@ -123,7 +123,7 @@ function rxEditNote(j) {
   if (!rxEditedOn(j)) return "";
   const q = rx.qe[rxKey(j)];
   const graded = q === undefined ? "Checking it as drawn…" : q === null ? "It couldn't be checked." : "The checks below are on it as drawn.";
-  return `<p class="rx-edn">Someone changed this carousel in the editor${rxEditDay(rx.ed[rxKey(j)]) ? ` on ${esc(rxEditDay(rx.ed[rxKey(j)]))}` : ""}. ${graded}</p>`;
+  return `<h4 class="rx-k">Edited</h4><p class="rx-edn">Someone changed this carousel in the editor${rxEditDay(rx.ed[rxKey(j)]) ? ` on ${esc(rxEditDay(rx.ed[rxKey(j)]))}` : ""}. ${graded}</p>`;
 }
 /* Redraws what changes with the copy shown: the slides, whether it passed, the words and the checks. */
 function rxShow(card, j) {
@@ -135,6 +135,7 @@ function rxShow(card, j) {
   $(".rx-script", card).innerHTML = rxScript(j);
   $(".rx-fw", card).innerHTML = rxEditNote(j);
   $(".rx-qw", card).innerHTML = rxChecks(j);
+  $(".rx-found", card).innerHTML = rxFound(j);
   rxClamp(card);
 }
 
@@ -216,14 +217,16 @@ function rxParas(text) {
   return out;
 }
 
-/* What was said in the reel, the words on its screen, and its caption, each closed past a few lines. */
+/* What was said in the reel, the words on its screen, and its caption: a tile each, closed past a few lines. The
+   tiles sit straight in the card's bento (their holder is display: contents), so each takes its own place there. */
 function rxSaid(j) {
   const src = rx.src[rxKey(j)];
-  if (src === undefined) return `<p class="rx-wait">Loading…</p>`;
-  if (!src) return `<p class="rx-wait">The reel's words weren't kept with this run.</p>`;
-  const part = (label, body, cls = "") => (body ? `<div class="rx-tx-w${cls}"><h4>${label}</h4><div class="rx-tx">${body}</div><button type="button" class="rx-more" data-rx="more" hidden>Show all</button></div>` : "");
+  const none = (text) => `<section class="rx-tile rx-tr"><h4 class="rx-k">Transcript</h4><p class="rx-wait">${text}</p></section>`;
+  if (src === undefined) return none("Loading…");
+  if (!src) return none("The reel's words weren't kept with this run.");
+  const part = (label, body, cls) => (body ? `<section class="rx-tile rx-tx-w ${cls}"><h4 class="rx-k">${label}</h4><div class="rx-tx">${body}</div><button type="button" class="rx-more" data-rx="more" hidden>Show all</button></section>` : "");
   const paras = (text) => rxParas(text).map((t) => `<p>${esc(t)}</p>`).join("");
-  return part("Transcript", paras(src.transcript)) + part("On screen", src.screen && `<p>${esc(src.screen)}</p>`) + part("Caption", src.caption && `<p>${esc(src.caption)}</p>`, " cap") || `<p class="rx-wait">No words in this reel.</p>`;
+  return part("Transcript", paras(src.transcript), "rx-tr") + part("On screen", src.screen && `<p>${esc(src.screen)}</p>`, "rx-scr") + part("Caption", src.caption && `<p>${esc(src.caption)}</p>`, "rx-cap cap") || none("No words in this reel.");
 }
 
 /* Beside the title, under the carousel: whether it passed. One that didn't says so with the first failed check
@@ -241,16 +244,22 @@ function rxState(j) {
 }
 
 const rxPassed = (j) => (rxShownQ(j)?.passed === true ? 1 : 0);
-/* The five checks on a card, and on one that didn't pass, what each failed check found. */
+/* The five checks on a card. */
 function rxChecks(j) {
   const q = rxShownQ(j);
   if (q === undefined) return "";
   if (!q) return `<div class="rx-q"><span class="rx-c none">Not checked: made before the quality checks</span></div>`;
   const chips = RX_CHECKS.map(([k, label]) => `<span class="rx-c ${q.checks[k].passed ? "ok" : "no"}" title="${esc(q.checks[k].passed ? `${label}: passed` : `${label}: didn't pass`)}">${label}</span>`).join("");
-  const found = q.passed ? "" : RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([k, label]) => `<li><b>${label}</b><ul>${(q.checks[k].problems.length ? q.checks[k].problems : ["No reason was given"]).map((p) => `<li>${esc(p)}</li>`).join("")}</ul></li>`).join("");
   const unmeasured = q.unmeasured ? `<span class="rx-c none" title="Made before runs measured how well the words read on their photos">Contrast not measured</span>` : "";
-  /* What the failed checks found, closed until asked for: the line under the carousel already says the first. */
-  return `<div class="rx-q">${chips}${unmeasured}</div>${found ? `<div class="rx-tx-w qp"><div class="rx-tx"><ul class="rx-qp">${found}</ul></div><button type="button" class="rx-more" data-rx="more" data-label="What the checks found" hidden>What the checks found</button></div>` : ""}`;
+  return `<div class="rx-q">${chips}${unmeasured}</div>`;
+}
+/* On a card that didn't pass, what each failed check found: a tile of its own, closed past a few lines (the line
+   under the carousel already says the first). Empty, so hidden, on one that passed. */
+function rxFound(j) {
+  const q = rxShownQ(j);
+  if (!q || q.passed) return "";
+  const found = RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([k, label]) => `<li><b>${label}</b><ul>${(q.checks[k].problems.length ? q.checks[k].problems : ["No reason was given"]).map((p) => `<li>${esc(p)}</li>`).join("")}</ul></li>`).join("");
+  return found ? `<h4 class="rx-k">What the checks found</h4><div class="rx-tx"><ul class="rx-qp">${found}</ul></div><button type="button" class="rx-more" data-rx="more" hidden>Show all</button>` : "";
 }
 
 function rxCard(j) {
@@ -263,9 +272,9 @@ function rxCard(j) {
     when ? `Posted ${esc(dayOf(when))}` : "",
     `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open reel ↗</a>`,
   ].filter(Boolean).join(`<i class="rx-dot"></i>`) + `<span class="rx-live">${rxLiveMark(code)}</span>`;
-  /* The carousel first, across the whole card; then a line naming it and whether it passed; then, smaller, the
-     reel it was made from, its plays, checks and moments, and the words, side by side, so a card fits one
-     screen (Heewon, Dec 21). */
+  /* The carousel first, across the whole card, unboxed; then a line naming it and whether it passed; then a bento
+     of everything else, a tile each: the reel, its plays and checks, its moments, what was said in it, and the
+     carousel's words (Heewon, Dec 21). */
   return `<article class="mj-row rx" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-reel="${esc(code)}" id="rx-${esc(fid(rxKey(j)))}">
     <div class="rx-carw">
       <div class="mj-s rail rx-car" data-act="open" aria-label="The carousel">${slides}</div>
@@ -275,16 +284,16 @@ function rxCard(j) {
     </div>
     <header class="rx-h"><h3 class="rx-t">${rxKey(j) in drafts ? esc(cover || cap1(rx.src[rxKey(j)]?.caption?.split("\n")[0] || "") || "Carousel") : ""}</h3>
       <p class="rx-st">${rxState(j)}</p><p class="rx-cnt">${rxCount(j)}</p></header>
-    <div class="rx-reel">${code ? `<iframe src="https://www.instagram.com/reel/${esc(code)}/embed/" title="The reel on Instagram" loading="lazy" scrolling="no" allowtransparency="true" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : ""}</div>
-    <div class="rx-side">
-      <div class="rx-info">
-        <p class="rx-m">${meta}</p><div class="rx-fw">${rxEditNote(j)}</div><div class="rx-qw">${rxChecks(j)}</div>
-        <div class="rx-mo" data-group>${rxMoments(j)}</div>
+    <div class="rx-bento">
+      <section class="rx-tile rx-reel"><h4 class="rx-k">The reel</h4><div class="rx-vid">${code ? `<iframe src="https://www.instagram.com/reel/${esc(code)}/embed/" title="The reel on Instagram" loading="lazy" scrolling="no" allowtransparency="true" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : ""}</div></section>
+      <div class="rx-stk">
+        <section class="rx-tile rx-stat"><h4 class="rx-k">Plays and checks</h4><p class="rx-m">${meta}</p><div class="rx-qw">${rxChecks(j)}</div></section>
+        <section class="rx-tile rx-fw">${rxEditNote(j)}</section>
       </div>
-      <div class="rx-cols">
-        <section class="rx-col"><h4 class="rx-k">The reel</h4><div class="rx-said">${rxSaid(j)}</div></section>
-        <section class="rx-col"><h4 class="rx-k">The carousel</h4><div class="rx-tx-w sc"><div class="rx-tx rx-script">${rxScript(j)}</div><button type="button" class="rx-more" data-rx="more" hidden>Show all</button></div></section>
-      </div>
+      <section class="rx-tile rx-tx-w rx-found">${rxFound(j)}</section>
+      <section class="rx-tile rx-mo" data-group>${rxMoments(j)}</section>
+      <div class="rx-said">${rxSaid(j)}</div>
+      <section class="rx-tile rx-tx-w rx-words"><h4 class="rx-k">The carousel's words</h4><div class="rx-tx rx-script">${rxScript(j)}</div><button type="button" class="rx-more" data-rx="more" hidden>Show all</button></section>
     </div>
   </article>`;
 }
