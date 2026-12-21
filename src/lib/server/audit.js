@@ -5,6 +5,7 @@ import { env } from '$env/dynamic/private';
 import { dev } from '$app/environment';
 import { BlobPreconditionFailedError, get, head, list, put } from '@vercel/blob';
 import { THUMB_WIDTHS, imageCache, thumbnail } from './thumbs.js';
+import { cloudGens } from './cloud-gens.js';
 
 /*
  * The /carousel site (once /audit) is private: one shared password (AUDIT_PASSWORD, set in Vercel), kept as a
@@ -198,14 +199,18 @@ async function cloudFile(clean, headers) {
 	return new Response(got.res.body, { headers: got.type ? { ...headers, 'content-type': got.type } : headers });
 }
 
-/* The finished carousels: the Mac's (_gens/state.json in Blob) and the cloud's, newest first. */
+/*
+ * The finished carousels: the Mac's (_gens/state.json in Blob) and the cloud's, newest first. The cloud's come
+ * from its job board, or while that is down from the last copy of its list or its storage (cloud-gens.js);
+ * `cloud` says which, so the page can tell "new runs are paused" from "there are none".
+ */
 async function withCloudGens(headers) {
-	const [mac, cloudJobs] = await Promise.all([
+	const [mac, fromCloud] = await Promise.all([
 		readStore('_gens/state.json').catch(() => ({})),
-		cloud('/gens').then((r) => (r.ok ? r.json() : { jobs: [] }), () => ({ jobs: [] }))
+		cloudGens({ ask: (path) => cloud(path).catch(() => null), read: readStore, write: writeStore })
 	]);
-	const jobs = [...(mac.jobs ?? []), ...(cloudJobs.jobs ?? [])];
-	return new Response(JSON.stringify({ ...mac, jobs }), { headers });
+	const jobs = [...(mac.jobs ?? []), ...fromCloud.jobs];
+	return new Response(JSON.stringify({ ...mac, jobs, cloud: fromCloud.cloud }), { headers });
 }
 
 /*
