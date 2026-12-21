@@ -160,6 +160,7 @@ async function livePoll(first) {
   liveBadge();
   if (state.tab === "jobs") return jobsPoll(prevQ);
   if (state.tab === "engine") return egLive();
+  if (state.tab === "remix") return rxLive(prevQ);
   const h = cur?.h;
   if (!h || state.tab !== h) return;
   const box = $("#prog");
