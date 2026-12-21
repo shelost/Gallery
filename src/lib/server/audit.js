@@ -70,6 +70,10 @@ export async function file(path, opts = {}) {
 	const image = isImage(type);
 	const headers = { ...ROBOTS, 'cache-control': image ? IMAGE_CACHE(clean) : FRESH, 'content-type': type };
 	if (clean === '_gens/state.json' && cloudOn()) return withCloudGens(headers);
+	/* A cloud run's carousel as the engine made it, and the copy the editor saved over it, apart (`editedCopy`). */
+	const run = RUN_COPY.exec(clean);
+	if (run?.[2] === 'original') return cloudFile(`${run[1]}/carousel.json`, headers);
+	if (run?.[2] === 'edited') return editedCopy(`${run[1]}/carousel.json`, headers);
 	const w = Number(opts.w);
 	if (image && THUMB_WIDTHS.includes(w)) {
 		const thumb = await thumbnail(clean, w, opts.etag).catch(() => null);
@@ -88,6 +92,42 @@ export async function file(path, opts = {}) {
 	} catch {
 		return cloudFile(clean, headers);
 	}
+}
+
+/* `<handle>/gens/<id>/carousel.original.json` and `carousel.edited.json`: names for the two copies of one carousel.json. */
+const RUN_COPY = /^([\w.]+\/gens\/[\w-]+)\/carousel\.(original|edited)\.json$/;
+
+/*
+ * The copy of a run's carousel the editor saved, only where it saved one: carousel.json in Blob. A
+ * cloud run's own carousel.json lives in the cloud and is never written over, so a copy in Blob is
+ * always an edit. 404 when there is none (and locally, where nothing tells them apart).
+ */
+async function editedCopy(clean, headers) {
+	const token = env.BLOB_READ_WRITE_TOKEN;
+	if (!token) return new Response('Not found', { status: 404 });
+	const got = await get(`audit/${clean}`, { access: 'private', token, useCache: false }).catch(() => null);
+	if (got?.statusCode !== 200) return new Response('Not found', { status: 404 });
+	return new Response(got.stream, { headers: { ...headers, 'last-modified': new Date(got.blob.uploadedAt).toUTCString() } });
+}
+
+/*
+ * An edited copy's own quality record (the cloud's quality.edited.json): the engine's five checks on
+ * the deck as edited, measured on the photos it now draws. The run's own record (quality.json) and its
+ * carousel stay as the engine made them. Costs nothing (no judge). Null when the cloud is off or says no.
+ */
+export async function gradeEdited(handle, id, carousel) {
+	if (!cloudOn()) return null;
+	const q = `handle=${encodeURIComponent(handle)}&id=${encodeURIComponent(id)}&edited=1`;
+	const res = await cloud(`/quality?${q}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(carousel) }).catch(() => null);
+	return res?.ok ? (await res.json().catch(() => null))?.quality ?? null : null;
+}
+
+/* The edited copy saved for a run, graded (`gradeEdited`); null when it has none. */
+export async function gradeSavedEdit(handle, id) {
+	const res = await editedCopy(`${handle}/gens/${id}/carousel.json`, {});
+	if (!res.ok) return null;
+	const carousel = await res.json().catch(() => null);
+	return carousel?.slides ? gradeEdited(handle, id, carousel) : null;
 }
 
 /* sharp is loaded the first time a thumbnail is made; where it can't load, pictures are served whole. */
@@ -359,6 +399,8 @@ export async function saveCarousel(handle, id, carousel) {
 		if (first.slides) await writeStore(`${dir}/carousel.made.json`, first);
 	}
 	await writeStore(`${dir}/carousel.json`, carousel);
+	/* What the page now draws gets its own grade; a grade that fails to come back is asked again by the page. */
+	await gradeEdited(handle, id, carousel).catch(() => null);
 }
 
 /*

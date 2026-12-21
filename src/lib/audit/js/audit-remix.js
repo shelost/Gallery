@@ -10,9 +10,12 @@
    can't be, no card shows (Heewon, Dec 20).
    Above the carousel, the reel's own moments: 5 to 10 stills from its video at its hook, its cuts and its payoff,
    each with when it comes, so the two sequences read against each other (Heewon, Dec 20). They are the audit's
-   <handle>/reels/<code>/moments.json and its jpgs, made off the page by scripts/audit-reel-moments.mjs. */
+   <handle>/reels/<code>/moments.json and its jpgs, made off the page by scripts/audit-reel-moments.mjs.
+   A run someone changed in the editor has two copies: the engine's own (carousel.original.json, never written
+   over) and the edit (carousel.edited.json). The card shows the original, its record and checks; a toggle shows
+   the edit with its own record, the engine's checks run on it as drawn (quality.edited.json) (Heewon, Dec 20). */
 
-const rx = { src: {}, asked: {}, who: "", q: {}, qAsked: {}, rules: undefined, mo: {}, moAsked: {}, noDraft: {} };
+const rx = { src: {}, asked: {}, who: "", q: {}, qAsked: {}, rules: undefined, mo: {}, moAsked: {}, noDraft: {}, orig: {}, ed: {}, qe: {}, view: {} };
 const rxKey = (j) => `${j.handle}/${j.id}`;
 const rxCode = (url) => String(url || "").match(/instagram\.com\/(?:reels?|p)\/([\w-]{5,40})/)?.[1] || "";
 const rxReels = () => (state.gens?.jobs || []).filter((j) => (!j.status || j.status === "done") && j.remix?.kind === "reel" && REEL_URL.test(String(j.remix.url || "")));
@@ -94,11 +97,68 @@ function rxMoments(j) {
 
 const dayOf = (d) => (d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
 
+/* Which copy of a run a card shows: the edit when it's toggled on and there is one, else the engine's own. */
+const rxEditedOn = (j) => rx.view[rxKey(j)] === "edited" && !!rx.ed[rxKey(j)];
+const rxShown = (j) => (rxEditedOn(j) ? rx.ed[rxKey(j)] : rx.orig[rxKey(j)] || drafts[rxKey(j)]);
+/* The record for what a card shows: the run's, or the edit's own (undefined while it's graded, null if it couldn't be). */
+const rxShownQ = (j) => (rxEditedOn(j) ? rx.qe[rxKey(j)] : rxQ(j));
+/* The viewer opens what the card shows. The original of a run that has an edit opens without the editor, so
+   changing it can't save over the edit; the edit, or a run with none, opens in the editor as before. */
+function rxOpenOpts(j) {
+  if (state.tab !== "remix" || !rx.ed[rxKey(j)]) return {};
+  return rxEditedOn(j) ? { deck: rx.ed[rxKey(j)] } : { deck: rx.orig[rxKey(j)] || undefined, readOnly: true };
+}
+const rxEditDay = (d) => (Number.isFinite(d?.updatedAt) ? new Date(d.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
+/* The carousel's label, and for a run with an edit, the toggle between the two copies. */
+function rxCarLabel(j) {
+  const d = rxShown(j), ed = rx.ed[rxKey(j)];
+  const count = d?.slides ? `<span>${d.slides.length} slides</span>` : "";
+  if (!ed) return `The carousel${count}`;
+  const on = rxEditedOn(j), day = rxEditDay(ed);
+  const b = (v, label, pressed) => `<button type="button" class="rx-s${pressed ? " on" : ""}" data-rx="ver" data-v="${v}" aria-pressed="${pressed}">${label}</button>`;
+  return `The carousel${count}<span class="rx-ss rx-ver" role="group" aria-label="Which copy">${b("original", "As made", !on)}${b("edited", `Edited${day ? ` <span>${esc(day)}</span>` : ""}`, on)}</span>`;
+}
+/* An edit's note: what it is, and that its checks are its own. */
+function rxEditNote(j) {
+  if (!rxEditedOn(j)) return "";
+  const q = rx.qe[rxKey(j)];
+  const graded = q === undefined ? "Checking it as drawn…" : q === null ? "It couldn't be checked." : "The checks below are on it as drawn.";
+  return `<p class="rx-edn">Someone changed this carousel in the editor${rxEditDay(rx.ed[rxKey(j)]) ? ` on ${esc(rxEditDay(rx.ed[rxKey(j)]))}` : ""}. ${graded}</p>`;
+}
+/* Redraws what changes with the copy shown: the label, the slides, the words and the checks. */
+function rxShow(card, j) {
+  const d = rxShown(j);
+  if (d?.slides) fillRail($(".rx-car", card), d, false);
+  $(".rx-carw .rx-rl", card).innerHTML = rxCarLabel(j);
+  $(".rx-script", card).innerHTML = rxScript(j);
+  $(".rx-fw", card).innerHTML = rxEditNote(j) + rxFailNote(j);
+  $(".rx-qw", card).innerHTML = rxChecks(j);
+}
+/* An edit's own record: read, or, when it has none yet, graded now (no cost; the cloud keeps it). */
+async function rxGradeEdit(j) {
+  const k = rxKey(j);
+  let q = await getJson(`${j.handle}/gens/${j.id}/quality.edited.json`).catch(() => null);
+  if (!q) q = await fetch(`/audit/carousel/grade?handle=${encodeURIComponent(j.handle)}&id=${encodeURIComponent(j.id)}`, { method: "POST" }).then((r) => (r.ok ? r.json() : null), () => null).then((r) => r?.quality ?? null);
+  rx.qe[k] = rxQuality(q);
+}
+
+/* A save from the editor is the run's edit now: the card shows it, and its record is read again (the save graded it). */
+function rxSaved(j, d) {
+  const k = rxKey(j);
+  if (!(k in rx.ed)) return;
+  rx.ed[k] = d;
+  rx.view[k] = "edited";
+  rx.qe[k] = undefined;
+  const card = $(`#view .rx[data-job="${CSS.escape(j.id)}"]`);
+  if (card) rxShow(card, j);
+  rxGradeEdit(j).then(() => { const c = $(`#view .rx[data-job="${CSS.escape(j.id)}"]`); if (c) rxShow(c, j); });
+}
+
 /* The carousel's written words, slide by slide, as they are on the slides (Heewon, Dec 21: a plain list, nothing
    scored). A row opens the carousel at its slide. */
 const rxLines = (sl) => (sl?.textItems || []).map((t) => String(t.text || "").trim()).filter(Boolean);
 function rxScript(j) {
-  const d = drafts[rxKey(j)];
+  const d = rxShown(j);
   if (!d?.slides) return `<p class="rx-wait">${rx.noDraft[rxKey(j)] ? "This carousel didn't load. Open it to try again." : "Loading…"}</p>`;
   const items = d.slides.map((sl, i) => {
     const lines = rxLines(sl).map((t) => `<p class="rx-l">${esc(t)}</p>`).join("");
@@ -137,7 +197,7 @@ function rxSaid(j) {
 /* A card whose run didn't pass says so first: the reel has no run that passed, so it shows its newest, and that
    must not read as one that's fine. The first failed check and the first thing it found; the rest are below. */
 function rxFailNote(j) {
-  const q = rxQ(j);
+  const q = rxShownQ(j);
   if (!q || q.passed) return "";
   const failed = RX_CHECKS.filter(([k]) => !q.checks[k].passed);
   if (!failed.length) return "";
@@ -148,7 +208,7 @@ function rxFailNote(j) {
 
 /* The five checks on a card, and on one that didn't pass, what each failed check found. */
 function rxChecks(j) {
-  const q = rxQ(j);
+  const q = rxShownQ(j);
   if (q === undefined) return "";
   if (!q) return `<div class="rx-q"><span class="rx-c none">Not checked: made before the quality checks</span></div>`;
   const chips = RX_CHECKS.map(([k, label]) => `<span class="rx-c ${q.checks[k].passed ? "ok" : "no"}" title="${esc(q.checks[k].passed ? `${label}: passed` : `${label}: didn't pass`)}">${label}</span>`).join("");
@@ -159,7 +219,7 @@ function rxChecks(j) {
 
 function rxCard(j) {
   const url = j.remix.url, code = rxCode(url), when = postedAt(code), plays = rxPlays(j);
-  const d = drafts[rxKey(j)], cover = d?.slides ? rxLines(d.slides[0])[0] : "";
+  const d = rxShown(j), cover = d?.slides ? rxLines(d.slides[0])[0] : "";
   const n = d?.slides?.length || PH;
   const slides = Array.from({ length: n }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"><span class="n">${i + 1}</span></figure>`).join("");
   const meta = [
@@ -169,10 +229,10 @@ function rxCard(j) {
   ].filter(Boolean).join(`<i class="rx-dot"></i>`);
   return `<article class="mj-row rx" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" id="rx-${esc(fid(rxKey(j)))}">
     <div class="rx-reel">${code ? `<iframe src="https://www.instagram.com/reel/${esc(code)}/embed/" title="The reel on Instagram" loading="lazy" scrolling="no" allowtransparency="true" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : ""}</div>
-    <header class="rx-h">${rxFailNote(j)}<h3 class="rx-t">${rxKey(j) in drafts ? esc(cover || cap1(rx.src[rxKey(j)]?.caption?.split("\n")[0] || "") || "Carousel") : ""}</h3>
-      <p class="rx-m">${meta}</p>${rxChecks(j)}</header>
+    <header class="rx-h"><div class="rx-fw">${rxEditNote(j)}${rxFailNote(j)}</div><h3 class="rx-t">${rxKey(j) in drafts ? esc(cover || cap1(rx.src[rxKey(j)]?.caption?.split("\n")[0] || "") || "Carousel") : ""}</h3>
+      <p class="rx-m">${meta}</p><div class="rx-qw">${rxChecks(j)}</div></header>
     <div class="rx-mo" data-group>${rxMoments(j)}</div>
-    <div class="rx-carw"><p class="rx-rl">The carousel${d?.slides ? `<span>${d.slides.length} slides</span>` : ""}</p><div class="mj-s rail rx-car" data-act="open">${slides}</div></div>
+    <div class="rx-carw"><p class="rx-rl">${rxCarLabel(j)}</p><div class="mj-s rail rx-car" data-act="open">${slides}</div></div>
     <div class="rx-cols">
       <section class="rx-col"><h4 class="rx-k">The reel</h4><div class="rx-said">${rxSaid(j)}</div></section>
       <section class="rx-col"><h4 class="rx-k">The carousel</h4><div class="rx-script">${rxScript(j)}</div></section>
@@ -232,15 +292,21 @@ async function rxFill(card) {
   if (!card.isConnected) return;
   $(".rx-said", card).innerHTML = rxSaid(j);
   rxClamp(card);
-  const d = await draftOf(j).catch(() => null);
-  if (!d) rx.noDraft[k] = true;
+  /* The run's draft (its carousel.json: the edit, where there is one), the engine's own copy, and the edit apart. */
+  const base = `${j.handle}/gens/${j.id}`;
+  const copy = (name) => getJson(`${base}/${name}`).catch(() => null).then((c) => (c?.slides ? placed(c).catch(() => null) : null));
+  const [d, orig, ed] = await Promise.all([draftOf(j).catch(() => null), copy("carousel.original.json"), copy("carousel.edited.json")]);
+  rx.orig[k] = orig;
+  /* Only a run the cloud made has its own copy apart; anywhere else the Blob carousel.json is simply the run's. */
+  rx.ed[k] = orig ? ed : null;
+  if (!d && !orig) rx.noDraft[k] = true;
   if (!card.isConnected) return;
-  if (d?.slides) {
-    fillRail($(".rx-car", card), d, false);
-    $(".rx-carw .rx-rl", card).innerHTML = `The carousel<span>${d.slides.length} slides</span>`;
+  rxShow(card, j);
+  if (ed && !(k in rx.qe)) {
+    rx.qe[k] = undefined;
+    rxGradeEdit(j).then(() => { if (card.isConnected) rxShow(card, j); });
   }
-  $(".rx-script", card).innerHTML = rxScript(j);
-  const cover = d?.slides ? rxLines(d.slides[0])[0] : "";
+  const shown = rxShown(j), cover = shown?.slides ? rxLines(shown.slides[0])[0] : "";
   $(".rx-t", card).textContent = cover || cap1(src?.caption?.split("\n")[0] || "") || "Carousel";
 }
 /* "Show all" only where the words run past their lines. */
@@ -275,6 +341,14 @@ document.addEventListener("click", (e) => {
     if (!j || e.target.closest("a")) return;
     cx.from = $(`.rx-car .sl[data-i="${b.dataset.i}"]`, card) || $(".rx-car .sl", card);
     return openCx(j, Number(b.dataset.i));
+  }
+  /* As made / Edited: which copy the card shows. */
+  if (b.dataset.rx === "ver") {
+    const card = b.closest(".rx[data-job]"), j = card && jobOf(card.dataset.h, card.dataset.job);
+    if (!j) return;
+    rx.view[rxKey(j)] = b.dataset.v === "edited" ? "edited" : "";
+    rxShow(card, j);
+    return;
   }
   if (b.dataset.rx === "who") {
     rx.who = b.dataset.who;

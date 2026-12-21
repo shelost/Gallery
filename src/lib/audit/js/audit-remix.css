@@ -118,3 +118,8 @@
   .rx-t { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .rx-p, .rx-s, .rx-sc li, .rx-fi img { transition: none; } }
+
+/* A run changed in the editor: As made / Edited beside the carousel's label, and a line on the edit. */
+.rx-rl .rx-ver { margin-left: auto; font-weight: inherit; color: inherit; }
+.rx-ver .rx-s { height: 24px; padding: 0 10px; font-size: 12px; }
+.rx-edn { margin: 0 0 10px; padding: 9px 12px; border-radius: var(--r-xs); background: var(--soft); color: var(--ink2); font-size: var(--t-small); line-height: 1.45; }
