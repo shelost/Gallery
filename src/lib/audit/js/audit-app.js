@@ -1,5 +1,5 @@
 /* /carousel: loads the data, draws the sidebar and the picked page, keeps the outline on the right in step, and moves between pages.
-   Each page has its own address: /carousel/create, /carousel/@<creator>[/<view>] (analysis, library or sandbox),
+   Each page has its own address: /carousel/studio, /carousel/create, /carousel/@<creator>[/<view>] (analysis, library or sandbox),
    /carousel/remix, /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
    still work (audit-legacy.js). */
 const HANDLES = ["ranastudies_", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee", "trainwithcharan", "miahniycole", "akingforall"];
@@ -9,7 +9,7 @@ const CREATORS = ["jayhoovy", ...HANDLES, ...REELS];
 const VIEWS = [["analysis", "Analysis"], ["posts", "Posts"], ["library", "Resources"], ["sandbox", "Sandbox"]];
 const STUDIES = [["fonts", "Fonts"], ["detext", "Recycle"], ["devices", "Device test"]];
 /* The pages that aren't a creator: their tab inside the page, their address, their name. */
-const PAGES = [["jobs", "create", "Create"], ["remix", "remix", "Remix"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["quality", "quality", "Quality"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
+const PAGES = [["studio", "studio", "Studio"], ["jobs", "create", "Create"], ["remix", "remix", "Remix"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["quality", "quality", "Quality"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
 const BASE = "/carousel";
 /* Old names for a page's address, kept so their links still land: /carousel/recycling and /carousel/jobs. */
 const ALIAS = { recycling: "recycle", jobs: "create", detext: "recycle" };
@@ -144,6 +144,7 @@ function drawBar() {
 
 /* The sidebar, as in Midjourney: Create, the creators, then the engine and the studies. */
 const ICONS = {
+  studio: `<path d="M3.5 16.5 12 8M10.5 4.5l.6-1.5.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6zM15 9.5l.45-1.05.45 1.05 1.05.45-1.05.45-.45 1.05-.45-1.05-1.05-.45z"/>`,
   create: `<path d="M10 3.5v13M3.5 10h13"/>`,
   remix: `<rect x="3" y="3.5" width="7" height="13" rx="1.8"/><path d="m5.6 7.6 2.4 2.4-2.4 2.4M13 5.5h3.5v9H13"/>`,
   engine: `<rect x="5" y="5" width="10" height="10" rx="2"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5"/>`,
@@ -158,7 +159,7 @@ function drawNav() {
   const t = state.tab;
   const row = (tab, label, iconKey, extra = "") => `<a href="${esc(pathOf(tab))}" class="nv${tab === t ? " on" : ""}"${tab === t ? ` aria-current="page"` : ""} data-tab="${esc(tab)}">${icon(iconKey)}<span class="nl">${esc(label)}</span>${extra}</a>`;
   const creator = (h) => `<a href="${esc(pathOf(h))}" class="nv nc${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-h="${esc(h)}">${avatarImg(h)}<span class="nl">${esc(nameOf(h))}</span><i class="dot"></i></a>`;
-  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Remix", "remix")}
+  const html = `${row("studio", "Studio", "studio")}${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Remix", "remix")}
     <p class="nh">Creators</p>${CREATORS.map(creator).join("")}
     <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("quality", "Quality", "quality")}
     <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
@@ -237,6 +238,8 @@ function render() {
   const t = state.tab, accts = accounts();
   if (isCreator(t) && state.deep[t]) return creatorView(t, accts.find((x) => x.handle === t));
   if (t === "jobs") return jobsView();
+  /* The Studio draws itself (audit-studio.js): this is only where it goes. */
+  if (t === "studio") return `<h1>Studio</h1><p class="sub">Describe a carousel and it's made from the house profile, the one visitors use.</p><div id="studio"></div>`;
   if (t === "remix") return remixView();
   if (t === "engine") return engineView();
   if (t === "changelog") return changelogView();
@@ -271,7 +274,7 @@ function draw(first, quiet) {
     drawn = html;
     const restore = quiet ? keepInputs() : null;
     v.innerHTML = html;
-    v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "remix", "engine", "changelog", "quality"].includes(state.tab) ? state.tab : state.tab === "detext" ? "recycle" : "study";
+    v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "remix", "engine", "changelog", "quality", "studio"].includes(state.tab) ? state.tab : state.tab === "detext" ? "recycle" : "study";
     // The page's CSS keys off body[data-view], not body:has(#view[data-view]): a :has() over the whole page made
     // every element added anywhere (the editor adds hundreds as it measures words) restyle the page.
     document.body.dataset.view = v.dataset.view;
@@ -296,6 +299,8 @@ function draw(first, quiet) {
 }
 function after() {
   const v = $("#view");
+  if (state.tab === "studio") CarouselStudio.mount($("#studio"));
+  else CarouselStudio.unmount();
   if (isCreator(state.tab) && state.deep[state.tab]) afterCreator();
   if (state.tab === "jobs") jobsAfter();
   if (state.tab === "remix") remixAfter();

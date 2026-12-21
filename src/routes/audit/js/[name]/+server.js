@@ -1,10 +1,13 @@
 import { allowed, editorBundle } from '$lib/server/audit.js';
 import { ASSETS, assetTag } from '$lib/server/audit-assets.js';
+import { studioConfig } from '$lib/server/studio.js';
 
 const TYPES = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
 
 /* The action box's bundle is Stan's code, so it comes from the private store, not from this repo. */
 const EDITOR = /^audit-editor\.(js|css)$/;
+/* What the Studio alone loads (studio.html): served without the password only while the Studio is open to everyone. */
+const STUDIO_ASSETS = new Set(['audit-studio.js', 'audit-studio.css', 'audit-viewer.css', 'audit-render.js', 'fflate.min.js', 'audit-editor.js', 'audit-editor.css']);
 
 /*
  * The page asks for each file under its content hash (?v=), so the browser keeps it for good and a new
@@ -12,7 +15,7 @@ const EDITOR = /^audit-editor\.(js|css)$/;
  * carries an ETag, so an unchanged one answers 304 instead of coming down again.
  */
 export async function GET({ params, cookies, url, request }) {
-	if (!allowed(cookies)) return new Response('Not found', { status: 404 });
+	if (!allowed(cookies) && !(STUDIO_ASSETS.has(params.name) && studioConfig().open)) return new Response('Not found', { status: 404 });
 	const type = TYPES[params.name.split('.').pop()];
 	if (EDITOR.test(params.name)) {
 		const got = await editorBundle(params.name, request.headers.get('if-none-match'));
