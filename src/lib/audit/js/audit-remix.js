@@ -135,11 +135,11 @@ function rxShow(card, j) {
   $(".rx-script", card).innerHTML = rxScript(j);
   $(".rx-fw", card).innerHTML = rxEditNote(j);
   $(".rx-qw", card).innerHTML = rxChecks(j);
+  rxClamp(card);
 }
 
-/* The carousel as a post: its slides large, side by side, scrolled or swiped through; on a phone one to a screen.
-   The arrows turn as many slides as are in full view, and the dots light the ones that are. */
-const RX_DRAW_W = 1000;
+/* The carousel as a post: its slides side by side, four or five across, scrolled or swiped through; on a phone
+   one to a screen. The arrows turn as many slides as are in full view, and the dots light the ones that are. */
 const RX_CHEV = {
   prev: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`,
   next: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`,
@@ -237,7 +237,7 @@ function rxState(j) {
   if (!failed.length) return "";
   const [[k, label], ...more] = failed;
   const first = q.checks[k].problems[0];
-  return `<span class="rx-fail" role="note"><b>Didn't pass: ${esc(label)}</b>${first ? `, ${esc(first)}` : ""}${more.length ? `<span> Also ${esc(more.map(([, l]) => l).join(", "))}.</span>` : ""}</span>`;
+  return `<span class="rx-fail" role="note" title="${esc(`Didn't pass: ${label}${first ? `, ${first}` : ""}`)}"><b>Didn't pass: ${esc(label)}</b>${first ? `, ${esc(first)}` : ""}${more.length ? `<span> Also ${esc(more.map(([, l]) => l).join(", "))}.</span>` : ""}</span>`;
 }
 
 const rxPassed = (j) => (rxShownQ(j)?.passed === true ? 1 : 0);
@@ -249,7 +249,8 @@ function rxChecks(j) {
   const chips = RX_CHECKS.map(([k, label]) => `<span class="rx-c ${q.checks[k].passed ? "ok" : "no"}" title="${esc(q.checks[k].passed ? `${label}: passed` : `${label}: didn't pass`)}">${label}</span>`).join("");
   const found = q.passed ? "" : RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([k, label]) => `<li><b>${label}</b><ul>${(q.checks[k].problems.length ? q.checks[k].problems : ["No reason was given"]).map((p) => `<li>${esc(p)}</li>`).join("")}</ul></li>`).join("");
   const unmeasured = q.unmeasured ? `<span class="rx-c none" title="Made before runs measured how well the words read on their photos">Contrast not measured</span>` : "";
-  return `<div class="rx-q">${chips}${unmeasured}</div>${found ? `<ul class="rx-qp">${found}</ul>` : ""}`;
+  /* What the failed checks found, closed until asked for: the line under the carousel already says the first. */
+  return `<div class="rx-q">${chips}${unmeasured}</div>${found ? `<div class="rx-tx-w qp"><div class="rx-tx"><ul class="rx-qp">${found}</ul></div><button type="button" class="rx-more" data-rx="more" data-label="What the checks found" hidden>What the checks found</button></div>` : ""}`;
 }
 
 function rxCard(j) {
@@ -263,10 +264,11 @@ function rxCard(j) {
     `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open reel ↗</a>`,
   ].filter(Boolean).join(`<i class="rx-dot"></i>`) + `<span class="rx-live">${rxLiveMark(code)}</span>`;
   /* The carousel first, across the whole card; then a line naming it and whether it passed; then, smaller, the
-     reel it was made from beside its plays, the checks, the reel's moments and the words (Heewon, Dec 21). */
+     reel it was made from, its plays, checks and moments, and the words, side by side, so a card fits one
+     screen (Heewon, Dec 21). */
   return `<article class="mj-row rx" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-reel="${esc(code)}" id="rx-${esc(fid(rxKey(j)))}">
     <div class="rx-carw">
-      <div class="mj-s rail rx-car" data-act="open" data-w="${RX_DRAW_W}" aria-label="The carousel">${slides}</div>
+      <div class="mj-s rail rx-car" data-act="open" aria-label="The carousel">${slides}</div>
       <button type="button" class="rx-go rx-go-l" data-rx="go" data-d="-1" aria-label="Previous slides" hidden>${RX_CHEV.prev}</button>
       <button type="button" class="rx-go rx-go-r" data-rx="go" data-d="1" aria-label="Next slides">${RX_CHEV.next}</button>
       <div class="rx-dots" aria-hidden="true"></div>
@@ -275,11 +277,13 @@ function rxCard(j) {
       <p class="rx-st">${rxState(j)}</p><p class="rx-cnt">${rxCount(j)}</p></header>
     <div class="rx-reel">${code ? `<iframe src="https://www.instagram.com/reel/${esc(code)}/embed/" title="The reel on Instagram" loading="lazy" scrolling="no" allowtransparency="true" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : ""}</div>
     <div class="rx-side">
-      <p class="rx-m">${meta}</p><div class="rx-fw">${rxEditNote(j)}</div><div class="rx-qw">${rxChecks(j)}</div>
-      <div class="rx-mo" data-group>${rxMoments(j)}</div>
+      <div class="rx-info">
+        <p class="rx-m">${meta}</p><div class="rx-fw">${rxEditNote(j)}</div><div class="rx-qw">${rxChecks(j)}</div>
+        <div class="rx-mo" data-group>${rxMoments(j)}</div>
+      </div>
       <div class="rx-cols">
         <section class="rx-col"><h4 class="rx-k">The reel</h4><div class="rx-said">${rxSaid(j)}</div></section>
-        <section class="rx-col"><h4 class="rx-k">The carousel</h4><div class="rx-script">${rxScript(j)}</div></section>
+        <section class="rx-col"><h4 class="rx-k">The carousel</h4><div class="rx-tx-w sc"><div class="rx-tx rx-script">${rxScript(j)}</div><button type="button" class="rx-more" data-rx="more" hidden>Show all</button></div></section>
       </div>
     </div>
   </article>`;
@@ -463,7 +467,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.rx === "more") {
     const p = b.previousElementSibling, open = !p.classList.contains("open");
     p.classList.toggle("open", open);
-    b.textContent = open ? "Show less" : "Show all";
+    b.textContent = open ? "Show less" : b.dataset.label || "Show all";
     if (!open && p.getBoundingClientRect().top < 0) p.scrollIntoView({ block: "center", behavior: RM ? "auto" : "smooth" });
     return;
   }

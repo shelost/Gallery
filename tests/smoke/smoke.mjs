@@ -87,15 +87,18 @@ await step('remix', async () => {
 		return figs.length > 0 && figs.every((f) => f.querySelector('img')?.src.startsWith('blob:') && f.querySelector('img').naturalWidth > 0);
 	}, null, { timeout: 30000 });
 	for (const s of ['.rx-said .rx-tx', '.rx-script .rx-sc', '.rx-h .rx-pass', '.rx-q .rx-c']) if (!(await page.$(`#view .rx ${s}`))) fail('remix', `missing ${s}`);
-	// The carousel leads its card, across the whole of it, its slides large; the reel and the rest come after.
+	// The carousel leads its card, across the whole of it, four or five slides to a screen (Heewon, Dec 21: not
+	// larger); the reel and the rest come after, and the whole card fits one screen.
 	const card = `#view .rx[data-job="${GEN}"]`;
 	const lay = await page.$eval(card, (c) => {
 		const car = c.querySelector('.rx-carw'), box = (el) => el.getBoundingClientRect();
-		return { first: c.firstElementChild === car, carW: box(car).width, cardW: box(c).width, slideH: box(c.querySelector('.rx-car figure')).height, belowReel: box(car).bottom <= box(c.querySelector('.rx-reel')).top };
+		return { first: c.firstElementChild === car, carW: box(car).width, cardW: box(c).width, slideH: c.querySelector('.rx-car figure').offsetHeight, across: c.querySelector('.rx-car').clientWidth / (c.querySelector('.rx-car figure').offsetWidth + 4), cardH: box(c).height, screenH: innerHeight, belowReel: box(car).bottom <= box(c.querySelector('.rx-reel')).top };
 	});
 	if (!lay.first || !lay.belowReel) fail('remix', 'the carousel is not first in its card');
 	if (lay.carW < lay.cardW - 1) fail('remix', `the carousel is ${Math.round(lay.carW)}px across a ${Math.round(lay.cardW)}px card`);
-	if (lay.slideH < 360) fail('remix', `slides ${Math.round(lay.slideH)}px tall`);
+	if (lay.slideH < 260 || lay.slideH > 340) fail('remix', `slides ${lay.slideH}px tall`);
+	if (lay.across < 4) fail('remix', `only ${lay.across.toFixed(1)} slides across`);
+	if (lay.cardH > lay.screenH) fail('remix', `a card ${Math.round(lay.cardH)}px tall on a ${lay.screenH}px screen`);
 	// Its arrow turns through to the last slide, which then stands whole in view.
 	for (let i = 0; i < 20 && (await page.isVisible(`${card} .rx-go-r`)); i++) {
 		await page.click(`${card} .rx-go-r`);
