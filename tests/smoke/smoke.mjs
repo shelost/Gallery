@@ -86,36 +86,54 @@ await step('remix', async () => {
 		const figs = [...document.querySelectorAll('#view .rx .rx-car figure')];
 		return figs.length > 0 && figs.every((f) => f.querySelector('img')?.src.startsWith('blob:') && f.querySelector('img').naturalWidth > 0);
 	}, null, { timeout: 30000 });
-	for (const s of ['.rx-tr .rx-tx', '.rx-cap .rx-tx', '.rx-script .rx-sc', '.rx-h .rx-pass', '.rx-stat .rx-q .rx-c']) if (!(await page.$(`#view .rx ${s}`))) fail('remix', `missing ${s}`);
+	for (const s of ['.rx-said .rx-tx', '.rx-said .rx-sub', '.rx-script .rx-sc', '.rx-h .rx-pass', '.rx-h .rx-q i']) if (!(await page.$(`#view .rx ${s}`))) fail('remix', `missing ${s}`);
 	// The carousel leads its card, across the whole of it, four or five slides to a screen (Heewon, Dec 21: not
 	// larger); the reel and the rest come after, and the whole card fits one screen.
 	const card = `#view .rx[data-job="${GEN}"]`;
 	const lay = await page.$eval(card, (c) => {
 		const car = c.querySelector('.rx-carw'), box = (el) => el.getBoundingClientRect();
-		return { first: c.firstElementChild === car, carW: box(car).width, cardW: box(c).width, slideH: c.querySelector('.rx-car figure').offsetHeight, across: c.querySelector('.rx-car').clientWidth / (c.querySelector('.rx-car figure').offsetWidth + 4), cardH: box(c).height, screenH: innerHeight, belowReel: box(car).bottom <= box(c.querySelector('.rx-reel')).top };
+		return { first: c.firstElementChild === car, carW: box(car).width, cardW: c.clientWidth - parseFloat(getComputedStyle(c).paddingLeft) - parseFloat(getComputedStyle(c).paddingRight), slideH: c.querySelector('.rx-car figure').offsetHeight, across: c.querySelector('.rx-car').clientWidth / (c.querySelector('.rx-car figure').offsetWidth + 4), cardH: box(c).height, screenH: innerHeight, belowReel: box(car).bottom <= box(c.querySelector('.rx-reel')).top };
 	});
 	if (!lay.first || !lay.belowReel) fail('remix', 'the carousel is not first in its card');
 	if (lay.carW < lay.cardW - 1) fail('remix', `the carousel is ${Math.round(lay.carW)}px across a ${Math.round(lay.cardW)}px card`);
+	// Each remix is one card (Heewon, Dec 21): filled, rounded, with a soft shadow and no border, the carousel,
+	// its line and its tiles all inside it, and room above it instead of a hairline.
+	const shell = await page.$eval(card, (c) => {
+		const cs = getComputedStyle(c);
+		return {
+			fill: cs.backgroundColor !== 'rgba(0, 0, 0, 0)', radius: parseFloat(cs.borderTopLeftRadius), shadow: cs.boxShadow !== 'none',
+			border: parseFloat(cs.borderTopWidth) > 0, space: parseFloat(cs.marginTop),
+			inside: ['.rx-carw', '.rx-h', '.rx-bento'].every((p) => c.querySelector(`:scope > ${p}`)),
+		};
+	});
+	if (!shell.fill || shell.radius < 14 || !shell.shadow || shell.border) fail('remix', `the remix isn't a card: ${JSON.stringify(shell)}`);
+	if (!shell.inside) fail('remix', 'the carousel, its line or its tiles sit outside the card');
+	if (shell.space < 12) fail('remix', `only ${shell.space}px above the card`);
 	if (lay.slideH < 260 || lay.slideH > 340) fail('remix', `slides ${lay.slideH}px tall`);
 	if (lay.across < 4) fail('remix', `only ${lay.across.toFixed(1)} slides across`);
 	if (lay.cardH > lay.screenH) fail('remix', `a card ${Math.round(lay.cardH)}px tall on a ${lay.screenH}px screen`);
-	// Under it a bento (Heewon, Dec 21): every part in a rounded tile of its own with its name; the reel a tall tile
-	// at the left, as tall as the tiles beside it; the carousel itself unboxed.
+	// Under it three quiet columns, no more (Heewon, Dec 21: simpler): the reel, what was said, the carousel's words,
+	// each named, with no box of its own; the reel as tall as the columns beside it; the five checks as dots on the
+	// title line; the moments closed; the carousel unboxed.
 	const tiles = await page.$eval(card, (c) => {
-		const box = (el) => el.getBoundingClientRect(), cs = (el) => getComputedStyle(el);
-		const ts = [...c.querySelectorAll('.rx-bento .rx-tile')].filter((t) => t.offsetParent);
+		const box = (el) => el.getBoundingClientRect(), cs = (el) => getComputedStyle(el), clear = (el) => cs(el).backgroundColor === 'rgba(0, 0, 0, 0)';
+		const ts = [...c.querySelectorAll('.rx-bento > *')].filter((t) => t.offsetParent);
 		const reel = box(c.querySelector('.rx-reel')), bento = box(c.querySelector('.rx-bento'));
 		return {
-			parts: ['.rx-reel', '.rx-stat', '.rx-mo', '.rx-tr', '.rx-cap', '.rx-words'].filter((p) => !c.querySelector(`.rx-bento ${p}.rx-tile`)),
-			unboxed: ts.filter((t) => !(parseFloat(cs(t).borderTopLeftRadius) > 0 && cs(t).backgroundColor !== 'rgba(0, 0, 0, 0)')).length,
+			cols: ts.map((t) => [...t.classList].filter((k) => ['rx-reel', 'rx-said', 'rx-words'].includes(k)).join('') || t.className).join(','),
+			boxed: ts.filter((t) => !clear(t)).length,
 			unnamed: ts.filter((t) => !t.querySelector(':scope > .rx-k')).length,
 			reelTall: reel.height >= bento.height - 1 && ts.some((t) => box(t).left >= reel.right),
-			carBoxed: cs(c.querySelector('.rx-carw')).backgroundColor !== 'rgba(0, 0, 0, 0)',
+			dots: c.querySelectorAll('.rx-h .rx-q i').length,
+			moments: !!c.querySelector('.rx-mo')?.offsetParent,
+			carBoxed: !clear(c.querySelector('.rx-carw')),
 		};
 	});
-	if (tiles.parts.length) fail('remix', `no tile for ${tiles.parts.join(', ')}`);
-	if (tiles.unboxed || tiles.unnamed) fail('remix', `${tiles.unboxed} tiles unboxed, ${tiles.unnamed} without a name`);
-	if (!tiles.reelTall) fail('remix', 'the reel is not a tall tile beside the others');
+	if (tiles.cols !== 'rx-reel,rx-said,rx-words') fail('remix', `the columns are ${tiles.cols}`);
+	if (tiles.boxed || tiles.unnamed) fail('remix', `${tiles.boxed} columns boxed, ${tiles.unnamed} without a name`);
+	if (!tiles.reelTall) fail('remix', 'the reel is not as tall as the columns beside it');
+	if (tiles.dots < 5) fail('remix', `${tiles.dots} check dots on the title line`);
+	if (tiles.moments) fail('remix', "the reel's moments show without being asked for");
 	if (tiles.carBoxed) fail('remix', 'the carousel is boxed');
 	// Its arrow turns through to the last slide, which then stands whole in view.
 	for (let i = 0; i < 20 && (await page.isVisible(`${card} .rx-go-r`)); i++) {
@@ -133,19 +151,22 @@ await step('remix-phone', async () => {
 	await page.waitForSelector(`${card} .rx-car figure img[src^="blob:"]`, { timeout: 30000 });
 	const fit = await page.$eval(card, (c) => {
 		const rail = c.querySelector('.rx-car'), f = c.querySelector('.rx-car figure');
-		return { slide: f.offsetWidth, rail: rail.clientWidth, screen: document.documentElement.clientWidth };
+		const b = c.getBoundingClientRect();
+		return { slide: f.offsetWidth, rail: rail.clientWidth, card: c.clientWidth, left: b.left, right: b.right, screen: document.documentElement.clientWidth };
 	});
-	if (Math.abs(fit.slide - fit.rail) > 1 || fit.rail < fit.screen - 1) fail('remix-phone', `a slide ${fit.slide}px wide in a ${fit.rail}px carousel on a ${fit.screen}px screen`);
+	// The card nearly edge to edge, and one slide across the whole of it.
+	if (fit.left > 8 || fit.right < fit.screen - 8) fail('remix-phone', `the card runs ${Math.round(fit.left)}–${Math.round(fit.right)} on a ${fit.screen}px screen`);
+	if (Math.abs(fit.slide - fit.rail) > 1 || Math.abs(fit.rail - fit.card) > 1) fail('remix-phone', `a slide ${fit.slide}px wide in a ${fit.rail}px carousel in a ${fit.card}px card`);
 	await page.$eval(`${card} .rx-car`, (rail) => rail.scrollTo({ left: rail.scrollWidth }));
 	await page.waitForTimeout(400);
 	if (!(await railEndInView(card))) fail('remix-phone', "the carousel's last slide can't be swiped to");
-	// The bento's tiles stack, one to a row, each the bento's width.
+	// The columns stack, one to a row, each the card's width.
 	const stack = await page.$eval(card, (c) => {
 		const b = c.querySelector('.rx-bento').getBoundingClientRect();
-		const ts = [...c.querySelectorAll('.rx-bento .rx-tile')].filter((t) => t.offsetParent).map((t) => t.getBoundingClientRect());
-		return ts.length > 1 && ts.every((t, i) => Math.abs(t.width - b.width) <= 1 && (i === 0 || t.top >= ts[i - 1].bottom - 1));
+		const ts = [...c.querySelectorAll('.rx-bento > *')].filter((t) => t.offsetParent).map((t) => t.getBoundingClientRect());
+		return ts.length === 3 && ts.every((t, i) => Math.abs(t.width - b.width) <= 1 && (i === 0 || t.top >= ts[i - 1].bottom - 1));
 	});
-	if (!stack) fail('remix-phone', "the bento's tiles don't stack one to a row");
+	if (!stack) fail('remix-phone', "the columns don't stack one to a row");
 	await page.setViewportSize({ width: 1440, height: 1000 });
 });
 
