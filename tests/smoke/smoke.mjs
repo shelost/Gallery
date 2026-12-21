@@ -6,7 +6,7 @@
 // The password is whatever the server under test was started with; CI makes up a new one each run.
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
-import { GEN, HANDLE, POSTS } from './fixtures.mjs';
+import { GEN, HANDLE, POSTS, REEL } from './fixtures.mjs';
 
 const base = (process.env.SMOKE_URL || 'http://localhost:4199').replace(/\/$/, '');
 const password = process.env.AUDIT_PASSWORD;
@@ -78,7 +78,11 @@ const railEndInView = (card) => page.$eval(card, (c) => {
 	return f.left >= r.left - 2 && f.right <= r.right + 2 && !!c.querySelector('.rx-dots i:last-child.on');
 });
 
+/* The fixture reel's video, as stored: the list of stored reels names it, and its file is any bytes (no frame is
+   drawn here; the page only has to offer it as a video, not Instagram's embed). */
+const REEL_VIDS = `**/audit/reel/${HANDLE}`;
 await step('remix', async () => {
+	await page.route(REEL_VIDS, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify([REEL]) }));
 	await page.goto(`${base}/carousel/remix`);
 	await page.waitForSelector(`#view .rx[data-job="${GEN}"]`, { timeout: 20000 });
 	// The carousel drawn by the renderer: every slide becomes a drawn picture.
@@ -86,7 +90,7 @@ await step('remix', async () => {
 		const figs = [...document.querySelectorAll('#view .rx .rx-car figure')];
 		return figs.length > 0 && figs.every((f) => f.querySelector('img')?.src.startsWith('blob:') && f.querySelector('img').naturalWidth > 0);
 	}, null, { timeout: 30000 });
-	for (const s of ['.rx-said .rx-tx', '.rx-said .rx-sub', '.rx-script .rx-sc', '.rx-h .rx-pass', '.rx-h .rx-q i']) if (!(await page.$(`#view .rx ${s}`))) fail('remix', `missing ${s}`);
+	for (const s of ['.rx-said .rx-tx', '.rx-script .rx-sc', '.rx-h .rx-pass', '.rx-h .rx-dl', '.rx-vid video']) if (!(await page.$(`#view .rx ${s}`))) fail('remix', `missing ${s}`);
 	// The carousel leads its card, across the whole of it, four or five slides to a screen (Heewon, Dec 21: not
 	// larger); the reel and the rest come after, and the whole card fits one screen.
 	const card = `#view .rx[data-job="${GEN}"]`;
@@ -112,29 +116,44 @@ await step('remix', async () => {
 	if (lay.slideH < 260 || lay.slideH > 340) fail('remix', `slides ${lay.slideH}px tall`);
 	if (lay.across < 4) fail('remix', `only ${lay.across.toFixed(1)} slides across`);
 	if (lay.cardH > lay.screenH) fail('remix', `a card ${Math.round(lay.cardH)}px tall on a ${lay.screenH}px screen`);
-	// Under it three quiet columns, no more (Heewon, Dec 21: simpler): the reel, what was said, the carousel's words,
-	// each named, with no box of its own; the reel as tall as the columns beside it; the five checks as dots on the
-	// title line; the moments closed; the carousel unboxed.
+	// Under it two things side by side and nothing more (Heewon, Dec 21: "simplify"): the reel as a plain video
+	// (our own copy, not Instagram's embed) and what was said in it, one small label over the words; on the title
+	// line only the title, whether it passed and Details, with no check dots or slide count; Details closed.
 	const tiles = await page.$eval(card, (c) => {
 		const box = (el) => el.getBoundingClientRect(), cs = (el) => getComputedStyle(el), clear = (el) => cs(el).backgroundColor === 'rgba(0, 0, 0, 0)';
 		const ts = [...c.querySelectorAll('.rx-bento > *')].filter((t) => t.offsetParent);
-		const reel = box(c.querySelector('.rx-reel')), bento = box(c.querySelector('.rx-bento'));
+		const reel = box(c.querySelector('.rx-reel')), said = box(c.querySelector('.rx-said'));
+		const shown = (sel) => [...c.querySelectorAll(sel)].filter((x) => x.offsetParent).length;
 		return {
-			cols: ts.map((t) => [...t.classList].filter((k) => ['rx-reel', 'rx-said', 'rx-words'].includes(k)).join('') || t.className).join(','),
-			boxed: ts.filter((t) => !clear(t)).length,
-			unnamed: ts.filter((t) => !t.querySelector(':scope > .rx-k')).length,
-			reelTall: reel.height >= bento.height - 1 && ts.some((t) => box(t).left >= reel.right),
-			dots: c.querySelectorAll('.rx-h .rx-q i').length,
-			moments: !!c.querySelector('.rx-mo')?.offsetParent,
+			cols: ts.map((t) => t.className).join(','),
+			beside: said.left >= reel.right && Math.abs(said.top - reel.top) <= 2,
+			labels: [...c.querySelectorAll('.rx-k')].filter((k) => k.offsetParent).map((k) => k.textContent).join(','),
+			embed: !!c.querySelector('.rx-vid iframe'),
+			line: [...c.querySelector('.rx-h').children].filter((x) => x.offsetParent).map((x) => x.className).join(','),
+			oldLine: shown('.rx-h .rx-q, .rx-h .rx-q i') + /\d+ slides?\b/.test(c.querySelector('.rx-h').textContent),
+			detailsOpen: !!c.querySelector('.rx-det')?.offsetParent,
 			carBoxed: !clear(c.querySelector('.rx-carw')),
 		};
 	});
-	if (tiles.cols !== 'rx-reel,rx-said,rx-words') fail('remix', `the columns are ${tiles.cols}`);
-	if (tiles.boxed || tiles.unnamed) fail('remix', `${tiles.boxed} columns boxed, ${tiles.unnamed} without a name`);
-	if (!tiles.reelTall) fail('remix', 'the reel is not as tall as the columns beside it');
-	if (tiles.dots < 5) fail('remix', `${tiles.dots} check dots on the title line`);
-	if (tiles.moments) fail('remix', "the reel's moments show without being asked for");
+	if (tiles.cols !== 'rx-reel,rx-said') fail('remix', `under the title: ${tiles.cols}`);
+	if (!tiles.beside) fail('remix', "the reel and what was said aren't side by side");
+	if (tiles.labels !== 'From the reel') fail('remix', `labels shown: ${tiles.labels}`);
+	if (tiles.embed) fail('remix', "Instagram's embed shows for a reel whose video is stored");
+	if (tiles.line !== 'rx-t,rx-st,rx-ln rx-dl') fail('remix', `the title line holds ${tiles.line}`);
+	if (tiles.oldLine) fail('remix', 'check dots or a slide count on the title line');
+	if (tiles.detailsOpen) fail('remix', 'Details shows without being asked for');
 	if (tiles.carBoxed) fail('remix', 'the carousel is boxed');
+	// Details opens everything else: the caption and the carousel's words slide by slide; a click on what was said
+	// opens it too, and Details closes it again.
+	await page.click(`${card} .rx-dl`);
+	const det = await page.$eval(card, (c) => ({ words: !!c.querySelector('.rx-det .rx-script .rx-sc li')?.offsetParent, caption: !!c.querySelector('.rx-det .rx-cap')?.offsetParent, link: c.querySelector('.rx-dl').textContent }));
+	if (!det.words || !det.caption) fail('remix', `Details opened without ${det.words ? 'the caption' : "the carousel's words"}`);
+	await page.click(`${card} .rx-dl`);
+	await page.click(`${card} .rx-said .rx-tx`);
+	if (!(await page.isVisible(`${card} .rx-det`))) fail('remix', "a click on what was said doesn't open Details");
+	await page.click(`${card} .rx-dl`);
+	if (await page.isVisible(`${card} .rx-det`)) fail('remix', "Details doesn't close");
+	await page.unroute(REEL_VIDS);
 	// Its arrow turns through to the last slide, which then stands whole in view.
 	for (let i = 0; i < 20 && (await page.isVisible(`${card} .rx-go-r`)); i++) {
 		await page.click(`${card} .rx-go-r`);
@@ -160,13 +179,12 @@ await step('remix-phone', async () => {
 	await page.$eval(`${card} .rx-car`, (rail) => rail.scrollTo({ left: rail.scrollWidth }));
 	await page.waitForTimeout(400);
 	if (!(await railEndInView(card))) fail('remix-phone', "the carousel's last slide can't be swiped to");
-	// The columns stack, one to a row, each the card's width.
-	const stack = await page.$eval(card, (c) => {
-		const b = c.querySelector('.rx-bento').getBoundingClientRect();
-		const ts = [...c.querySelectorAll('.rx-bento > *')].filter((t) => t.offsetParent).map((t) => t.getBoundingClientRect());
-		return ts.length === 3 && ts.every((t, i) => Math.abs(t.width - b.width) <= 1 && (i === 0 || t.top >= ts[i - 1].bottom - 1));
+	// The reel and what was said stay side by side, inside the card.
+	const pair = await page.$eval(card, (c) => {
+		const cb = c.getBoundingClientRect(), r = c.querySelector('.rx-reel').getBoundingClientRect(), s = c.querySelector('.rx-said').getBoundingClientRect();
+		return s.left >= r.right && s.right <= cb.right + 1 && r.left >= cb.left;
 	});
-	if (!stack) fail('remix-phone', "the columns don't stack one to a row");
+	if (!pair) fail('remix-phone', "the reel and what was said don't sit side by side in the card");
 	await page.setViewportSize({ width: 1440, height: 1000 });
 });
 

@@ -1,8 +1,8 @@
 /* /carousel/remix: the carousel made from a reel, then the reel, each in a card of its own (Heewon, Dec 21:
-   simpler, calmer). The carousel leads each card, across it and unboxed, four or five slides to a screen; under it
-   one line with its title, its five checks as dots and whether it passed; then three quiet columns, no boxes: the
-   reel with its plays under it, what was said in it, and the carousel's words, so a card fits one screen. On a
-   phone the columns stack, the carousel one slide to the card's width. */
+   "simplify"). The carousel leads each card, across it and unboxed, four or five slides to a screen; under it its
+   title, whether it passed and a Details link; then only the reel, as a plain video, and what was said in it.
+   Everything else waits in Details. One size for body text, one for everything quieter. On a phone the two stack,
+   the carousel one slide to the card's width. */
 .rx-page { max-width: 1480px; margin: 0 auto; }
 .rx-top .sub { margin-top: 8px; }
 /* The engine being down: one quiet line, not a banner. */
@@ -18,15 +18,6 @@
 .rx-p.on { background: var(--soft); color: var(--ink); font-weight: 600; }
 .rx-p:focus-visible { outline: none; box-shadow: var(--focus); }
 @media (hover: hover) and (pointer: fine) { .rx-p:not(.on):hover { color: var(--ink); } }
-/* Passed / Didn't pass: the quality checks' two lists. */
-.rx-ss { display: inline-flex; flex: none; padding: 2px; border-radius: 999px; background: var(--soft); }
-/* With the toggle in the bar the creators take a row of their own under it, instead of a narrow column beside it. */
-.rx-bar:has(.rx-ss) .rx-f { order: 1; flex-basis: 100%; }
-.rx-s { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink2); font: inherit; font-size: 13px; cursor: pointer; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, box-shadow var(--dur-1) ease; }
-.rx-s span { font-size: 12px; color: var(--ink3); font-variant-numeric: tabular-nums; }
-.rx-s.on { background: var(--bg); color: var(--ink); box-shadow: var(--e1); }
-.rx-s:focus-visible { outline: none; box-shadow: var(--focus); }
-@media (hover: hover) and (pointer: fine) { .rx-s:not(.on):hover { color: var(--ink); } }
 
 .rx-g[hidden] { display: none; }
 .rx-gh { display: flex; align-items: center; gap: 10px; margin: 36px 0 0; font-size: var(--t-h2); letter-spacing: -.02em; }
@@ -36,7 +27,7 @@
 
 /* One reel and its carousel: a card of its own on the page, white, rounded, with a soft two-layer shadow and no
    border; room between cards sets them apart. */
-.mj-row.rx { --rx-pad: 24px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "car" "head" "notes" "bento"; gap: 0; margin: 28px 0 0; padding: var(--rx-pad); border-radius: var(--r-l); background: var(--bg); box-shadow: 0 1px 2px rgba(20,20,40,.05), 0 10px 30px -12px rgba(20,20,40,.16); scroll-margin-top: 120px; }
+.mj-row.rx { --rx-pad: 24px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "car" "head" "bento" "det"; gap: 0; margin: 28px 0 0; padding: var(--rx-pad); border-radius: var(--r-l); background: var(--bg); box-shadow: 0 1px 2px rgba(20,20,40,.05), 0 10px 30px -12px rgba(20,20,40,.16); scroll-margin-top: 120px; }
 .rx-g .mj-row.rx:first-of-type { margin-top: 18px; }
 
 /* The carousel, as a post: slides at 4:5, 280px tall, four or five across, side by side; its arrows
@@ -55,114 +46,84 @@
 .rx-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink3); opacity: .3; transition: opacity var(--dur-1) ease, background-color var(--dur-1) ease; }
 .rx-dots i.on { background: var(--acc); opacity: 1; }
 
-/* Under it, one line: what it is, its five checks and whether it passed; the slide count and, for an edited run,
-   which copy, at its end. */
-.rx-h { grid-area: head; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 0 0; }
-.rx-t:empty { min-height: 1.25em; border-radius: var(--r-xs); background: var(--soft); width: 40%; }
+/* Under it, one line: its title, whether it passed in a word, a link to an edit where there is one, and Details. */
+.rx-h { grid-area: head; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 14px 0 0; }
+.rx-t:empty { align-self: center; min-height: 1.25em; border-radius: var(--r-xs); background: var(--soft); width: 40%; }
 .rx-t { margin: 0; min-width: 0; font-size: var(--t-h2); line-height: 1.25; font-weight: 650; letter-spacing: -.02em; text-wrap: balance; }
-.rx-qw { margin: 0; display: flex; }
-.rx-st { margin: 0; min-width: 0; flex: 1 1 200px; max-width: 100%; font-size: var(--t-cap); line-height: 1.45; }
-.rx-qw:empty, .rx-st:empty, .rx-cnt:empty { display: none; }
-.rx-cnt { display: flex; align-items: center; gap: 10px; margin: 0 0 0 auto; font-size: var(--t-cap); color: var(--ink3); font-variant-numeric: tabular-nums; }
-/* The five checks: a dot each, named on hover. */
-.rx-q { display: inline-flex; align-items: center; gap: 4px; }
-.rx-q i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
-.rx-q i.no { background: var(--bad); }
-.rx-q i.none { background: none; box-shadow: inset 0 0 0 1px var(--ink3); }
-.rx-q.none { font-size: var(--t-cap); color: var(--ink3); }
-.rx-pass { color: var(--ok); font-weight: 600; }
-/* A run that didn't pass says so beside its title, on one line cut short: the checks' findings open under it. */
-.rx-fail { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--bad); }
-.rx-fail b { font-weight: 600; }
-.rx-fail span { color: var(--ink3); }
-/* Under the line, only when there's something to say: an edit's note, and what the failed checks found, closed. */
-.rx-notes { grid-area: notes; min-width: 0; display: grid; gap: 2px; margin: 4px 0 0; }
-.rx-fw:empty, .rx-found:empty { display: none; }
-.rx-edn { margin: 0; color: var(--ink3); font-size: var(--t-cap); line-height: 1.45; }
-.rx-found .rx-tx { max-height: 0; }
-.rx-found .rx-tx.open { max-height: none; margin: 6px 0 2px; }
-.rx-found .rx-more { margin: 0; }
-.rx-qp { list-style: none; margin: 0; padding: 0; font-size: var(--t-small); line-height: 1.5; color: var(--ink); }
-.rx-qp > li + li { margin-top: 8px; }
-.rx-qp b { font-weight: 600; }
-.rx-qp ul { margin: 2px 0 0; padding-left: 16px; }
+.rx-st, .rx-cnt { margin: 0; flex: none; font-size: var(--t-cap); }
+.rx-st:empty, .rx-cnt:empty { display: none; }
+.rx-pass { color: var(--ok); font-weight: 500; }
+.rx-fail { color: color-mix(in srgb, var(--bad) 70%, var(--ink3)); font-weight: 500; }
+.rx-ln { padding: 0; border: 0; background: none; font: inherit; font-size: var(--t-cap); color: var(--ink2); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
+.rx-ln:hover { color: var(--ink); text-decoration-color: currentColor; }
+.rx-ln:focus-visible { outline: none; border-radius: 4px; box-shadow: var(--focus); }
+.rx-dl { margin-left: auto; }
 
-/* Three columns under the line, no boxes: the reel, as tall as the card's words beside it; what was said in it;
-   and the carousel's words. Each named the same small way, their names on one line. */
-.rx-bento { grid-area: bento; min-width: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; margin: 20px 0 0; }
-.rx-tile { min-width: 0; display: flex; flex-direction: column; }
+/* Under the line, side by side and nothing else: the reel, as tall as the carousel's slides, and what was said. */
+.rx-bento { grid-area: bento; min-width: 0; display: grid; grid-template-columns: max-content minmax(0, 62ch); justify-content: start; gap: 0 32px; margin: 20px 0 0; }
 .rx-k { margin: 0 0 8px; font-size: var(--t-cap); font-weight: 500; color: var(--ink3); }
-.rx-wait { margin: 0; color: var(--ink3); font-size: var(--t-small); }
-/* The reel's embed down to its video (its likes and comment box are cut), its plays under it, and its moments
-   when asked for. */
-.rx-vid { flex: 1 1 0; min-height: 280px; contain: size; overflow: hidden; border-radius: var(--r-m); background: var(--soft); }
-.rx-vid iframe { display: block; width: 100%; height: 560px; border: 0; background: var(--soft); }
-.rx-reel .rx-m { margin-top: 10px; font-size: var(--t-cap); gap: 4px 8px; }
-.rx-mo-t { margin-top: 4px; }
-.rx-mo[hidden] { display: none; }
-.rx-mo { margin-top: 8px; }
-.rx-m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: var(--t-small); color: var(--ink3); font-variant-numeric: tabular-nums; }
-.rx-m b { color: var(--ink); font-weight: 600; }
+.rx-wait { margin: 0; color: var(--ink3); font-size: var(--t-cap); }
+/* The reel: our own copy of its video in a plain rounded frame, on its first frame with a play mark; a click
+   plays it with sound. Only a reel with no video stored shows Instagram's embed, cut to its picture. */
+.rx-reel { min-width: 0; }
+.rx-vid { position: relative; width: 158px; aspect-ratio: 9 / 16; overflow: hidden; border-radius: var(--r-m); background: var(--soft); }
+.rx-vid video { display: block; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+.rx-play { position: absolute; inset: 0; margin: auto; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.38); color: #fff; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity var(--dur-1) ease; }
+.rx-play svg { width: 18px; height: 18px; margin-left: 2px; fill: currentColor; }
+.rx-play:focus-visible { outline: none; box-shadow: var(--focus); }
+.rx.playing .rx-play { opacity: 0; pointer-events: none; }
+.rx-vid .rx-emb { display: block; width: 326px; height: 760px; border: 0; transform-origin: 0 0; transform: translateX(-37px) scale(.71) translateY(-54px); }
+.rx-m { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; white-space: nowrap; font-size: var(--t-cap); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.rx-m b { color: var(--ink2); font-weight: 500; }
 .rx-m a { color: var(--ink2); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
 .rx-m a:hover { color: var(--ink); text-decoration-color: currentColor; }
+.rx-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink3); opacity: .6; }
 /* A reel being remade right now, or a card that changed while the page was open. */
 .rx-live:empty { display: none; }
-.rx-live { display: inline-flex; margin-left: 2px; }
+.rx-live { display: inline-flex; }
 .rx-run, .rx-upd { display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--soft); font-size: var(--t-cap); color: var(--ink2); }
 .rx-run::before, .rx-upd::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); }
 .rx-run::before { animation: rx-pulse 1.4s ease-in-out infinite; }
 @keyframes rx-pulse { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .rx-run::before { animation: none; } }
-.rx-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink3); opacity: .6; }
-/* A reel being remade right now, or a card that changed while the page was open. */
-.rx-live:empty { display: none; }
-.rx-live { display: inline-flex; margin-left: 2px; }
-.rx-run, .rx-upd { display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--soft); font-size: var(--t-cap); color: var(--ink2); }
-.rx-run::before, .rx-upd::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); }
-.rx-run::before { animation: rx-pulse 1.4s ease-in-out infinite; }
-@keyframes rx-pulse { 50% { opacity: .3; } }
-@media (prefers-reduced-motion: reduce) { .rx-run::before { animation: none; } }
-.rx-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink3); opacity: .6; }
-/* The reel's moments, in a row of stills one height, each time on its still; more than fit scroll. */
-.rx-mo-row { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
-.rx-fr { position: relative; flex: none; width: 50px; margin: 0; }
-.rx-fi { aspect-ratio: 9 / 16; border-radius: var(--r-xs); overflow: hidden; background: var(--bg); }
-.rx-fi img { display: block; width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; transition: opacity var(--dur-2) ease; }
-.rx-fr figcaption { position: absolute; left: 3px; bottom: 3px; margin: 0; padding: 0 3px; border-radius: 3px; background: rgba(0,0,0,.5); color: #fff; font-size: var(--t-micro); font-variant-numeric: tabular-nums; pointer-events: none; }
-.rx-mo-row[aria-busy] figcaption { display: none; }
-.rx-car .sl.hl { box-shadow: inset 0 0 0 3px var(--ink); }
 
-/* What was said, and the carousel's words: each fills its column, closed past it until Show all. */
-.rx-tx { overflow: hidden; font-size: var(--t-small); line-height: 1.6; color: var(--ink); }
+/* What was said: five lines fading out; a click opens Details, where it runs in full. */
+.rx-tx { overflow: hidden; font-size: var(--t-body); line-height: 1.6; color: var(--ink); }
 .rx-tx p { margin: 0; }
 .rx-tx p + p { margin-top: 10px; }
-.rx-said .rx-tx, .rx-words .rx-tx { flex: 1 1 0; min-height: 96px; contain: size; }
-.rx-said .rx-tx.open, .rx-words .rx-tx.open { flex: none; contain: none; }
-.rx-words .rx-tx { font-size: inherit; line-height: normal; }
-.rx-words .rx-sc { margin-top: -6px; }
-.rx-said:has(.rx-more:not([hidden])) .rx-tx:not(.open), .rx-words:has(.rx-more:not([hidden])) .rx-tx:not(.open) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4em), transparent); }
-/* The words on the reel's screen and its caption, smaller, under what was said. */
-.rx-subs { display: grid; gap: 6px; margin: 12px 0 0; }
-.rx-sub { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--t-cap); line-height: 1.5; color: var(--ink2); white-space: pre-line; }
-.rx-sub span { margin-right: 6px; color: var(--ink3); }
-.rx-more { align-self: flex-start; margin: 6px 0 0; padding: 2px 0; border: 0; background: none; font: inherit; font-size: var(--t-cap); color: var(--ink2); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
-.rx-more[hidden] { display: none; }
-.rx-more:hover { color: var(--ink); text-decoration-color: currentColor; }
-.rx-more:focus-visible { outline: none; border-radius: 4px; box-shadow: var(--focus); }
+.rx-said .rx-tx { max-height: calc(1.6em * 5); cursor: pointer; }
+.rx-said .rx-tx.over { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4em), transparent); }
+.rx.det .rx-said .rx-tx { max-height: none; cursor: auto; -webkit-mask-image: none; mask-image: none; }
 
+/* Details: the checks' findings, an edit's note, the words on the reel's screen, its caption, its moments, and
+   the carousel's words slide by slide (a column of their own). */
+.rx-det { grid-area: det; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: 24px 40px; margin: 24px 0 0; padding: 20px 0 0; border-top: 1px solid var(--line); }
+.rx-det[hidden] { display: none; }
+.rx-det > :not(.rx-words) { grid-column: 1; }
+.rx-xtra { display: contents; }
+.rx-words { grid-column: 2; grid-row: 1 / span 6; }
+.rx-dp:empty { display: none; }
+.rx-sub, .rx-edn { margin: 0; font-size: var(--t-body); line-height: 1.6; color: var(--ink); white-space: pre-line; }
+.rx-qp { list-style: none; margin: 0; padding: 0; font-size: var(--t-body); line-height: 1.6; color: var(--ink); }
+.rx-qp > li + li { margin-top: 8px; }
+.rx-qp b { font-weight: 600; }
+.rx-qp ul { margin: 2px 0 0; padding-left: 18px; }
+/* The reel's moments, in a row of stills one height, each time on its still; more than fit scroll. */
+.rx-mo-row { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.rx-fr { position: relative; flex: none; width: 64px; margin: 0; }
+.rx-fi { aspect-ratio: 9 / 16; border-radius: var(--r-xs); overflow: hidden; background: var(--soft); }
+.rx-fi img { display: block; width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; transition: opacity var(--dur-2) ease; }
+.rx-fr figcaption { position: absolute; left: 3px; bottom: 3px; margin: 0; padding: 0 3px; border-radius: 3px; background: rgba(0,0,0,.5); color: #fff; font-size: var(--t-micro); font-variant-numeric: tabular-nums; pointer-events: none; }
+.rx-car .sl.hl { box-shadow: inset 0 0 0 3px var(--ink); }
 /* The carousel's words, a row per slide; a bar marks a line taken from the reel. */
-.rx-sc { list-style: none; margin: 0; padding: 0; }
+.rx-sc { list-style: none; margin: -6px 0 0; padding: 0; }
 .rx-sc li { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px; padding: 6px 8px; margin: 0 -8px; border-radius: var(--r-xs); cursor: pointer; transition: background-color var(--dur-1) ease; }
 .rx-sc li:hover { background: var(--soft); }
-.rx-n { font-size: var(--t-cap); color: var(--ink3); padding-top: 2px; font-variant-numeric: tabular-nums; }
-.rx-l { margin: 0; font-size: var(--t-small); line-height: 1.5; color: var(--ink); }
+.rx-n { font-size: var(--t-cap); color: var(--ink3); padding-top: 3px; font-variant-numeric: tabular-nums; }
+.rx-l { margin: 0; font-size: var(--t-body); line-height: 1.5; color: var(--ink); }
 .rx-l + .rx-l { margin-top: 3px; }
 .rx-l.none { color: var(--ink3); }
 
-@media (max-width: 1180px) {
-  .rx-bento { grid-template-columns: 200px minmax(0, 1fr); gap: 24px 28px; }
-  .rx-reel { grid-row: span 2; }
-}
 @media (max-width: 860px) {
   .rx-bar { position: static; margin: 12px 0 0; }
   .rx-f { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
@@ -170,7 +131,7 @@
   .rx-p { flex: none; }
   .rx-gh { margin-top: 28px; }
   /* The card nearly edge to edge (6px in from the screen, past the page's 16px and the section's 12px), rounded less. */
-  .mj-row.rx { --rx-pad: 14px; container-type: inline-size; margin: 20px -22px 0; border-radius: var(--r-m); }
+  .mj-row.rx { --rx-pad: 14px; margin: 20px -22px 0; border-radius: var(--r-m); }
   .rx-g .mj-row.rx:first-of-type { margin-top: 14px; }
   /* One slide to the card's width, edge to edge of the card, swiped; the dots under it say where you are. */
   .rx-carw { --rx-bleed: var(--rx-pad); }
@@ -178,16 +139,15 @@
   .rx-carw .rx-car .sl { width: 100%; height: auto; border-radius: 0; scroll-snap-stop: always; }
   .rx-carw .rx-car .sl .n { opacity: 1; }
   .rx-go { display: none; }
-  /* The columns stack; the reel's whole embed shows, no wider than a phone's. */
-  .rx-bento { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .rx-reel { grid-row: auto; }
-  .rx-vid { flex: none; contain: none; min-height: 0; width: min(100%, 360px); align-self: center; }
-  .rx-said .rx-tx, .rx-words .rx-tx { flex: none; contain: none; min-height: 0; max-height: calc(1.6em * 6); }
-  .rx-words .rx-tx { max-height: 240px; }
-  .rx-said .rx-tx.open, .rx-words .rx-tx.open { max-height: none; }
   .rx-t { font-size: 18px; }
+  /* The reel beside what was said, smaller; then Details in one column. */
+  .rx-bento { grid-template-columns: 112px minmax(0, 1fr); gap: 0 16px; }
+  .rx-vid { width: 112px; }
+  .rx-vid .rx-emb { transform: translateX(-26px) scale(.503) translateY(-54px); }
+  .rx-m { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .rx-m .rx-dot { display: none; }
+  .rx-said .rx-tx { max-height: calc(1.6em * 7); }
+  .rx-det { grid-template-columns: minmax(0, 1fr); }
+  .rx-det > *, .rx-words { grid-column: 1; grid-row: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .rx-p, .rx-s, .rx-sc li, .rx-fi img, .rx-go, .rx-dots i { transition: none; } }
-
-/* A run changed in the editor: As made / Edited at the end of the line under the carousel. */
-.rx-ver .rx-s { height: 24px; padding: 0 10px; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .rx-p, .rx-sc li, .rx-fi img, .rx-go, .rx-dots i, .rx-play { transition: none; } }

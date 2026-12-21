@@ -1,18 +1,18 @@
 /* /carousel/remix: the carousels ovid-next remade from a creator's own reels, with the reel itself.
-   Each card leads with the carousel, large and across the card, then has the reel (Instagram's embed, its plays and the day it went up), what was said in it, the
-   carousel's words slide by slide, and the carousel, drawn by the same renderer as Create. Grouped by creator,
+   Each card leads with the carousel, across the card, drawn by the same renderer as Create; then, quietly, the
+   reel (its own video, its plays and the day it went up) and what was said in it. Details opens the rest. Grouped by creator,
    the groups and the cards in each ordered by plays, so the reels that did best come first.
    Nothing of theirs is in this repo: the list is /gens (or, while the cloud's job board is down, its last copy: cloud-gens.js), the reel and its transcript are the run's own
    source.json and the words are its carousel.json, all read at runtime behind the password.
    Each reel shows its newest carousel that passed, else its newest, with the engine's five checks on it (its quality.json: voice,
-   coherence, layout, look, photos) and, where one failed, what it found. Reels kept off the page are listed
+   coherence, layout, look, photos): the card says whether it passed, Details what a failed one found. Reels kept off the page are listed
    in the audit's own remix/page.json ({ "hide": [reel codes] }), not here; until that file is read, or if it
    can't be, no card shows (Heewon, Dec 20).
-   Under it, the reel's own moments: 5 to 10 stills from its video at its hook, its cuts and its payoff,
+   In Details, the reel's own moments: 5 to 10 stills from its video at its hook, its cuts and its payoff,
    each with when it comes, so the two sequences read against each other (Heewon, Dec 20). They are the audit's
    <handle>/reels/<code>/moments.json and its jpgs, made off the page by scripts/audit-reel-moments.mjs.
    A run someone changed in the editor has two copies: the engine's own (carousel.original.json, never written
-   over) and the edit (carousel.edited.json). The card shows the original, its record and checks; a toggle shows
+   over) and the edit (carousel.edited.json). The card shows the original, its record and checks; a small link shows
    the edit with its own record, the engine's checks run on it as drawn (quality.edited.json) (Heewon, Dec 20). */
 
 const rx = { src: {}, asked: {}, who: "", q: {}, qAsked: {}, rules: undefined, mo: {}, moAsked: {}, noDraft: {}, orig: {}, ed: {}, qe: {}, view: {} };
@@ -85,15 +85,15 @@ function rxMomentsOf(m, j) {
   return list.length ? { list, duration: Number.isFinite(m.duration) ? m.duration : null } : null;
 }
 const rxClock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-/* The reel as a row of its moments, each with its time on it, shown under the reel when asked for. */
+/* The reel as a row of its moments, each with its time on it, in Details; nothing when it has none. */
 function rxMoments(j) {
   const m = rx.mo[rxMoKey(j)];
-  if (m === undefined) return `<div class="rx-mo-row" aria-busy="true">${`<figure class="rx-fr"><div class="rx-fi"></div><figcaption>&nbsp;</figcaption></figure>`.repeat(5)}</div>`;
-  if (!m) return `<p class="rx-wait">No moments saved from this reel yet.</p>`;
-  return `<div class="rx-mo-row">${m.list.map((x) => `<figure class="rx-fr"><div class="rx-fi"><img src="${esc(src(x.src))}" alt="The reel at ${rxClock(x.t)}" data-z></div><figcaption>${rxClock(x.t)}</figcaption></figure>`).join("")}</div>`;
+  if (!m) return "";
+  return `<h4 class="rx-k">The reel's moments</h4><div class="rx-mo-row">${m.list.map((x) => `<figure class="rx-fr"><div class="rx-fi"><img src="${esc(src(x.src))}" alt="The reel at ${rxClock(x.t)}" data-z></div><figcaption>${rxClock(x.t)}</figcaption></figure>`).join("")}</div>`;
 }
 
-const dayOf = (d) => (d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
+/* "Nov 20", with the year only when it isn't this one, so the reel's line under it stays one line. */
+const dayOf = (d) => (d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) }) : "");
 
 /* Which copy of a run a card shows: the edit when it's toggled on and there is one, else the engine's own. */
 const rxEditedOn = (j) => rx.view[rxKey(j)] === "edited" && !!rx.ed[rxKey(j)];
@@ -107,21 +107,18 @@ function rxOpenOpts(j) {
   return rxEditedOn(j) ? { deck: rx.ed[rxKey(j)] } : { deck: rx.orig[rxKey(j)] || undefined, readOnly: true };
 }
 const rxEditDay = (d) => (Number.isFinite(d?.updatedAt) ? new Date(d.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
-/* Under the carousel, at the end of its line: how many slides, and for a run with an edit, the toggle between the two copies. */
+/* On the title line, only for a run with an edit: one small link to the other copy. */
 function rxCount(j) {
-  const d = rxShown(j), ed = rx.ed[rxKey(j)];
-  const count = d?.slides ? `<span>${d.slides.length} slides</span>` : "";
-  if (!ed) return count;
-  const on = rxEditedOn(j), day = rxEditDay(ed);
-  const b = (v, label, pressed) => `<button type="button" class="rx-s${pressed ? " on" : ""}" data-rx="ver" data-v="${v}" aria-pressed="${pressed}">${label}</button>`;
-  return `${count}<span class="rx-ss rx-ver" role="group" aria-label="Which copy">${b("original", "As made", !on)}${b("edited", `Edited${day ? ` <span>${esc(day)}</span>` : ""}`, on)}</span>`;
+  if (!rx.ed[rxKey(j)]) return "";
+  const on = rxEditedOn(j), day = rxEditDay(rx.ed[rxKey(j)]);
+  return on ? `<button type="button" class="rx-ln" data-rx="ver" data-v="original">Edited${day ? ` ${esc(day)}` : ""} · show as made</button>` : `<button type="button" class="rx-ln" data-rx="ver" data-v="edited">Show the edit</button>`;
 }
 /* An edit's note: what it is, and that its checks are its own. */
 function rxEditNote(j) {
   if (!rxEditedOn(j)) return "";
   const q = rx.qe[rxKey(j)];
   const graded = q === undefined ? "Checking it as drawn…" : q === null ? "It couldn't be checked." : "The checks are on it as drawn.";
-  return `<p class="rx-edn">Someone changed this carousel in the editor${rxEditDay(rx.ed[rxKey(j)]) ? ` on ${esc(rxEditDay(rx.ed[rxKey(j)]))}` : ""}. ${graded}</p>`;
+  return `<h4 class="rx-k">Edited</h4><p class="rx-edn">Someone changed this carousel in the editor${rxEditDay(rx.ed[rxKey(j)]) ? ` on ${esc(rxEditDay(rx.ed[rxKey(j)]))}` : ""}. ${graded}</p>`;
 }
 /* Redraws what changes with the copy shown: the slides, whether it passed, the words and the checks. */
 function rxShow(card, j) {
@@ -132,7 +129,6 @@ function rxShow(card, j) {
   $(".rx-st", card).innerHTML = rxState(j);
   $(".rx-script", card).innerHTML = rxScript(j);
   $(".rx-fw", card).innerHTML = rxEditNote(j);
-  $(".rx-qw", card).innerHTML = rxChecks(j);
   $(".rx-found", card).innerHTML = rxFound(j);
   rxClamp(card);
 }
@@ -215,52 +211,59 @@ function rxParas(text) {
   return out;
 }
 
-/* What was said in the reel, closed past a few lines; then, smaller, the words on its screen and its caption, each
-   left out when the reel has none. The inside of the card's middle column. */
+/* What was said in the reel, beside it: about five lines, fading; a click on it opens Details, where it runs in
+   full. The words on the reel's screen and its caption are in Details, each left out when the reel has none. */
 function rxSaid(j) {
   const src = rx.src[rxKey(j)];
   const label = `<h4 class="rx-k">From the reel</h4>`;
   if (src === undefined) return `${label}<p class="rx-wait">Loading…</p>`;
-  if (!src) return `${label}<p class="rx-wait">The reel's words weren't kept with this run.</p>`;
-  const said = rxParas(src.transcript).map((t) => `<p>${esc(t)}</p>`).join("");
-  const sub = (name, text) => (text ? `<p class="rx-sub"><span>${name}</span>${esc(text)}</p>` : "");
-  const subs = sub("On screen", src.screen) + sub("Caption", src.caption);
-  if (!said && !subs) return `${label}<p class="rx-wait">No words in this reel.</p>`;
-  return `${label}${said ? `<div class="rx-tx">${said}</div><button type="button" class="rx-more" data-rx="more" hidden>Show all</button>` : ""}${subs ? `<div class="rx-subs">${subs}</div>` : ""}`;
+  const said = src ? rxParas(src.transcript).map((t) => `<p>${esc(t)}</p>`).join("") : "";
+  if (!said) return `${label}<p class="rx-wait">${src ? "Nothing was said in this reel." : "The reel's words weren't kept with this run."}</p>`;
+  return `${label}<div class="rx-tx" data-rx="det" data-open="1" title="Open details">${said}</div>`;
+}
+function rxExtras(j) {
+  const src = rx.src[rxKey(j)];
+  const part = (name, text, cls) => (text ? `<section class="rx-dp ${cls}"><h4 class="rx-k">${name}</h4><p class="rx-sub">${esc(text)}</p></section>` : "");
+  return src ? part("On screen", src.screen, "rx-scr") + part("Caption", src.caption, "rx-cap") : "";
 }
 
-/* Beside the title, under the carousel: whether it passed. One that didn't says so with the first failed check
-   and the first thing it found, so it can't read as one that's fine (the reel has no run that passed, so it shows
-   its newest); every check and what it found are below. */
+/* Beside the title: whether it passed, in a word (the reel has no run that passed, so it shows its newest).
+   Which checks failed and what they found are in Details. */
 function rxState(j) {
   const q = rxShownQ(j);
   if (!q) return "";
   if (q.passed) return `<span class="rx-pass">Passed</span>`;
-  const failed = RX_CHECKS.filter(([k]) => !q.checks[k].passed);
-  if (!failed.length) return "";
-  const [[k, label], ...more] = failed;
-  const first = q.checks[k].problems[0];
-  return `<span class="rx-fail" role="note" title="${esc(`Didn't pass: ${label}${first ? `, ${first}` : ""}`)}"><b>Didn't pass: ${esc(label)}</b>${first ? `, ${esc(first)}` : ""}${more.length ? `<span> Also ${esc(more.map(([, l]) => l).join(", "))}.</span>` : ""}</span>`;
+  const failed = RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([, label]) => label);
+  return failed.length ? `<span class="rx-fail" title="${esc(`Didn't pass: ${failed.join(", ")}`)}">Didn't pass</span>` : "";
+}
+
+/* The reel as a plain video: its own mp4 where one is stored (audit/<handle>/reels/<code>.mp4, served by
+   /audit/reel/<h>/<code>), on its first frame with a play mark; a click plays it with sound and pauses it. Only a
+   reel with no video stored falls back to Instagram's embed. */
+const RX_PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>`;
+Object.assign(rx, { vids: {}, vidsAsked: {} });
+function rxVids(h) {
+  return (rx.vidsAsked[h] ??= fetch(`/audit/reel/${encodeURIComponent(h)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : []), () => [])
+    .then((c) => (rx.vids[h] = new Set(Array.isArray(c) ? c.map(String) : []))));
+}
+function rxVid(j) {
+  const h = j.handle, code = rxCode(j.remix.url), vids = rx.vids[h];
+  if (!code || vids === undefined) return "";
+  if (vids.has(code)) {
+    const poster = rx.mo[rxMoKey(j)]?.list[0]?.src;
+    return `<video src="/audit/reel/${encodeURIComponent(h)}/${encodeURIComponent(code)}#t=0.1"${poster ? ` poster="${esc(src(poster))}"` : ""} preload="metadata" playsinline loop data-rx="play" aria-label="The reel"></video><button type="button" class="rx-play" data-rx="play" aria-label="Play the reel">${RX_PLAY}</button>`;
+  }
+  return `<iframe class="rx-emb" src="https://www.instagram.com/reel/${esc(code)}/embed/" title="The reel on Instagram" scrolling="no" allowtransparency="true" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 }
 
 const rxPassed = (j) => (rxShownQ(j)?.passed === true ? 1 : 0);
-/* The five checks, as five small dots on the title line: green passed, red didn't, each named on hover. */
-function rxChecks(j) {
-  const q = rxShownQ(j);
-  if (q === undefined) return "";
-  if (!q) return `<span class="rx-q none">Not checked</span>`;
-  const dots = RX_CHECKS.map(([k, label]) => `<i class="${q.checks[k].passed ? "ok" : "no"}" title="${esc(q.checks[k].passed ? `${label}: passed` : `${label}: didn't pass`)}"></i>`).join("");
-  const unmeasured = q.unmeasured ? `<i class="none" title="Contrast not measured: made before runs measured how well the words read on their photos"></i>` : "";
-  const said = RX_CHECKS.map(([k, label]) => `${label} ${q.checks[k].passed ? "passed" : "didn't pass"}`).join(", ");
-  return `<span class="rx-q" role="img" aria-label="${esc(said)}">${dots}${unmeasured}</span>`;
-}
-/* On a card that didn't pass, what each failed check found, closed until asked for under the title line (which
-   already says the first). Empty, so hidden, on one that passed. */
+/* On a card that didn't pass, what each failed check found, in Details. Empty, so left out, on one that passed. */
 function rxFound(j) {
   const q = rxShownQ(j);
+  if (q === null) return `<h4 class="rx-k">Checks</h4><p class="rx-wait">Made before the quality checks.</p>`;
   if (!q || q.passed) return "";
   const found = RX_CHECKS.filter(([k]) => !q.checks[k].passed).map(([k, label]) => `<li><b>${label}</b><ul>${(q.checks[k].problems.length ? q.checks[k].problems : ["No reason was given"]).map((p) => `<li>${esc(p)}</li>`).join("")}</ul></li>`).join("");
-  return found ? `<div class="rx-tx"><ul class="rx-qp">${found}</ul></div><button type="button" class="rx-more" data-rx="more" data-label="What the checks found" hidden>What the checks found</button>` : "";
+  return found ? `<h4 class="rx-k">What the checks found</h4><ul class="rx-qp">${found}</ul>` : "";
 }
 
 function rxCard(j) {
@@ -269,13 +272,14 @@ function rxCard(j) {
   const n = d?.slides?.length || PH;
   const slides = Array.from({ length: n }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"><span class="n">${i + 1}</span></figure>`).join("");
   const meta = [
-    plays >= 0 ? `<b>${shortCount(plays)}</b> plays` : "",
+    plays >= 0 ? `<span><b>${shortCount(plays)}</b> plays</span>` : "",
     when ? esc(dayOf(when)) : "",
     `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open reel ↗</a>`,
   ].filter(Boolean).join(`<i class="rx-dot"></i>`) + `<span class="rx-live">${rxLiveMark(code)}</span>`;
-  /* One card: the carousel first, across it, unboxed; then a line naming it, its five checks and whether it passed;
-     then three quiet columns: the reel with its plays under it, what was said in it, and the carousel's words
-     (Heewon, Dec 21: simpler, calmer). */
+  /* One card (Heewon, Dec 21: "simplify"): the carousel first, across it, unboxed; then its title, whether it
+     passed and a Details link; then only the reel, as a plain video with one line under it, and what was said in
+     it. Details opens the rest: the checks' findings, an edit's note, the words on the reel's screen, its caption,
+     its moments and the carousel's words slide by slide. */
   return `<article class="mj-row rx" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-reel="${esc(code)}" id="rx-${esc(fid(rxKey(j)))}">
     <div class="rx-carw">
       <div class="mj-s rail rx-car" data-act="open" aria-label="The carousel">${slides}</div>
@@ -284,13 +288,17 @@ function rxCard(j) {
       <div class="rx-dots" aria-hidden="true"></div>
     </div>
     <header class="rx-h"><h3 class="rx-t">${rxKey(j) in drafts ? esc(cover || cap1(rx.src[rxKey(j)]?.caption?.split("\n")[0] || "") || "Carousel") : ""}</h3>
-      <p class="rx-qw">${rxChecks(j)}</p><p class="rx-st">${rxState(j)}</p><p class="rx-cnt">${rxCount(j)}</p></header>
-    <div class="rx-notes"><div class="rx-fw">${rxEditNote(j)}</div><div class="rx-tx-w rx-found">${rxFound(j)}</div></div>
+      <p class="rx-st">${rxState(j)}</p><p class="rx-cnt">${rxCount(j)}</p><button type="button" class="rx-ln rx-dl" data-rx="det" aria-expanded="false">Details</button></header>
     <div class="rx-bento">
-      <section class="rx-tile rx-reel"><h4 class="rx-k">The reel</h4><div class="rx-vid">${code ? `<iframe src="https://www.instagram.com/reel/${esc(code)}/embed/" title="The reel on Instagram" loading="lazy" scrolling="no" allowtransparency="true" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : ""}</div>
-        <p class="rx-m">${meta}</p><button type="button" class="rx-more rx-mo-t" data-rx="mo" aria-expanded="false">Show the reel's moments</button><div class="rx-mo" data-group hidden>${rxMoments(j)}</div></section>
-      <section class="rx-tile rx-tx-w rx-said">${rxSaid(j)}</section>
-      <section class="rx-tile rx-tx-w rx-words"><h4 class="rx-k">The carousel's words</h4><div class="rx-tx rx-script">${rxScript(j)}</div><button type="button" class="rx-more" data-rx="more" hidden>Show all</button></section>
+      <div class="rx-reel"><div class="rx-vid">${rxVid(j)}</div><p class="rx-m">${meta}</p></div>
+      <div class="rx-said">${rxSaid(j)}</div>
+    </div>
+    <div class="rx-det" hidden>
+      <section class="rx-dp rx-found">${rxFound(j)}</section>
+      <section class="rx-dp rx-fw">${rxEditNote(j)}</section>
+      <div class="rx-xtra">${rxExtras(j)}</div>
+      <section class="rx-dp rx-mo" data-group>${rxMoments(j)}</section>
+      <section class="rx-dp rx-words"><h4 class="rx-k">The carousel's words</h4><div class="rx-script">${rxScript(j)}</div></section>
     </div>
   </article>`;
 }
@@ -353,12 +361,19 @@ async function rxFill(card) {
     .then(() => {
       if (!card.isConnected) return;
       $(".rx-mo", card).innerHTML = thumbify(rxMoments(j));
-      $(".rx-mo-t", card).hidden = !rx.mo[mk];
+      const v = $(".rx-vid video", card), first = rx.mo[mk]?.list[0]?.src;
+      if (v && first && !v.poster) v.poster = src(first);
     });
+  /* Which of the creator's reels have a video stored (asked once a visit), then the reel drawn as one. */
+  rxVids(j.handle).then(() => {
+    const v = $(".rx-vid", card);
+    if (card.isConnected && !v.firstElementChild) v.innerHTML = rxVid(j);
+  });
   /* The reel's words come first (a small file); the script and the slides once the draft is placed. */
   const src = await (rx.asked[k] ??= getJson(`${j.handle}/gens/${j.id}/source.json`).catch(() => null).then((s) => (rx.src[k] = s && typeof s === "object" ? s : null)));
   if (!card.isConnected) return;
   $(".rx-said", card).innerHTML = rxSaid(j);
+  $(".rx-xtra", card).innerHTML = rxExtras(j);
   rxClamp(card);
   /* The run's draft (its carousel.json: the edit, where there is one), the engine's own copy, and the edit apart. */
   const base = `${j.handle}/gens/${j.id}`;
@@ -379,10 +394,7 @@ async function rxFill(card) {
 }
 /* "Show all" only where the words run past their lines. */
 function rxClamp(card) {
-  for (const p of $$(".rx-tx", card)) {
-    const b = p.nextElementSibling;
-    if (b && !p.classList.contains("open")) b.hidden = p.scrollHeight <= p.clientHeight + 2;
-  }
+  for (const p of $$(".rx-tx", card)) p.classList.toggle("over", p.scrollHeight > p.clientHeight + 2);
 }
 const rxSeen = new IntersectionObserver((es) => {
   for (const e of es) if (e.isIntersecting) { rxSeen.unobserve(e.target); rxFill(e.target); }
@@ -474,18 +486,21 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-rx]");
   if (!b) return;
   if (b.dataset.rx === "go") return rxTurn(b.closest(".rx"), Number(b.dataset.d));
-  if (b.dataset.rx === "mo") {
-    const m = $(".rx-mo", b.closest(".rx")), open = m.hidden;
-    m.hidden = !open;
-    b.setAttribute("aria-expanded", open);
-    b.textContent = open ? "Hide the reel's moments" : "Show the reel's moments";
+  /* Details: the link opens and closes it; a click on what was said only opens it. */
+  if (b.dataset.rx === "det") {
+    const card = b.closest(".rx"), det = $(".rx-det", card), open = b.dataset.open ? true : det.hidden;
+    det.hidden = !open;
+    card.classList.toggle("det", open);
+    const l = $(".rx-dl", card);
+    l.textContent = open ? "Hide details" : "Details";
+    l.setAttribute("aria-expanded", open);
     return;
   }
-  if (b.dataset.rx === "more") {
-    const p = b.previousElementSibling, open = !p.classList.contains("open");
-    p.classList.toggle("open", open);
-    b.textContent = open ? "Show less" : b.dataset.label || "Show all";
-    if (!open && p.getBoundingClientRect().top < 0) p.scrollIntoView({ block: "center", behavior: RM ? "auto" : "smooth" });
+  if (b.dataset.rx === "play") {
+    const card = b.closest(".rx"), v = $(".rx-vid video", card);
+    if (!v) return;
+    if (v.paused) { v.muted = false; v.play().catch(() => {}); } else v.pause();
+    v.onplay = v.onpause = () => card.classList.toggle("playing", !v.paused);
     return;
   }
   /* A script slide opens the carousel at that slide, growing out of it in the row. */
