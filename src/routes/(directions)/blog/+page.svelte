@@ -23,9 +23,10 @@
 
 	/** Blog posts and the original pages as index rows, newest first and grouped by year. */
 	const years = $derived.by(() => {
+		const posts = (data.posts ?? []).filter((/** @type {any} */ post) => post.meta?.type === 'blog');
+		const slugs = new Set(posts.map((/** @type {any} */ post) => post.slug));
 		const entries = [
-			...(data.posts ?? [])
-				.filter((/** @type {any} */ post) => post.meta?.type === 'blog')
+			...posts
 				.map((/** @type {any} */ post) => ({
 					id: post.slug,
 					title: post.meta?.title ?? post.slug,
@@ -34,7 +35,8 @@
 					ai: Boolean(post.meta?.ai),
 					topic: topicOf(post.meta?.topic)?.id
 				})),
-			...ORIGINALS.map((work) => ({
+			// An original that also exists as a post is listed once, as the post.
+			...ORIGINALS.filter((work) => !slugs.has(work.id)).map((work) => ({
 				id: work.id,
 				title: work.title,
 				blurb: work.blurb,

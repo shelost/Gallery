@@ -31,7 +31,7 @@ published: true
   import Credits from '$lib/culture/Credits.svelte'
 </script>
 
-The next few billion customers in the world will live in the Global South. The UN expects more than half of the growth in world population between now and 2050 to come from nine countries, and most of them are in Africa and South Asia: India, Nigeria, Pakistan, Congo, Ethiopia, Tanzania, Indonesia and Egypt, plus the United States. By 2050 about one person in four will be African. These are young countries, and most of them have not yet decided whose stories they will grow up on.
+The next few billion customers in the world will live in the Global South. The UN expects more than half of the growth in world population between now and 2050 to come from just eight countries, all of them in Africa or South Asia: Congo, Egypt, Ethiopia, India, Nigeria, Pakistan, the Philippines and Tanzania. By 2050 about one person in four will be African. These are young countries, and most of them have not yet decided whose stories they will grow up on.
 
 There are a lot of ways to try to win those markets: phones, payments, logistics, energy. I want to start with culture, because that is where I'm starting, and because I think it is the deepest of them.
 
@@ -103,7 +103,7 @@ It's the one wave that did it almost entirely without conquest. Monks and mercha
 
 ## 4. Sinic
 
-For two thousand years, East Asia ran on China's stories. Korea, Japan and Vietnam each wrote in Chinese characters, sat exams on the Confucian classics, and grew up on the same epics: the *Romance of the Three Kingdoms*, *Water Margin* and *Journey to the West*. A Korean scholar, a Japanese samurai and a Vietnamese mandarin all knew Guan Yu was loyal and Cao Cao was cunning.
+For two thousand years, East Asia ran on China's stories. Korea, Japan and Vietnam each wrote in Chinese characters, studied the Confucian classics (Korea and Vietnam sat state exams on them), and grew up on the same epics: the *Romance of the Three Kingdoms*, *Water Margin* and *Journey to the West*. A Korean scholar, a Japanese samurai and a Vietnamese mandarin all knew Guan Yu was loyal and Cao Cao was cunning.
 
 This wave never left East Asia, except with the Chinese merchants who settled across Southeast Asia. But inside East Asia it was total, and it is still underneath everything. When a Japanese artist drew a boy with a monkey's tail in 1984 and called him Son Goku, every reader in Asia knew who he was meant to be.
 
@@ -123,7 +123,7 @@ So this wave sits on the Middle East and North Africa and on Southeast Asia, two
 
 From the 1600s, Europe took the world by force, and its culture came with the guns. Latin America became Spanish and Portuguese. Africa and South Asia were taught European history, European saints and European fairy tales in mission schools. And East Asia, which was never fully colonised, chose Europe anyway: Meiji Japan copied Prussian uniforms, French law and English railways, because Europe looked like the future.
 
-You can still see the premium on European-ness all over Asia. Japanese animation spent the 1970s and 80s adapting European children's novels, *Heidi*, *A Dog of Flanders*, *Les Misérables*, and drew its heroes with big round eyes and pale hair. Korean bakeries take French names. South Koreans spend more per person on luxury goods than anyone on earth, according to Morgan Stanley, and the brands they buy are mostly French and Italian. Everywhere outside Europe, European still means expensive.
+You can still see the premium on European-ness all over Asia. Japanese animation spent the 1970s and 80s adapting European children's novels, *Heidi*, *A Dog of Flanders*, *Nobody's Boy Remi*, and drew its heroes with big round eyes and pale hair. Korean bakeries take French names. South Koreans spend more per person on luxury goods than anyone on earth, according to Morgan Stanley, and the brands they buy are mostly French and Italian. Everywhere outside Europe, European still means expensive.
 
 <Heroes wave="european" />
 

@@ -1,6 +1,6 @@
 <script>
 	import { formatDate } from '$lib/utils';
-	import Tag from './Tag.svelte';
+	import AiSpark from './AiSpark.svelte';
 
 	/**
 	 * A post's header and markdown body, shared by its own page and the peek drawer.
@@ -62,7 +62,7 @@
 			<img src="/heewon9.png" alt="" width="20" height="20" />
 			<span class="author">Heewon Ahn</span>
 			{#if meta.date}<span>·</span><time datetime={meta.date}>{formatDate(meta.date)}</time>{/if}
-			{#if meta.ai}<Tag label="AI Assisted" />{/if}
+			{#if meta.ai}<AiSpark />{/if}
 		</p>
 	{/if}
 </header>

@@ -11,7 +11,7 @@
 		{ wave: 'anglo', when: '1945 to now', what: 'The American alliance. English academies on every street, Hollywood and Marvel; Avengers: Endgame sold nearly fourteen million tickets in Korea.' },
 		{ wave: 'japanese', when: '1910 to now', what: 'Colonial rule, then manga and anime: Dragon Ball, Slam Dunk, One Piece. A generation grew up reading Japanese comics in Korean.' },
 		{ wave: 'european', when: '1900 to now', what: 'Andersen and Grimm in every children’s book set, Paris Baguette on every corner, piano lessons and white weddings.' },
-		{ wave: 'judaic', when: '1784 to now', what: 'Christianity, from the first Catholic converts to the megachurches. More than a quarter of South Koreans were Christian at the last census, and Christmas is a public holiday.' },
+		{ wave: 'judaic', when: '1784 to now', what: 'Christianity, from the first Catholic converts to the megachurches. Nearly a quarter of South Koreans were Christian at the last census, and Christmas is a public holiday.' },
 		{ wave: 'dharmic', when: '372 to now', what: 'Buddhism, arriving in Goguryeo in 372. Bulguksa, Seokguram, the Pensive Bodhisattva. The Buddha’s Birthday is a public holiday too.' },
 		{ wave: 'sinic', when: 'Ancient to 1894', what: 'Chinese characters, Confucian Joseon, the state exams, and the Three Kingdoms novel. The saying goes: never argue with a man who has read it three times.' }
 	];
@@ -31,7 +31,7 @@
 		<span class="when">Before all of them</span>
 		<span class="what">Dangun, Princess Bari, the sky and mountain gods of the mudang’s songs. The oldest layer, and the one most Koreans know least.</span>
 	</div>
-	<figcaption>Korea as a core sample, layered by when each wave arrived, newest on top. Eight of the nine waves have left a stratum here; only Islam passed it by.</figcaption>
+	<figcaption>Korea as a core sample, layered by when each wave arrived, newest on top. Eight of the nine waves have left a stratum here; only Islam passed through without leaving a stratum.</figcaption>
 </figure>
 
 <style>
