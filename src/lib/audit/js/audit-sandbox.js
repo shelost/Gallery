@@ -372,8 +372,11 @@ async function assemble(q, rail, draft) {
   const fig = figs[lead];
   // Not while someone is looking along it: a pointer on it, or a finger that swiped it in the last few seconds (audit-mobile.js).
   if (fig && !rail.matches(":hover") && !(Date.now() - (+rail.dataset.touched || 0) < 5000)) {
+    // Only as far as it takes: the slides already written stay in sight beside it. (Scrolled to put it first, the
+    // rail showed that one slide and grey slots after it, as if the slides before had gone: Rana's, Dec 22.)
     const r = fig.getBoundingClientRect(), box = rail.getBoundingClientRect();
-    if (r.left < box.left || r.right > box.right) rail.scrollTo({ left: rail.scrollLeft + r.left - box.left - 8, behavior: RM ? "auto" : "smooth" });
+    const dx = r.left < box.left ? r.left - box.left - 8 : r.right > box.right ? r.right - box.right + 8 : 0;
+    if (dx) rail.scrollTo({ left: rail.scrollLeft + dx, behavior: RM ? "auto" : "smooth" });
   }
 }
 /* Jobs: every request not back yet, one line each, so a glance says what the workers are doing. */
