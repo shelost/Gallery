@@ -72,7 +72,7 @@
 .mj-step-i svg { width: 13px; height: 13px; }
 .mj-step-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink2); }
 .mj-step-t { color: var(--ink3); font-size: var(--t-cap); font-variant-numeric: tabular-nums; }
-.mj-step-d { grid-column: 2 / -1; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-cap); color: var(--ink3); }
+.mj-step-d { grid-column: 2 / -1; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-cap); color: var(--ink2); }
 .mj-step-d:empty { display: none; }
 .mj-step[data-st="now"] .mj-step-l { color: var(--acc-ink); font-weight: 550; }
 .mj-step[data-st="now"] .mj-step-i::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid rgba(91,76,255,.18); border-top-color: var(--acc); animation: mj-spin .7s linear infinite; }
