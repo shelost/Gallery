@@ -89,6 +89,9 @@ document.addEventListener("keydown", selectSide, true);
 /* Each draft's overlays, one per slide, measured once (an edited draft is a new object, so it is measured again).
    Measuring a slide takes the main thread like drawing one, so they wait their turn with the drawing. */
 const ovMade = new WeakMap();
+/* Its own turn-taking: the list's slide drawing became a queue of its own (audit-sandbox.js renderQ), and the
+   shared chain this used was removed with it, so every measure threw and Overlay drew nothing. */
+let ovChain = Promise.resolve();
 function ovOf(j, d) {
   if (!ovMade.has(d)) ovMade.set(d, (async () => {
     const layout = await layoutOf(j);
@@ -97,8 +100,8 @@ function ovOf(j, d) {
     const r = await RENDER();
     const h = Math.round(LAY_W * r.aspect(d)), out = [];
     for (let i = 0; i < d.slides.length; i++) {
-      const job = renderChain.then(idle).then(() => r.textLines(d, i, subjects));
-      renderChain = job.catch(() => {});
+      const job = ovChain.then(idle).then(() => r.textLines(d, i, subjects));
+      ovChain = job.catch(() => {});
       const { lines, subject } = await job;
       const band = subject ? [{ x: 0.03, y: subject[0], w: 0.94, h: subject[1] - subject[0], label: "SUBJECT" }] : [];
       out.push(overlaySvg({ w: LAY_W, h, lines }, band, frame));
