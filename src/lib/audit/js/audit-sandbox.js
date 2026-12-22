@@ -596,7 +596,7 @@ function jobsView() {
       <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}${seriesPick(pick)}<span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
-    <div class="mj-under"><span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
+    <div class="mj-under">${ideasHtml(pick)}<span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
     <p class="mj-sum" id="mj-count">${jobsCount()}</p>
     <div id="mj-run"${queueHold()}>${runningTable()}</div>
     <div id="mj-pending">${pendingRows(null)}</div>
@@ -607,6 +607,7 @@ function jobsView() {
 }
 function jobsAfter() {
   sandboxRowsAfter();
+  ideasFor($("#mj-h")?.value);
   ovWatch();
   queueKeep();
   // A picture seen before is shown at once on a redraw; only a first arrival fades up.

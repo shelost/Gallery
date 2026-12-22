@@ -74,6 +74,7 @@ function cpPick(h) {
   trig.setAttribute("aria-label", `Creator: ${nameOf(h)}`);
   $("#mj-ser")?.insertAdjacentHTML("afterend", seriesPick(h));
   $("#mj-ser")?.remove();
+  ideasFor(h);
   cpHide();
 }
 

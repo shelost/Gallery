@@ -378,14 +378,13 @@ function sandboxPage(h, A) {
   }
   const graded = jobs.filter((j) => state.grades?.[gradeKey(j)]?.grade);
   const avg = graded.length ? (graded.reduce((n, j) => n + state.grades[gradeKey(j)].grade, 0) / graded.length).toFixed(1) : null;
-  const ideas = (state.prompts?.[h] || []).filter((p) => !jobs.some((j) => j.prompt === p)).slice(0, 3);
   return `<section class="wide sbx">
     <form class="mj-bar" id="mj-form" autocomplete="off">
       <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should ${esc(shortName(h))} post about?" aria-label="Prompt"></textarea>
       <div class="mj-foot">${avatarImg(h)}<span class="mj-for">${esc(nameOf(h))}</span>${seriesPick(h)}<span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
-    <div class="mj-under">${ideas.map((p) => `<button type="button" class="idea" data-idea="${esc(p)}">${esc(cap1(p))}</button>`).join("")}<span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
+    <div class="mj-under">${ideasHtml(h)}<span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
     <p class="mj-sum">${plural(jobs.length, "carousel")}${avg ? ` · ${avg} average grade` : ""}</p>
     <div id="mj-pending">${pendingRows(h)}</div>
     ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}">${esc(day)}</h3>${js.map((j) => genRow(j, !seen.has(j.id))).join("")}`).join("")}
@@ -435,19 +434,35 @@ function sandboxAfter() {
   const fresh = $$(".mj-row.fresh");
   for (const r of fresh) state.seenJobs[cur.h].add(r.dataset.job);
   if (fresh.length) gsap.from(fresh, { opacity: 0, y: -14, duration: T(0.7), ease: "expo.out", stagger: T(0.06), onComplete: () => fresh.forEach((r) => r.classList.remove("fresh")) });
-  if (!state.prompts?.[cur.h]) getJson(`${cur.h}/study/prompts.json`).then((p) => {
-    if (!Array.isArray(p)) return;
-    (state.prompts ??= {})[cur.h] = p;
-    const ideas = p.filter((x) => !jobsOf(cur.h).some((j) => j.prompt === x)).slice(0, 3);
+  ideasFor(cur.h);
+}
+/* Up to three of a creator's own prompt ideas (study/prompts.json) that haven't been made yet, under the prompt:
+   on their Sandbox page, and on Create for the creator picked (the Studio's examples, from the creator's own study).
+   They arrive behind the first paint and come in under the prompt once they do, if that creator is still the one shown. */
+const ideasHtml = (h) => (state.prompts?.[h] || []).filter((p) => !jobsOf(h).some((j) => j.prompt === p)).slice(0, 3)
+  .map((p) => `<button type="button" class="idea" data-idea="${esc(p)}">${esc(cap1(p))}</button>`).join("");
+const ideasShown = () => (state.tab === "jobs" ? $("#mj-h")?.value : isCreator(state.tab) && state.view === "sandbox" ? state.tab : null);
+function ideasFor(h) {
+  if (!h) return;
+  const show = () => {
     const under = $(".mj-under");
-    if (under && ideas.length && !$(".idea", under)) under.insertAdjacentHTML("afterbegin", ideas.map((x) => `<button type="button" class="idea" data-idea="${esc(x)}">${esc(cap1(x))}</button>`).join(""));
-  });
+    if (!under || ideasShown() !== h) return;
+    for (const b of $$(".idea", under)) b.remove();
+    under.insertAdjacentHTML("afterbegin", ideasHtml(h));
+  };
+  if (state.prompts?.[h]) return show();
+  getJson(`${h}/study/prompts.json`).then((p) => {
+    if (!Array.isArray(p)) return;
+    (state.prompts ??= {})[h] = p;
+    show();
+  }, () => {});
 }
 document.addEventListener("click", (e) => {
   const idea = e.target.closest("[data-idea]");
   if (!idea) return;
   const i = $("#mj-in");
   i.value = idea.dataset.idea;
+  grow(i);
   i.focus();
 });
 document.addEventListener("submit", async (e) => {
