@@ -197,7 +197,8 @@ function sprintTop() {
   return `${spHeads(rows)}${missing}${spGoals()}${spCarousels(rows)}<details class="sp-src sp-more"><summary>More from the sprint</summary>${more}</details>`;
 }
 function sprintAfter() {
-  if (sp.doc === undefined) spLoad().then(() => state.tab === "remix" && draw(false, true));
+  /* The profiles' numbers are only on the summary tab: the carousels tab isn't drawn again for them. */
+  if (sp.doc === undefined) spLoad().then(() => state.tab === "remix" && rx.sub === "sprint" && draw(false, true));
   qrFill();
 }
 /* The send set's records (rx.rules, rx.picks, each run's checks) come in after the first draw: the parts that read

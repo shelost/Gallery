@@ -89,3 +89,11 @@
 .sp-more > summary { font-size: var(--t-body); color: var(--ink2); }
 .sp-more .sp-sec { margin-top: 32px; }
 .sp-src .sp-tw { margin: 10px 0 0; }
+
+/* The page's two tabs: the carousels to send, then the sprint's summary. */
+.sp-tabs { display: inline-flex; gap: 2px; margin: 22px 0 0; padding: 3px; border-radius: 999px; background: var(--soft); }
+.sp-tab { height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--ink2); font: inherit; font-size: var(--t-small); font-weight: 500; cursor: pointer; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, box-shadow var(--dur-1) ease; }
+.sp-tab:hover { color: var(--ink); }
+.sp-tab.on { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px rgba(20,20,40,.08); }
+.sp-tab:focus-visible { outline: none; box-shadow: var(--focus); }
+@media (prefers-reduced-motion: reduce) { .sp-tab { transition: none; } }

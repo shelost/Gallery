@@ -93,13 +93,20 @@ const pngSize = (b) => ({ png: b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e &
    record is in, and counts what's ready to send from the records once they are: the fixture's one passing remix. */
 await step('sprint', async () => {
 	await page.goto(`${base}/carousel/remix`);
+	// It opens on the carousels to send (Heewon, Dec 21); the summary is the second tab.
+	await page.waitForSelector('#view .sp-tab.on', { timeout: 20000 });
+	const tab = (await page.textContent('#view .sp-tab.on'))?.trim();
+	if (tab !== 'Carousels to send') fail('sprint', `the page opens on ${tab}`);
+	if (await page.$('#view .sp-heads')) fail('sprint', 'the summary shows on the carousels tab');
+	await page.waitForSelector('#view .sp-ready', { timeout: 20000 }).catch(() => fail('sprint', "the send set doesn't say whether there are five for each creator"));
+	await page.click('#view .sp-tab[data-sub="sprint"]');
 	await page.waitForSelector('#view .sp-heads', { timeout: 20000 });
+	if (await page.$('#view .rx-g')) fail('sprint', 'the carousels show on the summary tab');
 	if (!page.url().endsWith('/carousel/sprint-1')) fail('sprint', `the Remix page's address became ${page.url()}`);
 	if ((await page.textContent('#view h1'))?.trim() !== 'Sprint 1') fail('sprint', 'the page is not titled Sprint 1');
 	await page.waitForFunction(() => /^We have 1 carousel to send$/.test(document.querySelector('#view [data-sp="send"] .sp-big')?.textContent || ''), null, { timeout: 20000 })
 		.catch(async () => fail('sprint', `the headline reads "${await page.textContent('#view [data-sp="send"] .sp-big').catch(() => '')}"`));
 	if (!(await page.$('#view .sp-ssg .sp-goal'))) fail('sprint', 'the Super Specific Goals are missing');
-	if (!(await page.$('#view .sp-ready'))) fail('sprint', "the send set doesn't say whether there are five for each creator");
 });
 
 await step('remix', async () => {
@@ -265,18 +272,22 @@ await step('remix-failed', async () => {
 	await page.goto(`${base}/carousel/remix`);
 	await page.waitForSelector('#view .rx-g', { timeout: 20000 });
 	const set = await page.$eval('#view .rx-g', (g) => ({
-		inSlot: !!g.querySelector('.rx-sec .rx'),
+		inSlot: !!g.querySelector('.rx-sec:not(.rx-reels) .rx'),
 		heads: [...g.querySelectorAll('.rx-sh')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()).join(' / '),
 		empty: g.querySelector('.rx-empty')?.textContent || '',
 		cands: [...(g.querySelector('.rx-cands-b')?.children || [])].map((x) => x.textContent).filter(Boolean).join(' '),
 		drawn: !!g.querySelector('.rx-cands .rx'),
 	}));
 	if (set.inSlot) fail('remix-failed', 'a carousel that failed stands in a slot');
-	if (set.heads !== 'Remixes / Originals') fail('remix-failed', `the send set reads ${set.heads}`);
+	// Not ready to send, it still shows under the creator's reels, one card per reel, marked Remix, with the reel it
+	// was made from under it; with no other version, Every other version isn't there.
+	if (set.heads !== 'Remixes / Originals / More of their reels, remixed1') fail('remix-failed', `the send set reads ${set.heads}`);
 	if (!/^3 remix slots open\. No remix of .+'s is ready to send yet\./.test(set.empty)) fail('remix-failed', `the open slots read "${set.empty}"`);
-	if (set.cands !== 'Every other version 1') fail('remix-failed', `the other versions read ${set.cands}`);
-	if (!set.drawn) fail('remix-failed', 'the other versions are shut');
-	const card = `#view .rx-cands .rx.rx-c[data-job="${GEN}"]`;
+	if (set.cands || set.drawn) fail('remix-failed', `the other versions read ${set.cands}`);
+	const card = `#view .rx-reels .rx.rx-c[data-job="${GEN}"]`;
+	const from = await page.$eval(card, (c) => ({ kind: c.querySelector('.rx-h .rx-kind')?.textContent, reel: c.querySelector('.rx-from a[href]')?.getAttribute('href') })).catch(() => ({}));
+	if (from.kind !== 'Remix') fail('remix-failed', `the card is marked ${from.kind}`);
+	if (!from.reel) fail('remix-failed', "the card doesn't show the reel it was made from");
 	await page.waitForFunction((sel) => {
 		const c = document.querySelector(sel);
 		c?.scrollIntoView({ block: 'center' });
@@ -285,7 +296,7 @@ await step('remix-failed', async () => {
 	await page.waitForTimeout(500);
 	const c = await page.$eval(card, (c) => ({ visible: getComputedStyle(c).visibility === 'visible' && c.getBoundingClientRect().height > 0, said: c.querySelector('.rx-st')?.textContent.trim(), pick: c.querySelector('.rx-pick')?.className, slot: c.querySelector('.rx-slot')?.textContent }));
 	if (!c.visible) fail('remix-failed', "the candidates don't open");
-	if (c.said || !/^Remix · \w{3} \d{1,2}$/.test(c.slot || '') || c.pick !== 'rx-pick rx-pick-q') fail('remix-failed', `the candidate reads ${JSON.stringify(c)}`);
+	if (c.said || !/^Remix \w{3} \d{1,2}$/.test(c.slot || '') || c.pick !== 'rx-pick rx-pick-q') fail('remix-failed', `the candidate reads ${JSON.stringify(c)}`);
 	// Its Details: Checks has a line per failed check saying what it found; the line opens to the findings.
 	const seen = (sel) => page.$eval(card, (c, sel) => { const el = c.querySelector(sel); if (!el) return false; const b = el.getBoundingClientRect(); return getComputedStyle(el).visibility === 'visible' && b.height > 0 && !!el.offsetParent && b.bottom <= el.closest('.rx-dd-i, .rx-det-i, .rx')?.getBoundingClientRect().bottom + 1; }, sel);
 	await page.click(`${card} .rx-dl`);
