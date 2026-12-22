@@ -26,9 +26,11 @@ if (!existsSync(entry)) {
 	console.error(`No ovid engine editor at ${ovid}: set OVID_DIR to <sahasra>/packages/ovid-engine.`);
 	process.exit(1);
 }
-const out = join(repo, "audit-data/_editor");
+/* `--dev`: a build for this machine's dev server only (audit-data/_editor-dev, read first by editorBundle in dev), never uploaded. */
+const devOnly = process.argv.includes("--dev");
+const out = join(repo, devOnly ? "audit-data/_editor-dev" : "audit-data/_editor");
 mkdirSync(out, { recursive: true });
-const token = process.env.BLOB_READ_WRITE_TOKEN;
+const token = devOnly ? undefined : process.env.BLOB_READ_WRITE_TOKEN;
 
 const result = await Bun.build({
 	entrypoints: [entry],

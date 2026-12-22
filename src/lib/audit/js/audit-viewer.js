@@ -47,6 +47,7 @@ function cxShell(html) {
     el = $("#cx");
   }
   el.innerHTML = html;
+  el.classList.remove("cx-hold");
   return el;
 }
 const VW_ICON = {
@@ -98,6 +99,10 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
         // Assembly's Schedule button: hidden here, Download sits in the top bar instead.
         action: { label: "Download", icon: "download", onClick: () => cxDownload() },
         onClose: closeCx,
+        /* Stanley beside the slide. Style asks (bigger, more padding, a white box) are read and done in the
+           page, with no model; no `rewrite` is given, so a wording ask is answered that rewording comes once a
+           model is picked and the engine is deployed. The thread is kept on this device, one per carousel. */
+        chat: {},
       });
       viewerReveal(el, j);
       // Overlay is one setting for the whole page: on, every carousel opens on it.
@@ -189,13 +194,17 @@ async function slotRect(el, j) {
   }
   return null;
 }
-/* Where the editor will put the slide, before it exists: it keeps 72px above the slide for the text bar and
-   97px below, and centres it. Close enough to fly to; the copy is nudged onto the real place once it is there. */
-function slideWillBe(ratio) {
-  let h = Math.max(200, innerHeight - 72 - 97), w = h * ratio;
-  const maxW = innerWidth - 160;
-  if (w > maxW) { w = maxW; h = w / ratio; }
-  return { left: (innerWidth - w) / 2, top: 72 + (innerHeight - 72 - 97 - h) / 2, width: w, height: h };
+/* Where the editor will put the slide, before it exists, worked out as the editor's deck does it (CarouselDeck:
+   its bar's 124px above the slide, the filmstrip's band below, the slide at most 70% of the deck's width),
+   in the room the chat column (340px and the canvas's 8px margin, audit-viewer.css; gone at 960px and under)
+   leaves. The copy flies straight there, so it lands where the slide will be and nothing moves after. */
+function slideWillBe(el, ratio) {
+  const W = el.clientWidth || innerWidth, H = el.clientHeight || innerHeight, hr = 1 / ratio;
+  const left = W > 960 ? 348 : 0, deck = W - left;
+  const top = 124, bottom = 18 + Math.ceil(52 * hr) + 14;
+  const w = Math.round(Math.max(72, Math.min(Math.max(90, H - top - bottom) / hr, Math.max(280, deck - 8) * 0.7)));
+  const h = w * hr;
+  return { left: left + (deck - w) / 2, top, width: w, height: h };
 }
 /* Photo sits under the slide, so it is where the eye already is. */
 function placePhoto(el) {
@@ -213,10 +222,11 @@ function viewerIn(el, from, j) {
   gsap.fromTo(top, { opacity: 0 }, { opacity: 1, duration: T(0.2), ease: "power2.out", delay: T(0.08), clearProps: "opacity" });
   const img = from && $("img", from);
   if (RM || !inRail(from) || !img?.currentSrc) return Promise.resolve();
-  const a = from.getBoundingClientRect(), b = slideWillBe(a.width / a.height);
+  const a = from.getBoundingClientRect(), b = slideWillBe(el, a.width / a.height);
   const ghost = Object.assign(document.createElement("img"), { className: "cx-ghost", alt: "", src: img.currentSrc });
   Object.assign(ghost.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
   el.insertBefore(ghost, ed);
+  el.classList.add("cx-hold"); // the editor's slide mounts held clear under the copy (viewerReveal)
   return new Promise((landed) => {
     gsap.fromTo(ghost, { x: a.left - b.left, y: a.top - b.top, scale: a.width / b.width, transformOrigin: "0 0" }, { x: 0, y: 0, scale: 1, duration: VW_IN, ease: "power3.out", onComplete: landed, onInterrupt: landed });
   });
@@ -232,11 +242,20 @@ async function viewerReveal(el, j) {
   const photo = $(".cx-photo", el);
   if (!ghost || !b) {
     ghost?.remove();
+    el.classList.remove("cx-hold");
     gsap.fromTo(ed, { opacity: 0, scale: RM ? 1 : 0.97 }, { opacity: 1, scale: 1, duration: T(0.22), ease: "power2.out", clearProps: "transform" });
     gsap.fromTo(photo, { opacity: 0 }, { opacity: 1, duration: T(0.2), clearProps: "opacity" });
     return;
   }
-  gsap.to(ghost, { left: b.left, top: b.top, width: b.width, height: b.height, duration: 0.15, ease: "power2.out" });
+  /* The editor around the slide (its bar, the chat, the slides beside it, the filmstrip) comes in now, together,
+     while the copy holds the slide's place; the editor's own slide stays clear (.cx-hold) until it is drawn.
+     Should the copy have landed off the real place (a window resized mid-flight), it moves there, by transform. */
+  const g = ghost.getBoundingClientRect();
+  if (Math.abs(g.left - b.left) + Math.abs(g.top - b.top) + Math.abs(g.width - b.width) > 2) {
+    gsap.set(ghost, { left: b.left, top: b.top, width: b.width, height: b.height, x: g.left - b.left, y: g.top - b.top, scale: g.width / b.width, transformOrigin: "0 0" });
+    gsap.to(ghost, { x: 0, y: 0, scale: 1, duration: 0.2, ease: "power3.out" });
+  }
+  gsap.to(ed, { opacity: 1, duration: T(0.18), ease: "power2.out" });
   const t0 = performance.now();
   // Drawn: both pictures loaded, and the photo done with the editor's own fade-in (.face__photo.is-in).
   const drawn = () => {
@@ -247,19 +266,21 @@ async function viewerReveal(el, j) {
     await frame();
     if (cx.j !== j || el.classList.contains("closing")) return;
   }
-  gsap.fromTo(photo, { opacity: 0 }, { opacity: 1, duration: 0.15, clearProps: "opacity" });
-  gsap.to(ed, { opacity: 1, duration: 0.12, ease: "none", onComplete: () => ghost.remove() });
+  // The real slide fades in over the copy (the slot's own opacity transition), then the copy goes.
+  el.classList.remove("cx-hold");
+  gsap.delayedCall(0.26, () => ghost.remove());
 }
 function viewerOut(el, to, done) {
   const bg = $(".cx-bg", el), ed = $(".cx-ed", el), chrome = $$(".cx-top, .cx-photo", el), ghost = $(".cx-ghost", el);
   gsap.killTweensOf([bg, ed, ghost, ...chrome].filter(Boolean));
-  const finish = () => { ghost?.remove(); gsap.set([bg, ed, ...chrome], { clearProps: "opacity,transform" }); el.classList.remove("closing"); done(); };
+  const finish = () => { ghost?.remove(); gsap.set([bg, ed, ...chrome], { clearProps: "opacity,transform" }); el.classList.remove("closing", "cx-hold"); done(); };
   el.classList.add("closing"); // the arrows, the text bar and the photo panel step aside first
   gsap.to(chrome, { opacity: 0, duration: T(0.12), ease: "power2.out" });
   if (RM) return gsap.to([bg, ed], { opacity: 0, duration: 0.16, ease: "power2.out", onComplete: finish });
   const a = to && inRail(to) ? to.getBoundingClientRect() : null;
   // Mid-open, the flying copy is what is on screen: it turns around from where it is.
-  const mover = ghost && gsap.getProperty(ed, "opacity") < 0.5 ? ghost : ed;
+  // So it is while the editor's own slide is still held clear under it (.cx-hold).
+  const mover = ghost && (el.classList.contains("cx-hold") || gsap.getProperty(ed, "opacity") < 0.5) ? ghost : ed;
   // A view pulled down on a phone (audit-mobile.js) closes from where the finger left it: measure the slide as if unmoved.
   const ox = gsap.getProperty(ed, "x") || 0, oy = gsap.getProperty(ed, "y") || 0;
   const at = mover === ghost ? null : activeSlot(el)?.getBoundingClientRect();
@@ -353,8 +374,8 @@ document.addEventListener("click", (e) => {
     const a = va.dataset.cxa;
     if (a === "close") return closeCx();
     if (a === "download") return cxDownload();
-    // The action box's own Image tool opens its photo panel; its bar is hidden, so Photo presses it.
-    if (a === "photo") return $('#cx .deck-tools button:last-child')?.click();
+    // The editor's own Change photo (on its bar while nothing is selected) opens its photo panel.
+    if (a === "photo") return ($('#cx .rl-btn[aria-label="Change photo"]') || $('#cx .deck-tools button:last-child'))?.click();
   }
   if (!$("#cx.on")) return;
   // On the dark sheet around the slide, a click closes, as on Midjourney.

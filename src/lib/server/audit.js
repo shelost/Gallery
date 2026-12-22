@@ -556,6 +556,12 @@ export async function savePhoto(handle, id, bytes, type) {
  * audit/_editor/ (locally, the gitignored audit-data/_editor/), never in this public repo.
  */
 export async function editorBundle(name, inm) {
+	/* Dev only: a build made with `build.mjs --dev` (audit-data/_editor-dev, gitignored) is tried first, so a new
+	   editor can be seen on this machine before it goes to the store, which every site reads at once. */
+	if (dev) {
+		const local = await readFile(join(process.cwd(), 'audit-data/_editor-dev', name)).catch(() => null);
+		if (local) return { status: 200, body: local };
+	}
 	if (env.BLOB_READ_WRITE_TOKEN) {
 		const got = await get(`audit/_editor/${name}`, { access: 'private', token: env.BLOB_READ_WRITE_TOKEN, useCache: false, ...(inm ? { ifNoneMatch: inm } : {}) }).catch(() => null);
 		if (got?.statusCode === 304) return { status: 304, etag: got.blob.etag };

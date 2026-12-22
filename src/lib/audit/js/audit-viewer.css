@@ -1,7 +1,7 @@
 /* The full-screen view of a carousel with a draft (audit-viewer.js): dark and immersive, the slide alone in
-   the middle, edited in place by the ovid engine's carousel editor (audit-editor.css). The editor's action box
-   is mounted whole; everything here past the chrome hides its shell (panel, tool bar, side slides, filmstrip,
-   Schedule's button) and sets what is left on the dark sheet. */
+   the middle with the slides beside it dim and the filmstrip under it, Stanley's chat on the left, edited in
+   place by the ovid engine's carousel editor (audit-editor.css). The editor's action box is mounted whole; the
+   rules here set it on the dark sheet and hide what it has no use for (its panel, old tool row, Schedule's button). */
 :is(#cx, #sx).ed { display: none; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: #f2f2f5; }
 :is(#cx, #sx).ed.on { display: block; }
 /* A modal over the page, not a page of its own: dark glass that lets the feed show through, blurred, so the
@@ -42,30 +42,57 @@
 @media (hover: hover) and (pointer: fine) { .cx-photo:hover { background: rgba(255,255,255,.12); color: #fff; } }
 .cx-photo:not(.placed), :is(#cx, #sx).ed:has(.tb, .library-open) .cx-photo { opacity: 0; pointer-events: none; }
 
-/* The action box's shell, out of the way: its panel goes clear, its bar, strip and Schedule button go. */
+/* The action box's shell on the dark: its panel goes clear, its old tool row and Schedule's button go. */
 :is(#cx, #sx).ed .ovid-action-box, :is(#cx, #sx).ed .assembly, :is(#cx, #sx).ed .create, :is(#cx, #sx).ed .canvas, :is(#cx, #sx).ed .sheet, :is(#cx, #sx).ed .piece-stage, :is(#cx, #sx).ed .deck, :is(#cx, #sx).ed .deck-stage { background: transparent; box-shadow: none; }
-:is(#cx, #sx).ed .ovid-action-box { position: absolute; inset: 0; color-scheme: dark; } /* Ovid's app root is fixed to the window; here it fills the view. */
+:is(#cx, #sx).ed .ovid-action-box { position: absolute; inset: 0; overflow: hidden; scrollbar-gutter: auto; color-scheme: dark; } /* Ovid's app root is fixed to the window; here it fills the view, and never scrolls (its kept scrollbar gutter, 5px, moved the slide off where the opening flight lands). */
 :is(#cx, #sx).ed .ovid-action-box [data-component="assembly"].assembly { padding: 0; margin: 0; }
-:is(#cx, #sx).ed .canvas-bar, :is(#cx, #sx).ed .cz-anchor--bottom, :is(#cx, #sx).ed .canvas-foot .go { display: none; }
+:is(#cx, #sx).ed .canvas-bar, :is(#cx, #sx).ed .canvas-foot .go { display: none; }
 :is(#cx, #sx).ed .canvas-foot { position: absolute; left: 18px; bottom: 16px; padding: 0; pointer-events: none; }
 :is(#cx, #sx).ed .canvas-foot .save-tag { pointer-events: auto; }
+/* Photo under the slide gave way to the filmstrip there; the editor's bar has Change photo while nothing is selected. */
+:is(#cx, #sx).ed .cx-photo { display: none; }
 
-/* The slide on its own: the slides beside it are out of sight, and it sits on the dark like a print. */
-:is(#cx, #sx).ed .cz-track__slot { transition: opacity .2s ease, transform var(--cz-dur, .3s) var(--cz-ease, ease); }
-:is(#cx, #sx).ed .cz-track__slot:not(.is-active) { opacity: 0; }
-/* Only the slide in view takes clicks: the dark around it (where the hidden slides lie) closes the view. */
+/* Stanley's chat on the left, as in Claude Design: it starts under the top bar, and the slide has the rest. */
+:is(#cx, #sx).ed .create.is-carousel .chat {
+  flex: 0 0 340px; max-width: 340px; min-width: 0; height: 100%; box-sizing: border-box; padding: 64px 0 18px 18px;
+  --asm-ink: #f2f2f5; --asm-muted: rgba(242,242,245,.62); --asm-faint: rgba(242,242,245,.42); --asm-line: rgba(255,255,255,.1);
+  --asm-hover: rgba(255,255,255,.07); --asm-card: #26262c;
+}
+:is(#cx, #sx).ed .create.is-carousel .canvas { margin-left: 8px; }
+:is(#cx, #sx).ed .slide-chat { --sc-user: rgba(255,255,255,.1); }
+:is(#cx, #sx).ed .slide-chat .sc-send { color: #141418; }
+/* A narrow window keeps the slide whole: the chat steps aside where Assembly would stack it over the slide. */
+@media (max-width: 960px) {
+  :is(#cx, #sx).ed .create.is-carousel .chat { display: none; }
+  :is(#cx, #sx).ed .create.is-carousel .canvas { margin-left: 0; }
+}
+
+/* The slides beside the open one stay in view, dim and a little smaller (the editor sets them back); a click on
+   one, or on its thumbnail under the slide, turns to it. */
+:is(#cx, #sx).ed .cz-track__slot { transition: opacity .24s cubic-bezier(.23, 1, .32, 1), transform var(--cz-dur, .3s) var(--cz-ease, ease); }
+:is(#cx, #sx).ed .cz-track__slot:not(.is-active) { opacity: .36; }
+@media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .cz-track__slot:not(.is-active):hover { opacity: .6; } }
+/* The dark between and around the slides still closes the view: the track lets clicks through, the slides take them. */
 :is(#cx, #sx).ed .cz-track { pointer-events: none; }
-:is(#cx, #sx).ed .cz-track__slot.is-active { pointer-events: auto; }
-:is(#cx, #sx).ed .cz.is-peek .cz-track__slot.is-active { border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.25), 0 50px 120px -30px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.08); }
+:is(#cx, #sx).ed .cz-track__slot { pointer-events: auto; }
+:is(#cx, #sx).ed .cz.is-peek .cz-track__slot { border-radius: 8px; }
+:is(#cx, #sx).ed .cz.is-peek .cz-track__slot.is-active { box-shadow: 0 2px 8px rgba(0,0,0,.25), 0 50px 120px -30px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.08); }
 
-/* The arrows, as on Midjourney: quiet glass just outside the slide's edges. */
-:is(#cx, #sx).ed .deck button.cz-nav { opacity: 1; width: 40px; height: 40px; background: rgba(255,255,255,.07); color: rgba(242,242,245,.8); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-:is(#cx, #sx).ed .deck button.cz-nav--prev { left: -64px; }
-:is(#cx, #sx).ed .deck button.cz-nav--next { right: -64px; }
-@media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .deck button.cz-nav:hover { background: rgba(255,255,255,.14); color: #fff; } }
+/* The filmstrip under the slide, on the dark: the open slide ringed in white, the rest a little dim. */
+:is(#cx, #sx).ed .deck-stage .cz-glass--strip.is-plain .strip__thumb { background: rgba(255,255,255,.08); opacity: .6; transition: opacity .15s ease, box-shadow .15s ease; }
+:is(#cx, #sx).ed .deck-stage .cz-glass--strip.is-plain .strip__thumb.is-active { opacity: 1; box-shadow: 0 0 0 2px #f2f2f5; }
+@media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .deck-stage .cz-glass--strip.is-plain .strip__thumb:hover { opacity: .9; } }
+:is(#cx, #sx).ed .deck-stage .cz-glass--strip.is-plain .strip__add { color: rgba(242,242,245,.72); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
 
-/* Closing: the arrows, the text bar, the size slider and the photo panel step aside before the slide flies home. */
-:is(#cx, #sx).ed.closing :is(.cz-nav, .tb, .cz-size, .photo-dock, .cz-count, .canvas-foot) { opacity: 0 !important; transition: opacity .1s ease !important; }
+/* The arrows: quiet glass over the dim slides at the edges. */
+:is(#cx, #sx).ed .deck button.cz-nav { opacity: 1; width: 40px; height: 40px; background: rgba(28,28,34,.72); color: rgba(242,242,245,.86); box-shadow: 0 0 0 1px rgba(255,255,255,.08); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+@media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .deck button.cz-nav:hover { background: rgba(44,44,52,.9); color: #fff; } }
+
+/* Opening: the editor's own slide is held clear while the flown copy stands in for it, then fades in over it. */
+:is(#cx, #sx).ed.cx-hold .cz-track__slot.is-active { opacity: 0; }
+
+/* Closing: everything around the slide (arrows, bar, chat, side slides, filmstrip) steps aside before it flies home. */
+:is(#cx, #sx).ed.closing :is(.cz-nav, .tb, .rail, .chat, .cz-anchor--bottom, .cz-track__slot:not(.is-active), .cz-size, .photo-dock, .cz-count, .canvas-foot) { opacity: 0 !important; transition: opacity .1s ease !important; }
 
 @media (prefers-reduced-motion: reduce) {
   :is(#cx, #sx).ed .cz-track__slot { transition: opacity .2s ease; }
