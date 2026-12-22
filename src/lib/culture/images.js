@@ -1,4 +1,4 @@
-/** Hero images, saved from Wikimedia Commons into static/blog/culture/; `page` links back to Commons for the licence and author in the credits. */
+/** Hero images, saved into static/blog/culture/. Most are freely licensed from Wikimedia Commons; the modern characters, posters and covers are non-free images from English Wikipedia, used under fair use. `page` links to each file's page for the licence and author in the credits. */
 export const IMAGES = {
 	"abraham": {
 		"src": "/blog/culture/abraham.jpg",
@@ -35,20 +35,6 @@ export const IMAGES = {
 		"artist": "Rembrandt",
 		"file": "Rembrandt_Harmensz._van_Rijn_079.jpg"
 	},
-	"david": {
-		"src": "/blog/culture/david.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:King_David,_the_King_of_Israel.jpg",
-		"license": "Public domain",
-		"artist": "Gerard van Honthorst",
-		"file": "King_David,_the_King_of_Israel.jpg"
-	},
-	"solomon": {
-		"src": "/blog/culture/solomon.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Simeon_Solomon,_King_Solomon,_1872_or_1874,_NGA_76152_(cropped).jpg",
-		"license": "CC0",
-		"artist": "Simeon Solomon",
-		"file": "Simeon_Solomon,_King_Solomon,_1872_or_1874,_NGA_76152_(cropped).jpg"
-	},
 	"mary": {
 		"src": "/blog/culture/mary.jpg",
 		"page": "https://commons.wikimedia.org/wiki/File:Raphael_-_The_Sistine_Madonna_-_Google_Art_Project.jpg",
@@ -62,6 +48,20 @@ export const IMAGES = {
 		"license": "Public domain",
 		"artist": "Leonardo da Vinci",
 		"file": "Leonardo_da_Vinci_-_Saint_John_the_Baptist_C2RMF_retouched.jpg"
+	},
+	"david": {
+		"src": "/blog/culture/david.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:King_David,_the_King_of_Israel.jpg",
+		"license": "Public domain",
+		"artist": "Gerard van Honthorst",
+		"file": "King_David,_the_King_of_Israel.jpg"
+	},
+	"solomon": {
+		"src": "/blog/culture/solomon.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Simeon_Solomon,_King_Solomon,_1872_or_1874,_NGA_76152_(cropped).jpg",
+		"license": "CC0",
+		"artist": "Simeon Solomon",
+		"file": "Simeon_Solomon,_King_Solomon,_1872_or_1874,_NGA_76152_(cropped).jpg"
 	},
 	"zeus": {
 		"src": "/blog/culture/zeus.jpg",
@@ -154,6 +154,90 @@ export const IMAGES = {
 		"artist": "Domenico Fetti",
 		"file": "Domenico-Fetti_Archimedes_1620.jpg"
 	},
+	"buddha": {
+		"src": "/blog/culture/buddha.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Buddha_in_Sarnath_Museum_(Dhammajak_Mutra).jpg",
+		"license": "CC BY-SA 3.0",
+		"artist": "พระมหาเทวประภาส วชิรญาณเมธี (ผู้ถ่าย-ปล่อยสัญญาอนุญาตภาพให้นำไปใช้ได้เพื่อการศึก",
+		"file": "Buddha_in_Sarnath_Museum_(Dhammajak_Mutra).jpg"
+	},
+	"guanyin": {
+		"src": "/blog/culture/guanyin.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Kuan-yan_bodhisattva,_Northern_Sung_dynasty,_China,_c._1025,_wood,_Honolulu_Academy_of_Arts.jpg",
+		"license": "Public domain",
+		"artist": "Haa900",
+		"file": "Kuan-yan_bodhisattva,_Northern_Sung_dynasty,_China,_c._1025,_wood,_Honolulu_Academy_of_Arts.jpg"
+	},
+	"maitreya": {
+		"src": "/blog/culture/maitreya.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Pensive_Bodhisattva_01.jpg",
+		"license": "KOGL Type 1",
+		"artist": "국립중앙박물관(National Museum of Korea)",
+		"file": "Pensive_Bodhisattva_01.jpg"
+	},
+	"ganesha": {
+		"src": "/blog/culture/ganesha.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Ganesha_Basohli_miniature_circa_1730_Dubost_p73.jpg",
+		"license": "Public domain",
+		"artist": "anonymous",
+		"file": "Ganesha_Basohli_miniature_circa_1730_Dubost_p73.jpg"
+	},
+	"krishna": {
+		"src": "/blog/culture/krishna.png",
+		"page": "https://commons.wikimedia.org/wiki/File:Krishna_Holds_Up_Mount_Govardhan_(MET_70694)_cropped.png",
+		"license": "CC0",
+		"artist": "Miskin",
+		"file": "Krishna_Holds_Up_Mount_Govardhan_(MET_70694)_cropped.png"
+	},
+	"garuda": {
+		"src": "/blog/culture/garuda.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Garuda_by_Hyougushi_in_Delhi.jpg",
+		"license": "CC BY-SA 2.0",
+		"artist": "Hyougushi / Hideyuki KAMON from National Museum in Delhi, India",
+		"file": "Garuda_by_Hyougushi_in_Delhi.jpg"
+	},
+	"rama": {
+		"src": "/blog/culture/rama.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Rama_in_Adhyatma_Ramayana.jpg",
+		"license": "CC0",
+		"artist": "Gita Press Gorakhpur",
+		"file": "Rama_in_Adhyatma_Ramayana.jpg"
+	},
+	"hanuman": {
+		"src": "/blog/culture/hanuman.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:%E0%B8%88%E0%B8%B4%E0%B8%95%E0%B8%A3%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1%E0%B8%A3%E0%B8%B2%E0%B8%A1%E0%B9%80%E0%B8%81%E0%B8%B5%E0%B8%A2%E0%B8%A3%E0%B8%95%E0%B8%B4%E0%B9%8C%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B9%81%E0%B8%81%E0%B9%89%E0%B8%A7_%E0%B8%95%E0%B8%AD%E0%B8%99%E0%B8%AB%E0%B8%99%E0%B8%B8%E0%B8%A1%E0%B8%B2%E0%B8%99%E0%B8%AD%E0%B8%B2%E0%B8%AA%E0%B8%B2%E0%B8%AD%E0%B8%A1%E0%B8%9E%E0%B8%A5%E0%B8%B1%E0%B8%9A%E0%B8%9E%E0%B8%A5%E0%B8%B2%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%A3%E0%B8%B2%E0%B8%A1.jpg",
+		"license": "CC BY-SA 4.0",
+		"artist": "Mastertongapollo",
+		"file": "จิตรกรรมรามเกียรติ์วัดพระแก้ว_ตอนหนุมานอาสาอมพลับพลาพระราม.jpg"
+	},
+	"arjuna": {
+		"src": "/blog/culture/arjuna.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Arjuna_statue.JPG",
+		"license": "CC BY 3.0",
+		"artist": "Ilussion",
+		"file": "Arjuna_statue.JPG"
+	},
+	"ashoka": {
+		"src": "/blog/culture/ashoka.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Sarnath_capital.jpg",
+		"license": "CC BY-SA 4.0",
+		"artist": "Chrisi1964",
+		"file": "Sarnath_capital.jpg"
+	},
+	"xuanzang": {
+		"src": "/blog/culture/xuanzang.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Xuanzang_w.jpg",
+		"license": "Public domain",
+		"artist": "Unknown artist",
+		"file": "Xuanzang_w.jpg"
+	},
+	"bodhidharma": {
+		"src": "/blog/culture/bodhidharma.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:BodhidharmaYoshitoshi1887.jpg",
+		"license": "Public domain",
+		"artist": "Yoshitoshi",
+		"file": "BodhidharmaYoshitoshi1887.jpg"
+	},
 	"yao": {
 		"src": "/blog/culture/yao.jpg",
 		"page": "https://commons.wikimedia.org/wiki/File:EmperorYao.jpg",
@@ -168,12 +252,19 @@ export const IMAGES = {
 		"artist": "Unknown Chinese artist",
 		"file": "Portraits_of_Famous_Men_-_Emperor_Shun.jpg"
 	},
-	"confucius": {
-		"src": "/blog/culture/confucius.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Confucius_Tang_Dynasty.jpg",
+	"shuihu": {
+		"src": "/blog/culture/shuihu.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Utagawa-kuniyoshi-108-heroes-of-the-suikoden-kumonryu-shishin-japanese-woodblock-print-ukiyo-e-2128406.jpg",
 		"license": "Public domain",
-		"artist": "Wu Daozi, 685-758, Tang Dynasty.",
-		"file": "Confucius_Tang_Dynasty.jpg"
+		"artist": "Utagawa Kuniyoshi",
+		"file": "Utagawa-kuniyoshi-108-heroes-of-the-suikoden-kumonryu-shishin-japanese-woodblock-print-ukiyo-e-2128406.jpg"
+	},
+	"wukong": {
+		"src": "/blog/culture/wukong.png",
+		"page": "https://commons.wikimedia.org/wiki/File:Xiyou.PNG",
+		"license": "Public domain",
+		"artist": "Anonymous",
+		"file": "Xiyou.PNG"
 	},
 	"qin": {
 		"src": "/blog/culture/qin.jpg",
@@ -217,19 +308,12 @@ export const IMAGES = {
 		"artist": "Unknown artist",
 		"file": "明人绘_《诸葛亮像》（南薰殿本）.jpg"
 	},
-	"shuihu": {
-		"src": "/blog/culture/shuihu.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Utagawa-kuniyoshi-108-heroes-of-the-suikoden-kumonryu-shishin-japanese-woodblock-print-ukiyo-e-2128406.jpg",
+	"confucius": {
+		"src": "/blog/culture/confucius.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Confucius_Tang_Dynasty.jpg",
 		"license": "Public domain",
-		"artist": "Utagawa Kuniyoshi",
-		"file": "Utagawa-kuniyoshi-108-heroes-of-the-suikoden-kumonryu-shishin-japanese-woodblock-print-ukiyo-e-2128406.jpg"
-	},
-	"wukong": {
-		"src": "/blog/culture/wukong.png",
-		"page": "https://commons.wikimedia.org/wiki/File:Xiyou.PNG",
-		"license": "Public domain",
-		"artist": "Anonymous",
-		"file": "Xiyou.PNG"
+		"artist": "Wu Daozi, 685-758, Tang Dynasty.",
+		"file": "Confucius_Tang_Dynasty.jpg"
 	},
 	"muhammad": {
 		"src": "/blog/culture/muhammad.jpg",
@@ -364,12 +448,12 @@ export const IMAGES = {
 		"artist": "Otto Kubel",
 		"file": "Cendrillon.jpg"
 	},
-	"andersen": {
-		"src": "/blog/culture/andersen.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:HCA_by_Thora_Hallager_1869_crop.jpg",
+	"littlemermaid": {
+		"src": "/blog/culture/littlemermaid.jpg",
+		"page": "https://commons.wikimedia.org/wiki/File:Edmund_Dulac_-_The_Mermaid_-_The_Prince.jpg",
 		"license": "Public domain",
-		"artist": "Thora Hallager",
-		"file": "HCA_by_Thora_Hallager_1869_crop.jpg"
+		"artist": "Edmund Dulac",
+		"file": "Edmund_Dulac_-_The_Mermaid_-_The_Prince.jpg"
 	},
 	"joan": {
 		"src": "/blog/culture/joan.jpg",
@@ -441,12 +525,12 @@ export const IMAGES = {
 		"artist": "Unknown artist – Comet Photo AG (Zürich)",
 		"file": "Sean_Connery_as_James_Bond_at_Switzerland_1964_(two_thirds_crop).jpg"
 	},
-	"tolkien": {
-		"src": "/blog/culture/tolkien.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:J._R._R._Tolkien,_ca._1925.jpg",
-		"license": "Public domain",
-		"artist": "Unknown photo studio commissioned by Tolkien's students 1925/6 (private communic",
-		"file": "J._R._R._Tolkien,_ca._1925.jpg"
+	"lotr": {
+		"src": "/blog/culture/lotr.gif",
+		"page": "https://en.wikipedia.org/wiki/File:First_Single_Volume_Edition_of_The_Lord_of_the_Rings.gif",
+		"license": "Fair use",
+		"artist": "Pauline Baynes / Allen & Unwin",
+		"file": "First_Single_Volume_Edition_of_The_Lord_of_the_Rings.gif"
 	},
 	"potter": {
 		"src": "/blog/culture/potter.png",
@@ -490,19 +574,19 @@ export const IMAGES = {
 		"artist": "Original: The Walt Disney Company, Suzy Rice Vector: Weweje",
 		"file": "Star_wars2.svg"
 	},
-	"stanlee": {
-		"src": "/blog/culture/stanlee.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Hualian_10312015_084_(cropped).jpg",
-		"license": "CC BY-SA 4.0",
-		"artist": "Xiaorenliu565623",
-		"file": "Hualian_10312015_084_(cropped).jpg"
+	"avengers": {
+		"src": "/blog/culture/avengers.jpg",
+		"page": "https://en.wikipedia.org/wiki/File:Avengers_(Marvel_Comics)_vol_3_num_38.jpg",
+		"license": "Fair use",
+		"artist": "Marvel Comics",
+		"file": "Avengers_(Marvel_Comics)_vol_3_num_38.jpg"
 	},
-	"tezuka": {
-		"src": "/blog/culture/tezuka.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Osamu_Tezuka_1951_Scan10008-2.JPG",
-		"license": "Public domain",
-		"artist": "Unknown artist",
-		"file": "Osamu_Tezuka_1951_Scan10008-2.JPG"
+	"astroboy": {
+		"src": "/blog/culture/astroboy.png",
+		"page": "https://en.wikipedia.org/wiki/File:Astro_Boy_anime_version.png",
+		"license": "Fair use",
+		"artist": "Osamu Tezuka",
+		"file": "Astro_Boy_anime_version.png"
 	},
 	"doraemon": {
 		"src": "/blog/culture/doraemon.jpg",
@@ -512,32 +596,32 @@ export const IMAGES = {
 		"file": "Doraemon_at_National_Museum_of_Singapore..jpg"
 	},
 	"goku": {
-		"src": "/blog/culture/goku.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Son_Goku_cosplay.jpg",
-		"license": "CC BY-SA 4.0",
-		"artist": "Saray Vargas 1312",
-		"file": "Son_Goku_cosplay.jpg"
+		"src": "/blog/culture/goku.png",
+		"page": "https://en.wikipedia.org/wiki/File:GokumangaToriyama.png",
+		"license": "Fair use",
+		"artist": "Shueisha; Akira Toriyama",
+		"file": "GokumangaToriyama.png"
 	},
-	"takeuchi": {
-		"src": "/blog/culture/takeuchi.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Naoko_Takeuchi_San_Diego_Comic-Con_1998-08-14.jpg",
-		"license": "CC BY-SA 4.0",
-		"artist": "Christopher Fritz",
-		"file": "Naoko_Takeuchi_San_Diego_Comic-Con_1998-08-14.jpg"
+	"sailormoon": {
+		"src": "/blog/culture/sailormoon.jpg",
+		"page": "https://en.wikipedia.org/wiki/File:Sailor_Moon_01.jpg",
+		"license": "Fair use",
+		"artist": "Naoko Takeuchi / Toei Animation",
+		"file": "Sailor_Moon_01.jpg"
 	},
 	"onepiece": {
 		"src": "/blog/culture/onepiece.png",
-		"page": "https://commons.wikimedia.org/wiki/File:2025-09-15_Protest_in_Dili_3.png",
-		"license": "CC BY 3.0",
-		"artist": "GMN TV",
-		"file": "2025-09-15_Protest_in_Dili_3.png"
+		"page": "https://en.wikipedia.org/wiki/File:Straw_Hat_Pirates%27_Jolly_Roger_(based_on_the_original_from_the_series).svg",
+		"license": "Fair use",
+		"artist": "Eiichiro Oda/Shueisha, Toei Animation",
+		"file": "Straw_Hat_Pirates'_Jolly_Roger_(based_on_the_original_from_the_series).svg"
 	},
 	"naruto": {
-		"src": "/blog/culture/naruto.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Naruto_forehead_cover-2.JPG",
-		"license": "Public domain",
-		"artist": "original image: Afnecors derivative work: deerstop",
-		"file": "Naruto_forehead_cover-2.JPG"
+		"src": "/blog/culture/naruto.png",
+		"page": "https://en.wikipedia.org/wiki/File:NarutoUzumaki.png",
+		"license": "Fair use",
+		"artist": "Masashi Kishimoto",
+		"file": "NarutoUzumaki.png"
 	},
 	"godzilla": {
 		"src": "/blog/culture/godzilla.jpg",
@@ -546,26 +630,26 @@ export const IMAGES = {
 		"artist": "Toho Company Ltd. (東宝株式会社)",
 		"file": "Gojira_1954_Japanese_poster.jpg"
 	},
-	"kurosawa": {
-		"src": "/blog/culture/kurosawa.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Akirakurosawa-onthesetof7samurai-1953-page88.jpg",
-		"license": "Public domain",
-		"artist": "映画の友 (Eiga no tomo)",
-		"file": "Akirakurosawa-onthesetof7samurai-1953-page88.jpg"
+	"sevensamurai": {
+		"src": "/blog/culture/sevensamurai.png",
+		"page": "https://en.wikipedia.org/wiki/File:Seven_Samurai_Poster.png",
+		"license": "Fair use",
+		"artist": "Toho",
+		"file": "Seven_Samurai_Poster.png"
 	},
-	"miyazaki": {
-		"src": "/blog/culture/miyazaki.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:HayaoMiyazakiCCJuly09.jpg",
-		"license": "CC BY 2.0",
-		"artist": "Natasha Baucas at https://www.flickr.com/photos/sdnatasha/",
-		"file": "HayaoMiyazakiCCJuly09.jpg"
+	"spiritedaway": {
+		"src": "/blog/culture/spiritedaway.png",
+		"page": "https://en.wikipedia.org/wiki/File:Spirited_Away_Japanese_poster.png",
+		"license": "Fair use",
+		"artist": "Studio Ghibli",
+		"file": "Spirited_Away_Japanese_poster.png"
 	},
-	"miyamoto": {
-		"src": "/blog/culture/miyamoto.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Shigeru_Miyamoto_20230526.jpg",
-		"license": "CC BY 4.0",
-		"artist": "文部科学省",
-		"file": "Shigeru_Miyamoto_20230526.jpg"
+	"mario": {
+		"src": "/blog/culture/mario.png",
+		"page": "https://en.wikipedia.org/wiki/File:Mario_by_Shigehisa_Nakaue.png",
+		"license": "Fair use",
+		"artist": "Shigehisa Nakaue (artist) / Nintendo (owner)",
+		"file": "Mario_by_Shigehisa_Nakaue.png"
 	},
 	"pokemon": {
 		"src": "/blog/culture/pokemon.jpg",
@@ -575,11 +659,11 @@ export const IMAGES = {
 		"file": "Big_Pikachu_figure_at_Königsbau_Stuttgart_(2022-12-31)_1.jpg"
 	},
 	"kitty": {
-		"src": "/blog/culture/kitty.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Hello_Kitty_in_Sanrio_Puroland.jpg",
-		"license": "CC BY-SA 3.0",
-		"artist": "Matryokeshi",
-		"file": "Hello_Kitty_in_Sanrio_Puroland.jpg"
+		"src": "/blog/culture/kitty.png",
+		"page": "https://en.wikipedia.org/wiki/File:Hello_kitty_character_portrait.png",
+		"license": "Fair use",
+		"artist": "Sanrio",
+		"file": "Hello_kitty_character_portrait.png"
 	},
 	"psy": {
 		"src": "/blog/culture/psy.jpg",
@@ -604,121 +688,37 @@ export const IMAGES = {
 	},
 	"wintersonata": {
 		"src": "/blog/culture/wintersonata.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Winter_Sonata_Nami_Island.jpg",
-		"license": "CC BY 3.0",
-		"artist": "Penmerahpenbiru",
-		"file": "Winter_Sonata_Nami_Island.jpg"
+		"page": "https://en.wikipedia.org/wiki/File:Winter_Sonata_(TV_series).jpg",
+		"license": "Fair use",
+		"artist": "KBS",
+		"file": "Winter_Sonata_(TV_series).jpg"
 	},
 	"janggeum": {
 		"src": "/blog/culture/janggeum.png",
-		"page": "https://commons.wikimedia.org/wiki/File:Lee_Young-ae_in_December_2025.png",
-		"license": "CC BY 4.0",
-		"artist": "TV10",
-		"file": "Lee_Young-ae_in_December_2025.png"
+		"page": "https://en.wikipedia.org/wiki/File:Dae_Jang_Geum_endtitle.png",
+		"license": "Fair use",
+		"artist": "MBC",
+		"file": "Dae_Jang_Geum_endtitle.png"
 	},
-	"bong": {
-		"src": "/blog/culture/bong.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Bong_Joon_Ho_at_Busan_Film_Festival,_smaller_(cropped).jpg",
-		"license": "CC BY-SA 4.0",
-		"artist": "Jay Dixit",
-		"file": "Bong_Joon_Ho_at_Busan_Film_Festival,_smaller_(cropped).jpg"
+	"parasite": {
+		"src": "/blog/culture/parasite.png",
+		"page": "https://en.wikipedia.org/wiki/File:Parasite_(2019_film).png",
+		"license": "Fair use",
+		"artist": "CJ Entertainment",
+		"file": "Parasite_(2019_film).png"
 	},
 	"squidgame": {
-		"src": "/blog/culture/squidgame.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Promotional_event_for_%E3%82%A4%E3%82%AB%E3%82%B2%E3%83%BC%E3%83%A0_(Squid_Game)_in_Shibuya.jpg",
-		"license": "CC0",
-		"artist": "Syced",
-		"file": "Promotional_event_for_イカゲーム_(Squid_Game)_in_Shibuya.jpg"
+		"src": "/blog/culture/squidgame.png",
+		"page": "https://en.wikipedia.org/wiki/File:Squid_Game_season_1_poster.png",
+		"license": "Fair use",
+		"artist": "Netflix",
+		"file": "Squid_Game_season_1_poster.png"
 	},
-	"faker": {
-		"src": "/blog/culture/faker.png",
-		"page": "https://commons.wikimedia.org/wiki/File:T1_Faker_Lee_Sang-Hyeok_in_a_2026_Interview.png",
-		"license": "CC BY 4.0",
-		"artist": "Marie Claire",
-		"file": "T1_Faker_Lee_Sang-Hyeok_in_a_2026_Interview.png"
-	},
-	"buddha": {
-		"src": "/blog/culture/buddha.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Buddha_in_Sarnath_Museum_(Dhammajak_Mutra).jpg",
-		"license": "CC BY-SA 3.0",
-		"artist": "พระมหาเทวประภาส วชิรญาณเมธี (ผู้ถ่าย-ปล่อยสัญญาอนุญาตภาพให้นำไปใช้ได้เพื่อการศึก",
-		"file": "Buddha_in_Sarnath_Museum_(Dhammajak_Mutra).jpg"
-	},
-	"guanyin": {
-		"src": "/blog/culture/guanyin.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Kuan-yan_bodhisattva,_Northern_Sung_dynasty,_China,_c._1025,_wood,_Honolulu_Academy_of_Arts.jpg",
-		"license": "Public domain",
-		"artist": "Haa900",
-		"file": "Kuan-yan_bodhisattva,_Northern_Sung_dynasty,_China,_c._1025,_wood,_Honolulu_Academy_of_Arts.jpg"
-	},
-	"maitreya": {
-		"src": "/blog/culture/maitreya.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Pensive_Bodhisattva_01.jpg",
-		"license": "KOGL Type 1",
-		"artist": "국립중앙박물관(National Museum of Korea)",
-		"file": "Pensive_Bodhisattva_01.jpg"
-	},
-	"ganesha": {
-		"src": "/blog/culture/ganesha.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Ganesha_Basohli_miniature_circa_1730_Dubost_p73.jpg",
-		"license": "Public domain",
-		"artist": "anonymous",
-		"file": "Ganesha_Basohli_miniature_circa_1730_Dubost_p73.jpg"
-	},
-	"krishna": {
-		"src": "/blog/culture/krishna.png",
-		"page": "https://commons.wikimedia.org/wiki/File:Krishna_Holds_Up_Mount_Govardhan_(MET_70694)_cropped.png",
-		"license": "CC0",
-		"artist": "Miskin",
-		"file": "Krishna_Holds_Up_Mount_Govardhan_(MET_70694)_cropped.png"
-	},
-	"garuda": {
-		"src": "/blog/culture/garuda.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Garuda_by_Hyougushi_in_Delhi.jpg",
-		"license": "CC BY-SA 2.0",
-		"artist": "Hyougushi / Hideyuki KAMON from National Museum in Delhi, India",
-		"file": "Garuda_by_Hyougushi_in_Delhi.jpg"
-	},
-	"rama": {
-		"src": "/blog/culture/rama.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Rama_in_Adhyatma_Ramayana.jpg",
-		"license": "CC0",
-		"artist": "Gita Press Gorakhpur",
-		"file": "Rama_in_Adhyatma_Ramayana.jpg"
-	},
-	"hanuman": {
-		"src": "/blog/culture/hanuman.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:%E0%B8%88%E0%B8%B4%E0%B8%95%E0%B8%A3%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1%E0%B8%A3%E0%B8%B2%E0%B8%A1%E0%B9%80%E0%B8%81%E0%B8%B5%E0%B8%A2%E0%B8%A3%E0%B8%95%E0%B8%B4%E0%B9%8C%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B9%81%E0%B8%81%E0%B9%89%E0%B8%A7_%E0%B8%95%E0%B8%AD%E0%B8%99%E0%B8%AB%E0%B8%99%E0%B8%B8%E0%B8%A1%E0%B8%B2%E0%B8%99%E0%B8%AD%E0%B8%B2%E0%B8%AA%E0%B8%B2%E0%B8%AD%E0%B8%A1%E0%B8%9E%E0%B8%A5%E0%B8%B1%E0%B8%9A%E0%B8%9E%E0%B8%A5%E0%B8%B2%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%A3%E0%B8%B2%E0%B8%A1.jpg",
-		"license": "CC BY-SA 4.0",
-		"artist": "Mastertongapollo",
-		"file": "จิตรกรรมรามเกียรติ์วัดพระแก้ว_ตอนหนุมานอาสาอมพลับพลาพระราม.jpg"
-	},
-	"arjuna": {
-		"src": "/blog/culture/arjuna.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Arjuna_statue.JPG",
-		"license": "CC BY 3.0",
-		"artist": "Ilussion",
-		"file": "Arjuna_statue.JPG"
-	},
-	"ashoka": {
-		"src": "/blog/culture/ashoka.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Sarnath_capital.jpg",
-		"license": "CC BY-SA 4.0",
-		"artist": "Chrisi1964",
-		"file": "Sarnath_capital.jpg"
-	},
-	"xuanzang": {
-		"src": "/blog/culture/xuanzang.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:Xuanzang_w.jpg",
-		"license": "Public domain",
-		"artist": "Unknown artist",
-		"file": "Xuanzang_w.jpg"
-	},
-	"bodhidharma": {
-		"src": "/blog/culture/bodhidharma.jpg",
-		"page": "https://commons.wikimedia.org/wiki/File:BodhidharmaYoshitoshi1887.jpg",
-		"license": "Public domain",
-		"artist": "Yoshitoshi",
-		"file": "BodhidharmaYoshitoshi1887.jpg"
+	"kpdh": {
+		"src": "/blog/culture/kpdh.jpg",
+		"page": "https://en.wikipedia.org/wiki/File:KPDHposter.jpeg",
+		"license": "Fair use",
+		"artist": "Sony Pictures Animation / Netflix",
+		"file": "KPDHposter.jpeg"
 	}
 };

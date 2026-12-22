@@ -1,6 +1,7 @@
 ---
 series: Global South
 type: blog
+topic: culture
 title: Whoever Writes the Heroes
 subtitle: Capturing the Global South, part one. Culture.
 description: Nine times in history one civilization's stories became everyone's. The ninth is happening now, and it has no myth.
@@ -151,7 +152,7 @@ The ninth wave is the one happening now. It began with television dramas sold ch
 
 <Heroes wave="korean" />
 
-But look at what kind of heroes those are. They are singers, actors, shows and one gamer. Not one of them is a god, a prophet or a hero of legend.
+But look at what kind of heroes those are. They are singers, actors and shows. Not one of them is a god, a prophet or a hero of legend.
 
 I've left modern China out for now. TikTok, Chinese games and Chinese web novels are spreading fast, and they may be a tenth wave. It's too early to say.
 

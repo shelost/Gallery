@@ -1,6 +1,7 @@
 ---
 series: History
 type: blog
+topic: tech
 title: The Markings Abstraction & Reasoning Corpus
 description: Article
 blurb: "A more high-resolution dataset for AI reasoning evals, based on ARC"

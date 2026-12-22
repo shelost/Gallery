@@ -24,6 +24,8 @@ import { MONTHS } from './today.js';
  *   pages?: string[],
  *   art?: string,
  *   tag?: string,
+ *   ai?: boolean,
+ *   topic?: import('./topics.js').TopicId,
  *   demo?: string,
  *   date?: string
  * }} Work
@@ -191,6 +193,7 @@ export const WORKS = [
 	},
 	{
 		id: 'mythology',
+		topic: 'writing',
 		section: 'writing',
 		kind: 'Essay',
 		title: 'A Mythology for Samhan',
@@ -205,6 +208,7 @@ export const WORKS = [
 	},
 	{
 		id: 'chatbots',
+		topic: 'tech',
 		section: 'writing',
 		kind: 'Essay',
 		title: 'I Hate AI Chatbots',
@@ -302,6 +306,7 @@ export const WORKS = [
 	},
 	{
 		id: 'xi',
+		topic: 'world',
 		section: 'writing',
 		kind: 'Essay',
 		title: 'Xi Jinping, the Chinese Bismarck',
@@ -316,6 +321,7 @@ export const WORKS = [
 	},
 	{
 		id: 'europe',
+		topic: 'world',
 		section: 'writing',
 		kind: 'Essay',
 		title: 'Is Europe Falling Like the Qing Dynasty?',

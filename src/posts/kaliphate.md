@@ -1,6 +1,7 @@
 ---
 series: History
 type: blog
+topic: writing
 title: Koryo
 subtitle: An atlas
 description: A speculative fiction on a globe. Korea and America race for the top of the world.

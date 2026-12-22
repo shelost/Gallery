@@ -1,6 +1,7 @@
 ---
 series: History
 type: blog
+topic: history
 title: The World
 subtitle: All of recorded history, on a globe
 description: Who held what in every year from 3400 BC to 2024, on a globe and a flat map you can scrub through. And one fictional future, Koryo.

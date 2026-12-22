@@ -1,6 +1,7 @@
 ---
 series: History
 type: blog
+topic: history
 title: The Civilization Timeline
 description: Research Project
 blurb: "I spent 3+ weeks charting the history of human civilization, by region / country."

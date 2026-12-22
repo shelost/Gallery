@@ -1,6 +1,7 @@
 ---
 series: Samhan
 type: blog
+topic: writing
 title: A Mythology for Samhan
 subtitle: The ages of King for All, from the first Gȧap to now
 description: The eras of the Bonpuri Cycle, and the gods who walk through each one

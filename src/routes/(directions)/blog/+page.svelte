@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import WorkGroup from '$lib/directions/WorkGroup.svelte';
 	import { worksIn } from '$lib/directions/content.js';
+	import { topicOf } from '$lib/directions/topics.js';
 
 	/** @typedef {import('$lib/directions/content.js').Work} Work */
 
@@ -30,20 +31,22 @@
 					title: post.meta?.title ?? post.slug,
 					blurb: post.meta?.blurb ?? '',
 					date: parse(post.meta?.date),
-					tag: post.meta?.ai ? 'AI Assisted' : undefined
+					ai: Boolean(post.meta?.ai),
+					topic: topicOf(post.meta?.topic)?.id
 				})),
 			...ORIGINALS.map((work) => ({
 				id: work.id,
 				title: work.title,
 				blurb: work.blurb,
 				date: parse(work.date),
-				tag: undefined
+				ai: false,
+				topic: work.topic
 			}))
 		].sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
 
 		/** @type {{ id: string, numeral: string, label: string, works: Work[] }[]} */
 		const groups = [];
-		for (const { id, title, blurb, date, tag } of entries) {
+		for (const { id, title, blurb, date, ai, topic } of entries) {
 			const year = date ? String(date.getUTCFullYear()) : 'Undated';
 			/** @type {Work} */
 			const work = {
@@ -58,7 +61,8 @@
 				media: null,
 				medium: '',
 				credit: '',
-				tag
+				ai,
+				topic
 			};
 			let group = groups.find((entry) => entry.id === year);
 			if (!group) groups.push((group = { id: year, numeral: '', label: year, works: [] }));

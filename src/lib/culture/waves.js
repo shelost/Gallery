@@ -158,7 +158,7 @@ export const WAVES = [
 		heroes: [
 			{ name: 'Don Quixote', native: 'Don Quijote', kind: 'hero', img: 'quixote', line: 'The first modern novel’s mad knight. Japan’s biggest discount chain is named after him.' },
 			{ name: 'Cinderella', native: 'Cendrillon', kind: 'hero', img: 'cinderella', line: 'Perrault’s 1697 version, glass slipper and all. Half of all television romance is her story.' },
-			{ name: 'The Little Mermaid', native: 'Andersen, 1837', kind: 'hero', img: 'andersen', line: 'Andersen’s mermaid and ugly duckling: the fairy tales in every school reader.' },
+			{ name: 'The Little Mermaid', native: 'Andersen, 1837', kind: 'hero', img: 'littlemermaid', line: 'Andersen’s mermaid and ugly duckling: the fairy tales in every school reader.' },
 			{ name: 'Joan of Arc', native: 'Jeanne d’Arc', kind: 'historical', img: 'joan', line: 'The girl in armour who saved France. Now a stock heroine of Japanese games and anime.' },
 			{ name: 'Marie Antoinette', native: 'Versailles', kind: 'historical', img: 'antoinette', line: 'The doomed queen. A 1972 manga about her court, The Rose of Versailles, made Versailles a Japanese dream.' },
 			{ name: 'Napoleon', native: 'Bonaparte', kind: 'historical', img: 'napoleon', line: 'The self-made emperor. His civil code became the model for law from Latin America to Egypt to Japan.' },
@@ -182,14 +182,14 @@ export const WAVES = [
 			{ name: 'Sherlock Holmes', native: '1887', kind: 'hero', img: 'sherlock', line: 'The detective as scientist. Japan’s Detective Conan is named after his author.' },
 			{ name: 'Superman', native: '1938 · DC', kind: 'hero', img: 'superman', line: 'The first superhero: a god from a dead planet, raised on a Kansas farm.' },
 			{ name: 'James Bond', native: '1953', kind: 'hero', img: 'bond', line: 'Britain as the best-dressed man in the room, twenty-five films and counting.' },
-			{ name: 'The Lord of the Rings', native: 'Tolkien, 1954', kind: 'hero', img: 'tolkien', line: 'Tolkien set out to give England a mythology, and gave one to everyone.' },
+			{ name: 'The Lord of the Rings', native: 'Tolkien, 1954', kind: 'hero', img: 'lotr', line: 'Tolkien set out to give England a mythology, and gave one to everyone.' },
 			{ name: 'Harry Potter', native: '1997', kind: 'hero', img: 'potter', line: 'More than 500 million copies. The best-selling book series ever written.' },
 			{ name: 'Shakespeare', native: '1564–1616', kind: 'thinker', img: 'shakespeare', line: 'Taught in schools on every continent the Empire touched. Romeo and Juliet is everyone’s love story.' },
 			{ name: 'Elvis Presley', native: '1956', kind: 'music', img: 'elvis', line: 'Rock and roll, and the template for every pop idol since.' },
 			{ name: 'The Beatles', native: '1963', kind: 'music', img: 'beatles', line: 'Four boys from Liverpool, the first band the whole world screamed at.' },
 			{ name: 'Mickey Mouse', native: '1928 · Disney', kind: 'screen', img: 'mickey', line: 'Disney’s mouse, the first global brand that was a face.' },
 			{ name: 'Star Wars', native: '1977', kind: 'screen', img: 'starwars', line: 'A myth built on purpose, from Joseph Campbell’s hero’s journey.' },
-			{ name: 'The Avengers', native: 'Stan Lee · Marvel', kind: 'screen', img: 'stanlee', line: 'A pantheon for the 21st century. Endgame was briefly the highest-grossing film ever made.' }
+			{ name: 'The Avengers', native: 'Stan Lee · Marvel', kind: 'screen', img: 'avengers', line: 'A pantheon for the 21st century. Endgame was briefly the highest-grossing film ever made.' }
 		]
 	},
 	{
@@ -203,16 +203,16 @@ export const WAVES = [
 		color: '#c8423f',
 		reach: 'East and Southeast Asia first, then Latin America, the Middle East and everywhere with a television',
 		heroes: [
-			{ name: 'Astro Boy', native: 'Tezuka, 1952', kind: 'hero', img: 'tezuka', line: 'Osamu Tezuka’s robot boy. Tezuka borrowed Disney’s big eyes and invented the look of anime.' },
+			{ name: 'Astro Boy', native: 'Tezuka, 1952', kind: 'hero', img: 'astroboy', line: 'Osamu Tezuka’s robot boy. Tezuka borrowed Disney’s big eyes and invented the look of anime.' },
 			{ name: 'Doraemon', native: '1969', kind: 'hero', img: 'doraemon', pos: '8% 70%', line: 'The robot cat from the future, loved from Vietnam to Indonesia. Japan made him its first anime ambassador.' },
 			{ name: 'Son Goku', native: '1984 · Dragon Ball', kind: 'hero', img: 'goku', line: 'Sun Wukong, reborn. In 2018 cities across Latin America screened his final fight in their public squares.' },
-			{ name: 'Sailor Moon', native: 'Takeuchi, 1991', kind: 'hero', img: 'takeuchi', line: 'Naoko Takeuchi’s magical girls, the first anime heroines a generation of girls abroad grew up on.' },
-			{ name: 'One Piece', native: '1997', kind: 'hero', img: 'onepiece', pos: '86% 50%', line: 'More than 500 million copies. In 2025 its straw-hat flag flew over protests from Jakarta and Kathmandu to Dili, pictured.' },
+			{ name: 'Sailor Moon', native: 'Takeuchi, 1991', kind: 'hero', img: 'sailormoon', line: 'Naoko Takeuchi’s magical girls, the first anime heroines a generation of girls abroad grew up on.' },
+			{ name: 'One Piece', native: '1997', kind: 'hero', img: 'onepiece', line: 'More than 500 million copies. In 2025 its straw-hat flag flew over protests from Jakarta and Kathmandu to Dili.' },
 			{ name: 'Naruto', native: '1999', kind: 'hero', img: 'naruto', line: 'The orphan ninja who wants to be seen. A generation everywhere learned what a ninja is from him.' },
 			{ name: 'Godzilla', native: '1954', kind: 'screen', img: 'godzilla', line: 'The monster born of the bomb, and still Japan’s best-known export to Hollywood.' },
-			{ name: 'Seven Samurai', native: 'Kurosawa, 1954', kind: 'screen', img: 'kurosawa', line: 'Remade as The Magnificent Seven. Star Wars borrowed from Kurosawa too.' },
-			{ name: 'Spirited Away', native: 'Miyazaki, 2001', kind: 'screen', img: 'miyazaki', line: 'A bathhouse for Shinto gods. The rare anime built from Japan’s own myths, and it won the Oscar.' },
-			{ name: 'Super Mario', native: 'Miyamoto, 1985', kind: 'games', img: 'miyamoto', line: 'Shigeru Miyamoto’s plumber, the face of video games for forty years.' },
+			{ name: 'Seven Samurai', native: 'Kurosawa, 1954', kind: 'screen', img: 'sevensamurai', line: 'Remade as The Magnificent Seven. Star Wars borrowed from Kurosawa too.' },
+			{ name: 'Spirited Away', native: 'Miyazaki, 2001', kind: 'screen', img: 'spiritedaway', line: 'A bathhouse for Shinto gods. The rare anime built from Japan’s own myths, and it won the Oscar.' },
+			{ name: 'Super Mario', native: 'Miyamoto, 1985', kind: 'games', img: 'mario', line: 'Shigeru Miyamoto’s plumber, the face of video games for forty years.' },
 			{ name: 'Pokémon', native: '1996', kind: 'games', img: 'pokemon', line: 'The highest-grossing media franchise in the world.' },
 			{ name: 'Hello Kitty', native: '1974 · Sanrio', kind: 'brand', img: 'kitty', line: 'A cat with no mouth, on everything. Cuteness as an export industry.' }
 		]
@@ -233,10 +233,9 @@ export const WAVES = [
 			{ name: 'Blackpink', native: '2016', kind: 'music', img: 'blackpink', line: 'For years the most-subscribed music act on YouTube.' },
 			{ name: 'Winter Sonata', native: '2002', kind: 'screen', img: 'wintersonata', line: 'The drama that started the wave in Japan. Fans still come to Nami Island to stand where the couple stood.' },
 			{ name: 'Jewel in the Palace', native: 'Dae Jang Geum, 2003', kind: 'screen', img: 'janggeum', line: 'A palace cook who becomes the king’s physician. It drew enormous audiences in Iran and across the Middle East.' },
-			{ name: 'Parasite', native: 'Bong Joon Ho, 2019', kind: 'screen', img: 'bong', line: 'The first film not in English to win the Oscar for Best Picture.' },
+			{ name: 'Parasite', native: 'Bong Joon Ho, 2019', kind: 'screen', img: 'parasite', line: 'The first film not in English to win the Oscar for Best Picture.' },
 			{ name: 'Squid Game', native: '2021', kind: 'screen', img: 'squidgame', line: 'Netflix’s most-watched series ever. A Korean drama about debt, understood everywhere there is debt.' },
-			{ name: 'KPop Demon Hunters', native: '2025', kind: 'screen', glyph: '🐯', line: 'Korean shamans, grim reapers and a folk-art tiger, made by an American studio. Netflix’s most-watched film ever.' },
-			{ name: 'Faker', native: 'Lee Sang-hyeok', kind: 'games', img: 'faker', line: 'The most famous esports player in the world, with more League of Legends world titles than anyone.' }
+			{ name: 'KPop Demon Hunters', native: '2025', kind: 'screen', img: 'kpdh', line: 'Korean shamans, grim reapers and a folk-art tiger, made by an American studio. Netflix’s most-watched film ever.' }
 		]
 	}
 ];

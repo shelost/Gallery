@@ -1,6 +1,7 @@
 ---
 series: Essay
 type: blog
+topic: design
 title: The Aesthetics Age
 description: Or, how vibes are everything now
 blurb: Or, how vibes are everything now
