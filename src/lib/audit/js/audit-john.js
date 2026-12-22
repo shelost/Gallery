@@ -20,6 +20,7 @@ const PEOPLE = {
   "sugar.sparrow": { name: "Jess Lawson", bio: "Sugar Sparrow, UK home baker who coaches other bakers" },
   bakingforbusiness: { name: "Amanda Schonberg", bio: "Baking for Business, bakery business mentor" },
   ranastudies_: { name: "Rana Zaky", bio: "UC Berkeley student, study motivation, building @youlearn.ai" },
+  "ashley.elle.co": { name: "Ashley Mayfield", bio: "money, friendship and rebuilding after 30" },
   "parth_jairam.exe": { name: "Parth Jairam" },
   akingforall: { name: "King for All 삼한왕검", bio: "Heewon's Korean mythology, Character of the Day posts from the story's own paintings" },
   trainwithcharan: { name: "Charan Singh", bio: "fitness coach and content creator on Stan, Hyrox and running" },

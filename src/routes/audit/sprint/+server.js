@@ -8,6 +8,8 @@ import { allowed, freshJson } from '$lib/server/audit.js';
  * posts from their other platforms and Stanley Brain the voice now also reads. Before is the voice.json in the
  * copy of the profile taken just before the rebuild (`<handle>/_backup/<stamp>/`, in the cloud's storage); now
  * is the live <handle>/voice.json. Only counts leave here, never a word of theirs.
+ *
+ * A creator first profiled in this sprint (FRESH) had nothing before: their before is zero, marked `fresh`.
  */
 const BEFORE = {
 	jayhoovy: 'jayhoovy/_backup/2026-12-21T05-16-25Z/voice.json',
@@ -15,6 +17,8 @@ const BEFORE = {
 	'sugar.sparrow': 'sugar.sparrow/_backup/20261221T064627Z/voice.json',
 	ranastudies_: 'ranastudies_/_backup/20261221T074534Z/voice.json'
 };
+const FRESH = ['ashley.elle.co'];
+const NOTHING = { sample: { at: null, carousels: 0, slides: 0, words: 0, level: null }, elsewhere: { posts: 0, words: 0, by: {} } };
 const NO_STORE = { 'cache-control': 'private, no-cache', 'x-robots-tag': 'noindex, nofollow' };
 
 const n = (x) => (Number.isFinite(x) ? x : null);
@@ -45,9 +49,9 @@ async function read(path, forever) {
 export async function GET({ cookies }) {
 	if (!allowed(cookies)) return new Response('Not found', { status: 404 });
 	const creators = await Promise.all(
-		Object.entries(BEFORE).map(async ([handle, path]) => {
-			const [was, now] = await Promise.all([read(path, true), read(`${handle}/voice.json`, false)]);
-			return { handle, before: was?.sample ?? null, now: now?.sample ?? null, beforeElsewhere: was?.elsewhere ?? null, elsewhere: now?.elsewhere ?? null };
+		[...Object.entries(BEFORE), ...FRESH.map((handle) => [handle, null])].map(async ([handle, path]) => {
+			const [was, now] = await Promise.all([path ? read(path, true) : NOTHING, read(`${handle}/voice.json`, false)]);
+			return { handle, ...(path ? {} : { fresh: true }), before: was?.sample ?? null, now: now?.sample ?? null, beforeElsewhere: was?.elsewhere ?? null, elsewhere: now?.elsewhere ?? null };
 		})
 	);
 	return json({ creators }, { headers: NO_STORE });
