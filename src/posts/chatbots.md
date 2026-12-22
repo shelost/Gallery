@@ -1,6 +1,7 @@
 ---
 series: Essay
 type: blog
+topic: tech
 title: I Hate AI Chatbots
 subtitle: The Future of UI in the AI Era
 description: Why the next interface for AI should be something you can see

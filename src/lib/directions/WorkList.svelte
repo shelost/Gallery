@@ -6,6 +6,9 @@
 <script>
 	import Media from './Media.svelte';
 	import Tag from './Tag.svelte';
+	import AiSpark from './AiSpark.svelte';
+	import TopicTag from './TopicTag.svelte';
+	import { topicOf } from './topics.js';
 	import { linkProps } from './links.js';
 
 	/**
@@ -56,7 +59,7 @@
 					onfocus={(event) => enter(work, event.currentTarget)}
 					onblur={leave}
 				>
-					<span class="title">{work.title}{#if work.tag}&nbsp;<Tag label={work.tag} />{/if}</span>
+					<span class="title">{work.title}{#if work.ai}&nbsp;<AiSpark />{/if}{#if topicOf(work.topic)}&nbsp;<TopicTag topic={topicOf(work.topic)} />{/if}{#if work.tag}&nbsp;<Tag label={work.tag} />{/if}</span>
 					<span class="note">{work.blurb}</span>
 					<span class="meta">{work.year || work.kicker}</span>
 				</a>

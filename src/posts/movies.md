@@ -1,6 +1,7 @@
 ---
 series: History
 type: blog
+topic: culture
 title: My Favorite Movies
 description: Article
 blurb: "A running list of the movies I keep coming back to"

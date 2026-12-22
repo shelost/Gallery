@@ -1,6 +1,7 @@
 ---
 series: History
 type: blog
+topic: tech
 title: The AI Palace Economy
 description: Article
 blurb: "The Intelligence Revolution and its Potential Implications as a Universal Liquidity Provider for the Digital Economy"

@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import WorkGroup from '$lib/directions/WorkGroup.svelte';
 	import { worksIn } from '$lib/directions/content.js';
+	import { topicOf } from '$lib/directions/topics.js';
 
 	/** @typedef {import('$lib/directions/content.js').Work} Work */
 
@@ -22,28 +23,32 @@
 
 	/** Blog posts and the original pages as index rows, newest first and grouped by year. */
 	const years = $derived.by(() => {
+		const posts = (data.posts ?? []).filter((/** @type {any} */ post) => post.meta?.type === 'blog');
+		const slugs = new Set(posts.map((/** @type {any} */ post) => post.slug));
 		const entries = [
-			...(data.posts ?? [])
-				.filter((/** @type {any} */ post) => post.meta?.type === 'blog')
+			...posts
 				.map((/** @type {any} */ post) => ({
 					id: post.slug,
 					title: post.meta?.title ?? post.slug,
 					blurb: post.meta?.blurb ?? '',
 					date: parse(post.meta?.date),
-					tag: post.meta?.ai ? 'AI Assisted' : undefined
+					ai: Boolean(post.meta?.ai),
+					topic: topicOf(post.meta?.topic)?.id
 				})),
-			...ORIGINALS.map((work) => ({
+			// An original that also exists as a post is listed once, as the post.
+			...ORIGINALS.filter((work) => !slugs.has(work.id)).map((work) => ({
 				id: work.id,
 				title: work.title,
 				blurb: work.blurb,
 				date: parse(work.date),
-				tag: undefined
+				ai: false,
+				topic: work.topic
 			}))
 		].sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
 
 		/** @type {{ id: string, numeral: string, label: string, works: Work[] }[]} */
 		const groups = [];
-		for (const { id, title, blurb, date, tag } of entries) {
+		for (const { id, title, blurb, date, ai, topic } of entries) {
 			const year = date ? String(date.getUTCFullYear()) : 'Undated';
 			/** @type {Work} */
 			const work = {
@@ -58,7 +63,8 @@
 				media: null,
 				medium: '',
 				credit: '',
-				tag
+				ai,
+				topic
 			};
 			let group = groups.find((entry) => entry.id === year);
 			if (!group) groups.push((group = { id: year, numeral: '', label: year, works: [] }));

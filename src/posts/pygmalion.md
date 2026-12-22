@@ -1,6 +1,7 @@
 ---
 series: Essay
 type: blog
+topic: tech
 title: A Visual Interface for Thought
 description: An essay on iconic programming and the future of AI interfaces
 blurb: "Revisiting David Canfield Smith's 1975 Pygmalion thesis to imagine what comes after chat."
