@@ -429,7 +429,9 @@ function rxFrom(j) {
 function rxFromStill(card, j) {
   const box = $(".rx-from-still", card);
   if (!box || box.firstElementChild) return;
-  const still = rx.mo[rxMoKey(j)]?.list[0]?.src || `${j.handle}/examples/${rxCode(j.remix.url)}_01.jpg`;
+  /* Its first moment; a reel with none keeps just the line. */
+  const still = rx.mo[rxMoKey(j)]?.list[0]?.src;
+  if (!still) return box.remove();
   box.innerHTML = `<img class="rx-still" src="${esc(src(still))}?w=400" alt="" decoding="async">`;
 }
 const RX_SLOTS = { remix: 3, original: 2 };

@@ -272,7 +272,7 @@ await step('remix-failed', async () => {
 	await page.goto(`${base}/carousel/remix`);
 	await page.waitForSelector('#view .rx-g', { timeout: 20000 });
 	const set = await page.$eval('#view .rx-g', (g) => ({
-		inSlot: !!g.querySelector('.rx-sec .rx'),
+		inSlot: !!g.querySelector('.rx-sec:not(.rx-reels) .rx'),
 		heads: [...g.querySelectorAll('.rx-sh')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()).join(' / '),
 		empty: g.querySelector('.rx-empty')?.textContent || '',
 		cands: [...(g.querySelector('.rx-cands-b')?.children || [])].map((x) => x.textContent).filter(Boolean).join(' '),
