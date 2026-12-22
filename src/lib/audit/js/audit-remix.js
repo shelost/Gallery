@@ -421,6 +421,17 @@ function rxReel(j) {
   return `<div class="rx-bento"><div class="rx-reel"><div class="rx-vid"></div><p class="rx-m">${meta}</p></div><div class="rx-said">${rxSaid(j)}</div></div>`;
 }
 
+/* Under a remix in a slot or in "More of their reels, remixed": the creator's own reel it was remade from, a still of it (put in once its
+   moments are in, rxFill) with its plays, its day and a link to it. The reel itself plays in Details. */
+function rxFrom(j) {
+  return `<div class="rx-from"><a class="rx-from-still" href="${esc(j.remix.url)}" target="_blank" rel="noopener noreferrer" aria-label="Their reel on Instagram"></a><p class="rx-from-t"><b>Their reel</b><span>${rxReelMeta(j)}</span><a href="${esc(j.remix.url)}" target="_blank" rel="noopener noreferrer">Open reel ↗</a></p></div>`;
+}
+function rxFromStill(card, j) {
+  const box = $(".rx-from-still", card);
+  if (!box || box.firstElementChild) return;
+  const still = rx.mo[rxMoKey(j)]?.list[0]?.src || `${j.handle}/examples/${rxCode(j.remix.url)}_01.jpg`;
+  box.innerHTML = `<img class="rx-still" src="${esc(src(still))}?w=400" alt="" decoding="async">`;
+}
 const RX_SLOTS = { remix: 3, original: 2 };
 const RX_KIND = { remix: ["Remix", "remixes", "remix"], original: ["Original", "originals", "original"] };
 const rxKind = (j) => (j.remix ? "remix" : "original");
@@ -435,7 +446,9 @@ function rxCard(j, o = {}) {
   const slides = Array.from({ length: n }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"><span class="n">${i + 1}</span></figure>`).join("");
   const title = rxKey(j) in drafts ? esc(cover || cap1(j.remix ? rx.src[rxKey(j)]?.caption?.split("\n")[0] || "" : j.prompt?.split("\n")[0] || "") || "Carousel") : "";
   const made = madeAt(j) ? new Date(madeAt(j)).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
-  const label = inSlot ? `${RX_KIND[kind][0]} ${o.slot + 1}` : `${RX_KIND[kind][0]}${made ? ` · ${made}` : ""}`;
+  /* What it is, in a word anyone can read at a glance (a remix is never taken for one of their own posts), then its
+     place in the slots or the day it was made. */
+  const label = `<span class="rx-kind rx-k-${kind}">${RX_KIND[kind][0]}</span>${inSlot ? ` ${o.slot + 1}` : made ? ` ${made}` : ""}`;
   const can = rx.picks !== null;
   const act = !can ? ""
     : o.how === "picked" ? `<button type="button" class="rx-ln" data-rx="unpick" data-kind="${kind}" data-i="${o.slot}">Unpick</button>`
@@ -446,7 +459,7 @@ function rxCard(j, o = {}) {
   const rate = rxRating(j);
   const rating = `<span class="rx-rate" role="group" aria-label="Rating">${[1, 2, 3].map((n) => `<button type="button" data-rx="rate" data-n="${n}" aria-pressed="${rate === n}"${rate === n ? ' class="on"' : ""}>${n}</button>`).join("")}</span>`;
   /* What the card was drawn from, so drawing a creator again keeps a card that hasn't changed as it is (filled). */
-  const sig = esc(`${o.slot ?? ""}${o.how || ""}${o.free ? "f" : ""}${can ? "" : "n"}r${rate}|${rxQ(j) === undefined ? "?" : rxQ(j) === null ? "-" : rxOk(j) ? "+" : rxQ(j).passed ? "o" : "x"}`);
+  const sig = esc(`${o.slot ?? ""}${o.how || ""}${o.free ? "f" : ""}${o.reel ? "R" : ""}${can ? "" : "n"}r${rate}|${rxQ(j) === undefined ? "?" : rxQ(j) === null ? "-" : rxOk(j) ? "+" : rxQ(j).passed ? "o" : "x"}`);
   return `<article class="mj-row rx${inSlot ? "" : " rx-c"}${open ? " det" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-reel="${esc(code)}" data-s="${sig}">
     <div class="rx-carw">
       <div class="mj-s rail rx-car" data-act="open" aria-label="The carousel">${slides}</div>
@@ -457,6 +470,7 @@ function rxCard(j, o = {}) {
     <header class="rx-h"><div class="rx-ti"><span class="rx-slot">${label}</span><h3 class="rx-t">${title}</h3></div>
       <p class="rx-st">${rxState(j)}</p>${o.how === "suggested" ? `<span class="rx-sug" title="Not picked yet">Suggested</span>` : o.how === "picked" ? `<span class="rx-sug rx-mine">Picked</span>` : ""}<p class="rx-cnt">${rxCount(j)}</p><span class="rx-live">${rxLiveMark(code)}</span>
       <span class="rx-acts">${rating}${act}<button type="button" class="rx-zip" data-rx="zip" style="--p: 0%">${RX_DL}<span>Download</span></button><button type="button" class="rx-ln rx-dl" data-rx="det" aria-expanded="${open}">${open ? "Hide details" : "Details"}</button></span></header>
+    ${j.remix && (inSlot || o.reel) ? rxFrom(j) : ""}
     <div class="rx-det"><div class="rx-det-i"><div class="rx-stack">
       ${j.remix ? rxDd("reel", "The reel", rxReelMeta(j), rxReel(j)) : rxDd("ask", "What it was asked", "", j.prompt ? `<p class="rx-sub">${esc(cap1(j.prompt))}</p>` : "")}
       ${rxDd("checks", "Checks", rxChecksMeta(j), rxChecks(j))}
@@ -523,7 +537,12 @@ function rxSet(h) {
   /* Every other carousel of theirs, each version of each reel too (one already in a slot included), so an earlier
      one can be judged against the newest: remixes by their reel's plays, a reel's versions newest first, then the
      originals newest first. A reel kept off the page stays off. */
-  const others = rxReels().filter((j) => j.handle === h && !rxHidden(j) && !inSlots.has(rxKey(j)))
+  /* Their reels, as the Remix page listed them before it became Sprint 1: one card per reel (its newest carousel
+     that passed, else its newest; rxPick leaves out a reel kept off the page), the ones that passed first, then by
+     plays. A reel already in a slot shows there instead. */
+  out.reels = pools.remix.filter((j) => !reelsIn.has(j.remix.url));
+  const inReels = new Set(out.reels.map(rxKey));
+  const others = rxReels().filter((j) => j.handle === h && !rxHidden(j) && !inSlots.has(rxKey(j)) && !inReels.has(rxKey(j)))
     .sort((a, b) => rxPlays(b) - rxPlays(a) || String(a.remix.url).localeCompare(String(b.remix.url)) || madeAt(b) - madeAt(a));
   /* Rated 3 first, then 2, then 1, then the unrated, each in the order above. */
   out.cands = [...others, ...out.original.pool.filter((j) => !inSlots.has(rxKey(j)))]
@@ -538,7 +557,7 @@ const rxPassing = (slots) => slots.filter((x) => x && rxOk(x.j)).length;
 function rxGroupSig(h) {
   const set = rxSet(h), q = (j) => { const r = rxQ(j); return r === undefined ? "?" : r === null ? "-" : rxOk(j) ? "+" : r.passed ? "o" : "x"; };
   const slot = (x) => (x ? `${rxKey(x.j)}${x.how[0]}${q(x.j)}` : "_");
-  return [...set.remix.slots.map(slot), ...set.original.slots.map(slot), "|", ...set.cands.map((j) => `${rxKey(j)}${q(j)}${rxRating(j)}`), rx.cands[h] ? "o" : "", rx.candsAll[h] ? "a" : "", rx.pickErr[h] || "", rx.picks === null ? "n" : ""].join(" ");
+  return [...set.remix.slots.map(slot), ...set.original.slots.map(slot), "|", ...set.reels.map((j) => `${rxKey(j)}${q(j)}${rxRating(j)}`), "|", ...set.cands.map((j) => `${rxKey(j)}${q(j)}${rxRating(j)}`), rx.cands[h] ? "o" : "", rx.candsAll[h] ? "a" : "", rx.pickErr[h] || "", rx.picks === null ? "n" : ""].join(" ");
 }
 
 /* Open slots, run together into one quiet box that says why they're open and where the rest are. */
@@ -572,8 +591,9 @@ const RX_CANDS = 8;
 function rxCands(h, set) {
   const list = set.cands, ok = list.filter(rxOk).length;
   if (!list.length) return "";
-  /* Open unless shut by hand: the other versions are there to be judged, not tucked away (Heewon, Dec 21). */
-  const open = rx.cands[h] !== false;
+  /* Shut until opened: each reel's chosen carousel is above (Their reels, remixed), and drawing every version of
+     every reel at once (some six hundred cards) froze the page (Dec 21). Opening it draws them, ratings and all. */
+  const open = rx.cands[h] === true;
   const body = open ? rxCandsBody(h, set) : "";
   return `<section class="rx-cands${open ? " open" : ""}"><button type="button" class="rx-cands-b" data-rx="cands" aria-expanded="${open}"><span class="rx-dd-l">Every other version</span><span class="rx-dd-m">${list.length}</span>${RX_CHEV_D}</button><div class="rx-cands-p"><div class="rx-cands-i">${body}</div></div></section>`;
 }
@@ -602,7 +622,14 @@ function rxGroup(h) {
   const err = rx.pickErr[h] ? `<p class="rx-down" role="alert">${esc(rx.pickErr[h])}</p>` : "";
   return `<div class="rx-g" data-who="${esc(h)}"${rx.who && rx.who !== h ? " hidden" : ""}>
     <h2 class="rx-gh" data-toc data-toc-title="${esc(nameOf(h))}"><a href="${esc(pathOf(h))}">${avatarImg(h)}<span>${esc(nameOf(h))}</span></a></h2>${err}
-    ${rxSection(h, "remix", set)}${rxSection(h, "original", set)}${rxCands(h, set)}</div>`;
+    ${rxSection(h, "remix", set)}${rxSection(h, "original", set)}${rxReelsSec(h, set)}${rxCands(h, set)}</div>`;
+}
+/* The rest of their reels that were remade (the slots hold the first three), one card each: the carousel, marked
+   Remix, and the reel it was made from under it. */
+function rxReelsSec(h, set) {
+  if (!set.reels.length) return "";
+  const free = set.remix.free;
+  return `<section class="rx-sec rx-reels"><h3 class="rx-sh">More of their reels, remixed<span>${set.reels.length}</span></h3>${set.reels.map((j) => rxCard(j, { free, reel: true })).join("")}</section>`;
 }
 /* One creator's part drawn again in place (a pick, a refresh that changed it). A card drawn from the same things
    as before is kept as it is, filled; a new one fills from what's already loaded. Skipped when nothing that
@@ -627,6 +654,8 @@ function rxPaint(h, force) {
 /* The page drawn again for new records: only the creators whose part changed, or the whole page when there's no
    part to change yet or the creators themselves changed. */
 function rxRedraw() {
+  /* On the summary tab only its live numbers change. */
+  if (rx.sub === "sprint") return sprintRefresh();
   const drawn = $$("#view .rx-g").map((g) => g.dataset.who).join();
   if (!drawn || drawn !== rxCreators().join()) return draw(false, true);
   for (const h of rxCreators()) rxPaint(h);
@@ -645,8 +674,19 @@ const rxCreators = () => {
 function remixView() {
   const names = Object.keys(SP_LAYOUT).map(spFirst);
   const top = `<div class="rx-top sp-top"><h1>Sprint 1</h1><p class="sub">${esc(names.slice(0, -1).join(", "))} and ${esc(names.at(-1))}.</p></div>`;
-  return `<section class="wide rx-page sp">${top}${sprintTop()}${sendSetView()}</section>`;
+  /* Two tabs (Heewon, Dec 21): the carousels to send, per creator, first; the sprint's summary apart. */
+  const sub = rx.sub === "sprint" ? "sprint" : "send";
+  const tab = (k, label) => `<button type="button" role="tab" class="sp-tab${sub === k ? " on" : ""}" data-sp="sub" data-sub="${k}" aria-selected="${sub === k}">${label}</button>`;
+  const tabs = `<div class="sp-tabs" role="tablist" aria-label="Sprint 1">${tab("send", "Carousels to send")}${tab("sprint", "Sprint 1 summary")}</div>`;
+  return `<section class="wide rx-page sp">${top}${tabs}${sub === "sprint" ? sprintTop() : sendSetView()}</section>`;
 }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest('[data-sp="sub"]');
+  if (!b || rx.sub === b.dataset.sub) return;
+  rx.sub = b.dataset.sub;
+  draw(false, true);
+  scrollTo({ top: 0 });
+});
 function sendSetView() {
   const all = rxReels();
   const down = rxBoardDown() ? `<p class="rx-down" role="status">New runs are paused while the cloud's job queue is down. These are the carousels already made.</p>` : "";
@@ -695,6 +735,7 @@ async function rxFill(card) {
     (rx.moAsked[mk] ??= getJson(`${j.handle}/reels/${rxCode(j.remix.url)}/moments.json`).catch(() => null).then((m) => (rx.mo[mk] = rxMomentsOf(m, j))))
       .then(() => {
         if (!card.isConnected) return;
+        rxFromStill(card, j);
         rxDdSet(card, "mo", rx.mo[mk] ? `${rx.mo[mk].list.length} stills` : "", thumbify(rxMoments(j)));
         const v = $(".rx-vid video", card), first = rx.mo[mk]?.list[0]?.src;
         if (v && first && !v.poster) v.poster = src(first);
@@ -912,10 +953,10 @@ document.addEventListener("click", (e) => {
     const g = b.closest(".rx-g"), h = g?.dataset.who;
     if (!h) return;
     if (b.dataset.rx === "cands-all") { rx.candsAll[h] = true; return rxFillCands(h); }
-    const go = b.dataset.rx === "cands-go", open = go || rx.cands[h] === false;
+    const go = b.dataset.rx === "cands-go", open = go || rx.cands[h] !== true;
     const sec = $(".rx-cands", g);
     if (!sec) return;
-    if (open && rx.cands[h] === false) {
+    if (open && rx.cands[h] !== true) {
       rx.cands[h] = true;
       /* Its cards go in shut, and it opens a frame later, so it eases open rather than appearing. */
       if (!$(".rx-cands-i", sec).childElementCount) rxFillCands(h);
