@@ -436,11 +436,16 @@ function sandboxAfter() {
   if (fresh.length) gsap.from(fresh, { opacity: 0, y: -14, duration: T(0.7), ease: "expo.out", stagger: T(0.06), onComplete: () => fresh.forEach((r) => r.classList.remove("fresh")) });
   ideasFor(cur.h);
 }
-/* Up to three of a creator's own prompt ideas (study/prompts.json) that haven't been made yet, under the prompt:
-   on their Sandbox page, and on Create for the creator picked (the Studio's examples, from the creator's own study).
-   They arrive behind the first paint and come in under the prompt once they do, if that creator is still the one shown. */
-const ideasHtml = (h) => (state.prompts?.[h] || []).filter((p) => !jobsOf(h).some((j) => j.prompt === p)).slice(0, 3)
-  .map((p) => `<button type="button" class="idea" data-idea="${esc(p)}">${esc(cap1(p))}</button>`).join("");
+/* Up to three of a creator's own prompt ideas (study/prompts.json) under the prompt: on their Sandbox page the ones
+   not made yet, and on Create for the creator picked (the Studio's examples, from the creator's own study) those
+   first, then ones already made, so there are always some to start from. They arrive behind the first paint and
+   come in under the prompt once they do, if that creator is still the one shown. */
+function ideasHtml(h, fill = state.tab === "jobs") {
+  const all = state.prompts?.[h] || [], made = (p) => jobsOf(h).some((j) => j.prompt === p);
+  const fresh = all.filter((p) => !made(p));
+  return (fill ? [...fresh, ...all.filter(made)] : fresh).slice(0, 3)
+    .map((p) => `<button type="button" class="idea" data-idea="${esc(p)}">${esc(cap1(p))}</button>`).join("");
+}
 const ideasShown = () => (state.tab === "jobs" ? $("#mj-h")?.value : isCreator(state.tab) && state.view === "sandbox" ? state.tab : null);
 function ideasFor(h) {
   if (!h) return;
