@@ -380,7 +380,7 @@ function sandboxPage(h, A) {
   const avg = graded.length ? (graded.reduce((n, j) => n + state.grades[gradeKey(j)].grade, 0) / graded.length).toFixed(1) : null;
   return `<section class="wide sbx">
     <form class="mj-bar" id="mj-form" autocomplete="off">
-      <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should ${esc(shortName(h))} post about?" aria-label="Prompt"></textarea>
+      <div class="mj-grow"><textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should ${esc(shortName(h))} post about?" aria-label="Prompt"></textarea></div>
       <div class="mj-foot">${avatarImg(h)}<span class="mj-for">${esc(nameOf(h))}</span>${seriesPick(h)}<span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>

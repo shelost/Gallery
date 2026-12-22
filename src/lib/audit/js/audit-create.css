@@ -1,9 +1,10 @@
 /* Create's filter bar: a quiet select per filter, a count and Clear once one is set, then the page-wide Overlay. */
 .cf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 4px 0 0; padding: 6px 0 10px; border-bottom: 1px solid var(--line); }
 .cf .sp { flex: 1; }
-.cf-s { field-sizing: content; height: 32px; max-width: 240px; padding: 0 24px 0 10px; border: 0; border-radius: 999px; background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5' fill='none' stroke='%238a8a93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 7px center / 14px; color: var(--ink2); font: inherit; font-size: 13px; text-overflow: ellipsis; appearance: none; -webkit-appearance: none; cursor: pointer; outline: none; transition: background-color var(--dur-1, .15s) ease, color var(--dur-1, .15s) ease; }
-.cf-s.on { background-color: var(--acc-soft); color: var(--acc-ink); font-weight: 550; }
-.cf-s:focus-visible, .cf-x:focus-visible { box-shadow: 0 0 0 2px rgba(91,76,255,.35); }
+.cf-s { field-sizing: content; height: 30px; max-width: 240px; padding: 0 24px 0 10px; border: 0; border-radius: 999px; background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5' fill='none' stroke='%238a8a93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 7px center / 14px; color: var(--ink2); font: inherit; font-size: 13px; text-overflow: ellipsis; appearance: none; -webkit-appearance: none; cursor: pointer; outline: none; transition: background-color var(--dur-1, .15s) ease, color var(--dur-1, .15s) ease; }
+/* Set, a pill is a shade darker and in ink: the iris on this page belongs to what is running. */
+.cf-s.on { background-color: #ececef; color: var(--ink); font-weight: 550; }
+.cf-s:focus-visible, .cf-x:focus-visible { box-shadow: 0 0 0 1px var(--hair-2); }
 @media (hover: hover) and (pointer: fine) { .cf-s:not(.on):hover { background-color: #ececef; color: var(--ink); } .cf-x:hover { color: var(--ink); } }
 .cf-n { margin-left: 6px; font-size: 12px; color: var(--ink3); font-variant-numeric: tabular-nums; }
 .cf-x { border: 0; background: none; padding: 6px 4px; border-radius: 6px; font: inherit; font-size: 12px; color: var(--ink3); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); }
@@ -25,3 +26,68 @@
 .cx-btn.ov-t.on { background: rgba(255,255,255,.16); color: #fff; }
 .cx-lay-btn.ov-t.on { background: #f2f2f5; color: #17171c; }
 @media (prefers-reduced-motion: reduce) { .cf-s { transition: none; } .sbx.jobs:not(.ov-on) .mj-s .ov { transition: none; } }
+
+/* ---------- The composer ---------- */
+/* Focused, it lifts a little and its hairline darkens: no iris ring around the prompt. */
+.mj-bar:focus-within, #view[data-view="jobs"] .mj-bar:focus-within { box-shadow: 0 2px 6px rgba(20,20,40,.04), 0 18px 44px -18px rgba(20,20,40,.24), 0 0 0 1px var(--hair-2); }
+/* The prompt grows without a jump (grow() in audit-sandbox.js): the textarea takes its height at once, so its
+   words never scroll inside it, and this box eases to that height, clipping the line on its way in. */
+.mj-grow { overflow: hidden; transition: height .2s var(--ease-out); }
+.mj-grow textarea, .mj-bar .mj-grow textarea { transition: none; }
+
+/* ---------- The selects' menus: tight and light grey, like the creator picker's ----------
+   Where the browser lets a select's own menu be styled (Chrome 135 and on), the series select and the filter
+   pills open a menu like the creator picker's: light grey, 30px rows, growing out of the pill (its top left)
+   in 180ms and leaving faster, in 120ms; a menu closed mid-way turns around from where it is. Elsewhere they
+   open the system's menu, as before. */
+@supports (appearance: base-select) {
+  .mj-ser, .cf-s, .mj-ser::picker(select), .cf-s::picker(select) { appearance: base-select; }
+  .mj-ser, .cf-s { display: inline-flex; align-items: center; }
+  .mj-ser::picker-icon, .cf-s::picker-icon { display: none; }
+  :is(.mj-ser, .cf-s)::picker(select) {
+    min-width: max(160px, anchor-size(width)); max-height: min(380px, 60dvh); margin: 6px 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain;
+    border: 0; border-radius: 12px; background: #f4f4f6; box-shadow: 0 12px 32px -12px rgba(20,20,40,.22), 0 2px 6px -2px rgba(20,20,40,.08), 0 0 0 1px var(--hair);
+    transform-origin: top left; opacity: 0; transform: translateY(-4px) scale(.97);
+    transition: opacity .12s ease-out, transform .12s ease-out, overlay .12s allow-discrete, display .12s allow-discrete;
+  }
+  :is(.mj-ser, .cf-s):open::picker(select) { opacity: 1; transform: none; transition: opacity .18s var(--ease-out), transform .18s var(--ease-out), overlay .18s allow-discrete, display .18s allow-discrete; }
+  @starting-style { :is(.mj-ser, .cf-s):open::picker(select) { opacity: 0; transform: translateY(-4px) scale(.97); } }
+  /* Opening above its pill (audit-create.js says when), it grows up out of it. */
+  :is(.mj-ser, .cf-s).up::picker(select) { transform-origin: bottom left; transform: translateY(4px) scale(.97); }
+  :is(.mj-ser, .cf-s).up:open::picker(select) { transform: none; }
+  @starting-style { :is(.mj-ser, .cf-s).up:open::picker(select) { transform: translateY(4px) scale(.97); } }
+  :is(.mj-ser, .cf-s) option { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px 0 10px; border-radius: 8px; font-size: 13px; font-weight: 450; color: var(--ink2); white-space: nowrap; cursor: pointer; outline: none; }
+  :is(.mj-ser, .cf-s) option:is(:hover, :focus-visible) { background: rgba(22,22,26,.06); color: var(--ink); }
+  :is(.mj-ser, .cf-s) option:checked { background: none; color: var(--ink); font-weight: 550; }
+  :is(.mj-ser, .cf-s) option:checked:is(:hover, :focus-visible) { background: rgba(22,22,26,.06); }
+  :is(.mj-ser, .cf-s) option::checkmark { order: 1; margin-left: auto; padding-left: 12px; color: var(--ink); font-size: 12px; }
+}
+
+/* ---------- A running carousel's steps (stepsOf in audit-sandbox.js) ----------
+   Done: a tick and how long it took. Now: a small iris spinner, the step in iris, and the words of the slide just
+   written under it. Still to come: an empty ring, in grey. The time line under them is quiet. */
+.mj-steps { display: grid; gap: 7px; margin: 2px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.35; }
+.mj-step { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+.mj-step-i { display: grid; place-items: center; width: 16px; height: 16px; color: var(--ink3); }
+.mj-step-i svg { width: 13px; height: 13px; }
+.mj-step-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink2); }
+.mj-step-t { color: var(--ink3); font-size: var(--t-cap); font-variant-numeric: tabular-nums; }
+.mj-step-d { grid-column: 2 / -1; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-cap); color: var(--ink2); }
+.mj-step-d:empty { display: none; }
+.mj-step[data-st="now"] .mj-step-l { color: var(--acc-ink); font-weight: 550; }
+.mj-step[data-st="now"] .mj-step-i::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid rgba(91,76,255,.18); border-top-color: var(--acc); animation: mj-spin .7s linear infinite; }
+.mj-step[data-st="next"] .mj-step-i::before { content: ""; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #d2d2d8; }
+.mj-step[data-st="next"] .mj-step-l { color: var(--ink3); }
+@keyframes mj-spin { to { transform: rotate(360deg); } }
+.mj-row.pend.running .mj-x .mj-st { color: var(--ink3); font-size: var(--t-cap); font-weight: 450; }
+.mj-row.pend.running .mj-x .mj-st::before { display: none; }
+
+/* On a touch screen the pills are a thumb's size, and their words 16px, so focusing one never zooms the page (iOS). */
+@media (pointer: coarse) { .mj-ser, .cf-s { height: 40px; font-size: 16px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mj-grow { transition: none; }
+  :is(.mj-ser, .cf-s)::picker(select), :is(.mj-ser, .cf-s):open::picker(select), :is(.mj-ser, .cf-s).up::picker(select) { transform: none; }
+  @starting-style { :is(.mj-ser, .cf-s):open::picker(select), :is(.mj-ser, .cf-s).up:open::picker(select) { transform: none; } }
+  .mj-step[data-st="now"] .mj-step-i::before { animation: none; border-color: var(--acc); }
+}

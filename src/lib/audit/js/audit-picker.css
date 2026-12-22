@@ -1,39 +1,43 @@
-/* Create's creator picker (audit-picker.js): a quiet trigger in the composer's foot, and a menu that grows
-   out of it. Shadows and spacing, no borders; no stagger on the rows, since it is opened often. */
+/* Create's creator picker (audit-picker.js): a light grey pill in the composer's foot, and a tight light grey menu
+   that grows out of it. No stagger on the rows, since it is opened often. The series select and the filter pills
+   (audit-create.css) open the same menu. */
 .cp { --cp-ease: cubic-bezier(.23, 1, .32, 1); position: relative; display: inline-flex; }
 .cp-av { display: inline-flex; flex: none; }
 .cp-av .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
 .cp-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.cp-trig { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 5px; margin-left: -5px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 550; letter-spacing: -.01em; cursor: pointer; outline: none; transition: background-color .15s ease, transform .16s var(--cp-ease); }
+.cp-trig { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 4px; margin-left: -4px; border: 0; border-radius: 999px; background: var(--soft); color: var(--ink); font: inherit; font-size: 13px; font-weight: 550; letter-spacing: -.01em; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; transition: background-color .15s ease, transform .16s var(--cp-ease); }
 .cp-trig:active { transform: scale(.97); }
-.cp-trig:focus-visible { box-shadow: 0 0 0 2px rgba(91,76,255,.35); }
-.cp.open .cp-trig { background: rgba(22,22,26,.05); }
+.cp-trig:focus-visible { box-shadow: 0 0 0 1px var(--hair-2); }
+.cp.open .cp-trig { background: #ececef; }
 .cp-chev { width: 14px; height: 14px; color: var(--ink3); transition: transform .2s var(--cp-ease); }
 .cp.open .cp-chev { transform: rotate(180deg); }
-@media (hover: hover) and (pointer: fine) { .cp-trig:hover { background: rgba(22,22,26,.05); } }
+@media (hover: hover) and (pointer: fine) { .cp-trig:hover { background: #ececef; } }
 
-/* Closed, it is still there, faded and a touch small, so opening and closing can turn around mid-way. */
-.cp-pop { position: absolute; top: calc(100% + 6px); left: -6px; z-index: 30; width: 248px; padding: 5px; border-radius: 14px; background: rgba(255,255,255,.98); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 18px 48px -14px rgba(20,20,40,.28), 0 4px 12px -6px rgba(20,20,40,.12), 0 0 0 .5px rgba(0,0,0,.06); opacity: 0; transform: scale(.96); visibility: hidden; pointer-events: none; transition: opacity .12s ease-out, transform .12s ease-out, visibility 0s .12s; }
+/* Closed, it is still there, faded, a touch small and a few px up toward its trigger, so opening and closing are
+   transitions that turn around mid-way. It opens in 180ms and closes faster, in 120ms. */
+.cp-pop { position: absolute; top: calc(100% + 6px); left: -4px; z-index: 30; width: 232px; padding: 4px; border-radius: 12px; background: #f4f4f6; box-shadow: 0 12px 32px -12px rgba(20,20,40,.22), 0 2px 6px -2px rgba(20,20,40,.08), 0 0 0 1px var(--hair); opacity: 0; transform: translateY(-4px) scale(.97); visibility: hidden; pointer-events: none; transition: opacity .12s ease-out, transform .12s ease-out, visibility 0s .12s; }
 .cp.open .cp-pop { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity .18s var(--cp-ease), transform .18s var(--cp-ease), visibility 0s; }
 
 .cp-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; }
-.cp-o { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px 0 7px; border-radius: 9px; font-size: 13px; color: var(--ink); cursor: pointer; user-select: none; transition: transform .12s var(--cp-ease); }
+.cp-o { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 5px; border-radius: 8px; font-size: 13px; color: var(--ink2); cursor: pointer; user-select: none; }
+.cp-o .cp-av .av { width: 20px; height: 20px; }
 .cp-o .cp-n { flex: 1; }
-.cp-o.active { background: rgba(22,22,26,.05); }
-.cp-o:active { transform: scale(.98); background: rgba(22,22,26,.08); }
-.cp-o[aria-selected="true"] { font-weight: 600; }
-.cp-tick { width: 14px; height: 14px; flex: none; color: var(--acc); opacity: 0; }
+.cp-o.active { background: rgba(22,22,26,.06); color: var(--ink); }
+.cp-o:active { background: rgba(22,22,26,.09); }
+.cp-o[aria-selected="true"] { font-weight: 550; color: var(--ink); }
+.cp-tick { width: 14px; height: 14px; flex: none; color: var(--ink); opacity: 0; }
 .cp-o[aria-selected="true"] .cp-tick { opacity: 1; }
-.cp-list:focus-visible .cp-o.active { box-shadow: inset 0 0 0 1.5px rgba(91,76,255,.35); }
+.cp-list:focus-visible .cp-o.active { box-shadow: inset 0 0 0 1px var(--hair-2); }
 
 @media (prefers-reduced-motion: reduce) {
   .cp-pop, .cp.open .cp-pop { transform: none; }
-  .cp-trig:active, .cp-o:active { transform: none; }
+  .cp-trig:active { transform: none; }
   .cp-chev { transition: none; }
 }
 
-/* The series beside the creator: a quiet native select, read like the creator's name. */
-.mj-ser { height: 32px; max-width: 220px; padding: 0 22px 0 8px; border: 0; border-radius: 999px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5' fill='none' stroke='%238a8a93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 6px center / 14px; color: var(--ink2, var(--ink)); font: inherit; font-size: 13px; text-overflow: ellipsis; appearance: none; -webkit-appearance: none; cursor: pointer; outline: none; transition: background-color .15s ease; }
-.mj-ser:focus-visible { box-shadow: 0 0 0 2px rgba(91,76,255,.35); }
-@media (hover: hover) and (pointer: fine) { .mj-ser:hover { background-color: rgba(22,22,26,.05); } }
+/* The series beside the creator: the same light grey pill, as wide as its words. Its menu is the browser's own
+   select, styled like the creator's where the browser allows it (audit-create.css). */
+.mj-ser { field-sizing: content; height: 30px; max-width: 220px; padding: 0 24px 0 10px; border: 0; border-radius: 999px; background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5' fill='none' stroke='%238a8a93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 7px center / 14px; color: var(--ink2, var(--ink)); font: inherit; font-size: 13px; text-overflow: ellipsis; appearance: none; -webkit-appearance: none; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; transition: background-color .15s ease; }
+.mj-ser:focus-visible { box-shadow: 0 0 0 1px var(--hair-2); }
+@media (hover: hover) and (pointer: fine) { .mj-ser:hover { background-color: #ececef; color: var(--ink); } }
