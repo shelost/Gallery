@@ -747,19 +747,7 @@ body[data-view="library"] main { padding: 24px 24px 100px; }
 @media (prefers-reduced-motion: reduce) { .ov .fr, .ov .shot { transition: none; } }
 
 /* Jobs: what is running right now, one line each (creator, prompt, stage, progress, time). */
-#mj-run { max-width: 900px; margin: 0 auto 18px; }
-.mj-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.mj-tab th { text-align: left; font-weight: 500; color: var(--ink3); font-size: 11px; padding: 0 12px 6px 0; }
-.mj-tab td { padding: 8px 12px 8px 0; border-top: 1px solid var(--line); vertical-align: middle; }
-.mj-tab td.p { color: var(--ink); max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mj-tab td.st { color: var(--acc); font-weight: 550; white-space: nowrap; }
-.mj-tab tr.queued td.st { color: var(--ink3); font-weight: 450; }
-.mj-tab td.pr { width: 120px; }
-.mj-tab td.pr .mj-eta { display: block; margin: 0; }
-.mj-tab .t { color: var(--ink3); white-space: nowrap; text-align: right; padding-right: 0; }
-.mj-tab td.st .mac { color: var(--ink3); font-weight: 450; }
 .mj-runner .dot.warn { background: #e0a100; }
-@media (max-width: 640px) { .mj-tab th:nth-child(2), .mj-tab td.p { display: none; } }
 
 /* ---------- Jobs: the whole width. Rows run edge to edge with even gutters (wider on the right, for the outline). ---------- */
 body[data-view="jobs"] main { padding: 28px clamp(48px, 3.2vw, 64px) 140px clamp(16px, 3.2vw, 64px); }
@@ -1104,8 +1092,6 @@ table.t td { border-bottom-color: rgba(22,22,26,.045); }
 @media (max-width: 640px) { .mj-fail-who, .mj-fail-st { display: none; } }
 
 /* The running table: hairlines, iris for the stage. */
-.mj-tab td { border-top-color: var(--hair); }
-.mj-tab td.st { color: var(--acc-ink); }
 
 /* The toast and the old modal sit on the same glass. */
 #toast { border-radius: var(--r-m); background: rgba(22,22,26,.9); }
