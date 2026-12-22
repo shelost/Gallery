@@ -99,8 +99,14 @@ async function rxGrade(list, onLot) {
    `again` the remixes' records are read afresh (and an original's, if it had one), the old ones standing
    meanwhile, and the page draws again only if one changed. An original with no record is asked once a visit:
    asking each again would be a hundred misses a minute. */
+/* Records land in lots, three at a time; the page is drawn again once for the lots that land close together, not
+   once a lot: each redraw of ~600 cards held the page for about half a second, and a load brings fourteen lots. */
+let rxLotT = 0;
+const rxRedrawSoon = () => {
+  if (!rxLotT) rxLotT = setTimeout(() => { rxLotT = 0; if (state.tab === "remix" && rx.rules) rxRedraw(); }, 400);
+};
 async function rxLoadQuality(again = false) {
-  const lot = () => { if (state.tab === "remix" && rx.rules) rxRedraw(); };
+  const lot = rxRedrawSoon;
   let rules = null;
   if (rx.rules === undefined && !rx.rulesAsked) {
     rx.rulesAsked = true;
@@ -588,7 +594,7 @@ function rxFillCands(h) {
     else fresh.push(card);
   }
   inner.replaceChildren(t.content);
-  for (const card of fresh) { rxSeen.observe(card); rxNav(card); }
+  for (const card of fresh) rxWatch(card);
   rx.sig[h] = rxGroupSig(h);
 }
 function rxGroup(h) {
@@ -615,7 +621,7 @@ function rxPaint(h, force) {
     else fresh.push(card);
   }
   old.replaceWith(g);
-  for (const card of fresh) { rxSeen.observe(card); rxNav(card); }
+  for (const card of fresh) rxWatch(card);
   buildOutline();
 }
 /* The page drawn again for new records: only the creators whose part changed, or the whole page when there's no
@@ -660,12 +666,29 @@ function sendSetView() {
     ${hs.length ? hs.map(rxGroup).join("") : `<p class="empty">No carousels to show yet.</p>`}`;
 }
 
+/* A card's photos, asked for side by side as soon as its draft is in. Its slides are drawn one at a time, and each
+   used to wait for its own photo first (up to a second apiece from /audit/files); the drawing now finds them in the
+   browser's cache. */
+const rxWarm = new Set();
+function rxWarmPhotos(d) {
+  for (const s of d?.slides || []) {
+    const u = smallPhoto(s?.photoUri);
+    if (u === s?.photoUri || rxWarm.has(u)) continue;
+    rxWarm.add(u);
+    fetch(u).then((r) => r.blob()).catch(() => rxWarm.delete(u));
+  }
+}
 /* Fills a card once its reel and its draft are in: the slides, the script and the words. */
 async function rxFill(card) {
   const j = jobOf(card.dataset.h, card.dataset.job);
   if (!j) return;
   const k = rxKey(j);
   let said = null;
+  /* The run's draft (its carousel.json: the edit, where there is one), the engine's own copy, and the edit apart,
+     asked for at once, beside the reel's words rather than after them: each file is a round trip of up to a second. */
+  const base = `${j.handle}/gens/${j.id}`;
+  const copy = (name) => getJson(`${base}/${name}`).catch(() => null).then((c) => (c?.slides ? placed(c).catch(() => null) : null));
+  const drafted = Promise.all([draftOf(j).catch(() => null).then((d) => (rxWarmPhotos(d), d)), copy("carousel.original.json"), copy("carousel.edited.json")]);
   if (j.remix) {
     const mk = rxMoKey(j);
     /* The reel's moments, beside everything else: a small file, and its stills load as the row is drawn. */
@@ -683,10 +706,7 @@ async function rxFill(card) {
     rxExtras(card, j);
     rxClamp(card);
   }
-  /* The run's draft (its carousel.json: the edit, where there is one), the engine's own copy, and the edit apart. */
-  const base = `${j.handle}/gens/${j.id}`;
-  const copy = (name) => getJson(`${base}/${name}`).catch(() => null).then((c) => (c?.slides ? placed(c).catch(() => null) : null));
-  const [d, orig, ed] = await Promise.all([draftOf(j).catch(() => null), copy("carousel.original.json"), copy("carousel.edited.json")]);
+  const [d, orig, ed] = await drafted;
   rx.orig[k] = orig;
   /* Only a run the cloud made has its own copy apart; anywhere else the Blob carousel.json is simply the run's. */
   rx.ed[k] = orig ? ed : null;
@@ -722,6 +742,17 @@ document.addEventListener("keydown", (e) => {
 const rxSeen = new IntersectionObserver((es) => {
   for (const e of es) if (e.isIntersecting) { rxSeen.unobserve(e.target); rxFill(e.target); }
 }, { rootMargin: "600px" });
+/* Only the cards near the screen shimmer while they wait (.near): the page holds some six hundred cards, and a
+   shimmer on each of their ~4,000 waiting slides took most of every frame. */
+const rxNear = new IntersectionObserver((es) => {
+  for (const e of es) e.target.classList.toggle("near", e.isIntersecting);
+}, { rootMargin: "300px" });
+/* A card put on the page: filled once it comes near, its arrows and dots set then (rxShow), not now: setting them
+   reads the layout, and doing that for every card of a redraw laid the whole page out again once a card. */
+function rxWatch(card) {
+  rxSeen.observe(card);
+  rxNear.observe(card);
+}
 /* ---------- Live: new runs and grades come in while the page is open ----------
    The page polls the queue every few seconds already (livePoll). On Remix, a reel whose remake is queued or
    running says "Re-running…" (a queued job's reel is its source.json, written before it runs); once a minute,
@@ -829,7 +860,7 @@ function remixAfter() {
   rxFreshen();
   if (!rx.genAt) rx.genAt = Date.now();
   if (rx.rules && rx.picks !== undefined) for (const h of rxCreators()) rx.sig[h] = rxGroupSig(h);
-  for (const card of $$("#view .rx[data-job]")) { rxSeen.observe(card); rxNav(card); }
+  for (const card of $$("#view .rx[data-job]")) rxWatch(card);
 }
 
 document.addEventListener("click", (e) => {
@@ -952,7 +983,8 @@ addEventListener("message", (e) => {
   const f = $$(".rx-reel iframe").find((x) => x.contentWindow === e.source);
   if (f) f.style.height = `${Math.round(h)}px`;
 });
-addEventListener("resize", () => { if (state.tab === "remix") for (const c of $$("#view .rx")) { rxClamp(c); rxNav(c); } }, { passive: true });
+/* Only the cards near the screen; the rest are set when they come near. */
+addEventListener("resize", () => { if (state.tab === "remix") for (const c of $$("#view .rx.near")) { rxClamp(c); rxNav(c); } }, { passive: true });
 /* A carousel scrolled (by its arrows, a swipe or a trackpad): its arrows and dots follow, once a frame. */
 document.addEventListener("scroll", (e) => {
   const rail = e.target?.classList?.contains("rx-car") ? e.target : null;

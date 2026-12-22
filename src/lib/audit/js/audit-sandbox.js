@@ -11,13 +11,16 @@ const PH = 7; // grey slides a carousel starts with, the usual length
 /* Drawing a slide takes the main thread ~13 ms, so the list's slides are drawn one per idle moment rather
    six at once: scrolling and animations keep their frames. The editor's large slide (1080) goes straight away. */
 const idle = () => new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 150 }) : setTimeout(ok, 16)));
-/* One at a time, but the slides on screen first: a page of twenty carousels (Remix) queues a hundred slides, and
+/* A few at a time (RENDER_AT_ONCE), the slides on screen first: a page of twenty carousels (Remix) queues a hundred slides, and
    a card drawn again (a newer run) must not wait behind every card below it. A slide that takes longer than
    RENDER_MS is given up on (marked, and drawn again the next time its row is filled), so one that hangs (a font,
    a photo) can't hold up every slide after it. */
 const RENDER_MS = 25e3;
 const renderQ = [];
-let rendering = false;
+/* Three drawn side by side: a slide takes ~150 ms from start to finish, but most of that is waiting (its photo
+   decoded, its fonts), not the main thread, so three at a time draw about twice as many a second. */
+const RENDER_AT_ONCE = 3;
+let rendering = 0;
 const slideOnScreen = (el) => {
   if (!el?.isConnected) return false;
   const r = el.getBoundingClientRect();
@@ -31,8 +34,8 @@ function renderSoon(draft, i, width, fig) {
   });
 }
 async function renderPump() {
-  if (rendering) return;
-  rendering = true;
+  if (rendering >= RENDER_AT_ONCE) return;
+  rendering++;
   try {
     while (renderQ.length) {
       await idle();
@@ -49,7 +52,7 @@ async function renderPump() {
       }
     }
   } finally {
-    rendering = false;
+    rendering--;
   }
 }
 /* A list slide is drawn 540 wide, so it is drawn from an 800px copy of its photo rather than the original
