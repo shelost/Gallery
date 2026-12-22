@@ -224,11 +224,14 @@ function runningLine(q) {
 const etaPart = (q) => Math.min(0.97, Math.max(q.slides ? q.slides / PH : 0, elapsed(q) / typical().total));
 setInterval(() => { if ((state.tab === "jobs" || state.view === "sandbox") && state.queue.some((q) => inScope(q) && (q.status === "running" || q.status === "queued"))) sandboxPending(); }, 1000);
 
+/* The draft each request's rail was last drawn from, and which rail: a page redrawn in place has new rails, which
+   are drawn again from the same draft instead of staying grey until the next one comes. */
 const liveSeen = {};
 function drawLive(q) {
   const rail = $(`[data-q="${CSS.escape(q.id)}"] .rail`);
-  if (!rail || !q.live || liveSeen[q.id] === q.live) return;
-  liveSeen[q.id] = q.live;
+  const seen = liveSeen[q.id];
+  if (!rail || !q.live || (seen?.live === q.live && seen.rail === rail)) return;
+  liveSeen[q.id] = { live: q.live, rail };
   getJson(`${q.handle}/gens/${q.jobId}/live.json`).then(placed).then((d) => d?.slides && assemble(q, rail, d)).catch(() => {});
 }
 
@@ -596,7 +599,7 @@ function jobsView() {
       <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}${seriesPick(pick)}<span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
-    <div class="mj-under"><span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
+    <div class="mj-under">${ideasHtml(pick)}<span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
     <p class="mj-sum" id="mj-count">${jobsCount()}</p>
     <div id="mj-run"${queueHold()}>${runningTable()}</div>
     <div id="mj-pending">${pendingRows(null)}</div>
@@ -607,6 +610,7 @@ function jobsView() {
 }
 function jobsAfter() {
   sandboxRowsAfter();
+  ideasFor($("#mj-h")?.value);
   ovWatch();
   queueKeep();
   // A picture seen before is shown at once on a redraw; only a first arrival fades up.

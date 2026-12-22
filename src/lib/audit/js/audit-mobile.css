@@ -91,6 +91,8 @@ button, .nv, .nav-mark, #views a, .cp-o, .mj-go, .ib, .sl { -webkit-user-select:
 
   /* Status: one quiet line at the top. The count repeats the sidebar's badge and the list itself. */
   #view[data-view="jobs"] .mj-under { margin: 2px auto 0; }
+  /* The prompt ideas sit under the prompt on a computer; here the prompt is at the bottom, so they'd be a screen away from it. */
+  #view[data-view="jobs"] .mj-under .idea { display: none; }
   #view[data-view="jobs"] .mj-sum { display: none; }
 
   /* What's running: one line each, at the phone's width (who, what it is doing, how long). */

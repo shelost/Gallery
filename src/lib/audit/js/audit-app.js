@@ -160,7 +160,8 @@ function drawNav() {
   const t = state.tab;
   const row = (tab, label, iconKey, extra = "") => `<a href="${esc(pathOf(tab))}" class="nv${tab === t ? " on" : ""}"${tab === t ? ` aria-current="page"` : ""} data-tab="${esc(tab)}">${icon(iconKey)}<span class="nl">${esc(label)}</span>${extra}</a>`;
   const creator = (h) => `<a href="${esc(pathOf(h))}" class="nv nc${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-h="${esc(h)}">${avatarImg(h)}<span class="nl">${esc(nameOf(h))}</span><i class="dot"></i></a>`;
-  const html = `${row("studio", "Studio", "studio")}${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 1", "remix")}
+  /* Studio isn't listed: Create is the page for making carousels. /carousel/studio still opens it. */
+  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 1", "remix")}
     <p class="nh">Creators</p>${CREATORS.map(creator).join("")}
     <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("quality", "Quality", "quality")}
     <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
