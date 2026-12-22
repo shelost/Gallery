@@ -32,7 +32,9 @@
 .mj-bar:focus-within, #view[data-view="jobs"] .mj-bar:focus-within { box-shadow: 0 2px 6px rgba(20,20,40,.04), 0 18px 44px -18px rgba(20,20,40,.24), 0 0 0 1px var(--hair-2); }
 /* The prompt grows without a jump (grow() in audit-sandbox.js): the textarea takes its height at once, so its
    words never scroll inside it, and this box eases to that height, clipping the line on its way in. */
-.mj-grow { overflow: hidden; transition: height .2s var(--ease-out); }
+/* clip, not hidden: a hidden box can still be scrolled, and the browser scrolled it to show the caret on a new
+   line before the box had grown, so the first line slid up out of view and an empty band opened under the words. */
+.mj-grow { overflow: clip; transition: height .2s var(--ease-out); }
 .mj-grow textarea, .mj-bar .mj-grow textarea { transition: none; }
 
 /* ---------- The selects' menus: tight and light grey, like the creator picker's ----------

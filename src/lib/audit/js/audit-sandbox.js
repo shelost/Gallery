@@ -556,7 +556,10 @@ const grow = (t) => {
   const to = Math.min(t.scrollHeight, max);
   t.style.height = `${to}px`;
   t.style.overflowY = t.scrollHeight > max ? "auto" : "hidden";
-  if (box) box.style.height = `${t.offsetHeight}px`;
+  if (box) {
+    box.style.height = `${t.offsetHeight}px`;
+    box.scrollTop = 0; // where overflow: clip isn't supported, the box can still have been scrolled to the caret
+  }
 };
 document.addEventListener("input", (e) => e.target.id === "mj-in" && grow(e.target));
 /* A wider or narrower composer wraps the words again, so its height is measured again. */
