@@ -674,7 +674,7 @@ const rxCreators = () => {
 };
 /* The page: Sprint 1's summary and its before and afters (audit-sprint.js), then the send set. */
 function remixView() {
-  const names = Object.keys(SP_LAYOUT).map(spFirst);
+  const names = SP_CREATORS.map(spFirst);
   const top = `<div class="rx-top sp-top"><h1>Sprint 1</h1><p class="sub">${esc(names.slice(0, -1).join(", "))} and ${esc(names.at(-1))}.</p></div>`;
   /* Two tabs (Heewon, Dec 21): the carousels to send, per creator, first; the sprint's summary apart. */
   const sub = rx.sub === "sprint" ? "sprint" : "send";

@@ -1,4 +1,4 @@
-/* /carousel/sprint-1 (once /carousel/remix): what Sprint 1 changed for the four creators we interviewed, before and
+/* /carousel/sprint-1 (once /carousel/remix): what Sprint 1 changed for its five creators, before and
    after, then the send set (audit-remix.js), which stays as it was: Heewon still picks from it (Dec 21).
    Every number is read from stored data at runtime, or is an aggregate count with its source named here:
    - Carousels learned from, and the other platforms' posts: /audit/sprint (src/routes/audit/sprint), each
@@ -10,6 +10,9 @@
    - A carousel then and now: picked here from the creator's own runs (state.gens), never named in this repo.
    - The send set's readiness: the runs' own quality.json, as the send set reads them. */
 const sp = { doc: undefined, who: "jayhoovy" };
+/* The sprint's creators, in the page's order: the four we interviewed, then Ashley, added Dec 22 and profiled for
+   the first time in this sprint, so her "before" is nothing (/audit/sprint says which creators are new). */
+const SP_CREATORS = ["jayhoovy", "bakingforbusiness", "sugar.sparrow", "ranastudies_", "ashley.elle.co"];
 
 /* daydream-svelte #472, "Proof": [passing before, passing after, slides] per creator, Dec 21. */
 const SP_LAYOUT = { jayhoovy: [9, 55, 67], bakingforbusiness: [10, 38, 40], "sugar.sparrow": [2, 38, 38], ranastudies_: [7, 21, 24] };
@@ -67,7 +70,8 @@ function spHeads(rows) {
   if (rows.length) {
     const b = spSum(rows.map((c) => c.before.carousels)), n = spSum(rows.map((c) => c.now.carousels));
     const all = sp.doc?.creators || [], miss = all.filter((c) => !c.before).map((c) => spFirst(c.handle));
-    out.push(`<div class="sp-head"><p class="sp-big">Trained on ${spNum(`+${spN(n - b)}`)} carousels</p><p class="sp-hs">${esc(`${spN(n)} now, up from ${spN(b)} before this sprint, across ${rows.length === 4 ? "the four creators" : `${rows.length} creators`}.${miss.length ? ` Left out: ${miss.join(", ")}, whose profile before couldn't be read.` : ""}`)}</p></div>`);
+    const fresh = rows.filter((c) => c.fresh).map((c) => spFirst(c.handle));
+    out.push(`<div class="sp-head"><p class="sp-big">Trained on ${spNum(`+${spN(n - b)}`)} carousels</p><p class="sp-hs">${esc(`${spN(n)} now, up from ${spN(b)} before this sprint, across ${rows.length === 4 ? "the four creators" : `${rows.length} creators`}.${fresh.length ? ` ${fresh.join(" and ")} had no profile before.` : ""}${miss.length ? ` Left out: ${miss.join(", ")}, whose profile before couldn't be read.` : ""}`)}</p></div>`);
     const e = spSum(rows.map((c) => c.elsewhere?.posts)), eb = spSum(rows.map((c) => c.beforeElsewhere?.posts));
     const plats = new Set(rows.flatMap((c) => Object.keys(c.elsewhere?.by || {})));
     if (e) out.push(`<div class="sp-head"><p class="sp-big">Their voices read ${spNum(`+${spN(e - eb)}`)} posts beyond Instagram</p><p class="sp-hs">${esc(`From ${plats.size} other platforms${plats.has("stanley-brain") ? " and Stanley Brain" : ""}; ${eb ? `${spN(eb)} before` : "none before this sprint"}.`)}</p></div>`);
@@ -100,11 +104,11 @@ function spCarousels(rows) {
   const cell = (a, b) => `<td><span class="was">${a}</span> → ${b}</td>`;
   const depth = (s) => esc(s || "–");
   const table = `<div class="sp-tw"><table class="sp-t"><thead><tr><th></th><th>Carousels</th><th>Slides</th><th>Words on slides</th><th>Depth</th></tr></thead><tbody>${rows.map((c) => `<tr><th scope="row">${esc(spFirst(c.handle))}</th>${cell(spN(c.before.carousels), spN(c.now.carousels))}${cell(spN(c.before.slides), spN(c.now.slides))}${cell(spN(c.before.words), spN(c.now.words))}${cell(depth(c.before.level), depth(c.now.level))}</tr>`).join("")}</tbody></table></div>`;
-  const when = rows.map((c) => `${esc(spFirst(c.handle))} ${esc(spDay(c.before.at))} → ${esc(spDay(c.now.at))}`).join(", ");
+  const when = rows.map((c) => `${esc(spFirst(c.handle))} ${c.fresh ? "new" : esc(spDay(c.before.at))} → ${esc(spDay(c.now.at))}`).join(", ");
   /* The chart alone; the table and where the numbers come from fold under it (Heewon, Dec 21: simpler). */
   return `<section class="sp-sec"><h2 data-toc>Carousels each voice learned from</h2>
     ${spKey}<div class="sp-chart">${bars}</div>
-    <details class="sp-src"><summary>Numbers</summary>${table}<p>Each creator's voice profile counts its own sample (voice.json, <code>sample</code>). Before: the copy of the profile kept just before the rebuild; now: the live profile. Profiles made ${when}. Depth is the profile's own judgement of how much it had to learn from.</p></details>
+    <details class="sp-src"><summary>Numbers</summary>${table}<p>Each creator's voice profile counts its own sample (voice.json, <code>sample</code>). Before: the copy of the profile kept just before the rebuild (none for a creator first profiled in this sprint); now: the live profile. Profiles made ${when}. Depth is the profile's own judgement of how much it had to learn from.</p></details>
   </section>`;
 }
 
