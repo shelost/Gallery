@@ -39,6 +39,8 @@ async function renderPump() {
   try {
     while (renderQ.length) {
       await idle();
+      // Another of the pumps may have taken the last slide while this one waited.
+      if (!renderQ.length) break;
       const at = Math.max(0, renderQ.findIndex((x) => slideOnScreen(x.fig)));
       const [x] = renderQ.splice(at, 1);
       let timer;
