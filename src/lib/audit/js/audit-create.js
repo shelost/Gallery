@@ -74,6 +74,17 @@ document.addEventListener("click", (e) => {
   jobsRedraw();
 });
 
+/* A select's styled menu (audit-create.css) opens below it, or above when it doesn't fit below and does above, as
+   the browser places it; it is told which just before it opens, so it grows out of the edge it is anchored to. */
+function selectSide(e) {
+  const s = e.target.closest?.(".cf-s, .mj-ser");
+  if (!s || (e.type === "keydown" && !["Enter", " ", "ArrowDown", "ArrowUp"].includes(e.key))) return;
+  const r = s.getBoundingClientRect(), h = Math.min(380, innerHeight * 0.6, s.options.length * 30 + 8) + 6;
+  s.classList.toggle("up", innerHeight - r.bottom < h && r.top >= h);
+}
+document.addEventListener("pointerdown", selectSide, true);
+document.addEventListener("keydown", selectSide, true);
+
 /* ---------- One Overlay for every carousel ---------- */
 /* Each draft's overlays, one per slide, measured once (an edited draft is a new object, so it is measured again).
    Measuring a slide takes the main thread like drawing one, so they wait their turn with the drawing. */

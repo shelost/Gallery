@@ -450,16 +450,22 @@ function sandboxRowsAfter() {
 const jobOf = (h, id) => (state.gens?.jobs || []).find((j) => j.handle === h && j.id === id);
 
 /* ---------- Prompt box: Enter (or ⌘/Ctrl+Enter) sends, Shift+Enter is a new line ---------- */
-/* Grows with what's typed, easing from its old height to the new one. */
+/* Grows with what's typed, without a jump. The textarea takes its new height at once, so its text never scrolls
+   inside it while it grows (that scroll, then the box catching up, was the jitter); the box around it (.mj-grow)
+   eases to that height, clipping the line that is arriving, and the composer's foot rides down with it. The
+   transition retargets from wherever it is, so typing fast never restarts it. Past its max-height it scrolls. */
 const grow = (t) => {
-  const from = t.offsetHeight;
+  const box = t.parentElement?.classList.contains("mj-grow") ? t.parentElement : null;
+  const max = parseFloat(getComputedStyle(t).maxHeight) || 200;
   t.style.height = "auto";
-  const to = Math.min(t.scrollHeight, 200);
-  t.style.height = `${from}px`;
-  void t.offsetHeight;
+  const to = Math.min(t.scrollHeight, max);
   t.style.height = `${to}px`;
+  t.style.overflowY = t.scrollHeight > max ? "auto" : "hidden";
+  if (box) box.style.height = `${t.offsetHeight}px`;
 };
 document.addEventListener("input", (e) => e.target.id === "mj-in" && grow(e.target));
+/* A wider or narrower composer wraps the words again, so its height is measured again. */
+addEventListener("resize", () => { const t = $("#mj-in"); if (t) grow(t); });
 document.addEventListener("keydown", (e) => {
   if (e.target.id !== "mj-in" || e.key !== "Enter" || e.shiftKey || e.isComposing) return;
   e.preventDefault();
@@ -598,7 +604,7 @@ function jobsView() {
   const pick = SANDBOX_CREATORS().includes(state.jobsFor) ? state.jobsFor : "jayhoovy";
   return `<section class="wide sbx jobs${cf.ov ? " ov-on" : ""}">
     <form class="mj-bar" id="mj-form" autocomplete="off">
-      <textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should they post about?" aria-label="Prompt"></textarea>
+      <div class="mj-grow"><textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should they post about?" aria-label="Prompt"></textarea></div>
       <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}${seriesPick(pick)}<span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
