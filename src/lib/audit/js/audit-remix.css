@@ -224,3 +224,7 @@
   .rx-acts { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .rx-p, .rx-sc li, .rx-fi img, .rx-go, .rx-dots i, .rx-play, .rx-zip, .rx-said .rx-tx, .rx-det, .rx-dd-p, .rx-dd-b svg, .rx-cands-p, .rx-cands-b svg, .rx-pick, .rx-rate button { transition: none; } }
+
+/* Waiting slides shimmer only on the cards near the screen (.near, set in audit-remix.js): with every version shown,
+   the page holds ~4,000 waiting slides, and a shimmer on each of them took most of every frame. */
+.rx:not(.near) .sl.lv.ph::after { animation: none; opacity: 0; }
