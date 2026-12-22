@@ -190,11 +190,12 @@ function pendingRows(h) {
   const mine = state.queue.filter((q) => inScope(q, h) && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   return mine.map((q) => {
     const st = q.status === "running" ? runningLine(q) : q.status === "waiting" ? studying(q.handle) : q.engine === "cloud" ? "Waiting for a free worker" : macQueued(q);
+    const steps = q.status === "running" ? stepsHtml(q) : "";
     // A failed request is one quiet line, not a row of empty slides: what was asked, that it didn't finish
     // (why, on hover), Try again, and × to put it away.
     if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed" data-flip-id="${fid(`q-${q.id}`)}"><p class="mj-fail">${h ? "" : `<span class="mj-fail-who">${esc(nameOf(q.handle))}</span>`}<b>${esc(cap1(q.prompt))}</b><span class="mj-fail-st" title="${esc(failWhy(q))}">Couldn't finish this one</span><span class="sp"></span><button type="button" class="mj-fail-b" data-qa="again">Try again</button><button type="button" class="mj-fail-x" data-qa="dismiss" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></p></article>`;
     return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}" data-flip-id="${fid(`q-${q.id}`)}"${q.plan ? ' data-plan="1"' : ""}><div class="mj-s rail">${Array.from({ length: q.plan?.slides || PH }, (_, i) => phSlide(i)).join("")}</div>
-      <aside class="mj-m">${h ? "" : whoTag(q.handle)}<p class="mj-p">${esc(cap1(q.prompt))}</p>${q.plan ? angleHtml(q) : ""}<div class="mj-x"><span class="mj-st">${st}</span></div>${q.status === "running" ? `<div class="mj-eta"><i style="--p:${etaPart(q).toFixed(3)}"></i></div>` : ""}</aside></article>`;
+      <aside class="mj-m">${h ? "" : whoTag(q.handle)}<p class="mj-p">${esc(cap1(q.prompt))}</p>${q.plan ? angleHtml(q) : ""}${steps}<div class="mj-x"><span class="mj-st">${st}</span></div>${q.status === "running" ? `<div class="mj-eta"><i style="--p:${etaPart(q).toFixed(3)}"></i></div>` : ""}</aside></article>`;
   }).join("");
 }
 /* How long a carousel takes, from the runs already done: the time until Stanley's first draft
@@ -208,17 +209,105 @@ function typical() {
 }
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const elapsed = (q) => Math.max(0, (Date.now() - Date.parse(q.startedAt || q.at)) / 1000);
-/* What a request is doing now, in a few words. */
-function stageOf(q) {
-  if (q.status === "queued") return q.engine === "cloud" ? "Waiting for a cloud worker" : macQueued(q);
-  if (q.status === "waiting") return "Waiting for their study";
-  if (!q.live) return q.plan ? `Planned ${q.plan.slides} slides` : "Planning";
-  return q.slides ? `Writing slide ${q.slides + 1}` : "Writing the slides";
-}
+/* What a request is doing now, in a few words: the step it is on. */
+const stageOf = (q) => stepsOf(q).find((s) => s.st === "now")?.label || "Finishing";
+/* Under a running row's steps: how long it has run, and about how long is left by the runs before it. */
 function runningLine(q) {
-  const { total, plan } = typical(), t = elapsed(q), left = Math.max(0, total - t);
-  const stage = q.live || q.plan ? stageOf(q) : `Planning, usually ~${clock(plan)}`;
-  return `${stage} · ${clock(t)}${left > 5 ? ` · about ${Math.ceil(left / 60)} min left` : " · finishing"}`;
+  const t = elapsed(q), left = Math.max(0, typical().total - t);
+  return `${clock(t)}${left > 5 ? ` · about ${Math.ceil(left / 60)} min left` : " · finishing"}`;
+}
+
+/* ---------- The making of a carousel, step by step ----------
+   A running row lists what its run has done and is doing, from what the run itself reports, nothing staged:
+   the wait for a worker (asked → startedAt); the plan (startedAt → liveAt, when its first slide was written);
+   each slide as the writer finishes it (the board's count, and the slide's own words from live.json); then
+   the checks. A run that reports its stages as it goes (`stages`: for each step finished, the seconds from
+   the run's start, as the cloud engine times them for run.json) shows each of those, timed, in its place;
+   until runs do, the checks are one line still to come, and nothing claims to know when writing ended. */
+const STAGE_DONE = { plan: "Planned the angle", context: "Gathered their photos and facts", write: "Wrote the slides", check: "Read it back for sense and facts", revise: "Revised the argument", gate: "Held each line to their facts", restamp: "Reshaped the slides", reread: "Read the final words again", lines: "Rewrote the lines it flagged", polish: "Polished the words", "layout-cut": "Trimmed to fit the layout", save: "Saved" };
+/* What comes after a stage, where the engine always takes the same next one; after the checks it varies, so it says so. */
+const STAGE_NEXT = { plan: "Gathering their photos and facts", context: "Writing", write: "Reading it back", "layout-cut": "Saving" };
+const liveDraft = {}; // request id -> its newest live draft, for the words of the slide just written
+/* A slide's headline: its biggest line of words. */
+function headline(sl) {
+  const t = (sl?.textItems || []).filter((x) => String(x.text || "").trim());
+  if (!t.length) return "";
+  const size = (x) => Number(x.textStyle?.fontSize) || 0;
+  return String(t.reduce((a, b) => (size(b) > size(a) ? b : a)).text).replace(/\s+/g, " ").trim();
+}
+const secsBetween = (a, b) => Math.max(0, ((b ? Date.parse(b) : Date.now()) - Date.parse(a)) / 1000);
+/* The newest slide written, in its own words: "Slide 5 · 4. Finish with flashcards". */
+function lastWritten(q) {
+  const d = liveDraft[q.id], n = d?.slides?.length || 0;
+  const words = n ? headline(d.slides[n - 1]) : "";
+  return words ? `Slide ${n} · ${words}` : "";
+}
+function stepsOf(q) {
+  if (q.status === "queued") return [{ k: "wait", st: "now", label: q.engine === "cloud" ? "Waiting for a cloud worker" : macQueued(q), t: elapsed(q) }];
+  if (q.status === "waiting") return [{ k: "wait", st: "now", label: "Waiting for their study", t: elapsed(q) }];
+  const out = [], start = q.startedAt || q.at, written = q.slides || 0;
+  if (q.startedAt && secsBetween(q.at, q.startedAt) >= 3) out.push({ k: "wait", st: "done", label: "Waited for a worker", t: secsBetween(q.at, q.startedAt) });
+  const writing = { k: "write", st: "now", label: written ? `Writing slide ${written + 1}` : "Writing the slides", detail: lastWritten(q) };
+  const stages = q.stages && typeof q.stages === "object" ? Object.entries(q.stages).filter(([, v]) => Number.isFinite(+v)).sort((a, b) => a[1] - b[1]) : [];
+  if (stages.length) {
+    let prev = 0;
+    for (const [k, v] of stages) {
+      out.push({ k, st: "done", label: STAGE_DONE[k] || k, t: v - prev, ...(k === "write" && written ? { detail: plural(written, "slide") } : {}) });
+      prev = +v;
+    }
+    const last = stages.at(-1)[0];
+    if (last === "save") return out;
+    const t = Math.max(0, elapsed(q) - prev);
+    out.push(last === "context" ? { ...writing, t } : { k: `after-${last}`, st: "now", label: STAGE_NEXT[last] || "Checking and polishing", t });
+    return out;
+  }
+  if (!q.live && !q.plan) {
+    out.push({ k: "plan", st: "now", label: "Planning", t: elapsed(q), detail: `Usually about ${clock(typical().plan)} until the first slide` });
+  } else {
+    out.push({ k: "plan", st: "done", label: q.plan ? `Planned ${plural(q.plan.slides, "slide")}` : "Planned the carousel", t: q.liveAt ? secsBetween(start, q.liveAt) : null, title: "From the start until its first slide was written" });
+    out.push({ ...writing, t: q.liveAt ? secsBetween(q.liveAt) : null });
+  }
+  out.push({ k: "check", st: "next", label: "Check and polish" });
+  return out;
+}
+const STEP_TICK = `<svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const stepHtml = (s) => `<li class="mj-step" data-k="${esc(s.k)}" data-st="${s.st}"${s.title ? ` title="${esc(s.title)}"` : ""}><span class="mj-step-i" aria-hidden="true">${s.st === "done" ? STEP_TICK : ""}</span><span class="mj-step-l">${esc(s.label)}</span><span class="mj-step-t">${s.t != null ? clock(s.t) : ""}</span><span class="mj-step-d">${esc(s.detail || "")}</span></li>`;
+const stepsHtml = (q) => `<ol class="mj-steps" aria-label="What it is doing">${stepsOf(q).map(stepHtml).join("")}</ol>`;
+/* Brought up to date each second and whenever the run reports: times and words change in place; a step that
+   finishes turns into a tick and the one after it comes in under it. One thing moves at a time (the step that
+   is new, or the words of the slide just written), in 200ms, and nothing waits for it. */
+function stepsTick(row, q) {
+  const box = row && $(".mj-steps", row);
+  if (!box) return;
+  const steps = stepsOf(q), lis = $$(".mj-step", box);
+  const same = lis.length === steps.length && steps.every((s, i) => lis[i].dataset.k === s.k && lis[i].dataset.st === s.st);
+  if (!same) {
+    const was = new Map(lis.map((li) => [li.dataset.k, li.dataset.st]));
+    box.innerHTML = steps.map(stepHtml).join("");
+    for (const li of $$(".mj-step", box)) {
+      const before = was.get(li.dataset.k);
+      if (before === li.dataset.st) continue;
+      if (!before) stepIn(li);
+      else if (li.dataset.st === "done") stepIn($(".mj-step-i", li), true);
+      else stepIn($(".mj-step-l", li));
+    }
+    return;
+  }
+  steps.forEach((s, i) => {
+    const li = lis[i], d = $(".mj-step-d", li), l = $(".mj-step-l", li);
+    if (l.textContent !== s.label) l.textContent = s.label;
+    $(".mj-step-t", li).textContent = s.t != null ? clock(s.t) : "";
+    if (d.textContent !== (s.detail || "")) {
+      d.textContent = s.detail || "";
+      if (s.detail) stepIn(d);
+    }
+  });
+}
+/* A step, or a part of one, arriving: it fades up from just below (a tick grows a little into place). Reduced motion: it fades. */
+function stepIn(el, tick) {
+  if (!el?.animate) return;
+  const from = RM ? { opacity: 0 } : tick ? { opacity: 0, transform: "scale(.6)" } : { opacity: 0, transform: "translateY(4px)" };
+  el.animate([from, { opacity: 1, transform: "none" }], { duration: RM ? 160 : 200, easing: "cubic-bezier(.23, 1, .32, 1)" });
 }
 /* How far along: slides written out of the usual count once they are coming, else time against the usual run. */
 const etaPart = (q) => Math.min(0.97, Math.max(q.slides ? q.slides / PH : 0, elapsed(q) / typical().total));
@@ -232,7 +321,12 @@ function drawLive(q) {
   const seen = liveSeen[q.id];
   if (!rail || !q.live || (seen?.live === q.live && seen.rail === rail)) return;
   liveSeen[q.id] = { live: q.live, rail };
-  getJson(`${q.handle}/gens/${q.jobId}/live.json`).then(placed).then((d) => d?.slides && assemble(q, rail, d)).catch(() => {});
+  getJson(`${q.handle}/gens/${q.jobId}/live.json`).then(placed).then((d) => {
+    if (!d?.slides) return;
+    liveDraft[q.id] = d;
+    stepsTick(rail.closest(".mj-row"), q);
+    return assemble(q, rail, d);
+  }).catch(() => {});
 }
 
 /* ---------- A carousel being assembled, as in the editor, from what the run has really done ----------
@@ -424,6 +518,7 @@ function sandboxPending() {
     const row = $(`[data-q="${CSS.escape(q.id)}"]`, box);
     const st = $(".mj-st", row);
     if (st && q.status === "running") st.textContent = runningLine(q);
+    if (q.status === "running") stepsTick(row, q);
     const bar = $(".mj-eta i", row);
     if (bar) bar.style.setProperty("--p", etaPart(q).toFixed(3));
     planIn(row, q);
