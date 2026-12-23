@@ -28,6 +28,8 @@ published: true
   import Gap from '$lib/culture/Gap.svelte'
   import Mix from '$lib/culture/Mix.svelte'
   import Layers from '$lib/culture/Layers.svelte'
+  import SpreadMap from '$lib/culture/SpreadMap.svelte'
+  import Lineage from '$lib/culture/Lineage.svelte'
   import Credits from '$lib/culture/Credits.svelte'
 </script>
 
@@ -58,6 +60,14 @@ And it lasts. Rome has been gone for fifteen hundred years and we still name roc
 By my count there have been nine great waves of capture, each one a civilization whose heroes became everybody's. They didn't replace each other. They stacked, like layers of sediment, so most people alive today carry three or four of them at once.
 
 <Timeline />
+
+Each began in one place and left by particular roads.
+
+<SpreadMap />
+
+They weren't strangers to each other, either. Most were born of an older wave, and all of them borrowed.
+
+<Lineage />
 
 Each wave covered a different part of the world, and sank to a different depth.
 
@@ -137,7 +147,7 @@ What's striking about this wave is how deliberately it built its myths. Tolkien 
 <Heroes wave="anglo" />
 
 
-## 8. Japanese
+## 8. Japonic
 
 The eighth wave was the first in centuries to come from Asia, and it came through the television. From the 1960s Japanese cartoons were cheap to buy and easy to dub, so stations from Manila to Mexico City to Baghdad filled their afternoons with them. A generation in the Global South grew up on Doraemon, Goku and Sailor Moon before it knew they were Japanese. Then came the games: Mario, then Pokémon, the highest-grossing franchise in the world.
 
@@ -146,7 +156,7 @@ Japan's heroes are mostly characters, not gods. When anime needs a myth it usual
 <Heroes wave="japanese" />
 
 
-## 9. Korean
+## 9. Koreanic
 
 The ninth wave is the one happening now. It began with television dramas sold cheaply across Asia around the turn of the century: *Winter Sonata* in Japan, *Jewel in the Palace* as far away as Iran. Then music, then film, then Netflix. Indonesia, the Philippines, Brazil and Mexico are among K-pop's biggest audiences. The wave's centre of gravity isn't the West at all. It's the countries that will hold most of the world's young people.
 
@@ -163,7 +173,7 @@ Every earlier wave had two parts: a myth at the centre, and a machine that carri
 
 <Gap />
 
-The Korean wave has the best machine in history, a phone in every pocket, and no myth of its own. Japan's wave had a thin one and mostly borrowed. That makes the East Asian waves wide but shallow. They hold attention, but they don't yet give anyone a story to live inside, the way Moses or Achilles or Guan Yu did. A fan in Jakarta loves BTS. Her grandmother's name came from the Quran, and her grandson's will too.
+The Koreanic wave has the best machine in history, a phone in every pocket, and no myth of its own. Japan's wave had a thin one and mostly borrowed. That makes the East Asian waves wide but shallow. They hold attention, but they don't yet give anyone a story to live inside, the way Moses or Achilles or Guan Yu did. A fan in Jakarta loves BTS. Her grandmother's name came from the Quran, and her grandson's will too.
 
 The one time Korean myth was tried at scale, it worked. *KPop Demon Hunters* took Korean shamans, the grim reapers of Korean folklore and the tiger and magpie of Korean folk painting, and became Netflix's most-watched film ever. It was made by an American studio. Korea didn't write it.
 

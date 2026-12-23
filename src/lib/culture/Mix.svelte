@@ -2,6 +2,14 @@
 	/** For each wave, a bar split by the kinds of hero it exported: the drift from gods to pop stars. */
 	import { WAVES, KINDS } from './waves.js';
 
+	/** Dark numerals on light segments and white on dark ones, whichever reads better. @param {string} hex */
+	function numeral(hex) {
+		const lin = (/** @type {number} */ v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+		const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
+		const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+		return 1.05 / (y + 0.05) >= (y + 0.05) / 0.0613 ? '#fff' : '#1c1b18';
+	}
+
 	const rows = WAVES.map((w) => ({
 		w,
 		total: w.heroes.length,
@@ -17,10 +25,10 @@
 	</div>
 	<div class="rows">
 		{#each rows as r (r.w.id)}
-			<span class="wname" style="color: {r.w.color}">{r.w.n}. {r.w.name}</span>
+			<span class="wname" style="color: {r.w.ink}">{r.w.n}. {r.w.name}</span>
 			<span class="bar">
 				{#each r.parts as p (p.k.id)}
-					<span class="seg" style="flex: {p.n}; background: {p.k.color}" title="{p.k.name}: {p.n} of {r.total}">{p.n}</span>
+					<span class="seg" style="flex: {p.n}; background: {p.k.color}; color: {numeral(p.k.color)}" title="{p.k.name}: {p.n} of {r.total}">{p.n}</span>
 				{/each}
 			</span>
 		{/each}

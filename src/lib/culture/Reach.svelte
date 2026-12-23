@@ -12,20 +12,22 @@
 			<span class="region">{r.name}</span>
 		{/each}
 		{#each WAVES as w (w.id)}
-			<span class="wave" style="color: {w.color}">{w.n}. {w.name}</span>
+			<span class="wave" style="color: {w.ink}">{w.n}. {w.name}</span>
 			{#each REGIONS as r (r.id)}
 				{@const v = REACH[/** @type {keyof typeof REACH} */ (w.id)][/** @type {'west'} */ (r.id)]}
 				<span
 					class="cell"
 					title="{w.name} in {r.name}: {WORDS[v].toLowerCase()}"
-					style="background: color-mix(in srgb, {w.color} {[6, 28, 58, 100][v]}%, transparent); color: {v >= 2 ? '#fff' : 'var(--ink-3)'}"
+					style={v === 3
+						? `background: ${w.ink}; color: var(--paper)`
+						: `background: color-mix(in srgb, ${w.color} ${[6, 22, 45][v]}%, var(--paper)); color: var(--ink)`}
 				>{v ? WORDS[v] : ''}</span>
 			{/each}
 		{/each}
 	</div>
 	<figcaption>
 		How far each wave sank into each region, by my own rough judgment. Read down a column and you see a place's layers: Latin America carries the Judaic, Hellenic,
-		European and Anglo layers, and is now taking on the Japanese and Korean. Southeast Asia carries almost all of them.
+		European and Anglo layers, and is now taking on the Japonic and Koreanic. Southeast Asia carries almost all of them.
 	</figcaption>
 </figure>
 

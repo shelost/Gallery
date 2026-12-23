@@ -3,10 +3,11 @@
 	 * The six waves on one time axis. The axis is logarithmic in years-before-now,
 	 * so the recent centuries get room: each wave spread faster than the one before.
 	 */
-	import { WAVES } from './waves.js';
+	import { WAVES, SCRIPTS } from './waves.js';
 
 	const W = 900;
-	const LEFT = 132;
+	const LEFT = 168;
+	const TILE = 26;
 	const RIGHT = 24;
 	const ROW = 38;
 	const TOP = 18;
@@ -27,7 +28,7 @@
 </script>
 
 <figure class="timeline">
-	<svg viewBox="0 0 {W} {H}" role="img" aria-label="Timeline of eight waves of cultural capture">
+	<svg viewBox="0 0 {W} {H}" role="img" aria-label="Timeline of nine waves of cultural capture">
 		{#each TICKS as t (t)}
 			<line class="grid" x1={x(t)} x2={x(t)} y1={TOP - 6} y2={H - 30} />
 			<text class="tick" x={x(t)} y={H - 12} text-anchor="middle">{label(t)}</text>
@@ -35,7 +36,13 @@
 
 		{#each WAVES as w, i (w.id)}
 			{@const y = TOP + i * ROW + ROW / 2}
-			<text class="wname" x={LEFT - 14} y={y + 5} text-anchor="end" fill={w.color}>{w.n}. {w.name}</text>
+			{@const s = SCRIPTS[/** @type {keyof typeof SCRIPTS} */ (w.id)]}
+			<g class="tile" style="--wave: {w.color}">
+				<title>{s.name}</title>
+				<rect x="2" y={y - TILE / 2} width={TILE} height={TILE} rx="7" />
+				<text x={2 + TILE / 2} y={y + 5.5} text-anchor="middle" lang={s.lang} direction={s.dir} style="fill: {w.ink}; font-family: {s.font}">{s.glyph}</text>
+			</g>
+			<text class="wname" x={LEFT - 14} y={y + 5} text-anchor="end" style="fill: {w.ink}">{w.n}. {w.name}</text>
 			{#if w.tail}
 				<line x1={x(w.end)} x2={x(LAST)} y1={y} y2={y} stroke={w.color} stroke-width="2" stroke-dasharray="2 4" opacity="0.55" />
 			{/if}
@@ -72,6 +79,15 @@
 		fill: var(--ink-3);
 		font-size: 12px;
 		font-variant-numeric: tabular-nums;
+	}
+
+	.tile rect {
+		fill: color-mix(in srgb, var(--wave) 16%, var(--paper));
+		stroke: color-mix(in srgb, var(--wave) 30%, transparent);
+	}
+
+	.tile text {
+		font-size: 16px;
 	}
 
 	.wname {
