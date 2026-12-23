@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { allowed, freshJson, readStore } from '$lib/server/audit.js';
+import { allowed, freshJson } from '$lib/server/audit.js';
 
 /*
  * The Sprint 1 page's numbers: for each creator, how much of their own work their profile learned from before
@@ -10,9 +10,8 @@ import { allowed, freshJson, readStore } from '$lib/server/audit.js';
  * is the live <handle>/voice.json. Only counts leave here, never a word of theirs.
  *
  * A creator first profiled in this sprint (FRESH) had nothing before: their before is zero, marked `fresh`.
- *
- * `daily` is the sprint's daily posts, newest first, kept in the private store (audit/sprint-1/daily.json), never
- * in this repo: { days: [{ date: 'YYYY-MM-DD', groups: [{ title, items: [text] }] }] }. Only plain text leaves here.
+
+ * The sprint's daily updates come from /audit/sprint/updates.
  */
 const BEFORE = {
 	jayhoovy: 'jayhoovy/_backup/2026-12-21T05-16-25Z/voice.json',
@@ -49,28 +48,13 @@ async function read(path, forever) {
 	return v ? kept.get(path).v : null;
 }
 
-const str = (x, max) => (typeof x === 'string' && x.trim() ? x.trim().slice(0, max) : null);
-async function daily() {
-	const doc = await readStore('sprint-1/daily.json').catch(() => ({}));
-	const days = (Array.isArray(doc?.days) ? doc.days : [])
-		.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d?.date) && Array.isArray(d.groups))
-		.map((d) => ({
-			date: d.date,
-			groups: d.groups
-				.map((g) => ({ title: str(g?.title, 40), items: (Array.isArray(g?.items) ? g.items : []).map((i) => str(i, 600)).filter(Boolean) }))
-				.filter((g) => g.items.length)
-		}))
-		.filter((d) => d.groups.length);
-	return days.sort((a, b) => b.date.localeCompare(a.date));
-}
-
 export async function GET({ cookies }) {
 	if (!allowed(cookies)) return new Response('Not found', { status: 404 });
-	const [creators, days] = await Promise.all([Promise.all(
+	const creators = await Promise.all(
 		[...Object.entries(BEFORE), ...FRESH.map((handle) => [handle, null])].map(async ([handle, path]) => {
 			const [was, now] = await Promise.all([path ? read(path, true) : NOTHING, read(`${handle}/voice.json`, false)]);
 			return { handle, ...(path ? {} : { fresh: true }), before: was?.sample ?? null, now: now?.sample ?? null, beforeElsewhere: was?.elsewhere ?? null, elsewhere: now?.elsewhere ?? null };
 		})
-	), daily()]);
-	return json({ creators, daily: days }, { headers: NO_STORE });
+	);
+	return json({ creators }, { headers: NO_STORE });
 }

@@ -1,6 +1,6 @@
 /* /carousel: loads the data, draws the sidebar and the picked page, keeps the outline on the right in step, and moves between pages.
    Each page has its own address: /carousel/studio, /carousel/create, /carousel/@<creator>[/<view>] (analysis, library or sandbox),
-   /carousel/sprint-1 (once /carousel/remix), /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
+   /carousel/sprint-1 (once /carousel/remix), /carousel/updates/<date> (Sprint 1's daily updates), /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
    still work (audit-legacy.js). */
 const HANDLES = ["ranastudies_", "ashley.elle.co", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee", "trainwithcharan", "miahniycole", "akingforall"];
 const REELS = ["parth_jairam.exe"];
@@ -15,6 +15,7 @@ const BASE = "/carousel";
    /carousel/remix (Sprint 1 since Dec 21, with the send set under it). */
 const ALIAS = { recycling: "recycle", jobs: "create", detext: "recycle", remix: "sprint-1" };
 const pathOf = (tab, view = "analysis") => {
+  if (tab === "updates") return `${BASE}/updates${view && view !== "analysis" ? `/${encodeURIComponent(view)}` : ""}`;
   const p = PAGES.find(([t]) => t === tab);
   return p ? `${BASE}/${p[1]}` : `${BASE}/@${encodeURIComponent(tab)}${view && view !== "analysis" ? `/${view}` : ""}`;
 };
@@ -22,6 +23,8 @@ const route = () => {
   const [a, b] = location.pathname.slice(BASE.length).split("/").filter(Boolean).map(decodeURIComponent);
   /* /trained was the Posts tab's first address. */
   const v = b === "trained" ? "posts" : b;
+  /* A day's updates: the view is its date. */
+  if (a === "updates") return { tab: "updates", view: /^\d{4}-\d{2}-\d{2}$/.test(b || "") ? b : "analysis" };
   if (a?.startsWith("@")) return { tab: a.slice(1), view: VIEWS.some(([id]) => id === v) ? v : "analysis" };
   const p = PAGES.find(([, path]) => path === (ALIAS[a] || a));
   return { tab: p ? p[0] : "jobs", view: "analysis" };
@@ -34,7 +37,8 @@ function canonical() {
     if (/\/trained\/?$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/\/trained\/?$/, "/posts") + location.hash);
     return;
   }
-  const want = pathOf(route().tab);
+  const r = route();
+  const want = pathOf(r.tab, r.view);
   if (want !== location.pathname) history.replaceState(null, "", want + location.hash);
 }
 canonical();
@@ -60,6 +64,8 @@ async function load() {
   // The queue comes behind the first paint; Create shows it in the page's top bar, which takes no room of its own.
   const live = livePoll(true);
   namesFor(CREATORS);
+  /* Sprint 1's daily updates name rows in the sidebar, and are the whole of their own page. */
+  spUpdatesLoad().then(() => painted && (state.tab === "updates" ? draw(false, true) : drawBar()));
   const [j, m, an, gens, clean, progress, , , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), fetch("/audit/progress", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null), loadJobEdits(), clLoad(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
   Object.assign(state, { john: j, manifest: m, gens, clean: clean || {}, collected: c.filter(Boolean) });
   if (progress) state.progress = progress;
@@ -124,7 +130,7 @@ function keepName(h) {
 
 const isCreator = (t) => CREATORS.includes(t);
 const avatarImg = (h) => (state.avatars[h] ? `<img class="av" src="${esc(src(`${h}/examples/avatar.png`))}" alt="">` : avTxt(nameOf(h), 22));
-const pageName = (t) => (isCreator(t) ? nameOf(t) : PAGES.find(([id]) => id === t)?.[2] || nameOf(t));
+const pageName = (t) => (t === "updates" ? (state.view !== "analysis" ? spUpLabel(state.view) : "Updates") : isCreator(t) ? nameOf(t) : PAGES.find(([id]) => id === t)?.[2] || nameOf(t));
 
 /* The bar over the page: its name, and a creator's three pages. */
 function drawBar() {
@@ -153,6 +159,7 @@ const ICONS = {
   quality: `<path d="M4 16V9.5M8.7 16V5M13.3 16v-4.5M18 16H2"/>`,
   fonts: `<path d="M3 16 7.5 4h1L13 16M4.6 12h6.8M14 10.5c.6-.7 1.4-1 2.2-1 1.2 0 1.8.7 1.8 1.9V16M18 13.2c-2.4 0-4 .5-4 1.5 0 .8.6 1.3 1.6 1.3 1.4 0 2.4-1 2.4-2.8"/>`,
   detext: `<path d="M7 5.5 9 2.5l2 3M5.5 13 2.5 13l1.5-3M14.5 13h3l-1.5-3M6.3 6.8 3.9 11M13.7 6.8l2.4 4.2M7.5 15.5h5"/>`,
+  updates: `<rect x="3.5" y="4" width="13" height="12.5" rx="2"/><path d="M3.5 8h13M7 2.5v3M13 2.5v3"/>`,
   devices: `<rect x="2.5" y="4" width="15" height="10" rx="1.6"/><path d="M7 17h6M10 14v3"/>`,
 };
 const icon = (k) => `<svg class="ni" viewBox="0 0 20 20" aria-hidden="true">${ICONS[k]}</svg>`;
@@ -161,7 +168,9 @@ function drawNav() {
   const row = (tab, label, iconKey, extra = "") => `<a href="${esc(pathOf(tab))}" class="nv${tab === t ? " on" : ""}"${tab === t ? ` aria-current="page"` : ""} data-tab="${esc(tab)}">${icon(iconKey)}<span class="nl">${esc(label)}</span>${extra}</a>`;
   const creator = (h) => `<a href="${esc(pathOf(h))}" class="nv nc${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-h="${esc(h)}">${avatarImg(h)}<span class="nl">${esc(nameOf(h))}</span><i class="dot"></i></a>`;
   /* Studio isn't listed: Create is the page for making carousels. /carousel/studio still opens it. */
-  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 1", "remix")}
+  /* Sprint 1's daily updates, one row a day, newest first, right under it. */
+  const day = (d) => { const on = t === "updates" && state.view === d.date; return `<a href="${esc(spUpPath(d.date))}" class="nv${on ? " on" : ""}"${on ? ` aria-current="page"` : ""} data-tab="updates">${icon("updates")}<span class="nl">${esc(spUpLabel(d.date))}</span></a>`; };
+  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 1", "remix")}${(spUp.days || []).map(day).join("")}
     <p class="nh">Creators</p>${CREATORS.map(creator).join("")}
     <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("quality", "Quality", "quality")}
     <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
@@ -243,6 +252,7 @@ function render() {
   /* The Studio draws itself (audit-studio.js): this is only where it goes. */
   if (t === "studio") return `<h1>Studio</h1><p class="sub">Describe a carousel and it's made from the house profile, the one visitors use.</p><div id="studio"></div>`;
   if (t === "remix") return remixView();
+  if (t === "updates") return updatesView(state.view !== "analysis" ? state.view : null);
   if (t === "engine") return engineView();
   if (t === "changelog") return changelogView();
   if (t === "quality") return qualityView();
@@ -276,7 +286,7 @@ function draw(first, quiet) {
     drawn = html;
     const restore = quiet ? keepInputs() : null;
     v.innerHTML = html;
-    v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "remix", "engine", "changelog", "quality", "studio"].includes(state.tab) ? state.tab : state.tab === "detext" ? "recycle" : "study";
+    v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "remix", "updates", "engine", "changelog", "quality", "studio"].includes(state.tab) ? state.tab : state.tab === "detext" ? "recycle" : "study";
     // The page's CSS keys off body[data-view], not body:has(#view[data-view]): a :has() over the whole page made
     // every element added anywhere (the editor adds hundreds as it measures words) restyle the page.
     document.body.dataset.view = v.dataset.view;
