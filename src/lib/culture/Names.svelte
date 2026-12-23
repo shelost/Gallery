@@ -46,7 +46,7 @@
 	}
 
 	.names .he {
-		color: #3d63a8;
+		color: light-dark(#355a9e, #709ae3);
 		font-family: 'SBL Hebrew', 'Times New Roman', serif;
 		font-size: 1.5rem;
 	}

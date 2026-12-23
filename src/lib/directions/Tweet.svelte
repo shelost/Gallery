@@ -86,7 +86,7 @@
 	}
 
 	.who {
-		color: var(--ink-3);
+		color: var(--ink-2);
 		font-size: 13px;
 	}
 

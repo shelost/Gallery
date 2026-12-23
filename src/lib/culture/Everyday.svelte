@@ -29,7 +29,7 @@
 <div class="everyday">
 	{#each ITEMS as item (item.what)}
 		{@const w = byId[item.wave]}
-		<div class="item" style="--wave: {w.color}">
+		<div class="item" style="--wave: {w.color}; --wave-ink: {w.ink}">
 			<p class="what">{item.what}</p>
 			<p class="how">{item.how}</p>
 			<p class="tag">{w.n}. {w.name}</p>
@@ -75,7 +75,7 @@
 
 	.everyday .tag {
 		margin-top: 0.55rem;
-		color: var(--wave);
+		color: var(--wave-ink);
 		font-size: 0.72rem;
 		letter-spacing: 0.02em;
 	}

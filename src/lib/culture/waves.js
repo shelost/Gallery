@@ -7,11 +7,11 @@
 
 /** The kinds of influence a hero can be, in the order the cards are grouped. */
 export const KINDS = [
-	{ id: 'sacred', name: 'Sacred', note: 'Gods, prophets, patriarchs, saints', color: '#a07a2c' },
+	{ id: 'sacred', name: 'Sacred', note: 'Gods, prophets, patriarchs, saints', color: '#95701f' },
 	{ id: 'hero', name: 'Culture hero', note: 'Legendary and fictional heroes', color: '#3f7f8c' },
 	{ id: 'historical', name: 'Historical', note: 'Real rulers, generals and travellers', color: '#7b6450' },
 	{ id: 'thinker', name: 'Thinker', note: 'Philosophers, scientists, writers', color: '#5866a3' },
-	{ id: 'music', name: 'Music', note: 'Composers and performers', color: '#c2577a' },
+	{ id: 'music', name: 'Music', note: 'Composers and performers', color: '#bb5174' },
 	{ id: 'screen', name: 'Film & TV', note: 'Films, shows and their makers', color: '#55555f' },
 	{ id: 'games', name: 'Games', note: 'Video games and players', color: '#4f9150' },
 	{ id: 'brand', name: 'Brand', note: 'Mascots and products', color: '#d0812b' }
@@ -27,6 +27,7 @@ export const WAVES = [
 		end: 400,
 		tail: true,
 		color: '#3d63a8',
+		ink: 'light-dark(#355a9e, #709ae3)',
 		reach: 'The whole Abrahamic world: Europe, the Middle East, Africa and the Americas',
 		heroes: [
 			{ name: 'Abraham', native: 'אַבְרָהָם · Ibrāhīm', kind: 'sacred', img: 'abraham', line: 'Father of nations. Jews, Christians and Muslims all count him as their own; the Quran calls him the friend of God.' },
@@ -49,6 +50,7 @@ export const WAVES = [
 		end: 400,
 		tail: true,
 		color: '#b8782a',
+		ink: 'light-dark(#8b4f00, #d69449)',
 		reach: 'The West, by way of Rome, the Church and the Renaissance; the Islamic world through its philosophers',
 		heroes: [
 			{ name: 'Zeus', native: 'Ζεύς · Jupiter', kind: 'sacred', img: 'zeus', line: 'King of the gods. Rome called him Jupiter, and so do we, for the biggest planet.' },
@@ -75,6 +77,7 @@ export const WAVES = [
 		end: 1200,
 		tail: true,
 		color: '#e0752d',
+		ink: 'light-dark(#a33d00, #f1853f)',
 		reach: 'All of Asia east of Persia: Buddhism to China, Korea and Japan; Hindu epics and Buddhism to Southeast Asia',
 		heroes: [
 			{ name: 'The Buddha', native: 'Siddhārtha Gautama', kind: 'sacred', img: 'buddha', line: 'A prince who left his palace to end suffering. His birthday is a public holiday from Seoul to Colombo.' },
@@ -100,6 +103,7 @@ export const WAVES = [
 		end: 1890,
 		tail: true,
 		color: '#b8372b',
+		ink: 'light-dark(#aa291f, #f77261)',
 		reach: 'East Asia: China, Korea, Japan and Vietnam, and the Chinese diaspora of Southeast Asia',
 		heroes: [
 			{ name: 'Yao', native: '堯', kind: 'hero', img: 'yao', line: 'The sage king who gave the throne to the worthiest man, not to his son.' },
@@ -124,6 +128,7 @@ export const WAVES = [
 		end: 1650,
 		tail: true,
 		color: '#1f8a7a',
+		ink: 'light-dark(#00695b, #4daf9e)',
 		reach: 'The Middle East and North Africa, and Southeast Asia by way of traders and Sufi preachers',
 		heroes: [
 			{ name: 'Muhammad', native: 'مُحَمَّد', kind: 'sacred', img: 'muhammad', pos: '4% 92%', line: 'The Prophet. Never pictured, so his name in calligraphy stands for him, as in the roundels of Hagia Sophia.' },
@@ -154,6 +159,7 @@ export const WAVES = [
 		end: 1945,
 		tail: true,
 		color: '#7d4c94',
+		ink: 'light-dark(#77468e, #bb87d4)',
 		reach: 'The colonial world and East Asia: Latin America, Africa, South and Southeast Asia, Meiji Japan',
 		heroes: [
 			{ name: 'Don Quixote', native: 'Don Quijote', kind: 'hero', img: 'quixote', line: 'The first modern novel’s mad knight. Japan’s biggest discount chain is named after him.' },
@@ -175,6 +181,7 @@ export const WAVES = [
 		end: 2008,
 		tail: true,
 		color: '#2c7a5c',
+		ink: 'light-dark(#15684b, #5fab8b)',
 		reach: 'Everywhere, through the British Empire, then Hollywood, then the internet',
 		heroes: [
 			{ name: 'King Arthur', native: 'Camelot', kind: 'hero', img: 'arthur', line: 'The once and future king, revived by the Victorians as the model gentleman.' },
@@ -195,12 +202,13 @@ export const WAVES = [
 	{
 		id: 'japanese',
 		n: 8,
-		name: 'Japanese',
+		name: 'Japonic',
 		era: 'Late 20th century',
 		start: 1952,
 		end: 2010,
 		tail: true,
 		color: '#c8423f',
+		ink: 'light-dark(#ac2528, #fa7068)',
 		reach: 'East and Southeast Asia first, then Latin America, the Middle East and everywhere with a television',
 		heroes: [
 			{ name: 'Astro Boy', native: 'Tezuka, 1952', kind: 'hero', img: 'astroboy', line: 'Osamu Tezuka’s robot boy. Tezuka borrowed Disney’s big eyes and invented the look of anime.' },
@@ -220,12 +228,13 @@ export const WAVES = [
 	{
 		id: 'korean',
 		n: 9,
-		name: 'Korean',
+		name: 'Koreanic',
 		era: '21st century',
 		start: 1999,
 		end: 2026,
 		tail: false,
 		color: '#d44a86',
+		ink: 'light-dark(#aa1e63, #fb6ea8)',
 		reach: 'The Global South: Southeast Asia, Latin America, the Middle East, and more every year',
 		heroes: [
 			{ name: 'Gangnam Style', native: 'PSY, 2012', kind: 'music', img: 'psy', line: 'The first video on YouTube to reach a billion views.' },
@@ -263,3 +272,120 @@ export const REACH = {
 	japanese: { west: 2, latam: 2, mena: 1, africa: 1, south: 1, sea: 3, east: 3 },
 	korean: { west: 1, latam: 2, mena: 1, africa: 1, south: 1, sea: 3, east: 3 }
 };
+
+/**
+ * Each wave's script, as one glyph in its own writing system, for the small tiles beside its name.
+ * `lang` and `dir` let the browser shape and order the glyph; `font` is a stack that has it.
+ */
+export const SCRIPTS = {
+	judaic: { glyph: 'א', name: 'Hebrew aleph', lang: 'he', dir: 'rtl', font: "'SBL Hebrew', 'Times New Roman', serif" },
+	hellenic: { glyph: 'Ω', name: 'Greek omega', lang: 'el', dir: 'ltr', font: "'Iowan Old Style', 'Palatino Linotype', Georgia, serif" },
+	dharmic: { glyph: 'ॐ', name: 'Devanagari om', lang: 'sa', dir: 'ltr', font: "'Kohinoor Devanagari', 'Devanagari Sangam MN', 'Noto Sans Devanagari', 'Nirmala UI', serif" },
+	sinic: { glyph: '文', name: 'Chinese wén, writing', lang: 'zh-Hant', dir: 'ltr', font: "'Songti TC', 'Songti SC', 'Noto Serif CJK TC', 'MingLiU', serif" },
+	islamic: { glyph: 'ض', name: 'Arabic ḍād', lang: 'ar', dir: 'rtl', font: "'Geeza Pro', 'Noto Naskh Arabic', 'Traditional Arabic', serif" },
+	european: { glyph: 'R', name: 'Roman capital R', lang: 'la', dir: 'ltr', font: "'Trajan Pro', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif" },
+	anglo: { glyph: 'a', name: 'Latin a, in a modern sans', lang: 'en', dir: 'ltr', font: "'Helvetica Neue', Helvetica, Arial, sans-serif" },
+	japanese: { glyph: 'あ', name: 'Hiragana a', lang: 'ja', dir: 'ltr', font: "'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif" },
+	korean: { glyph: '한', name: 'Hangul han', lang: 'ko', dir: 'ltr', font: "'AppleMyungjo', 'Nanum Myeongjo', 'Noto Serif CJK KR', 'Batang', serif" }
+};
+
+/** @typedef {{ name: string, at: [number, number] }} Place */
+
+/**
+ * Where each wave began, and its first moves abroad: the routes that carried it out of its home.
+ * Places are [longitude, latitude].
+ * @type {Record<string, { home: Place, routes: { from: Place, to: Place, note: string }[] }>}
+ */
+export const SPREAD = {
+	judaic: {
+		home: { name: 'Jerusalem', at: [35.2, 31.8] },
+		routes: [
+			{ from: { name: 'Jerusalem', at: [35.2, 31.8] }, to: { name: 'Rome', at: [12.5, 41.9] }, note: 'Christianity reaches Rome, 1st century' },
+			{ from: { name: 'Jerusalem', at: [35.2, 31.8] }, to: { name: 'Aksum', at: [38.7, 14.1] }, note: 'Ethiopia’s kings turn Christian, 4th century' }
+		]
+	},
+	hellenic: {
+		home: { name: 'Athens', at: [23.7, 38.0] },
+		routes: [
+			{ from: { name: 'Athens', at: [23.7, 38.0] }, to: { name: 'Alexandria', at: [29.9, 31.2] }, note: 'Alexander’s Egypt, 4th century BC' },
+			{ from: { name: 'Athens', at: [23.7, 38.0] }, to: { name: 'Ai-Khanoum', at: [69.4, 37.2] }, note: 'Greek cities in Bactria, 3rd century BC' }
+		]
+	},
+	dharmic: {
+		home: { name: 'Varanasi', at: [83.0, 25.3] },
+		routes: [
+			{ from: { name: 'Varanasi', at: [83.0, 25.3] }, to: { name: 'Luoyang', at: [112.4, 34.6] }, note: 'Buddhism reaches China, 1st century' },
+			{ from: { name: 'Varanasi', at: [83.0, 25.3] }, to: { name: 'Angkor', at: [103.9, 13.4] }, note: 'Hindu kings of Cambodia, 9th century' },
+			{ from: { name: 'Varanasi', at: [83.0, 25.3] }, to: { name: 'Java', at: [110.2, -7.6] }, note: 'Borobudur and the Ramayana in Java, 9th century' }
+		]
+	},
+	sinic: {
+		home: { name: 'Chang’an', at: [108.9, 34.3] },
+		routes: [
+			{ from: { name: 'Chang’an', at: [108.9, 34.3] }, to: { name: 'Nara', at: [135.8, 34.7] }, note: 'Japan copies the Tang court, 8th century' },
+			{ from: { name: 'Chang’an', at: [108.9, 34.3] }, to: { name: 'Gyeongju', at: [129.2, 35.8] }, note: 'Silla Korea takes Tang law and learning, 7th century' },
+			{ from: { name: 'Chang’an', at: [108.9, 34.3] }, to: { name: 'Hanoi', at: [105.8, 21.0] }, note: 'A thousand years of Chinese rule in Vietnam' }
+		]
+	},
+	islamic: {
+		home: { name: 'Mecca', at: [39.8, 21.4] },
+		routes: [
+			{ from: { name: 'Mecca', at: [39.8, 21.4] }, to: { name: 'Córdoba', at: [-4.8, 37.9] }, note: 'Al-Andalus, 8th century' },
+			{ from: { name: 'Mecca', at: [39.8, 21.4] }, to: { name: 'Delhi', at: [77.2, 28.6] }, note: 'The Delhi Sultanate, 13th century' },
+			{ from: { name: 'Mecca', at: [39.8, 21.4] }, to: { name: 'Malacca', at: [102.3, 2.2] }, note: 'Malacca’s sultans, 15th century' }
+		]
+	},
+	european: {
+		home: { name: 'Western Europe', at: [2.4, 48.9] },
+		routes: [
+			{ from: { name: 'Seville', at: [-6.0, 37.4] }, to: { name: 'Mexico City', at: [-99.1, 19.4] }, note: 'New Spain, 16th century' },
+			{ from: { name: 'Lisbon', at: [-9.1, 38.7] }, to: { name: 'Salvador', at: [-38.5, -13.0] }, note: 'Portuguese Brazil, 16th century' },
+			{ from: { name: 'Amsterdam', at: [4.9, 52.4] }, to: { name: 'Batavia', at: [106.8, -6.2] }, note: 'The Dutch East Indies, 17th century' }
+		]
+	},
+	anglo: {
+		home: { name: 'London', at: [-0.1, 51.5] },
+		routes: [
+			{ from: { name: 'London', at: [-0.1, 51.5] }, to: { name: 'New York', at: [-74.0, 40.7] }, note: 'The American colonies, 17th century' },
+			{ from: { name: 'London', at: [-0.1, 51.5] }, to: { name: 'Calcutta', at: [88.4, 22.6] }, note: 'British India, 18th century' },
+			{ from: { name: 'London', at: [-0.1, 51.5] }, to: { name: 'Lagos', at: [3.4, 6.5] }, note: 'British West Africa, 19th century' }
+		]
+	},
+	japanese: {
+		home: { name: 'Tokyo', at: [139.7, 35.7] },
+		routes: [
+			{ from: { name: 'Tokyo', at: [139.7, 35.7] }, to: { name: 'Manila', at: [121.0, 14.6] }, note: 'Anime on Philippine television, 1970s' },
+			{ from: { name: 'Tokyo', at: [139.7, 35.7] }, to: { name: 'Bangkok', at: [100.5, 13.8] }, note: 'Manga and anime across Southeast Asia, 1980s' }
+		]
+	},
+	korean: {
+		home: { name: 'Seoul', at: [127.0, 37.6] },
+		routes: [
+			{ from: { name: 'Seoul', at: [127.0, 37.6] }, to: { name: 'Jakarta', at: [106.8, -6.2] }, note: 'K-pop’s second-biggest audience' },
+			{ from: { name: 'Seoul', at: [127.0, 37.6] }, to: { name: 'Tehran', at: [51.4, 35.7] }, note: 'Jewel in the Palace on Iranian television, 2000s' }
+		]
+	}
+};
+
+/**
+ * How the waves descend from and borrow from one another. `descent` is a line of inheritance
+ * (the later wave grew out of the earlier); `influence` is a borrowing between living traditions.
+ * `disputed` marks a link historians still argue over.
+ * @type {{ from: string, to: string, kind: 'descent' | 'influence', note: string, disputed?: boolean }[]}
+ */
+export const LINEAGE = [
+	{ from: 'judaic', to: 'islamic', kind: 'descent', note: 'Islam keeps the same God and the same prophets, from Abraham and Moses to Mary and Jesus.' },
+	{ from: 'judaic', to: 'european', kind: 'descent', note: 'Christendom carried the Bible, and Europe carried Christendom.' },
+	{ from: 'hellenic', to: 'european', kind: 'descent', note: 'Rome took Greek gods, art and philosophy; the Renaissance took them again.' },
+	{ from: 'european', to: 'anglo', kind: 'descent', note: 'Britain was one of Europe’s colonial powers before it outgrew the rest.' },
+	{ from: 'sinic', to: 'japanese', kind: 'descent', note: 'Japan’s writing, law and classics came from China; hiragana grew out of cursive Chinese characters.' },
+	{ from: 'sinic', to: 'korean', kind: 'descent', note: 'Korea wrote in Chinese characters and ran Confucian exams until 1894.' },
+	{ from: 'dharmic', to: 'sinic', kind: 'influence', note: 'Buddhism reached China in the 1st century and became one of its three teachings.' },
+	{ from: 'hellenic', to: 'islamic', kind: 'influence', note: 'Baghdad’s translators turned Aristotle, Euclid and Galen into Arabic.' },
+	{ from: 'islamic', to: 'european', kind: 'influence', note: 'Toledo’s translators turned that Arabic learning, Aristotle included, into Latin.' },
+	{ from: 'hellenic', to: 'dharmic', kind: 'influence', note: 'Greek-style sculpture in Gandhara, and perhaps the first statues of the Buddha.', disputed: true },
+	{ from: 'european', to: 'japanese', kind: 'influence', note: 'Meiji Japan modelled its army, schools and dress on Europe’s; anime adapted European novels.' },
+	{ from: 'anglo', to: 'japanese', kind: 'influence', note: 'Tezuka drew his big eyes after Disney and Betty Boop.' },
+	{ from: 'anglo', to: 'korean', kind: 'influence', note: 'K-pop was built on American pop, R&B and hip-hop.' },
+	{ from: 'japanese', to: 'korean', kind: 'influence', note: 'SM Entertainment modelled its trainee system on Japan’s Johnny & Associates.' }
+];

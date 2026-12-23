@@ -2,6 +2,8 @@
 	/** The heroes of one wave, grouped by kind (sacred, culture hero, historical...), numbered in reading order. */
 	import { WAVES, KINDS } from './waves.js';
 	import { IMAGES } from './images.js';
+	import ScriptTile from './ScriptTile.svelte';
+	import MiniMap from './MiniMap.svelte';
 
 	/** @type {{ wave: string }} */
 	let { wave } = $props();
@@ -20,13 +22,14 @@
 	});
 </script>
 
-<section class="wave" style="--wave: {w.color}">
+<section class="wave" style="--wave: {w.color}; --wave-ink: {w.ink}">
 	<header>
-		<span class="num">{w.n}</span>
-		<div>
+		<ScriptTile wave={w} size="2.6rem" />
+		<div class="text">
 			<p class="title">{w.name} <span class="era">{w.era}</span></p>
 			<p class="reach">Reach: {w.reach}</p>
 		</div>
+		<div class="map"><MiniMap wave={w} /></div>
 	</header>
 
 	{#each groups as g (g.kind.id)}
@@ -69,17 +72,20 @@
 		border-bottom: 2px solid var(--wave);
 	}
 
-	.wave .num {
-		display: grid;
+	.wave header .text {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.wave header .map {
 		flex: none;
-		place-items: center;
-		width: 2.4rem;
-		height: 2.4rem;
-		border-radius: 50%;
-		background: var(--wave);
-		color: #fff;
-		font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-		font-size: 1.3rem;
+		width: 9.5rem;
+	}
+
+	@media (max-width: 560px) {
+		.wave header .map {
+			width: 6.5rem;
+		}
 	}
 
 	.wave header :where(p),
@@ -193,7 +199,7 @@
 	}
 
 	.wave .glyph {
-		color: var(--wave);
+		color: var(--wave-ink);
 		font-family: 'Iowan Old Style', 'Palatino Linotype', 'Songti SC', 'Noto Serif CJK', Georgia, serif;
 		font-size: 3.4rem;
 		line-height: 1;
@@ -209,8 +215,8 @@
 		height: 1.45rem;
 		padding: 0 0.3rem;
 		border-radius: 999px;
-		background: var(--wave);
-		color: #fff;
+		background: var(--wave-ink);
+		color: var(--paper);
 		font-size: 0.72rem;
 		font-variant-numeric: tabular-nums;
 	}
@@ -225,7 +231,7 @@
 
 	.wave .native {
 		margin: 0.1rem 0 0;
-		color: var(--wave);
+		color: var(--wave-ink);
 		font-size: 0.78rem;
 	}
 

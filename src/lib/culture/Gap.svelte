@@ -21,11 +21,11 @@
 	<span class="head">What carried it</span>
 	{#each WAVES as w (w.id)}
 		{@const r = ROWS[/** @type {keyof typeof ROWS} */ (w.id)]}
-		<span class="wave" style="color: {w.color}">{w.n}. {w.name}</span>
+		<span class="wave" style="color: {w.ink}">{w.n}. {w.name}</span>
 		{#if r.myth}
 			<span class="myth" class:thin={r.thin} style="border-color: {w.color}">{r.myth}</span>
 		{:else}
-			<span class="myth empty" style="border-color: {w.color}; color: {w.color}">Missing. Idols, but no gods</span>
+			<span class="myth empty" style="border-color: {w.color}; color: {w.ink}">Missing. Idols, but no gods</span>
 		{/if}
 		<span class="carrier">{r.carrier}</span>
 	{/each}

@@ -109,9 +109,10 @@
 		width: min(42rem, calc(100vw - 1.5rem));
 		overflow: hidden;
 		border-radius: 22px;
-		background: var(--te-body);
+		/* A page surface, not hardware: it follows the colour mode with the text inside it. */
+		background: var(--card-soft);
 		box-shadow:
-			0 0 0 1px rgba(28, 27, 24, 0.06),
+			0 0 0 1px var(--rule),
 			0 30px 60px -20px rgba(28, 27, 24, 0.45);
 		outline: none;
 		will-change: transform;

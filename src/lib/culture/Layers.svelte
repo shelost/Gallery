@@ -20,7 +20,7 @@
 <figure class="layers">
 	{#each LAYERS as l (l.wave)}
 		{@const w = byId[l.wave]}
-		<div class="layer" style="--wave: {w.color}">
+		<div class="layer" style="--wave: {w.color}; --wave-ink: {w.ink}">
 			<span class="name">{w.n}. {w.name}</span>
 			<span class="when">{l.when}</span>
 			<span class="what">{l.what}</span>
@@ -53,13 +53,13 @@
 	}
 
 	.layers .name {
-		color: var(--wave);
+		color: var(--wave-ink);
 		font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
 		font-size: 1.02rem;
 	}
 
 	.layers .when {
-		color: var(--ink-3);
+		color: var(--ink-2);
 		font-size: 0.76rem;
 	}
 
@@ -71,6 +71,7 @@
 
 	.layers .bedrock {
 		--wave: var(--ink-3);
+		--wave-ink: var(--ink-2);
 		margin-top: 8px;
 		border: 2px dashed var(--ink-3);
 		background: none;
