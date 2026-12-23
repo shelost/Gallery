@@ -14,17 +14,56 @@ export const narnia: Universe = {
 	sources: {
 		outline: { label: 'C.S. Lewis, "Outline of Narnian History", in Walter Hooper, Past Watchful Dragons (1979)' },
 		books: { label: 'C.S. Lewis, The Chronicles of Narnia (1950–56)' },
-		release: { label: 'Publication and release dates' }
+		release: { label: 'Publication and release dates' },
+		supposal: { label: 'C.S. Lewis, letter to Mrs. Hook, 29 December 1958, on Aslan as a "supposal"' }
+	},
+	forces: {
+		energy: null,
+		noEnergy:
+			'No energy runs through Narnia. Magic is real but works as a craft (the Witch\u2019s wand, Uncle Andrew\u2019s rings, spells in books), and what governs the world is law: the Deep Magic the Emperor wrote at the beginning.',
+		divine: {
+			name: 'Aslan',
+			gloss:
+				'The great Lion, son of the Emperor-beyond-the-Sea. He sings Narnia into being, dies on the Stone Table in Edmund\u2019s place and comes back, and ends the world. Lewis called him a "supposal": what Christ might be like in such a world.',
+			src: 'supposal'
+		},
+		concepts: [
+			{
+				name: 'The Deep Magic and the Deeper Magic',
+				gloss:
+					'The Deep Magic is the law from the dawn of time that every traitor\u2019s life belongs to the Witch. The Deeper Magic, from before time, says that when a willing, innocent victim dies in a traitor\u2019s place, death itself turns backwards.',
+				src: 'books'
+			},
+			{
+				name: 'The Emperor-beyond-the-Sea',
+				gloss: 'Aslan\u2019s father, never seen. His law is carved on the Stone Table and written on the sceptre in his house.',
+				src: 'books'
+			},
+			{
+				name: 'The Telmarines',
+				gloss:
+					'Descendants of pirates from our world who stumbled into Telmar through a cave. They conquer Narnia in 1998 and drive the talking beasts and tree spirits into silence until Caspian X.',
+				src: 'books'
+			},
+			{
+				name: 'Aslan\u2019s country',
+				gloss:
+					'The land beyond the end of the world, reached at the edge of the eastern sea. At the Last Battle the real Narnia is found inside it, "further up and further in."',
+				src: 'books'
+			}
+		]
 	},
 	ages: [
-		{ id: 'making', name: 'The making', start: 0, end: 60, span: 'NY 1', status: 'canon', src: 'outline' },
-		{ id: 'first', name: 'The first kings', start: 60, end: 898, span: 'NY 1–898', status: 'canon', src: 'outline', note: 'King Frank and Queen Helen; Archenland and Calormen are founded.' },
-		{ id: 'winter', name: 'The Hundred Years of Winter', start: 898, end: 1000, span: 'NY 898–1000', status: 'canon', src: 'outline' },
-		{ id: 'golden', name: 'The Golden Age', start: 1000, end: 1015, span: 'NY 1000–1015', status: 'canon', src: 'outline' },
-		{ id: 'middle', name: 'The long middle', start: 1015, end: 1998, span: 'NY 1015–1998', status: 'canon', src: 'outline' },
-		{ id: 'telmar', name: 'Telmarine rule', start: 1998, end: 2303, span: 'NY 1998–2303', status: 'canon', src: 'outline', note: 'The talking beasts are hunted and silenced.' },
-		{ id: 'caspian', name: 'The Caspian line', start: 2303, end: 2534, span: 'NY 2303–2534', status: 'canon', src: 'outline' },
-		{ id: 'end', name: 'The last days', start: 2534, end: 2556, span: 'NY 2534–2555', status: 'canon', src: 'outline' }
+		{ id: 'making', name: 'The creation', start: 0, end: 60, span: 'NY 1', status: 'canon', src: 'outline', depicted: true, note: 'Aslan sings Narnia into being, shown in The Magician\u2019s Nephew. Drawn wider than one year so it can be seen.' },
+		{ id: 'first', name: 'The first kings', start: 60, end: 898, span: 'NY 1–898', status: 'canon', src: 'outline', depicted: false, note: 'Lore only, from Lewis\u2019s outline: King Frank\u2019s line, Archenland (180) and Calormen (204) founded, pirates from our world take Telmar (460).' },
+		{ id: 'winter', name: 'Hundred Years of Winter', start: 898, end: 1000, span: 'NY 898–1000', status: 'canon', src: 'outline', key: true, depicted: true, note: 'The Witch returns in 898; Lewis dates the winter from 900. Only its last weeks are shown, in The Lion, the Witch and the Wardrobe.' },
+		{ id: 'golden', name: 'The Golden Age', start: 1000, end: 1015, span: 'NY 1000–1015', status: 'canon', src: 'outline', key: true, depicted: true, note: 'The reign of the four Pevensies at Cair Paravel. Shown in The Lion, the Witch and the Wardrobe and The Horse and His Boy.' },
+		{ id: 'middle', name: 'After the Pevensies', start: 1015, end: 1998, span: 'NY 1015–1998', status: 'canon', src: 'outline', depicted: false, note: 'Lore only: Ram the Great of Archenland (1050), Queen Swanwhite (1502).' },
+		{ id: 'telmar', name: 'The Telmarine conquest', start: 1998, end: 2290, span: 'NY 1998–2290', status: 'canon', src: 'outline', depicted: false, note: 'Caspian I conquers Narnia in 1998; talking beasts and trees are hunted and silenced. Told only as history in Prince Caspian.' },
+		{ id: 'miraz', name: 'Miraz\u2019s rule', start: 2290, end: 2303, span: 'NY 2290–2303', status: 'canon', src: 'outline', depicted: true, note: 'Miraz murders his brother Caspian IX and takes the throne. Caspian\u2019s childhood under him opens Prince Caspian.' },
+		{ id: 'caspian', name: 'Caspian\u2019s reign', start: 2303, end: 2356, span: 'NY 2303–2356', status: 'canon', src: 'outline', key: true, depicted: true, note: 'Caspian X, from Prince Caspian through The Voyage of the Dawn Treader to his death in The Silver Chair.' },
+		{ id: 'later', name: 'After Caspian', start: 2356, end: 2534, span: 'NY 2356–2534', status: 'canon', src: 'outline', depicted: false, note: 'Lore only: the line of kings down to Tirian.' },
+		{ id: 'end', name: 'The Last Battle', start: 2534, end: 2556, span: 'NY 2534–2555', status: 'canon', src: 'outline', key: true, depicted: true, note: 'The book covers NY 2555. The outlaws and watchtowers in the Lantern Waste from 2534 are lore only.' }
 	],
 	sagas: [
 		{ id: 'pevensie', name: 'The Pevensies', start: 1000, end: 1015, status: 'canon', src: 'books' },
@@ -89,7 +128,7 @@ export const narnia: Universe = {
 				{ t: 2303, f: -0.5, label: 'Flees into the forest; the Old Narnians hide him', turn: true },
 				{ t: 2303.2, f: 0.8, label: 'Crowned after Aslan wakes the trees', meet: 'return' },
 				{ t: 2306, f: 0.6, label: 'Sails east to find the seven lords', meet: 'voyage' },
-				{ t: 2346, f: -0.6, label: 'His wife killed, his son lost' },
+				{ t: 2345, f: -0.6, label: 'His wife killed, his son lost' },
 				{ t: 2356, f: 0.7, label: 'Dies, and is made young again in Aslan\u2019s country', turn: true }
 			]
 		},

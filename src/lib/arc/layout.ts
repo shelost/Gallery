@@ -31,11 +31,27 @@ export function worldScale(un: Universe): Scale {
 	// The smallest gap still gets a little room so near-simultaneous events separate.
 	const span = knots[knots.length - 1] - knots[0] || 1;
 	const floor = span * 1e-6;
-	const cum = [0];
-	for (let i = 1; i < knots.length; i++) {
-		const gap = Math.max(knots[i] - knots[i - 1], floor);
-		cum.push(cum[i - 1] + Math.pow(gap, p));
+	const w: number[] = [];
+	for (let i = 1; i < knots.length; i++) w.push(Math.pow(Math.max(knots[i] - knots[i - 1], floor), p));
+
+	// Every era gets a floor share of the width, and the eras a story is best
+	// known for a larger one, so a short but central era (the Argo's voyage,
+	// the Clone Wars) is never squeezed below the width of its own name.
+	const want = (key?: boolean) => (key ? 0.1 : 0.035);
+	const budget = un.ages.reduce((s, a) => s + want(a.key), 0);
+	const k = budget > 0.75 ? 0.75 / budget : 1;
+	for (let pass = 0; pass < 4; pass++) {
+		const total = w.reduce((s, x) => s + x, 0);
+		for (const a of un.ages) {
+			const idx: number[] = [];
+			for (let i = 0; i < w.length; i++) if (knots[i] >= a.start - 1e-9 && knots[i + 1] <= a.end + 1e-9) idx.push(i);
+			const have = idx.reduce((s, i) => s + w[i], 0);
+			const need = want(a.key) * k * total;
+			if (idx.length && have > 0 && have < need) for (const i of idx) w[i] *= need / have;
+		}
 	}
+	const cum = [0];
+	for (let i = 0; i < w.length; i++) cum.push(cum[i] + w[i]);
 	const total = cum[cum.length - 1] || 1;
 	const us = cum.map((c) => c / total);
 

@@ -17,17 +17,24 @@ export const starwars: Universe = {
 		wook: { label: 'Wookieepedia, "Timeline of canon media"', url: 'https://starwars.fandom.com/wiki/Timeline_of_canon_media' },
 		legends: { label: 'Wookieepedia, "Timeline of Legends media"', url: 'https://starwars.fandom.com/wiki/Timeline_of_Legends_media' },
 		release: { label: 'Release dates from Lucasfilm and the publishers' },
-		arc: { label: 'This page\u2019s reading of the films and series' }
+		arc: { label: 'This page\u2019s reading of the films and series' },
+		force: { label: 'Wookieepedia, "The Force"', url: 'https://starwars.fandom.com/wiki/The_Force' },
+		ones: { label: 'Wookieepedia, "Ones"', url: 'https://starwars.fandom.com/wiki/Ones' },
+		jedi: { label: 'Wookieepedia, "Jedi Order"', url: 'https://starwars.fandom.com/wiki/Jedi_Order' },
+		two: { label: 'Wookieepedia, "Rule of Two"', url: 'https://starwars.fandom.com/wiki/Rule_of_Two' },
+		chosen: { label: 'Wookieepedia, "Prophecy of the Chosen One"', url: 'https://starwars.fandom.com/wiki/Prophecy_of_the_Chosen_One' }
 	},
 	ages: [
-		{ id: 'dawn', name: 'Dawn of the Jedi', start: -36500, end: -25000, span: 'c. 36,000–25,000 BBY', status: 'legends', src: 'legends', note: 'Lucasfilm named this era in 2023, but nearly all its published stories are Legends.' },
-		{ id: 'old', name: 'The Old Republic', start: -25000, end: -500, span: 'c. 25,000–500 BBY', status: 'canon', src: 'eras', note: 'An official era. Its best-known stories (Knights of the Old Republic and its sequels) are Legends.' },
-		{ id: 'high', name: 'The High Republic', start: -500, end: -100, span: 'c. 500–100 BBY', status: 'canon', src: 'eras' },
-		{ id: 'fall', name: 'Fall of the Jedi', start: -100, end: -19, span: 'c. 100–19 BBY', status: 'canon', src: 'eras' },
-		{ id: 'empire', name: 'Reign of the Empire', start: -19, end: -5, span: '19–5 BBY', status: 'canon', src: 'eras' },
-		{ id: 'rebellion', name: 'Age of Rebellion', start: -5, end: 5, span: '5 BBY–5 ABY', status: 'canon', src: 'eras' },
-		{ id: 'newrep', name: 'The New Republic', start: 5, end: 28, span: '5–28 ABY', status: 'canon', src: 'eras' },
-		{ id: 'firstorder', name: 'Rise of the First Order', start: 28, end: 36, span: '28–35 ABY', status: 'canon', src: 'eras' }
+		{ id: 'dawn', name: 'Dawn of the Jedi', start: -36500, end: -25000, span: 'c. 36,500–25,000 BBY', status: 'legends', src: 'legends', depicted: true, note: 'Shown in the Legends comic Dawn of the Jedi (2012–2014), from 36,453 BBY. Lucasfilm named the era in 2023.' },
+		{ id: 'founding', name: 'The early Republic', start: -25000, end: -5000, span: 'c. 25,000–5,000 BBY', status: 'canon', src: 'eras', depicted: false, note: 'The Republic is founded about 25,000 BBY. These twenty thousand years are told only in histories and guidebooks, not shown in any story.' },
+		{ id: 'old', name: 'The Old Republic', start: -5000, end: -500, span: 'c. 5,000–500 BBY', status: 'canon', src: 'eras', depicted: true, note: 'An official era, shown almost only in Legends: Tales of the Jedi, Knights of the Old Republic, The Old Republic and the Darth Bane novels.' },
+		{ id: 'high', name: 'The High Republic', start: -500, end: -100, span: 'c. 500–100 BBY', status: 'canon', src: 'eras', depicted: true, note: 'The Jedi at their height. Shown in canon books and comics, and in The Acolyte.' },
+		{ id: 'fall', name: 'Fall of the Jedi', start: -100, end: -22, span: 'c. 100–22 BBY', status: 'canon', src: 'eras', depicted: true, note: 'The Sith return in secret. The Phantom Menace and Attack of the Clones.' },
+		{ id: 'clonewars', name: 'The Clone Wars', start: -22, end: -19, span: '22–19 BBY', status: 'canon', src: 'eras', key: true, depicted: true, note: 'The Republic\u2019s clone army against the Separatists, ending in Order 66.' },
+		{ id: 'empire', name: 'Reign of the Empire', start: -19, end: -5, span: '19–5 BBY', status: 'canon', src: 'eras', depicted: true },
+		{ id: 'rebellion', name: 'The Rebellion', start: -5, end: 5, span: '5 BBY–5 ABY', status: 'canon', src: 'eras', key: true, depicted: true, note: 'The Galactic Civil War, from the first rebel cells to the Battle of Jakku. The original trilogy.' },
+		{ id: 'newrep', name: 'The New Republic', start: 5, end: 28, span: '5–28 ABY', status: 'canon', src: 'eras', depicted: true },
+		{ id: 'firstorder', name: 'The First Order', start: 28, end: 36, span: '28–35 ABY', status: 'canon', src: 'eras', key: true, depicted: true, note: 'The Empire\u2019s heirs rise and fall. The sequel trilogy.' }
 	],
 	sagas: [
 		{ id: 'legends-or', name: 'Old Republic (Legends)', start: -5000, end: -3600, status: 'legends', src: 'legends' },
@@ -143,5 +150,15 @@ export const starwars: Universe = {
 		{ beat: 'next-generation', t: 34, label: 'Rey, Finn and Ben Solo', status: 'reading' }
 	],
 	misfit:
-		'No creation story: the Force is simply there. The saga also runs the fall twice, once with Anakin and once with his grandson, so "restoration" is followed by a second fall instead of an ending.'
+		'No creation story: the Force is simply there. The saga also runs the fall twice, once with Anakin and once with his grandson, so "restoration" is followed by a second fall instead of an ending.',
+	forces: {
+		energy: { name: 'The Force', gloss: 'An energy field made by all living things that binds the galaxy together. The Jedi follow its light side; the Sith draw on the dark side through fear, anger and hate.', src: 'force' },
+		divine: null,
+		noDivine: 'No god. The Force has a will of its own, and the Ones of Mortis (the Father, the Daughter and the Son) in The Clone Wars embody its light and dark, but the saga has no creator or ruling god.',
+		concepts: [
+			{ name: 'The Jedi Order', gloss: 'Force users who keep the peace for the Republic and give up attachment. Anakin\u2019s love for Padmé is the attachment that turns him.', src: 'jedi' },
+			{ name: 'The Sith Rule of Two', gloss: 'Darth Bane\u2019s rule: only two Sith at a time, a master and an apprentice. The Sith hide for a thousand years until Palpatine takes the Republic.', src: 'two' },
+			{ name: 'The Chosen One', gloss: 'A Jedi prophecy of one who will bring balance to the Force. The Jedi think it is Anakin; he destroys them, and at the end destroys the Emperor.', src: 'chosen' }
+		]
+	}
 };

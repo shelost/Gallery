@@ -53,12 +53,19 @@ export const mahabharata: Universe = {
 		reading: { label: 'This page\u2019s reading' }
 	},
 	ages: [
-		{ id: 'ancestors', name: 'The ancestors and the cousins', start: 0, end: 1, span: 'Adi Parva', status: 'canon', src: 'bori', note: 'The frame of the snake sacrifice, Shantanu and Bhishma\u2019s vow, the births of the Pandavas and Kauravas, Draupadi\u2019s marriage.' },
-		{ id: 'dice', name: 'Indraprastha and the dice game', start: 1, end: 2, span: 'Sabha Parva', status: 'canon', src: 'bori' },
-		{ id: 'exile', name: 'Exile and the year in hiding', start: 2, end: 4, span: 'Vana and Virata Parvas', status: 'canon', src: 'bori', note: 'Twelve years in the forest, then one year unrecognised at the court of Virata.' },
-		{ id: 'war', name: 'The embassy and the war', start: 4, end: 10, span: 'Udyoga to Sauptika Parva', status: 'canon', src: 'bori', note: 'Krishna\u2019s peace mission fails; eighteen days of battle at Kurukshetra; the night raid on the camp.' },
-		{ id: 'aftermath', name: 'Aftermath', start: 10, end: 15, span: 'Stri to Ashramavasika Parva', status: 'canon', src: 'bori', note: 'Mourning, Bhishma\u2019s teaching, Yudhishthira\u2019s reign and horse sacrifice, the elders\u2019 retreat to the forest.' },
-		{ id: 'end', name: 'The end', start: 15, end: 18, span: 'Mausala to Svargarohana Parva', status: 'canon', src: 'bori', note: 'The Yadavas destroy each other, Krishna dies, the Pandavas walk north and Yudhishthira reaches heaven.' }
+		{ id: 'ancestors', name: 'The Kuru ancestors', start: 0, end: 0.45, span: 'Adi Parva, first part', status: 'canon', src: 'bori', note: 'The frame of the snake sacrifice, then King Shantanu, Bhishma\u2019s vow, and the births of Dhritarashtra and Pandu.' },
+		{ id: 'cousins', name: 'The cousins grow up', start: 0.45, end: 1, span: 'Adi Parva, second part', status: 'canon', src: 'bori', note: 'The births of Karna, the five Pandavas and the hundred Kauravas; Drona\u2019s teaching, the burning of the lacquer house, Draupadi\u2019s marriage.' },
+		{ id: 'indraprastha', name: 'Indraprastha', start: 1, end: 1.6, span: 'Sabha Parva, first part', status: 'canon', src: 'bori', note: 'The Pandavas build their city and its hall; Yudhishthira\u2019s royal consecration makes him supreme king.' },
+		{ id: 'dice', name: 'The dice game', start: 1.6, end: 2, span: 'Sabha Parva, the dicing', status: 'canon', src: 'bori', key: true, note: 'Shakuni plays for Duryodhana. Yudhishthira loses his kingdom, his brothers, himself and Draupadi, who is dragged into the hall. A second game sends the Pandavas into exile.' },
+		{ id: 'exile', name: 'The forest exile', start: 2, end: 3, span: 'Vana Parva', status: 'canon', src: 'bori', key: true, note: 'Twelve years in the forest, with many stories told along the way, among them Nala and Damayanti.' },
+		{ id: 'hiding', name: 'The year in hiding', start: 3, end: 4, span: 'Virata Parva', status: 'canon', src: 'bori', note: 'A thirteenth year spent unrecognised, in disguise at the court of King Virata.' },
+		{ id: 'peace', name: 'The peace talks fail', start: 4, end: 5, span: 'Udyoga Parva', status: 'canon', src: 'bori', note: 'Both sides gather allies. Krishna goes to Hastinapura as envoy, and Duryodhana refuses to give up even five villages.' },
+		{ id: 'war', name: 'The Kurukshetra war', start: 5, end: 10, span: 'Bhishma to Sauptika Parva', status: 'canon', src: 'bori', key: true, note: 'Eighteen days of battle at Kurukshetra, opened by the Bhagavad Gita, then Ashvatthama\u2019s night raid on the sleeping camp.' },
+		{ id: 'aftermath', name: 'Mourning the dead', start: 10, end: 11, span: 'Stri Parva', status: 'canon', src: 'bori', note: 'The women of both sides grieve on the battlefield; Gandhari curses Krishna.' },
+		{ id: 'teaching', name: 'Bhishma\u2019s teaching', start: 11, end: 13, span: 'Shanti and Anushasana Parvas', status: 'canon', src: 'bori', note: 'Yudhishthira is crowned, and Bhishma, dying on his bed of arrows, teaches him kingship, dharma and liberation.' },
+		{ id: 'reign', name: 'Yudhishthira\u2019s reign', start: 13, end: 15, span: 'Ashvamedhika and Ashramavasika Parvas', status: 'canon', src: 'bori', note: 'The horse sacrifice; the elders retire to the forest and die in a fire.' },
+		{ id: 'yadavas', name: 'Krishna\u2019s death', start: 15, end: 16, span: 'Mausala Parva', status: 'canon', src: 'bori', note: 'Thirty-six years after the war the Yadavas destroy each other, Krishna is killed by a hunter\u2019s arrow, and the sea takes Dvaraka.' },
+		{ id: 'end', name: 'The road to heaven', start: 16, end: 18, span: 'Mahaprasthanika and Svargarohana Parvas', status: 'canon', src: 'bori', note: 'The Pandavas and Draupadi walk north and fall one by one; Yudhishthira reaches heaven.' }
 	],
 	sagas: [
 		{ id: 'nala', name: 'The story of Nala and Damayanti', start: 2.17, end: 2.26, status: 'canon', src: 'bori' },
@@ -196,6 +203,17 @@ export const mahabharata: Universe = {
 		{ beat: 'descent', t: 17.35, label: 'Yudhishthira\u2019s vision of hell', who: 'yudhishthira', status: 'reading' },
 		{ beat: 'ending', t: 17.85, label: 'The ascent to heaven', status: 'reading' }
 	],
+	forces: {
+		energy: null,
+		noEnergy: 'There is no single energy that runs through the world. Dharma is a law of right conduct, not a power to draw on. Divine weapons (astras) are given by the gods and called up with mantras, and tapas, the heat built by austerity, can win boons from the gods.',
+		divine: { name: 'Krishna', gloss: 'In the text, Krishna is an avatar of Vishnu, born to restore dharma: a Yadava prince, Arjuna\u2019s charioteer and the Pandavas\u2019 counsellor. In the Bhagavad Gita he reveals his universal form to Arjuna. Other gods appear too, among them Indra, Shiva and Dharma.', src: 'ganguli' },
+		concepts: [
+			{ name: 'Dharma', gloss: 'Right conduct, duty and the order that holds the world together. The epic keeps asking what dharma demands when duties clash; Yudhishthira is the son of the god Dharma.', src: 'bori' },
+			{ name: 'Karma', gloss: 'Actions bear fruit, in this life and in later ones. The text explains many fates, Karna\u2019s and Bhishma\u2019s among them, by deeds and curses from before.', src: 'bori' },
+			{ name: 'The yugas', gloss: 'Four ages of the world, each worse than the one before. The epic says the war was fought between the Dvapara and Kali ages (Adi Parva 2); tradition dates the Kali Yuga, the age of strife, from Krishna\u2019s death.', src: 'ganguli' },
+			{ name: 'Action without attachment', gloss: 'Krishna\u2019s teaching in the Bhagavad Gita: do your duty, but without clinging to its results (Gita 2.47). Arjuna must fight, but not for gain.', src: 'ganguli' }
+		]
+	},
 	misfit:
 		'The Mahabharata has no creation and no single dark age to wait out: the world it opens on is already old, and its dark age is the Kali Yuga that begins as it ends. The victory is ruinous, nearly everyone on both sides dies, and the winning side wins by deceptions that Krishna counsels and the text does not hide. Restoration comes only to be grieved, and the righteous king spends his reign wishing he had renounced it.'
 };

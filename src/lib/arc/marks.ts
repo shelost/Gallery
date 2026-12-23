@@ -4,7 +4,8 @@ import type { Universe } from './types';
  * Original abstract marks, one per universe. They hint at a material or
  * motion (orbits, a honeycomb of panels, interlaced rings, frost, a spiral of
  * change, rays of light, a whirl of wind, a running key border, a chariot
- * wheel) and borrow no logo or symbol.
+ * wheel, a world tree, a sea swell, a sphere of stars, three linked
+ * realms) and borrow no logo or symbol.
  */
 
 type Mark = Universe['mark'];
@@ -57,6 +58,31 @@ function body(mark: Mark, c: string): string {
 				const a = (i / 12) * Math.PI * 2;
 				return `<path d="M${(32 + Math.cos(a) * 4).toFixed(1)} ${(32 + Math.sin(a) * 4).toFixed(1)}L${(32 + Math.cos(a) * 18).toFixed(1)} ${(32 + Math.sin(a) * 18).toFixed(1)}" opacity="${i % 3 ? 0.6 : 1}"/>`;
 			}).join('')}</g>`;
+		case 'roots': {
+			// A trunk that splits into three roots below and three limbs above.
+			const br = (y: number, dir: number) => [-1, 0, 1].map((k) => `<path d="M32 ${32 + dir * 6}C${32 + k * 4} ${32 + dir * 14} ${32 + k * 16} ${32 + dir * 14} ${32 + k * 20} ${y}"/>`).join('');
+			return `<g fill="none" stroke="${c}" stroke-width="1" stroke-linecap="round"><path d="M32 26v12"/>${br(10, -1)}<g opacity=".6">${br(54, 1)}</g></g><circle cx="32" cy="32" r="24" fill="none" stroke="${c}" stroke-width=".6" opacity=".35"/>`;
+		}
+		case 'swell':
+			// Three rolling swells under a low sun.
+			return `<g fill="none" stroke="${c}" stroke-width="1" stroke-linecap="round">${[36, 44, 52]
+				.map((y, i) => `<path d="M8 ${y}c6-6 10-6 16 0s10 6 16 0 10-6 16 0" opacity="${1 - i * 0.25}"/>`)
+				.join('')}<path d="M20 28a12 12 0 0 1 24 0"/></g>`;
+		case 'stars': {
+			// A sphere holding small stars, seen from an angle.
+			const star = (x: number, y: number, r: number) =>
+				`<path d="${Array.from({ length: 10 }, (_, i) => {
+					const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+					const rr = i % 2 ? r * 0.45 : r;
+					return `${i ? 'L' : 'M'}${(x + Math.cos(a) * rr).toFixed(1)} ${(y + Math.sin(a) * rr).toFixed(1)}`;
+				}).join('')}Z" fill="${c}"/>`;
+			return `<circle cx="32" cy="32" r="22" fill="none" stroke="${c}" stroke-width="1"/><path d="M18 22a18 18 0 0 1 12-8" fill="none" stroke="${c}" stroke-width="1" opacity=".5"/>${star(27, 30, 5)}${star(38, 28, 4)}${star(33, 40, 4.5)}`;
+		}
+		case 'trine':
+			// Three interlocking arcs around a centre: three realms, one land.
+			return `<g fill="none" stroke="${c}" stroke-width="1">${[0, 120, 240]
+				.map((a) => `<path d="M32 32m0-20a14 14 0 1 1-12.1 21" transform="rotate(${a} 32 32)"/>`)
+				.join('')}</g><circle cx="32" cy="32" r="2.6" fill="${c}"/>`;
 	}
 }
 

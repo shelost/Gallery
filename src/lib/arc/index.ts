@@ -8,9 +8,13 @@ import { bible } from './universes/bible';
 import { naruto } from './universes/naruto';
 import { greek } from './universes/greek';
 import { mahabharata } from './universes/mahabharata';
+import { onepiece } from './universes/onepiece';
+import { norse } from './universes/norse';
+import { dragonball } from './universes/dragonball';
+import { samhan } from './universes/samhan';
 
 /** Ordered roughly by when each began to be told. */
-export const UNIVERSES: Universe[] = [greek, bible, mahabharata, ovid, tolkien, narnia, starwars, naruto, mcu];
+export const UNIVERSES: Universe[] = [greek, norse, bible, mahabharata, samhan, ovid, tolkien, narnia, starwars, naruto, onepiece, dragonball, mcu];
 
 export const STATUS: Record<Status, { name: string; gloss: string }> = {
 	canon: { name: 'Canon', gloss: 'The author\u2019s text or the rights-holder\u2019s current canon.' },

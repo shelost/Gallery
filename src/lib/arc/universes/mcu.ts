@@ -16,16 +16,22 @@ export const mcu: Universe = {
 		disney: { label: 'Disney+, "Marvel Cinematic Universe in timeline order"', url: 'https://www.marvel.com/articles/movies/how-to-watch-marvel-movies-in-chronological-order' },
 		phases: { label: 'Marvel Studios, phase and saga groupings (Comic-Con 2019, 2022)' },
 		release: { label: 'Release dates from Marvel Studios' },
-		est: { label: 'This page\u2019s estimate where the official timeline stops (after 2023)' }
+		est: { label: 'This page\u2019s estimate where the official timeline stops (after 2023)' },
+		stones: { label: 'Marvel Cinematic Universe Wiki, "Infinity Stones"', url: 'https://marvelcinematicuniverse.fandom.com/wiki/Infinity_Stones' },
+		blip: { label: 'Marvel Cinematic Universe Wiki, "Blip"', url: 'https://marvelcinematicuniverse.fandom.com/wiki/Blip' },
+		tva: { label: 'Marvel Cinematic Universe Wiki, "Sacred Timeline"', url: 'https://marvelcinematicuniverse.fandom.com/wiki/Sacred_Timeline' },
+		gods: { label: 'Marvel Cinematic Universe Wiki, "Gods"', url: 'https://marvelcinematicuniverse.fandom.com/wiki/Gods' }
 	},
 	ages: [
-		{ id: 'ancient', name: 'Before heroes', start: -5000, end: 1942, span: '5000 BC–1942', status: 'canon', src: 'book', note: 'The Eternals arrive in Mesopotamia in 5000 BC; Asgard fights the Frost Giants in 965.' },
-		{ id: 'wwii', name: 'The war', start: 1942, end: 1945, span: '1942–1945', status: 'canon', src: 'book' },
-		{ id: 'shield', name: 'The long peace', start: 1945, end: 2010, span: '1945–2010', status: 'canon', src: 'book', note: 'S.H.I.E.L.D. grows; Captain Marvel leaves Earth in 1995.' },
-		{ id: 'assemble', name: 'Heroes assemble', start: 2010, end: 2012, span: '2010–2012', status: 'canon', src: 'book' },
-		{ id: 'avengers', name: 'The Avengers era', start: 2012, end: 2018, span: '2012–2018', status: 'canon', src: 'book' },
-		{ id: 'blip', name: 'The Blip', start: 2018, end: 2023, span: '2018–2023', status: 'canon', src: 'book', note: 'Half of all life is gone for five years.' },
-		{ id: 'multiverse', name: 'The multiverse opens', start: 2023, end: 2028, span: '2023–', status: 'canon', src: 'book' }
+		{ id: 'ancient', name: 'Gods and Eternals', start: -5000, end: 1000, span: '5000 BC–AD 1000', status: 'canon', src: 'book', depicted: true, note: 'Seen only in prologues: the Eternals land in 5000 BC (Eternals), Bor beats the Dark Elves (Thor: The Dark World) and Odin drives the Frost Giants out of Norway in 965 (Thor).' },
+		{ id: 'before', name: 'Before the heroes', start: 1000, end: 1942, span: '1000–1942', status: 'canon', src: 'book', depicted: true, note: 'In flashbacks: Wenwu\u2019s thousand years with the Ten Rings (Shang-Chi), Agatha in Salem in 1693 (WandaVision).' },
+		{ id: 'wwii', name: 'World War II', start: 1942, end: 1945, span: '1942–1945', status: 'canon', src: 'book', key: true, depicted: true, note: 'Steve Rogers becomes Captain America and fights Hydra. Captain America: The First Avenger; Agent Carter picks up just after, in 1946.' },
+		{ id: 'shield', name: 'The S.H.I.E.L.D. years', start: 1945, end: 2010, span: '1945–2010', status: 'canon', src: 'book', depicted: true, note: 'Peggy Carter and Howard Stark found S.H.I.E.L.D.; Captain Marvel leaves Earth in 1995.' },
+		{ id: 'assemble', name: 'Heroes assemble', start: 2010, end: 2012, span: '2010–2012', status: 'canon', src: 'book', depicted: true },
+		{ id: 'avengers', name: 'The Avengers era', start: 2012, end: 2018, span: '2012–2018', status: 'canon', src: 'book', depicted: true, note: 'From the Battle of New York to the Avengers\u2019 split.' },
+		{ id: 'thanos', name: 'The Infinity War', start: 2018, end: 2018.4, span: '2018', status: 'canon', src: 'book', key: true, depicted: true, note: 'Thanos takes the six Infinity Stones and wipes out half of all life.' },
+		{ id: 'blip', name: 'The Blip', start: 2018.4, end: 2023, span: '2018–2023', status: 'canon', src: 'book', key: true, depicted: true, note: 'Half of all life is gone for five years, until the Avengers bring it back.' },
+		{ id: 'multiverse', name: 'The multiverse', start: 2023, end: 2028, span: '2023–', status: 'canon', src: 'book', depicted: true, note: 'Loki breaks the Sacred Timeline and other universes start to cross into this one.' }
 	],
 	sagas: [
 		{ id: 'infinity', name: 'The Infinity Saga', start: 1942, end: 2023, status: 'canon', src: 'phases' },
@@ -156,5 +162,16 @@ export const mcu: Universe = {
 		{ beat: 'next-generation', t: 2024, label: 'Sam, Kate, Shuri, Kamala and the young heroes', status: 'reading' }
 	],
 	misfit:
-		'The universe has a creation story but tells it only in passing, and it keeps restarting: the multiverse means no fall is final and the band has no ending. The mentor dies after the restoration, which is out of order for the shared shape.'
+		'The universe has a creation story but tells it only in passing, and it keeps restarting: the multiverse means no fall is final and the band has no ending. The mentor dies after the restoration, which is out of order for the shared shape.',
+	forces: {
+		energy: null,
+		noEnergy: 'No single energy runs through everything. Power comes from many separate sources: the six Infinity Stones, magic that sorcerers draw from other dimensions, Asgardian and cosmic power, the super-soldier serum, Wakanda\u2019s vibranium and the Quantum Realm.',
+		divine: null,
+		noDivine: 'No single god. There are many: Asgardians like Odin and Thor, long-lived beings once worshipped as gods; the Celestials, who made the Eternals and seed new worlds; and the gods of Omnipotence City in Thor: Love and Thunder. None rules over everything, and several die.',
+		concepts: [
+			{ name: 'The Infinity Stones', gloss: 'Six stones (Space, Mind, Reality, Power, Time and Soul), the remnants of singularities from before the universe began. Together in a gauntlet they can do almost anything.', src: 'stones' },
+			{ name: 'The Snap and the Blip', gloss: 'Thanos snaps his fingers in 2018 and half of all living things turn to dust. Five years later Bruce Banner brings them back; people call the gap the Blip.', src: 'blip' },
+			{ name: 'The Sacred Timeline', gloss: 'In Loki, the Time Variance Authority prunes every branch of time to keep one timeline, on orders from He Who Remains. When he dies the timeline branches into a multiverse.', src: 'tva' }
+		]
+	}
 };

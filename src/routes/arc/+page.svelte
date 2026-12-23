@@ -1,4 +1,5 @@
 <script lang="ts">
+	const NUMBER: Record<number, string> = { 9: 'Nine', 10: 'Ten', 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen' };
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -99,7 +100,7 @@
 			<header class="masthead">
 				<h1>Arc</h1>
 				<p class="lede">
-					Seven universes, each drawn as a band of its own time: its ages, its sagas, and every book, film, series and game placed on the years it covers.
+					{NUMBER[UNIVERSES.length] ?? UNIVERSES.length} story worlds, myth and scripture beside modern fiction, each drawn as a band of its own time: its ages, its sagas, and every book, film, series and game placed on the years it covers.
 					Underneath them runs one shape, finer than the hero's journey and wide enough to hold a whole world's fall and restoration.
 				</p>
 				<button class="theme" onclick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Switch to {theme === 'dark' ? 'light' : 'dark'} mode">
@@ -253,6 +254,7 @@
 		--s3: #00a888;
 		--s4: #d28e05;
 		--s5: #e24d8b;
+		--s6: #8e6fe8;
 		color-scheme: dark;
 		background: var(--bg);
 		color: var(--ink);
@@ -275,6 +277,7 @@
 		--s3: #00b894;
 		--s4: #f2a600;
 		--s5: #ee7fac;
+		--s6: #7a52d6;
 		color-scheme: light;
 	}
 	.arc :global(.band),

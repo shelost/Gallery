@@ -6,6 +6,7 @@
 	import { fmtT, workSpan, fmtRelease, packLanes } from './layout';
 	import { easeInOut, type Prepared } from './atlas';
 	import { markSvg, texture } from './marks';
+	import { eraHues, eraOfWork } from './era';
 
 	let {
 		P,
@@ -22,6 +23,7 @@
 	} = $props();
 
 	const un = $derived(P.un);
+	const hues = $derived(eraHues(P.un));
 	const toU = (t: number) => P.scale.toU(t);
 
 	let W = $state(900);
@@ -106,6 +108,26 @@
 	});
 
 	// ---- characters ----
+	// End labels: where several lines end close together, push their names
+	// apart vertically so they don't print on top of each other.
+	const labelY = $derived.by(() => {
+		const ends = un.characters
+			.filter((c) => c.points.length)
+			.map((c) => {
+				const last = [...c.points].sort((a, b) => b.t - a.t)[0];
+				return { id: c.id, x: Xt(last.t), y: fy(last.f) + 4 };
+			})
+			.sort((a, b) => a.y - b.y);
+		const out: Record<string, number> = {};
+		const placed: { x: number; y: number }[] = [];
+		for (const e of ends) {
+			let y = e.y;
+			for (const q of placed) if (Math.abs(q.x - e.x) < 90 && y - q.y < 14) y = q.y + 14;
+			placed.push({ x: e.x, y });
+			out[e.id] = y;
+		}
+		return out;
+	});
 	let follow = $state<string | null>(null);
 	function pathFor(c: Character) {
 		const pts = [...c.points].sort((a, b) => a.t - b.t).map((p) => [Xt(p.t), fy(p.f)]);
@@ -254,6 +276,9 @@
 		>
 			<defs>
 				<clipPath id={clip}><rect x="0" y="0" width={W} height={H} /></clipPath>
+				<pattern id="lore-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+					<rect width="2.5" height="7" fill="currentColor" opacity="0.18" />
+				</pattern>
 				<pattern id="hatch-{un.id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
 					<rect width="6" height="6" class="hatch-bg" />
 					<rect width="2.5" height="6" class="hatch-line" />
@@ -261,6 +286,14 @@
 			</defs>
 
 			<g clip-path="url(#{clip})">
+				<!-- each era tints its own column, top to bottom, so a work or a turn in a life reads as belonging to it -->
+				{#each un.ages as a}
+					{@const x0 = Xt(a.start)}
+					{@const x1 = Xt(a.end)}
+					{#if x1 > 0 && x0 < W}
+						<rect x={x0} y={AGE_Y + AGE_H} width={Math.max(0, x1 - x0)} height={H - AGE_Y - AGE_H - 30} class="era-col" class:key={a.key} class:lore={a.depicted === false} style="--eh:{hues[a.id]}" />
+					{/if}
+				{/each}
 				{#each ticks as tk}
 					<line x1={tk.x} x2={tk.x} y1={TICK_H - 4} y2={H - 30} class="tickline" />
 					<text x={tk.x + 4} y={14} class="tick">{tk.label}</text>
@@ -271,16 +304,22 @@
 					{@const x1 = Xt(a.end)}
 					<g
 						class="age"
+						class:key={a.key}
+						class:lore={a.depicted === false}
+						style="--eh:{hues[a.id]}"
 						data-hit
 						role="button"
 						tabindex="0"
 						aria-label="Zoom to {a.name}, {a.span}"
 						onclick={() => zoomTo(toU(a.start), toU(a.end))}
 						onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), zoomTo(toU(a.start), toU(a.end)))}
-						onpointerenter={() => (tip = { x: (x0 + x1) / 2, y: AGE_Y, title: a.name, lines: [a.span, ...(a.note ? [a.note] : [])], status: a.status })}
+						onpointerenter={() => (tip = { x: (x0 + x1) / 2, y: AGE_Y, title: a.name, lines: [a.span, ...(a.depicted === false ? ['Backstory only: no book, film or series shows it.'] : a.depicted ? ['Shown on the page or screen.'] : []), ...(a.note ? [a.note] : [])], status: a.status })}
 						onpointerleave={() => (tip = null)}
 					>
 						<rect x={x0} y={AGE_Y} width={Math.max(1, x1 - x0 - 2)} height={AGE_H} rx="4" class="age-bg" />
+						{#if a.depicted === false}
+							<rect x={x0} y={AGE_Y} width={Math.max(1, x1 - x0 - 2)} height={AGE_H} rx="4" class="age-hatch" />
+						{/if}
 						{#if x1 - x0 > 60}
 							<text x={Math.max(x0, 0) + 8} y={AGE_Y + 18} class="age-label">{fit(a.name, Math.min(x1, W) - Math.max(x0, 0) - 14)}</text>
 						{/if}
@@ -400,7 +439,7 @@
 							{@const last = [...c.points].sort((a, b) => b.t - a.t)[0]}
 							{@const lx = Xt(last.t)}
 							{#if lx > 0 && lx < W - 10}
-								<text x={Math.min(lx + 9, W - 4)} y={fy(last.f) + 4} class="name" text-anchor={lx > W - 120 ? 'end' : 'start'} dx={lx > W - 120 ? -18 : 0}>{c.name.split(' ')[0]}</text>
+								<text x={Math.min(lx + 9, W - 4)} y={labelY[c.id] ?? fy(last.f) + 4} class="name" text-anchor={lx > W - 120 ? 'end' : 'start'} dx={lx > W - 120 ? -18 : 0}>{c.short ?? c.name.split(' ')[0]}</text>
 							{/if}
 						{/if}
 					</g>
@@ -415,6 +454,37 @@
 				{#if tip.status}<em class="badge {tip.status}">{STATUS[tip.status as keyof typeof STATUS].name}</em>{/if}
 			</div>
 		{/if}
+	</div>
+
+	{#if un.forces}
+		{@const F = un.forces}
+		<section class="forces" aria-label="Forces and ideas">
+			<div class="force energy">
+				<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 20c5-10 9-10 12 0s7 10 12 0 9-10 12 0" class="fx" /><path d="M2 27c5-7 9-7 12 0s7 7 12 0 9-7 12 0" class="fx faint" /></svg>
+				<div>
+					<h3>Energy</h3>
+					{#if F.energy}<p class="fname">{F.energy.name}</p><p>{F.energy.gloss}</p>{:else}<p class="fname none">None</p><p>{F.noEnergy}</p>{/if}
+				</div>
+			</div>
+			<div class="force divine">
+				<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="6" class="fx fill" />{#each Array(8) as _, i}<line x1={20 + 10 * Math.cos((i * Math.PI) / 4)} y1={20 + 10 * Math.sin((i * Math.PI) / 4)} x2={20 + 17 * Math.cos((i * Math.PI) / 4)} y2={20 + 17 * Math.sin((i * Math.PI) / 4)} class="fx" />{/each}</svg>
+				<div>
+					<h3>God or god-like figure</h3>
+					{#if F.divine}<p class="fname">{F.divine.name}</p><p>{F.divine.gloss}</p>{:else}<p class="fname none">None</p><p>{F.noDivine}</p>{/if}
+				</div>
+			</div>
+			<div class="force ideas">
+				<h3>Ideas it turns on</h3>
+				<dl>
+					{#each F.concepts as c}<div><dt>{c.name}</dt><dd>{c.gloss}</dd></div>{/each}
+				</dl>
+			</div>
+		</section>
+	{/if}
+
+	<div class="era-key" aria-label="Key to eras">
+		<span><i class="sw key"></i>Eras the story is best known for</span>
+		{#if un.ages.some((a) => a.depicted === false)}<span><i class="sw lore"></i>Backstory only: told about, never shown</span>{/if}
 	</div>
 
 	<section class="people" aria-label="Characters">
@@ -636,6 +706,62 @@
 		cursor: zoom-in;
 		outline: none;
 	}
+	.age {
+		--age-bg: oklch(0.37 0.065 var(--eh));
+		--age-hover: oklch(0.45 0.09 var(--eh));
+		--age-ink: oklch(0.94 0.035 var(--eh));
+	}
+	.age.key {
+		--age-bg: oklch(0.52 0.12 var(--eh));
+		--age-hover: oklch(0.58 0.13 var(--eh));
+		--age-ink: oklch(0.99 0.015 var(--eh));
+	}
+	.age.key .age-label {
+		font-weight: 700;
+	}
+	.age.lore {
+		--age-bg: oklch(0.27 0.035 var(--eh));
+		--age-ink: oklch(0.82 0.05 var(--eh));
+	}
+	.age.lore .age-label {
+		font-style: italic;
+	}
+	.age-hatch {
+		fill: url(#lore-hatch);
+		stroke: oklch(0.6 0.08 var(--eh));
+		stroke-dasharray: 3 3;
+		pointer-events: none;
+	}
+	:global(.arc[data-theme='light']) .age {
+		--age-bg: oklch(0.9 0.05 var(--eh));
+		--age-hover: oklch(0.85 0.07 var(--eh));
+		--age-ink: oklch(0.3 0.08 var(--eh));
+	}
+	:global(.arc[data-theme='light']) .age.key {
+		--age-bg: oklch(0.76 0.12 var(--eh));
+		--age-hover: oklch(0.72 0.13 var(--eh));
+		--age-ink: oklch(0.2 0.08 var(--eh));
+	}
+	:global(.arc[data-theme='light']) .age.lore {
+		--age-bg: oklch(0.95 0.025 var(--eh));
+		--age-ink: oklch(0.38 0.07 var(--eh));
+	}
+	.era-col {
+		fill: oklch(0.6 0.1 var(--eh) / 0.07);
+		pointer-events: none;
+	}
+	.era-col.key {
+		fill: oklch(0.65 0.12 var(--eh) / 0.13);
+	}
+	.era-col.lore {
+		fill: oklch(0.6 0.05 var(--eh) / 0.035);
+	}
+	:global(.arc[data-theme='light']) .era-col {
+		fill: oklch(0.7 0.1 var(--eh) / 0.1);
+	}
+	:global(.arc[data-theme='light']) .era-col.key {
+		fill: oklch(0.72 0.13 var(--eh) / 0.2);
+	}
 	.age-bg {
 		fill: var(--age-bg);
 	}
@@ -844,6 +970,106 @@
 	.people {
 		display: grid;
 		gap: 12px;
+	}
+	.forces {
+		display: grid;
+		grid-template-columns: 1fr 1fr 1.4fr;
+		gap: 14px;
+		margin: 4px 0 22px;
+	}
+	@media (max-width: 860px) {
+		.forces {
+			grid-template-columns: 1fr;
+		}
+	}
+	.force {
+		border-radius: 10px;
+		padding: 14px 16px;
+		background: color-mix(in oklab, var(--hue) 9%, var(--bg));
+		box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue) 22%, transparent);
+	}
+	.force.energy,
+	.force.divine {
+		display: grid;
+		grid-template-columns: 40px 1fr;
+		gap: 12px;
+		align-items: start;
+	}
+	.force svg {
+		width: 40px;
+		height: 40px;
+	}
+	.fx {
+		fill: none;
+		stroke: var(--hue);
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+	.fx.faint {
+		opacity: 0.45;
+	}
+	.fx.fill {
+		fill: color-mix(in oklab, var(--hue) 35%, transparent);
+	}
+	.uv .force h3 {
+		margin: 0 0 4px;
+		font: 500 12px/1.3 var(--ui);
+		color: var(--muted);
+	}
+	.force p {
+		margin: 0;
+		font: 400 13.5px/1.45 var(--ui);
+		color: var(--ink-2);
+	}
+	.force .fname {
+		font: 400 20px/1.2 var(--display);
+		color: var(--ink);
+		margin-bottom: 4px;
+	}
+	.force .fname.none {
+		color: var(--muted);
+		font-style: italic;
+	}
+	.force dl {
+		margin: 0;
+		display: grid;
+		gap: 8px;
+	}
+	.force dt {
+		font: 600 13.5px/1.3 var(--ui);
+		color: var(--ink);
+	}
+	.force dd {
+		margin: 1px 0 0;
+		font: 400 13px/1.45 var(--ui);
+		color: var(--ink-2);
+	}
+	.era-key {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 18px;
+		margin: -8px 0 18px;
+		font: 400 12.5px/1.3 var(--ui);
+		color: var(--muted);
+	}
+	.era-key span {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+	}
+	.sw {
+		width: 22px;
+		height: 12px;
+		border-radius: 3px;
+		flex: none;
+	}
+	.sw.key {
+		background: oklch(0.6 0.12 var(--hh, 200));
+		box-shadow: inset 0 2px 0 oklch(0.82 0.14 var(--hh, 200));
+	}
+	.sw.lore {
+		background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--muted) 45%, transparent) 0 2px, transparent 2px 5px);
+		box-shadow: inset 0 0 0 1px var(--muted);
 	}
 	.legend {
 		display: flex;

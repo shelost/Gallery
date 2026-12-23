@@ -39,6 +39,15 @@ export interface Age {
 	status: Status;
 	src: string;
 	note?: string;
+	/** One of the eras the story is best known for: drawn stronger. */
+	key?: boolean;
+	/**
+	 * Fiction only. true: a book, film, series or game actually shows this
+	 * era. false: it exists only as backstory, told in passing or in a
+	 * guidebook. Leave unset for myth and scripture, where the text is all
+	 * there is.
+	 */
+	depicted?: boolean;
 }
 
 export interface Saga {
@@ -83,6 +92,8 @@ export interface ArcPoint {
 export interface Character {
 	id: string;
 	name: string;
+	/** The name on the line's end label, when the first word of `name` is a family name (Monkey D. Luffy). */
+	short?: string;
 	/** Unused by the page, which draws characters in validated chart slots by order. */
 	color?: string;
 	blurb: string;
@@ -106,6 +117,27 @@ export interface Picture {
 	t: number;
 }
 
+/** A named idea, with a plain gloss and where it comes from. */
+export interface Concept {
+	name: string;
+	gloss: string;
+	src?: string;
+}
+
+/** What moves the world in this story. */
+export interface Forces {
+	/** The power or energy that runs through the world (the Force, chakra), or null. */
+	energy: Concept | null;
+	/** Said plainly when there is no such energy. */
+	noEnergy?: string;
+	/** The god or god-like figure (Aslan, Eru), or null. */
+	divine: Concept | null;
+	/** Said plainly when there is no such figure. */
+	noDivine?: string;
+	/** Two to four other ideas the story turns on (the Ring, dharma, fate). */
+	concepts: Concept[];
+}
+
 export interface Universe {
 	id: string;
 	name: string;
@@ -117,7 +149,7 @@ export interface Universe {
 	/** How to print a `t` (years universes only). */
 	fmt?: (t: number) => string;
 	palette: { hue: string; deep: string; glow: string };
-	mark: 'orbits' | 'hex' | 'rings' | 'frost' | 'spiral' | 'rays' | 'whirl' | 'meander' | 'wheel';
+	mark: 'orbits' | 'hex' | 'rings' | 'frost' | 'spiral' | 'rays' | 'whirl' | 'meander' | 'wheel' | 'roots' | 'swell' | 'stars' | 'trine';
 	ages: Age[];
 	sagas: Saga[];
 	works: Work[];
@@ -125,6 +157,7 @@ export interface Universe {
 	beats: BeatTag[];
 	/** Where this universe does not fit the shared shape, in plain words. */
 	misfit: string;
+	forces: Forces;
 	pictures?: Picture[];
 	sources: Record<string, Source>;
 }

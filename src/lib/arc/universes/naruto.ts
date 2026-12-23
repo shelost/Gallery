@@ -26,18 +26,64 @@ export const naruto: Universe = {
 		db: { label: 'Naruto official databooks: Hiden Rin no Sho, Tō no Sho, Sha no Sho (2002–2014)' },
 		boruto: { label: 'Kishimoto and Ikemoto, Boruto: Naruto Next Generations and Two Blue Vortex (2016–)' },
 		release: { label: 'Release dates from Shueisha and Studio Pierrot' },
-		est: { label: 'This page\u2019s spacing of the ancient eras, which the canon gives no years for' }
+		est: { label: 'This page\u2019s spacing of eras the canon gives no exact years for, worked back from characters\u2019 ages in the databooks' }
+	},
+	forces: {
+		energy: {
+			name: 'Chakra',
+			gloss:
+				'The mix of physical and spiritual energy that every ninja moulds into jutsu. In the story it came from the fruit of the God Tree, which Kaguya ate; her son Hagoromo shared it with everyone.',
+			src: 'manga'
+		},
+		divine: {
+			name: 'Kaguya and the Ōtsutsuki',
+			gloss:
+				'Kaguya was worshipped as the Rabbit Goddess, and her son Hagoromo, the Sage of Six Paths, is revered as a saint. They are Ōtsutsuki, beings from beyond the world who plant God Trees to harvest chakra: god-like in power, but mortal, and they can be sealed or killed.',
+			src: 'manga'
+		},
+		concepts: [
+			{
+				name: 'The tailed beasts',
+				gloss:
+					'Nine giant creatures of chakra, split by Hagoromo from the Ten-Tails. Villages seal them inside people, jinchūriki like Naruto, who are feared and used as weapons.',
+				src: 'manga'
+			},
+			{
+				name: 'The Will of Fire',
+				gloss: 'Konoha\u2019s creed, from Hashirama on: the whole village is one family, and each generation protects the next.',
+				src: 'manga'
+			},
+			{
+				name: 'The cycle of hatred',
+				gloss:
+					'Every war breeds the grief that starts the next one. Pain and Obito try to end it by force; Naruto ends it by understanding his enemies.',
+				src: 'manga'
+			},
+			{
+				name: 'Indra and Asura',
+				gloss:
+					'Hagoromo\u2019s two sons, one who trusted power and one who trusted bonds. Their chakra is reborn again and again, in Madara and Hashirama, then in Sasuke and Naruto.',
+				src: 'manga'
+			}
+		]
 	},
 	ages: [
-		{ id: 'kaguya', name: 'Kaguya and the Sage', start: -1600, end: -900, span: 'about a thousand years before', status: 'estimate', src: 'est' },
-		{ id: 'warring', name: 'The Warring States', start: -900, end: -62, span: 'until the villages', status: 'estimate', src: 'est' },
-		{ id: 'villages', name: 'The villages and the great wars', start: -62, end: 0, span: 'founding of Konoha to the Nine-Tails attack', status: 'estimate', src: 'db' },
-		{ id: 'childhood', name: 'The Third Hokage\u2019s peace', start: 0, end: 12, span: 'Naruto 0–12', status: 'canon', src: 'db' },
-		{ id: 'part1', name: 'Part I', start: 12, end: 13.2, span: 'Naruto 12–13', status: 'canon', src: 'db' },
-		{ id: 'gap', name: 'The training years', start: 13.2, end: 15.5, span: 'Naruto 13–15', status: 'canon', src: 'db' },
-		{ id: 'part2', name: 'Part II', start: 15.5, end: 17.3, span: 'Naruto 15–17', status: 'canon', src: 'db' },
-		{ id: 'peace', name: 'The long peace', start: 17.3, end: 32, span: 'Naruto 17–32', status: 'canon', src: 'boruto' },
-		{ id: 'boruto', name: 'The next generation', start: 32, end: 37, span: 'Naruto 32 and after', status: 'canon', src: 'boruto' }
+		{ id: 'kaguya', name: 'Kaguya and the Sage', start: -1600, end: -900, span: 'about a thousand years before', status: 'estimate', src: 'est', depicted: true, note: 'Shown in flashbacks near the end of the manga, when Kaguya is revived and Hagoromo tells the story.' },
+		{ id: 'warring', name: 'The Warring States', start: -900, end: -62, span: 'until Konoha', status: 'estimate', src: 'est', depicted: true, note: 'Clans at war for centuries. Only its last years, Hashirama and Madara as boys and rivals, are shown in flashback.' },
+		{ id: 'villages', name: 'Founding of Konoha', start: -62, end: -34, span: 'the First and Second Hokage', status: 'estimate', src: 'est', depicted: true, note: 'Hashirama and Madara found the Leaf; Madara leaves and fights Hashirama at the Valley of the End. Shown in flashback.' },
+		{ id: 'war1', name: 'First Great Ninja War', start: -34, end: -30, span: 'about 34 years before', status: 'estimate', src: 'est', depicted: true, note: 'The First Shinobi World War. Glimpsed once: Danzō\u2019s flashback shows the Second Hokage staying behind to hold off Kumo\u2019s Kinkaku Force and naming Hiruzen Hokage.' },
+		{ id: 'hiruzen', name: 'The Third Hokage', start: -30, end: -22, span: 'between the first two wars', status: 'estimate', src: 'est', depicted: true, note: 'Hiruzen\u2019s early rule; Jiraiya, Tsunade and Orochimaru are his genin team, shown in flashback.' },
+		{ id: 'war2', name: 'Second Great Ninja War', start: -22, end: -12, span: 'about 20 years before', status: 'estimate', src: 'est', depicted: true, note: 'The Second Shinobi World War. Shown only in short flashbacks: Hanzō sparing the three and naming them the Sannin, and Jiraiya finding the orphans Nagato, Yahiko and Konan.' },
+		{ id: 'interwar', name: 'Between the wars', start: -12, end: -9, span: 'about 10 years before', status: 'estimate', src: 'est', depicted: true, note: 'Jiraiya trains the Amegakure orphans; Kakashi\u2019s father dies in disgrace. Flashback only.' },
+		{ id: 'war3', name: 'Third Great Ninja War', start: -9, end: -1, span: 'until about a year before Naruto', status: 'estimate', src: 'db', key: true, depicted: true, note: 'The Third Shinobi World War. Its end is shown in Kakashi Gaiden: Obito\u2019s \u201cdeath\u201d at Kannabi Bridge, then Rin\u2019s. Its start date is not given in canon.' },
+		{ id: 'minato', name: 'The Fourth Hokage', start: -1, end: 0, span: 'the year before Naruto', status: 'canon', src: 'db', depicted: true, note: 'Minato\u2019s short rule, ended by the Nine-Tails attack on the night Naruto is born.' },
+		{ id: 'childhood', name: 'Naruto\u2019s childhood', start: 0, end: 12, span: 'Naruto 0–12', status: 'canon', src: 'db', depicted: true, note: 'The Third Hokage rules again. Shown in flashback, including the Uchiha massacre.' },
+		{ id: 'part1', name: 'Part I', start: 12, end: 13.2, span: 'Naruto 12–13', status: 'canon', src: 'db', key: true, depicted: true },
+		{ id: 'gap', name: 'The training years', start: 13.2, end: 15.5, span: 'Naruto 13–15', status: 'canon', src: 'db', depicted: true, note: 'The manga skips these years; the anime\u2019s filler arcs and a few flashbacks fill part of them.' },
+		{ id: 'part2', name: 'Part II', start: 15.5, end: 16.9, span: 'Naruto 15–16', status: 'canon', src: 'db', key: true, depicted: true },
+		{ id: 'war4', name: 'Fourth Great Ninja War', start: 16.9, end: 17.2, span: 'Naruto 16–17', status: 'canon', src: 'manga', key: true, depicted: true, note: 'The Fourth Shinobi World War: the five villages against Obito, Madara and Kaguya. It lasts only days but fills the last third of the manga; drawn wider to be seen.' },
+		{ id: 'peace', name: 'The long peace', start: 17.2, end: 32, span: 'Naruto 17–32', status: 'canon', src: 'boruto', depicted: true, note: 'Shown in The Last, the novels and Boruto\u2019s flashbacks.' },
+		{ id: 'boruto', name: 'Boruto', start: 32, end: 37, span: 'Naruto 32 and after', status: 'canon', src: 'boruto', depicted: true }
 	],
 	sagas: [
 		{ id: 'naruto', name: 'Naruto', start: 12, end: 17.3, status: 'canon', src: 'manga' },
@@ -94,7 +140,7 @@ export const naruto: Universe = {
 			id: 'itachi', name: 'Itachi Uchiha', color: '#c96a6a',
 			blurb: 'Takes the role of villain to protect his brother.',
 			points: [
-				{ t: -1, f: -0.2, label: 'A child who sees the Third War' },
+				{ t: -1.5, f: -0.2, label: 'A child who sees the Third War' },
 				{ t: 7.5, f: -0.9, label: 'Kills his clan on the village\u2019s orders, sparing Sasuke', meet: 'massacre', turn: true },
 				{ t: 12, f: -0.7, label: 'A spy inside Akatsuki, slowly dying' },
 				{ t: 16, f: 0.1, label: 'Lets Sasuke kill him and smiles', meet: 'itachi', turn: true },
@@ -106,7 +152,7 @@ export const naruto: Universe = {
 			blurb: 'A kind boy broken by one death, who starts a war, and turns back.',
 			points: [
 				{ t: -1.2, f: -0.6, label: 'Crushed by a rock; gives Kakashi his eye', turn: true },
-				{ t: -1, f: -1, label: 'Sees Kakashi kill Rin', turn: true },
+				{ t: -1.1, f: -1, label: 'Sees Kakashi kill Rin', turn: true },
 				{ t: 0, f: -0.8, label: 'Sets the Nine-Tails on Konoha', meet: 'kyuubi' },
 				{ t: 16.5, f: 0.2, label: 'Declares the Fourth Ninja War' },
 				{ t: 17, f: 0.5, label: 'Becomes host of the Ten-Tails' },
@@ -121,7 +167,7 @@ export const naruto: Universe = {
 		{ beat: 'golden-age', t: -1000, label: 'The Sage of Six Paths teaches ninshu', status: 'reading' },
 		{ beat: 'betrayal', t: -950, label: 'Indra and Asura: brother against brother', status: 'reading' },
 		{ beat: 'fall', t: -600, label: 'Centuries of clan war', status: 'reading' },
-		{ beat: 'long-defeat', t: -30, label: 'Three great ninja wars', status: 'reading' },
+		{ beat: 'long-defeat', t: -20, label: 'Three great ninja wars in about thirty years', status: 'reading' },
 		{ beat: 'hidden-heir', t: 0, label: 'The Fourth Hokage\u2019s son, raised as a nobody', who: 'naruto', status: 'reading' },
 		{ beat: 'betrayal', t: 7.5, label: 'The Uchiha massacre', status: 'reading' },
 		{ beat: 'call', t: 12, label: 'Graduation', who: 'naruto', status: 'reading' },

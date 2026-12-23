@@ -6,6 +6,7 @@
 	import { spinePos, fmtT, workSpan, fmtRelease } from './layout';
 	import { layoutAtlas, mix, easeInOut, HEADER, type Prepared, type Mode, type Layout, type Box } from './atlas';
 	import { markSvg, texture } from './marks';
+	import { eraHues, eraOfWork } from './era';
 
 	let {
 		list,
@@ -196,6 +197,7 @@
 	}
 
 	const marks = $derived(Object.fromEntries(list.map((P) => [P.un.id, markSvg(P.un.mark, P.un.palette.hue, 34)])));
+	const hues = $derived(Object.fromEntries(list.map((P) => [P.un.id, eraHues(P.un)])));
 	const textures = $derived(Object.fromEntries(list.map((P) => [P.un.id, texture(P.un.mark, P.un.palette.hue)])));
 </script>
 
@@ -236,6 +238,12 @@
 					<h2><button class="open" onclick={() => onopen(P.un.id)}>{P.un.name}</button></h2>
 					<p>{P.un.kicker}</p>
 				</div>
+				{#if P.un.forces}
+				<p class="forces">
+					<span title={P.un.forces.energy?.gloss ?? P.un.forces.noEnergy}><i class="f-energy" aria-hidden="true"></i><b>Energy</b> {P.un.forces.energy?.name ?? 'none'}</span>
+					<span title={P.un.forces.divine?.gloss ?? P.un.forces.noDivine}><i class="f-divine" aria-hidden="true"></i><b>God-figure</b> {P.un.forces.divine?.name ?? 'none'}</span>
+				</p>
+				{/if}
 				{#if lacks}
 					<span class="absent">No {BEAT_BY_ID[beat!].name.toLowerCase()} here</span>
 				{/if}
@@ -259,7 +267,9 @@
 				{@const b = cur(`a:${P.un.id}:${a.id}`)}
 				<div
 					class="age"
-					style={place(b)}
+					class:key={a.key}
+					class:lore={a.depicted === false}
+					style="{place(b)};--eh:{hues[P.un.id][a.id]}"
 					role="presentation"
 					onpointerenter={() => showAge(P, a.id, b)}
 					onpointerleave={() => (tip = null)}
@@ -281,7 +291,7 @@
 				<div
 					class="work {w.status} {w.kind}"
 					class:focus={focusKey === key}
-					style={place(b, 4)}
+					style="{place(b, 4)};--eh:{hues[P.un.id][eraOfWork(P.un, w).id]}"
 					role="presentation"
 					onpointerenter={() => showWork(P, w, b)}
 					onpointerleave={() => (tip = null)}
@@ -441,6 +451,45 @@
 	}
 	.titles {
 		min-width: 0;
+		flex: 1;
+	}
+	.forces {
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 4px 14px;
+		font: 400 12px/1.3 var(--ui);
+		color: var(--ink-2);
+		max-width: 46%;
+		text-align: right;
+	}
+	.forces span {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		white-space: nowrap;
+		cursor: help;
+	}
+	.forces b {
+		font-weight: 500;
+		color: var(--muted);
+	}
+	.forces i {
+		width: 9px;
+		height: 9px;
+		flex: none;
+	}
+	/* Energy: a small wave. God-figure: a ring with a dot. Both drawn, not icons. */
+	.f-energy {
+		background: radial-gradient(circle at 50% 50%, var(--glow) 0 2px, transparent 2.5px),
+			conic-gradient(from 0deg, var(--hue), transparent 60%, var(--hue));
+		border-radius: 50%;
+	}
+	.f-divine {
+		border-radius: 50%;
+		box-shadow: inset 0 0 0 1.5px var(--glow);
+		background: radial-gradient(circle, var(--glow) 0 1.5px, transparent 2px);
 	}
 	.titles h2 {
 		margin: 0;
@@ -503,7 +552,10 @@
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
+	/* Each era has its own hue (--eh); lightness and chroma come from the theme. */
 	.age {
+		--age-bg: oklch(0.37 0.065 var(--eh));
+		--age-ink: oklch(0.94 0.035 var(--eh));
 		background-color: var(--age-bg);
 		background-image: var(--tex);
 		border-radius: 3px;
@@ -512,6 +564,38 @@
 		color: var(--age-ink);
 		padding: 0 8px;
 		box-sizing: border-box;
+	}
+	.age.key {
+		--age-bg: oklch(0.5 0.12 var(--eh));
+		--age-ink: oklch(0.98 0.02 var(--eh));
+		font-weight: 700;
+		box-shadow:
+			inset 0 3px 0 oklch(0.8 0.14 var(--eh)),
+			inset -2px 0 0 var(--bg);
+	}
+	/* Backstory only: hatched and dashed, so it reads without colour too. */
+	.age.lore {
+		--age-ink: oklch(0.82 0.05 var(--eh));
+		background-color: transparent;
+		background-image: repeating-linear-gradient(135deg, oklch(0.37 0.065 var(--eh) / 0.8) 0 3px, transparent 3px 7px);
+		box-shadow: inset 0 0 0 1px oklch(0.6 0.08 var(--eh) / 0.8);
+		font-style: italic;
+	}
+	:global(.arc[data-theme='light']) .age {
+		--age-bg: oklch(0.9 0.05 var(--eh));
+		--age-ink: oklch(0.3 0.08 var(--eh));
+	}
+	:global(.arc[data-theme='light']) .age.key {
+		--age-bg: oklch(0.78 0.12 var(--eh));
+		--age-ink: oklch(0.22 0.08 var(--eh));
+		box-shadow:
+			inset 0 3px 0 oklch(0.5 0.16 var(--eh)),
+			inset -2px 0 0 var(--bg);
+	}
+	:global(.arc[data-theme='light']) .age.lore {
+		--age-ink: oklch(0.38 0.07 var(--eh));
+		background-image: repeating-linear-gradient(135deg, oklch(0.86 0.06 var(--eh)) 0 3px, transparent 3px 7px);
+		box-shadow: inset 0 0 0 1px oklch(0.6 0.09 var(--eh));
 	}
 	.saga {
 		border-radius: 2px;
@@ -523,6 +607,9 @@
 		opacity: 0.9;
 	}
 	.work {
+		--work-bg: oklch(0.8 0.09 var(--eh));
+		--work-ink: oklch(0.22 0.04 var(--eh));
+		--work-soft: oklch(0.42 0.06 var(--eh));
 		border-radius: 4px;
 		background: var(--work-bg);
 		color: var(--work-ink);
@@ -531,6 +618,11 @@
 		box-sizing: border-box;
 		cursor: pointer;
 		box-shadow: 0 0 0 1px var(--bg);
+	}
+	:global(.arc[data-theme='light']) .work {
+		--work-bg: oklch(0.5 0.11 var(--eh));
+		--work-ink: #fff;
+		--work-soft: oklch(0.88 0.05 var(--eh));
 	}
 	.work span,
 	.age span,
@@ -552,14 +644,13 @@
 	}
 	.work.legends {
 		background: transparent;
-		color: var(--hue);
-		box-shadow: inset 0 0 0 1px var(--hue);
-		border: 1px dashed var(--hue);
+		color: var(--work-bg);
+		border: 1px dashed var(--work-bg);
 	}
 	.work.estimate {
 		background: var(--work-soft);
 		color: var(--ink);
-		outline: 1px dotted var(--hue);
+		outline: 1px dotted var(--work-bg);
 		outline-offset: -1px;
 	}
 	.work:hover,
