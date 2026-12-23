@@ -1,6 +1,6 @@
 /* ---------- Expanded view: the carousel full screen, on dark, as on Midjourney ----------
    A carousel with a draft opens full screen on a dark sheet: the slide large and alone in the middle, the
-   arrows (and ← →) to turn it, and a quiet bar on top with whose it is, Overlay, Download and close. It is
+   arrows (and ← →) to turn it, and a quiet bar on top with whose it is, Edit / Grid, Download and close. It is
    edited where it stands with the editing of Assembly's carousel action box: the ovid engine's editor
    (sahasra packages/ovid-engine/src/editor), bundled into audit-editor.js by scripts/audit-editor/build.mjs.
    Click words to edit them (their text bar and size slider come with them), drag them to move them; click
@@ -18,6 +18,27 @@ const EDITOR = () => (window.__auditEditor ??= Promise.all([
   }),
 ]).then(([m]) => m, (e) => { window.__auditEditor = null; throw e; }));
 const cx = { j: null, d: null, i: 0, ed: null, side: null, dirty: false }; // side: the picture view's notes
+/* The creator's own fonts, for new words and the top of the font menu: their look's (profile.json, read from their
+   posts), else the face their posts were measured in most, as "Family weight" (the editor finds its nearest weight).
+   Nothing for a creator not studied yet: new words then take the style of the words beside them. */
+const FONTS_OF = {};
+function creatorFonts(h) {
+  return (FONTS_OF[h] ??= getJson(`${h}/profile.json`).then((p) => {
+    const look = p?.look || {};
+    const own = [look.style?.fontFamily, look.textStyle?.fontFamily].filter(Boolean);
+    if (own.length) return [...new Set(own)];
+    const tally = {};
+    for (const role of Object.values(p?.roles || {})) for (const [face, n] of role.faces || []) tally[face] = (tally[face] || 0) + n;
+    const top = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
+    return top ? [top[0]] : [];
+  }, () => []));
+}
+/* The open carousel one slide at a time (Edit) or every slide at once (Grid); the editor flies its slides between them. */
+function cxView(v) {
+  if (!cx.ed) return;
+  cx.ed.update({ view: v });
+  for (const b of $$("#cx .cx-views .cx-btn")) { const on = b.dataset.cxa === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+}
 /*
  * The photos a slide can swap to: the engine's own checked library (<handle>/library.json, what runs pick
  * from and the quality checks vouch for) and the creator's uploads. Not the older library/library.json's
@@ -58,7 +79,7 @@ const VW_ICON = {
 /* The full-screen view's own chrome: whose and what on the left, the quiet actions on the right, Photo under the slide. */
 const viewerChrome = (j) => `<div class="cx-bg"></div><div class="cx-ed"></div>
   <header class="cx-top"><span class="cx-who">${thumbify(avatarImg(j.handle))}<b>${esc(nameOf(j.handle))}</b></span><span class="cx-prompt" title="${esc(cap1(j.prompt))}">${esc(cap1(j.prompt))}</span>${reelLink(j, "cx-reel")}<span class="sp"></span>
-    <button type="button" class="cx-btn txt ov-t${cf.ov ? " on" : ""}" data-lay="toggle" aria-pressed="${cf.ov}" title="Overlay, here and on every carousel in Create">Overlay</button><button type="button" class="cx-btn" data-cxa="download" aria-label="Download slides as PNGs" title="Download slides as PNGs">${VW_ICON.download}</button><button type="button" class="cx-btn" data-cxa="close" aria-label="Close" title="Close (Esc)">${VW_ICON.close}</button></header>
+    <span class="cx-views" role="group" aria-label="View"><button type="button" class="cx-btn txt on" data-cxa="edit" aria-pressed="true" title="One slide at a time">Edit</button><button type="button" class="cx-btn txt" data-cxa="grid" aria-pressed="false" title="Every slide at once">Grid</button></span><button type="button" class="cx-btn" data-cxa="download" aria-label="Download slides as PNGs" title="Download slides as PNGs">${VW_ICON.download}</button><button type="button" class="cx-btn" data-cxa="close" aria-label="Close" title="Close (Esc)">${VW_ICON.close}</button></header>
   <button type="button" class="cx-photo" data-cxa="photo" aria-label="Swap this slide's photo">${VW_ICON.photo}<span>Photo</span></button>`;
 
 /*
@@ -81,7 +102,7 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
     document.documentElement.style.overflow = "hidden";
     const landed = viewerIn(el, cx.from, j);
     /* Without the action box's bundle (it lives in the private store, put there by scripts/audit-editor/build.mjs), a draft opens in the picture view. */
-    const [d, box] = await Promise.all([opts.deck || draftOf(j), opts.readOnly ? null : EDITOR().catch(() => null)]);
+    const [d, box, fonts] = await Promise.all([opts.deck || draftOf(j), opts.readOnly ? null : EDITOR().catch(() => null), creatorFonts(j.handle)]);
     if (cx.j !== j) return;
     cx.d = d && structuredClone(d);
     if (cx.d?.slides) cx.i = Math.min(cx.i, cx.d.slides.length - 1);
@@ -99,14 +120,17 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
         // Assembly's Schedule button: hidden here, Download sits in the top bar instead.
         action: { label: "Download", icon: "download", onClick: () => cxDownload() },
         onClose: closeCx,
+        // Edit / Grid: the switch is the bar's; a slide picked in the grid (or Escape there) comes back to Edit.
+        view: "edit",
+        onView: cxView,
+        // New words come in the creator's own font (their studied look, else the face their posts use most).
+        fonts,
         /* Stanley beside the slide. Style asks (bigger, more padding, a white box) are read and done in the
            page, with no model; no `rewrite` is given, so a wording ask is answered that rewording comes once a
            model is picked and the engine is deployed. The thread is kept on this device, one per carousel. */
         chat: {},
       });
       viewerReveal(el, j);
-      // Overlay is one setting for the whole page: on, every carousel opens on it.
-      if (cf.ov) layOpen();
       return;
     }
     /* Its draft didn't come (the editor's bundle did): say so on the dark, rather than a picture view with no pictures. */
@@ -202,7 +226,8 @@ function slideWillBe(el, ratio) {
   const W = el.clientWidth || innerWidth, H = el.clientHeight || innerHeight, hr = 1 / ratio;
   const left = W > 960 ? 348 : 0, deck = W - left;
   const top = 124, bottom = 18 + Math.ceil(52 * hr) + 14;
-  const w = Math.round(Math.max(72, Math.min(Math.max(90, H - top - bottom) / hr, Math.max(280, deck - 8) * 0.7)));
+  // RAIL_SCALE in the editor's CarouselDeck: the slide takes 0.92 of the room it has.
+  const w = Math.round(Math.max(72, Math.min(Math.max(90, H - top - bottom) / hr, Math.max(280, deck - 8) * 0.7)) * 0.92);
   const h = w * hr;
   return { left: left + (deck - w) / 2, top, width: w, height: h };
 }
@@ -366,7 +391,7 @@ document.addEventListener("click", (e) => {
     if (a === "zip") return downloadZip(j, act);
     if (a === "again") {
       act.disabled = true;
-      return ask(j.handle, j.prompt, j.series).then((r) => { act.disabled = false; if (r) { closeCx(); $("#mj-pending")?.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" }); } });
+      return ask(j.handle, j.prompt, j.series).then((r) => { act.disabled = false; if (r) { closeCx(); if (typeof runShow === "function") runShow(r.id); } }); // its chip in the top bar opens on its live view
     }
   }
   const va = t.closest("#cx [data-cxa]");
@@ -374,6 +399,7 @@ document.addEventListener("click", (e) => {
     const a = va.dataset.cxa;
     if (a === "close") return closeCx();
     if (a === "download") return cxDownload();
+    if (a === "edit" || a === "grid") return cxView(a);
     // The editor's own Change photo (on its bar while nothing is selected) opens its photo panel.
     if (a === "photo") return ($('#cx .rl-btn[aria-label="Change photo"]') || $('#cx .deck-tools button:last-child'))?.click();
   }
