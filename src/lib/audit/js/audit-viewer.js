@@ -34,7 +34,7 @@ function creatorFonts(h) {
   }, () => []));
 }
 /* The open carousel one slide at a time (Edit) or every slide at once (Grid); the editor flies its slides between them. */
-function cxView(v) {
+function cxSetView(v) {
   if (!cx.ed) return;
   cx.ed.update({ view: v });
   for (const b of $$("#cx .cx-views .cx-btn")) { const on = b.dataset.cxa === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
@@ -122,7 +122,7 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
         onClose: closeCx,
         // Edit / Grid: the switch is the bar's; a slide picked in the grid (or Escape there) comes back to Edit.
         view: "edit",
-        onView: cxView,
+        onView: cxSetView,
         // New words come in the creator's own font (their studied look, else the face their posts use most).
         fonts,
         /* Stanley beside the slide. Style asks (bigger, more padding, a white box) are read and done in the
@@ -399,7 +399,7 @@ document.addEventListener("click", (e) => {
     const a = va.dataset.cxa;
     if (a === "close") return closeCx();
     if (a === "download") return cxDownload();
-    if (a === "edit" || a === "grid") return cxView(a);
+    if (a === "edit" || a === "grid") return cxSetView(a);
     // The editor's own Change photo (on its bar while nothing is selected) opens its photo panel.
     if (a === "photo") return ($('#cx .rl-btn[aria-label="Change photo"]') || $('#cx .deck-tools button:last-child'))?.click();
   }
