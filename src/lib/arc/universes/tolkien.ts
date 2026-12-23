@@ -39,7 +39,10 @@ export const tolkien: Universe = {
 		home: { label: 'Tolkien, The History of Middle-earth, vols. 10–11 (Annals of Aman, Grey Annals)' },
 		fonstad: { label: 'Karen Wynn Fonstad, The Atlas of Middle-earth (1991)' },
 		release: { label: 'Publication and release dates' },
-		est: { label: 'This page\u2019s spacing of the years before the Sun' }
+		est: { label: 'This page\u2019s spacing of the years before the Sun' },
+		gateway: { label: 'Tolkien Gateway, timelines and year pages (after the Annals of Aman and Grey Annals)', url: 'https://tolkiengateway.net/wiki/Timeline' },
+		arda: { label: 'The Encyclopedia of Arda', url: 'https://www.encyclopedia-of-arda.com/' },
+		gladden: { label: 'Tolkien, Unfinished Tales (1980), \u201cThe Disaster of the Gladden Fields\u201d' }
 	},
 	ages: [
 		{ id: 'music', name: 'The Music and the Lamps', start: -30000, end: -15000, span: 'before time; the Years of the Lamps', status: 'estimate', src: 'est', note: 'Tolkien gives order, not sun-years, for these ages.' },
@@ -51,14 +54,19 @@ export const tolkien: Universe = {
 	],
 	sagas: [
 		{ id: 'silm', name: 'The War of the Jewels', start: -1200, end: SA, status: 'canon', src: 'silm' },
+		{ id: 'beren-saga', name: 'The tale of Beren and Lúthien', start: 455, end: 503, status: 'canon', src: 'gateway' },
+		{ id: 'hurin-saga', name: 'The tale of the children of Húrin', start: 464, end: 499, status: 'canon', src: 'gateway' },
+		{ id: 'gondolin-saga', name: 'The fall of Gondolin', start: 495, end: 510, status: 'canon', src: 'gateway' },
 		{ id: 'numenor', name: 'The Downfall of Númenor', start: SA + 32, end: SA + 3319, status: 'canon', src: 'appb' },
+		{ id: 'rings', name: 'The forging of the Rings', start: SA + 1500, end: SA + 1701, status: 'canon', src: 'appb' },
+		{ id: 'alliance', name: 'The Last Alliance', start: SA + 3430, end: SA + 3441, status: 'canon', src: 'appb' },
 		{ id: 'ring', name: 'The War of the Ring', start: ta(2941), end: ta(3021, 9, 29), status: 'canon', src: 'appb' }
 	],
 	works: [
 		{ id: 'silmarillion', title: 'The Silmarillion', kind: 'book', start: -30000, end: SA, released: 1977, saga: 'silm', status: 'canon', src: 'silm', note: 'Also tells the fall of Númenor and the making of the Rings.' },
-		{ id: 'beren', title: 'Beren and Lúthien', kind: 'book', start: 455, end: 470, released: 2017, saga: 'silm', status: 'canon', src: 'home' },
-		{ id: 'hurin', title: 'The Children of Húrin', kind: 'book', start: 465, end: 501, released: 2007, saga: 'silm', status: 'canon', src: 'home' },
-		{ id: 'gondolin', title: 'The Fall of Gondolin', kind: 'book', start: 495, end: 510, released: 2018, saga: 'silm', status: 'canon', src: 'home' },
+		{ id: 'beren', title: 'Beren and Lúthien', kind: 'book', start: 455, end: 470, released: 2017, saga: 'beren-saga', status: 'canon', src: 'home' },
+		{ id: 'hurin', title: 'The Children of Húrin', kind: 'book', start: 465, end: 501, released: 2007, saga: 'hurin-saga', status: 'canon', src: 'home' },
+		{ id: 'gondolin', title: 'The Fall of Gondolin', kind: 'book', start: 495, end: 510, released: 2018, saga: 'gondolin-saga', status: 'canon', src: 'home' },
 		{ id: 'fon', title: 'The Fall of Númenor', kind: 'book', start: SA + 32, end: SA + 3320, released: 2022, saga: 'numenor', status: 'canon', src: 'appb' },
 		{ id: 'rop', title: 'The Rings of Power', kind: 'series', start: SA + 1500, end: SA + 3300, released: 2022, saga: 'numenor', status: 'adaptation', src: 'release', note: 'Compresses three thousand years of the Second Age into one lifetime.' },
 		{ id: 'rohirrim', title: 'The War of the Rohirrim', kind: 'film', start: ta(2758), end: ta(2759), released: 2024, status: 'adaptation', src: 'appb' },
@@ -66,31 +74,50 @@ export const tolkien: Universe = {
 		{ id: 'hobbit-films', title: 'The Hobbit (Jackson films)', kind: 'film', start: ta(2941, 4, 27), end: ta(2942, 6, 22), released: 2012, saga: 'ring', status: 'adaptation', src: 'release' },
 		{ id: 'lotr', title: 'The Lord of the Rings', kind: 'book', start: ta(3018, 9, 23), end: ta(3021, 9, 29), released: 1954, releasedLabel: '1954–55', saga: 'ring', status: 'canon', src: 'appb' },
 		{ id: 'lotr-films', title: 'The Lord of the Rings (Jackson films)', kind: 'film', start: ta(3018, 9, 23), end: ta(3021, 9, 29), released: 2001, releasedLabel: '2001–03', saga: 'ring', status: 'adaptation', src: 'release' },
+		{ id: 'lost-tales', title: 'The Book of Lost Tales, parts 1–2', kind: 'book', start: -30000, end: 510, released: 1983, releasedLabel: '1983–84', saga: 'silm', status: 'canon', src: 'release', note: 'Tolkien\u2019s first version of the legends, written from 1916; many names and events differ from The Silmarillion.' },
+		{ id: 'lays', title: 'The Lays of Beleriand', kind: 'poem', start: 460, end: 489, released: 1985, status: 'canon', src: 'release', note: 'The unfinished verse tellings of Túrin and of Beren and Lúthien (the Lay of Leithian).' },
+		{ id: 'home', title: 'The History of Middle-earth (12 vols.)', kind: 'book', start: -30000, end: FO + 120, released: 1983, releasedLabel: '1983–96', status: 'canon', src: 'release', note: 'Christopher Tolkien\u2019s edition of the drafts, from the Lost Tales to the appendices of The Lord of the Rings.' },
+		{ id: 'nature', title: 'The Nature of Middle-earth', kind: 'book', start: -15000, end: FO, released: 2021, status: 'canon', src: 'release', note: 'Late essays on time, ageing and Elvish lives, edited by Carl F. Hostetter.' },
 		{ id: 'ut', title: 'Unfinished Tales', kind: 'book', start: 470, end: ta(3019), released: 1980, status: 'canon', src: 'release' }
 	],
 	characters: [
 		{
-			id: 'galadriel', name: 'Galadriel', color: '#e8e2b0',
-			blurb: 'The one character whose line runs from the Trees to the Grey Havens.',
+			id: 'feanor', name: 'Fëanor',
+			blurb: 'The maker whose jewels and oath drive the whole First Age.',
 			points: [
-				{ t: -3000, f: 0.7, label: 'In Valinor under the light of the Trees' },
-				{ t: -60, f: -0.2, label: 'Leaves Valinor with the rebel Noldor', turn: true },
-				{ t: 100, f: 0.3, label: 'Learns from Melian in Doriath' },
-				{ t: SA + 1700, f: 0.2, label: 'Holds Lórien through the Second Age' },
-				{ t: ta(3019, 1, 20), f: 0.6, label: 'Refuses the Ring when Frodo offers it', turn: true, meet: 'lorien' },
-				{ t: ta(3021, 9, 29), f: 0.5, label: 'Sails into the West', meet: 'havens' }
+				{ t: -3310, f: 0.3, label: 'Born in Tirion; his mother Míriel dies of the bearing' },
+				{ t: -1200, f: 0.9, label: 'Makes the Silmarils', turn: true },
+				{ t: -150, f: -0.1, label: 'Draws a sword on Fingolfin; banished to Formenos' },
+				{ t: -100, f: -0.6, label: 'Finwë killed, the jewels stolen; swears the Oath', turn: true },
+				{ t: -60, f: -0.7, label: 'The Kinslaying at Alqualondë; leads the Noldor out' },
+				{ t: -30, f: -1, label: 'Dies after the Battle-under-Stars, before the Sun rises', turn: true }
 			]
 		},
 		{
-			id: 'gandalf', name: 'Gandalf', color: '#d0d4de',
-			blurb: 'The mentor who dies and comes back.',
+			id: 'beren', name: 'Beren',
+			blurb: 'The outlaw who goes into Hell for a jewel and comes back from death.',
 			points: [
-				{ t: TA + 1000, f: 0.1, label: 'Arrives in Middle-earth as an old man' },
-				{ t: ta(3018, 4), f: -0.2, label: 'Learns that Bilbo\u2019s ring is the One' },
-				{ t: ta(3019, 1, 15), f: -0.9, label: 'Falls with the Balrog in Moria', meet: 'moria', turn: true },
-				{ t: ta(3019, 3, 1), f: 0.7, label: 'Returns as Gandalf the White', turn: true },
-				{ t: ta(3019, 3, 15), f: 0.6, label: 'Holds the gate of Minas Tirith' },
-				{ t: ta(3021, 9, 29), f: 0.6, label: 'Sails from the Grey Havens', meet: 'havens' }
+				{ t: 455, f: -0.3, label: 'The Battle of Sudden Flame overruns Dorthonion' },
+				{ t: 460, f: -0.7, label: 'His father Barahir killed; alone in the wild', turn: true },
+				{ t: 465, f: 0.5, label: 'Sees Lúthien dancing in Doriath', turn: true },
+				{ t: 465.003, f: -0.5, label: 'Finrod dies for him in Sauron\u2019s dungeon' },
+				{ t: 466, f: 0.8, label: 'Cuts a Silmaril from Morgoth\u2019s crown', turn: true },
+				{ t: 466.003, f: -0.9, label: 'Killed by the wolf Carcharoth' },
+				{ t: 467, f: 0.5, label: 'Returns from the dead with Lúthien, both mortal' },
+				{ t: 503, f: 0.3, label: 'Dies the second time, after Sarn Athrad' }
+			]
+		},
+		{
+			id: 'turin', name: 'Túrin Turambar',
+			blurb: 'The cursed hero: every rescue he tries makes it worse.',
+			points: [
+				{ t: 464, f: 0.3, label: 'Born in Dor-lómin, son of Húrin' },
+				{ t: 472, f: -0.5, label: 'Húrin taken at the Unnumbered Tears; Morgoth curses his kin', turn: true },
+				{ t: 489, f: -0.9, label: 'Kills Beleg, his friend, in the dark', turn: true },
+				{ t: 490, f: 0.5, label: 'The Black Sword of Nargothrond' },
+				{ t: 495, f: -0.7, label: 'Nargothrond falls; Glaurung bewitches him' },
+				{ t: 499, f: 0.4, label: 'Kills the dragon Glaurung' },
+				{ t: 499.003, f: -1, label: 'Learns his wife is his sister; falls on his sword', turn: true }
 			]
 		},
 		{
@@ -125,18 +152,6 @@ export const tolkien: Universe = {
 				{ t: ta(3019, 5, 1), f: 0.95, label: 'Crowned King Elessar', turn: true },
 				{ t: FO + 120, f: 0.6, label: 'Gives up his life in his own time' }
 			]
-		},
-		{
-			id: 'gollum', name: 'Sméagol', color: '#b0b878',
-			blurb: 'The tempted one, whose fall saves the world.',
-			points: [
-				{ t: ta(2463), f: -0.6, label: 'Kills Déagol for the Ring', turn: true },
-				{ t: ta(2700), f: -0.8, label: 'Five hundred years under the mountains' },
-				{ t: ta(2941, 7), f: -0.9, label: 'Loses the Ring to Bilbo in the dark' },
-				{ t: ta(3019, 3, 1), f: -0.2, label: 'Guides Frodo; Sméagol almost comes back' },
-				{ t: ta(3019, 3, 13), f: -0.7, label: 'Leads them to Shelob', meet: 'shelob' },
-				{ t: ta(3019, 3, 25), f: -1, label: 'Takes the Ring and falls into the fire', meet: 'doom', turn: true }
-			]
 		}
 	],
 	beats: [
@@ -146,6 +161,20 @@ export const tolkien: Universe = {
 		{ beat: 'betrayal', t: -100, label: 'Melkor and Ungoliant kill the Trees and steal the jewels', status: 'reading' },
 		{ beat: 'fall', t: -90, label: 'The Darkening of Valinor', status: 'reading' },
 		{ beat: 'exile', t: -60, label: 'The Noldor leave Valinor', status: 'reading' },
+		{ beat: 'descent', t: 466, label: 'Beren and Lúthien go down into Angband', who: 'beren', status: 'reading' },
+		{ beat: 'sacrifice', t: 465, label: 'Finrod gives his life for Beren', who: 'beren', status: 'reading' },
+		{ beat: 'long-defeat', t: 472, label: 'The Unnumbered Tears; Morgoth\u2019s curse on Húrin\u2019s house', status: 'reading' },
+		{ beat: 'fall', t: 495, label: 'Nargothrond is sacked', status: 'reading' },
+		{ beat: 'fall', t: 510, label: 'Gondolin falls', status: 'reading' },
+		{ beat: 'turn', t: 542, label: 'Eärendil sails to Valinor and the Valar answer', status: 'reading' },
+		{ beat: 'golden-age', t: SA + 600, label: 'Númenor at its height; its first ships come back to Middle-earth', status: 'reading' },
+		{ beat: 'temptation', t: SA + 1200, label: 'Sauron, fair-seeming, wins over the smiths of Eregion', status: 'reading' },
+		{ beat: 'betrayal', t: SA + 1600, label: 'Sauron forges the One Ring to rule the others', status: 'reading' },
+		{ beat: 'hubris', t: SA + 3319, label: 'Ar-Pharazôn sails against Valinor', status: 'reading' },
+		{ beat: 'fall', t: SA + 3319, label: 'The Downfall of Númenor', status: 'reading' },
+		{ beat: 'exile', t: SA + 3320, label: 'The Faithful found Arnor and Gondor', status: 'reading' },
+		{ beat: 'sacrifice', t: TA - 1e-7, label: 'Gil-galad and Elendil die overthrowing Sauron', status: 'reading' },
+		{ beat: 'temptation', t: TA - 1e-7, label: 'Isildur keeps the Ring', who: 'isildur', status: 'reading' },
 		{ beat: 'long-defeat', t: 455, label: 'The Battle of Sudden Flame; the long defeat', status: 'reading' },
 		{ beat: 'hidden-heir', t: ta(2933), label: 'Aragorn raised in Rivendell', who: 'aragorn', status: 'reading' },
 		{ beat: 'call', t: ta(3018, 4), label: 'Gandalf tells Frodo what the Ring is', who: 'frodo', status: 'reading' },
@@ -162,5 +191,5 @@ export const tolkien: Universe = {
 		{ beat: 'next-generation', t: FO + 20, label: 'Sam\u2019s children and the Dominion of Men', status: 'reading' }
 	],
 	misfit:
-		'Middle-earth is close to the template because Tolkien wrote much of it: the "sudden turn" is his own word, eucatastrophe. It breaks the shape at the end, where the return home comes after the restoration and is not a triumph, and the world does not end but fades.'
+		'Middle-earth is close to the template because Tolkien wrote much of it: the "sudden turn" is his own word, eucatastrophe. It breaks the shape by repeating it, with a betrayal and a fall in every age, from Fëanor to Númenor to Isildur, so the beats come round as a cycle rather than once. At the end the return home is not a triumph, and the world does not end but fades.'
 };

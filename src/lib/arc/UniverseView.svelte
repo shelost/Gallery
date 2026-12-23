@@ -89,15 +89,17 @@
 	const ticks = $derived.by(() => {
 		if (!un.fmt) return [];
 		const out: { x: number; label: string }[] = [];
-		let lastX = -1e9,
+		// Labels are left-aligned at their tick, so each needs room for the
+		// previous label's own width (about 6.3px a character) plus a gap.
+		let nextFree = 0,
 			last = '';
 		for (const t of P.scale.knots) {
 			const x = Xt(t);
-			if (x < -20 || x > W + 20) continue;
+			if (x < 0 || x > W - 40) continue;
 			const label = fmtT(un, t);
-			if (label === last || x - lastX < 96) continue;
+			if (label === last || x < nextFree) continue;
 			out.push({ x, label });
-			lastX = x;
+			nextFree = x + Math.max(96, label.length * 6.3 + 18);
 			last = label;
 		}
 		return out;

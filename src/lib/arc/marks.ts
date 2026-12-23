@@ -3,7 +3,8 @@ import type { Universe } from './types';
 /*
  * Original abstract marks, one per universe. They hint at a material or
  * motion (orbits, a honeycomb of panels, interlaced rings, frost, a spiral of
- * change, rays of light, a whirl of wind) and borrow no logo or symbol.
+ * change, rays of light, a whirl of wind, a running key border, a chariot
+ * wheel) and borrow no logo or symbol.
  */
 
 type Mark = Universe['mark'];
@@ -43,6 +44,19 @@ function body(mark: Mark, c: string): string {
 			return `<g fill="none" stroke="${c}" stroke-width="1.1" stroke-linecap="round">${[0, 120, 240]
 				.map((a) => `<path transform="rotate(${a} 32 32)" d="M32 32c8-2 14 3 14 10M38 22c8 0 13 6 12 14" opacity="${a ? 0.65 : 1}"/>`)
 				.join('')}</g>`;
+		case 'meander': {
+			// A running key border, bent round into a ring of four turns.
+			const key = 'M-9 0h18v-9h-12v6h6';
+			return `<g fill="none" stroke="${c}" stroke-width="1.1" stroke-linejoin="miter">${[0, 90, 180, 270]
+				.map((a) => `<path transform="rotate(${a} 32 32) translate(32 15)" d="${key}" opacity="${a % 180 ? 0.65 : 1}"/>`)
+				.join('')}</g><circle cx="32" cy="32" r="9" fill="none" stroke="${c}" stroke-width=".8" opacity=".55"/>`;
+		}
+		case 'wheel':
+			// A chariot wheel: hub, rim, twelve spokes, the rim slightly worn.
+			return `<g fill="none" stroke="${c}" stroke-width="1"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="18" opacity=".5"/><circle cx="32" cy="32" r="4"/></g><g stroke="${c}" stroke-width=".9" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => {
+				const a = (i / 12) * Math.PI * 2;
+				return `<path d="M${(32 + Math.cos(a) * 4).toFixed(1)} ${(32 + Math.sin(a) * 4).toFixed(1)}L${(32 + Math.cos(a) * 18).toFixed(1)} ${(32 + Math.sin(a) * 18).toFixed(1)}" opacity="${i % 3 ? 0.6 : 1}"/>`;
+			}).join('')}</g>`;
 	}
 }
 

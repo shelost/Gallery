@@ -6,9 +6,11 @@ import { narnia } from './universes/narnia';
 import { ovid } from './universes/ovid';
 import { bible } from './universes/bible';
 import { naruto } from './universes/naruto';
+import { greek } from './universes/greek';
+import { mahabharata } from './universes/mahabharata';
 
 /** Ordered roughly by when each began to be told. */
-export const UNIVERSES: Universe[] = [bible, ovid, tolkien, narnia, starwars, naruto, mcu];
+export const UNIVERSES: Universe[] = [greek, bible, mahabharata, ovid, tolkien, narnia, starwars, naruto, mcu];
 
 export const STATUS: Record<Status, { name: string; gloss: string }> = {
 	canon: { name: 'Canon', gloss: 'The author\u2019s text or the rights-holder\u2019s current canon.' },
@@ -26,5 +28,6 @@ export const KIND_NAME: Record<string, string> = {
 	comic: 'Manga or comic',
 	game: 'Game',
 	poem: 'Poem',
+	play: 'Play',
 	scripture: 'Book of the Bible'
 };

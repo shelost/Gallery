@@ -22,7 +22,7 @@ export type Status =
 
 export type TimeKind = 'years' | 'order';
 
-export type WorkKind = 'film' | 'series' | 'book' | 'comic' | 'game' | 'poem' | 'scripture';
+export type WorkKind = 'film' | 'series' | 'book' | 'comic' | 'game' | 'poem' | 'play' | 'scripture';
 
 export interface Source {
 	label: string;
@@ -117,7 +117,7 @@ export interface Universe {
 	/** How to print a `t` (years universes only). */
 	fmt?: (t: number) => string;
 	palette: { hue: string; deep: string; glow: string };
-	mark: 'orbits' | 'hex' | 'rings' | 'frost' | 'spiral' | 'rays' | 'whirl';
+	mark: 'orbits' | 'hex' | 'rings' | 'frost' | 'spiral' | 'rays' | 'whirl' | 'meander' | 'wheel';
 	ages: Age[];
 	sagas: Saga[];
 	works: Work[];
