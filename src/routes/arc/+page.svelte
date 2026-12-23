@@ -16,7 +16,10 @@
 	let theme = $state<'dark' | 'light'>('dark');
 	let reduced = $state(false);
 
-	const openId = $derived(page.url.searchParams.get('u'));
+	// The page is prerendered, so the query string (?u=, ?beat=, ?order=) only
+	// exists in the browser: read it after mount, so hydration matches the HTML.
+	let mounted = $state(false);
+	const openId = $derived(mounted ? page.url.searchParams.get('u') : null);
 	const open = $derived(list.find((p) => p.un.id === openId) ?? null);
 
 	onMount(() => {
@@ -29,6 +32,7 @@
 		if (b && BEAT_BY_ID[b]) beat = b;
 		const m = page.url.searchParams.get('order');
 		if (m === 'release' || m === 'align') mode = m;
+		mounted = true;
 	});
 
 	function setTheme(t: 'dark' | 'light') {
