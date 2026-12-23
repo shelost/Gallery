@@ -98,15 +98,30 @@ function spGoals() {
 const SP_SSG = "Consistent quality Carousel Engine open to Creators";
 const spBanner = () => `<section class="sp-banner" aria-label="This week's Super Specific Goal"><p class="sp-bk">This week's Super Specific Goal</p><p class="sp-bt">${esc(SP_SSG)}</p></section>`;
 
-/* The daily posts, newest first, from the private store via /audit/sprint (never in this repo): each a date, then
-   short titled lists ("Today", "Next"). */
-const spDate = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
-function spDaily() {
-  const days = sp.doc?.daily || [];
-  if (!days.length) return "";
-  const group = (g) => `<div class="sp-dg">${g.title ? `<p class="sp-dt">${esc(g.title)}</p>` : ""}<ul>${g.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`;
-  const day = (d) => `<article class="sp-day"><h3 class="sp-dd"><time datetime="${esc(d.date)}">${esc(spDate(d.date))}</time></h3>${d.groups.map(group).join("")}</article>`;
-  return `<section class="sp-sec sp-daily"><h2 data-toc>Daily</h2>${days.map(day).join("")}</section>`;
+/* The daily updates, newest first, from the private store via /audit/sprint/updates (never in this repo). Each day
+   has its own page, /carousel/updates/<date>, listed in the sidebar under Sprint 1; the summary links to the newest. */
+const spUp = { days: undefined };
+function spUpdatesLoad() {
+  if (spUp.loading) return spUp.loading;
+  return (spUp.loading = fetch("/audit/sprint/updates", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null), () => null)
+    .then((d) => (spUp.days = Array.isArray(d?.days) ? d.days : [])));
+}
+const spDate = (d, o = { weekday: "long", month: "short", day: "numeric" }) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", o);
+const spUpLabel = (d) => `${spDate(d, { month: "short", day: "numeric" })} updates`;
+const spUpPath = (d) => `/carousel/updates/${encodeURIComponent(d)}`;
+/* The summary's one line to the newest day's page. */
+function spDailyLink() {
+  const d = spUp.days?.[0];
+  return d ? `<p class="sp-dl"><a href="${esc(spUpPath(d.date))}">${esc(`${spDate(d.date)}: today's updates`)} <span aria-hidden="true">→</span></a></p>` : "";
+}
+/* /carousel/updates/<date>: the week's goal, then that day's lists ("Today", "Next"). No date: the newest. */
+function updatesView(date) {
+  if (spUp.days === undefined) return `<section class="wide sp"><p class="empty">Loading…</p></section>`;
+  const d = spUp.days.find((x) => x.date === date) || (date ? null : spUp.days[0]);
+  if (!d) return `<section class="wide sp"><div class="sp-top"><h1>Updates</h1><p class="sub">There are no updates for that day.</p></div></section>`;
+  const group = (g) => `<div class="sp-dg">${g.title ? `<h2 class="sp-dt" data-toc>${esc(g.title)}</h2>` : ""}<ul>${g.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`;
+  return `<section class="wide sp sp-up"><div class="sp-top"><h1>${esc(spUpLabel(d.date))}</h1><p class="sub"><time datetime="${esc(d.date)}">${esc(spDate(d.date))}</time> · Sprint 1</p></div>
+    ${spBanner()}<article class="sp-day">${d.groups.map(group).join("")}</article></section>`;
 }
 
 const spSource = (body) => `<details class="sp-src"><summary>Source</summary><p>${body}</p></details>`;
@@ -213,11 +228,12 @@ function sprintTop() {
   const missing = sp.doc === null ? `<p class="rx-down" role="status">Couldn't read the creators' profiles just now, so the training numbers are left out. Reload in a moment.</p>` : "";
   /* The rest of the sprint, folded shut: other platforms, the layout check, a carousel then and now, the speed fix. */
   const more = `${spElsewhere(rows)}${spLayout()}${spThenNow()}${spAlso()}`.replace(/ data-toc/g, "");
-  return `${spBanner()}${spDaily()}${spHeads(rows)}${missing}${spGoals()}${spCarousels(rows)}<details class="sp-src sp-more"><summary>More from the sprint</summary>${more}</details>`;
+  return `${spBanner()}${spDailyLink()}${spHeads(rows)}${missing}${spGoals()}${spCarousels(rows)}<details class="sp-src sp-more"><summary>More from the sprint</summary>${more}</details>`;
 }
 function sprintAfter() {
   /* The profiles' numbers are only on the summary tab: the carousels tab isn't drawn again for them. */
   if (sp.doc === undefined) spLoad().then(() => state.tab === "remix" && rx.sub === "sprint" && draw(false, true));
+  if (spUp.days === undefined) spUpdatesLoad().then(() => state.tab === "remix" && rx.sub === "sprint" && draw(false, true));
   qrFill();
 }
 /* The send set's records (rx.rules, rx.picks, each run's checks) come in after the first draw: the parts that read
