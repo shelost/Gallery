@@ -5,6 +5,19 @@
    carousels reuse the changelog's strips (.cl-ba, .cl-strip). */
 .sp .sp-top .sub { max-width: 62ch; }
 
+/* This week's Super Specific Goal: the page's first and largest thing, one sentence on the accent's faint tint. */
+.sp-banner { margin: 32px 0 0; max-width: 880px; padding: clamp(22px, 4vw, 36px) clamp(20px, 4vw, 40px); border-radius: var(--r-xl); background: var(--acc-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 14%, transparent); }
+.sp-bk { margin: 0 0 10px; font-size: var(--t-small); font-weight: 600; color: var(--acc-ink); }
+.sp-bt { margin: 0; font-size: clamp(30px, 4.6vw, 48px); line-height: 1.06; font-weight: 700; letter-spacing: -.035em; color: var(--ink); text-wrap: balance; }
+
+/* The daily posts, newest first: a date, then a short list. */
+.sp-daily { margin-top: 40px; }
+.sp-day + .sp-day { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
+.sp-dd { margin: 14px 0 0; font-size: var(--t-h3); font-weight: 600; color: var(--ink); }
+.sp-dt { margin: 14px 0 0; font-size: var(--t-small); font-weight: 600; color: var(--acc-ink); }
+.sp-day ul { display: grid; gap: 6px; margin: 6px 0 0; padding: 0 0 0 18px; max-width: 72ch; font-size: var(--t-lede); line-height: 1.5; color: var(--ink2); }
+.sp-day li::marker { color: var(--acc); }
+
 /* The summary: a few large sentences, each with its number in the accent's ink (the one colour on the page), and a
    quiet line under it saying what it counts. */
 .sp-heads { display: grid; gap: 26px; margin: 36px 0 0; max-width: 880px; }

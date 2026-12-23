@@ -90,8 +90,23 @@ function spGoalStatus() {
 function spGoals() {
   return `<section class="sp-sec sp-ssg"><h2 data-toc>Super Specific Goals</h2>
     <div class="sp-goal" data-sp="ssg"><p class="sp-gk">Last week</p><p class="sp-big">Send the creators these newly improved carousels for feedback</p><p class="sp-gs">${spGoalStatus()}</p></div>
-    <div class="sp-goal"><p class="sp-gk">This week · suggested</p><p class="sp-big">Open carousel making to anyone, Midjourney-style</p><p class="sp-hs">A standalone <a href="/carousel/studio">Studio</a> page: no password, no sidebar. Built; opens to visitors once its public switch is on.</p><p class="sp-gs">${spNum("In progress")}</p></div>
+    <div class="sp-goal"><p class="sp-gk">This week</p><p class="sp-big">${esc(SP_SSG)}</p><p class="sp-gs">${spNum("In progress")}</p></div>
   </section>`;
+}
+
+/* This week's Super Specific Goal, the page's first thing: one large sentence on the accent's tint. */
+const SP_SSG = "Consistent quality Carousel Engine open to Creators";
+const spBanner = () => `<section class="sp-banner" aria-label="This week's Super Specific Goal"><p class="sp-bk">This week's Super Specific Goal</p><p class="sp-bt">${esc(SP_SSG)}</p></section>`;
+
+/* The daily posts, newest first, from the private store via /audit/sprint (never in this repo): each a date, then
+   short titled lists ("Today", "Next"). */
+const spDate = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+function spDaily() {
+  const days = sp.doc?.daily || [];
+  if (!days.length) return "";
+  const group = (g) => `<div class="sp-dg">${g.title ? `<p class="sp-dt">${esc(g.title)}</p>` : ""}<ul>${g.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`;
+  const day = (d) => `<article class="sp-day"><h3 class="sp-dd"><time datetime="${esc(d.date)}">${esc(spDate(d.date))}</time></h3>${d.groups.map(group).join("")}</article>`;
+  return `<section class="sp-sec sp-daily"><h2 data-toc>Daily</h2>${days.map(day).join("")}</section>`;
 }
 
 const spSource = (body) => `<details class="sp-src"><summary>Source</summary><p>${body}</p></details>`;
@@ -198,7 +213,7 @@ function sprintTop() {
   const missing = sp.doc === null ? `<p class="rx-down" role="status">Couldn't read the creators' profiles just now, so the training numbers are left out. Reload in a moment.</p>` : "";
   /* The rest of the sprint, folded shut: other platforms, the layout check, a carousel then and now, the speed fix. */
   const more = `${spElsewhere(rows)}${spLayout()}${spThenNow()}${spAlso()}`.replace(/ data-toc/g, "");
-  return `${spHeads(rows)}${missing}${spGoals()}${spCarousels(rows)}<details class="sp-src sp-more"><summary>More from the sprint</summary>${more}</details>`;
+  return `${spBanner()}${spDaily()}${spHeads(rows)}${missing}${spGoals()}${spCarousels(rows)}<details class="sp-src sp-more"><summary>More from the sprint</summary>${more}</details>`;
 }
 function sprintAfter() {
   /* The profiles' numbers are only on the summary tab: the carousels tab isn't drawn again for them. */
