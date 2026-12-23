@@ -292,3 +292,53 @@ export const YONGSU = [
 		story: 'His wife’s joke: “the man of a thousand names”, and also “Chunmyung’s husband”.'
 	}
 ];
+
+/**
+ * The same layering in other spheres: each a run of names, oldest first.
+ * `wave` is a wave id from waves.js, or 'native' for the sphere's own speech.
+ */
+export const SPHERES = [
+	{
+		place: 'Gaul, then France',
+		steps: [
+			{ name: 'Vercingetorix', gloss: 'over-king of warriors', wave: 'native', layer: 'Gaulish', truth: 'reading' },
+			{ name: 'Ausonius', gloss: 'a Gallo-Roman poet’s Latin name', wave: 'hellenic', layer: 'Roman', truth: 'record' },
+			{ name: 'Clovis', gloss: 'Frankish Chlodovech, later Louis', wave: 'native', layer: 'Frankish', truth: 'record' },
+			{ name: 'Jean, Marie', gloss: 'John and Mary', wave: 'judaic', layer: 'Christian', truth: 'record' },
+			{ name: 'Kévin', gloss: 'a 1990s boom', wave: 'anglo', layer: 'English', truth: 'record' }
+		]
+	},
+	{
+		place: 'Britain, then England',
+		steps: [
+			{ name: 'Boudica', gloss: 'victorious', wave: 'native', layer: 'Brittonic', truth: 'reading' },
+			{ name: 'Ælfred', gloss: 'elf counsel', wave: 'native', layer: 'Old English', truth: 'record' },
+			{ name: 'William', gloss: 'will-helmet, by way of Normandy', wave: 'european', layer: 'Norman French', truth: 'record' },
+			{ name: 'John, Thomas', gloss: 'the 14th-century favourites', wave: 'judaic', layer: 'Christian', truth: 'record' }
+		]
+	},
+	{
+		place: 'Germania, then Germany',
+		steps: [
+			{ name: 'Arminius', gloss: 'what Rome called him; his own name is lost', wave: 'hellenic', layer: 'Roman', truth: 'record' },
+			{ name: 'Hermann', gloss: 'given to him in the 1520s, rare until the 1800s', wave: 'native', layer: 'German, rebuilt', truth: 'reading' }
+		]
+	},
+	{
+		place: 'Persia, then Iran',
+		steps: [
+			{ name: 'Kourosh', gloss: 'Cyrus', wave: 'native', layer: 'Old Persian', truth: 'record' },
+			{ name: 'Mohammad, Ali, Hossein', gloss: 'the Prophet and his house', wave: 'islamic', layer: 'Islamic', truth: 'record' },
+			{ name: 'Rostam, Sohrab', gloss: 'kept alive by the Shahnameh', wave: 'native', layer: 'Persian epic', truth: 'record' }
+		]
+	},
+	{
+		place: 'Korea',
+		steps: [
+			{ name: 'Bulgunae', gloss: 'bright world', wave: 'native', layer: 'Korean', truth: 'legend' },
+			{ name: 'Chunchu', gloss: 'Spring and Autumn', wave: 'sinic', layer: 'Chinese-style', truth: 'record' },
+			{ name: 'Yohan', gloss: 'John', wave: 'judaic', layer: 'Christian', truth: null },
+			{ name: 'Seulgi', gloss: 'wisdom', wave: 'korean', layer: 'Hangul', truth: null }
+		]
+	}
+];

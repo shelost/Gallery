@@ -4,7 +4,7 @@ type: blog
 topic: culture
 title: Whoever Names the Children
 subtitle: Capturing the Global South, part two. Names.
-description: Two thousand years of Korean names, from Bulgunae to Kim Yohan, and every wave that left one.
+description: Two thousand years of Korean names, from Bulgunae to Kim Yohan, and the same layers in Gaul, Britain, Germany and Persia.
 blurb: "Silla's founder is remembered by a Chinese name. His own survives as a footnote."
 card: null
 preview: null
@@ -23,13 +23,14 @@ published: false
   import NameChain from '$lib/culture/NameChain.svelte'
   import Spellings from '$lib/culture/Spellings.svelte'
   import ManyNames from '$lib/culture/ManyNames.svelte'
+  import Spheres from '$lib/culture/Spheres.svelte'
 </script>
 
 In [part one](/cultural-capture) I said the surest sign of capture is a name. Count the Johns, Marias, Yusufs and Ibrahims in any classroom from Lagos to Jakarta and you are counting the reach of a Hebrew book.
 
 A name is the first story anyone tells about you, and you don't get a say in it. Your parents pick it from the stories they live inside. So if you want to know whose stories a people lives inside, and when they changed, look at what they called their children.
 
-This part looks at one country up close. Korea is a good case, because almost every wave in part one left a layer there, and because Koreans have renamed themselves so many times that you can read the waves in their names like rings in a tree.
+This part looks mostly at one country, with a look at a few others at the end. Korea is a good case, because almost every wave in part one left a layer there, and because Koreans have renamed themselves so many times that you can read the waves in their names like rings in a tree.
 
 **For two thousand years, every new story that reached Korea changed what Koreans were called. The one story that has never done it is Korea's own.**
 
@@ -117,11 +118,23 @@ The ninth wave, the one Korea is sending out, travels under English names. BLACK
 That fits what part one found. The Koreanic wave carries faces, songs and shows, and no names. Nobody in Jakarta or Lagos is naming a daughter after a Korean heroine, because Korea hasn't given the world one yet.
 
 
-## Not only Korea
+## The same pattern elsewhere
 
-Korea is an unusually clear case, but it isn't an unusual one. In 1849 the Spanish governor of the Philippines issued a catalogue of surnames and had families take names from it, which is a large part of why most Filipinos carry Spanish surnames. In 1934 Turkey's Surname Law gave every citizen a surname for the first time. Across Ghana, children still get an Akan day name beside an English or Arabic one: Kofi Annan was born on a Friday.
+Korea is an unusually clear case, but it isn't an unusual one. Run the same test on other parts of the world and you get the same layers, in a different order.
 
-These are the countries where most of the world's children will be born this century, and their parents are deciding right now which stories to name them from. The candidates are the same as ever: a Hebrew book, an Arabic one, the old local words, and whatever is on the screen.
+<Spheres />
+
+**Gaul.** The Gauls had names like Vercingetorix, which is usually read as over-king of warriors. After Caesar, the Gallo-Roman elite took Latin names: the poet Ausonius, from Bordeaux, was a Roman citizen with three Latin names. Then the Franks came, with Germanic names of their own, and their king Chlodovech, whom the French call Clovis, was baptised around 500. His name lived on as Louis, and for a thousand years after him most French children were named for saints. It was law for a while: from 1803, a French child's name had to come from a saints' calendar or from ancient history, and that rule wasn't lifted until 1993. The early 1990s brought a wave of Kévins, after the American films and television French children grew up on.
+
+**Britain.** Boudica, the queen who burned Roman London, was a Briton, and her name probably meant victorious. The Anglo-Saxons who came after Rome had names like Ælfred, elf counsel, and Æthelred, noble counsel. After 1066 they went out of fashion fast: by the 14th century the common names in England were William, Richard, John and Thomas, and the Old English ones had nearly gone, except where a popular saint kept one alive, like Edward. Historians argue over how much of that was the Norman Conquest and how much the Church. And it was never a clean swap: William and Richard are Germanic names too, carried in by the Normans, and they sat beside the saints' names rather than giving way to them.
+
+**Germania.** The chief who destroyed three Roman legions in AD 9 is known to us only as Arminius, a Roman name. Whatever his own people called him is lost. In the 1520s German scholars, perhaps Luther himself, decided he must have been Hermann, and the name stuck. It was rare as a given name until the 19th century, when German nationalists needed a native hero and built him a statue fifty metres high, finished in 1875. Germany had to rebuild its hero's name before it could name its children after him.
+
+**Persia.** Persia went from Kourosh and Dariush to Mohammad, Ali and Hossein after the Arab conquest, like the rest of the Islamic world. But one book held the line. Around 1010 the poet Ferdowsi finished the *Shahnameh*, the Book of Kings, and wrote down Persia's pre-Islamic heroes in Persian. A thousand years later Iranian boys are still called Rostam, Sohrab and Bijan, and by one estimate something like a tenth of Persian names come out of that one book.
+
+That is the closest thing to a control experiment in this essay. Persia and Korea were both captured by a great outside culture, and both kept their own language. Persia also had an epic of its own heroes, in its own language, that everybody read. Korea didn't, and its heroes' names are footnotes.
+
+Further out, the same thing is happening now. In 1849 the Spanish governor of the Philippines issued a catalogue of surnames and had families take names from it, which is a large part of why most Filipinos carry Spanish surnames. In 1934 Turkey's Surname Law gave every citizen a surname for the first time. Across Ghana, children still get an Akan day name beside an English or Arabic one: Kofi Annan was born on a Friday. These are the countries where most of the world's children will be born this century, and their parents are deciding right now which stories to name them from.
 
 
 ## What King for All does with names
