@@ -57,7 +57,7 @@ async function load() {
   // Carousels on Jobs and the Sandbox are drawn by the renderer: fetch it while the data comes in, not after.
   if (state.tab === "jobs" || state.tab === "remix" || state.tab === "quality" || state.view === "sandbox") RENDER().catch(() => {});
   // The page's own edits to jobs (removed, feedback) come with the first paint, so a removed job never flashes in.
-  // The queue comes behind the first paint; Create holds its last height for it meanwhile (queueHold).
+  // The queue comes behind the first paint; Create shows it in the page's top bar, which takes no room of its own.
   const live = livePoll(true);
   namesFor(CREATORS);
   const [j, m, an, gens, clean, progress, , , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), fetch("/audit/progress", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null), loadJobEdits(), clLoad(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);

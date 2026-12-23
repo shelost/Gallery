@@ -1,5 +1,6 @@
-/* Create's filter bar: a quiet select per filter, a count and Clear once one is set, then the page-wide Overlay. */
-.cf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 4px 0 0; padding: 6px 0 10px; border-bottom: 1px solid var(--line); }
+/* Create's filter bar, at the top of the page: a quiet select per filter, a count and Clear once one is set, then
+   the page-wide Overlay. The composer comes under it. */
+.cf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 28px; padding: 2px 0 12px; border-bottom: 1px solid var(--line); }
 .cf .sp { flex: 1; }
 .cf-s { field-sizing: content; height: 30px; max-width: 240px; padding: 0 24px 0 10px; border: 0; border-radius: 999px; background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5' fill='none' stroke='%238a8a93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 7px center / 14px; color: var(--ink2); font: inherit; font-size: 13px; text-overflow: ellipsis; appearance: none; -webkit-appearance: none; cursor: pointer; outline: none; transition: background-color var(--dur-1, .15s) ease, color var(--dur-1, .15s) ease; }
 /* Set, a pill is a shade darker and in ink: the iris on this page belongs to what is running. */
@@ -32,7 +33,9 @@
 .mj-bar:focus-within, #view[data-view="jobs"] .mj-bar:focus-within { box-shadow: 0 2px 6px rgba(20,20,40,.04), 0 18px 44px -18px rgba(20,20,40,.24), 0 0 0 1px var(--hair-2); }
 /* The prompt grows without a jump (grow() in audit-sandbox.js): the textarea takes its height at once, so its
    words never scroll inside it, and this box eases to that height, clipping the line on its way in. */
-.mj-grow { overflow: hidden; transition: height .2s var(--ease-out); }
+/* clip, not hidden: a hidden box can still be scrolled, and the browser scrolled it to show the caret on a new
+   line before the box had grown, so the first line slid up out of view and an empty band opened under the words. */
+.mj-grow { overflow: clip; transition: height .2s var(--ease-out); }
 .mj-grow textarea, .mj-bar .mj-grow textarea { transition: none; }
 
 /* ---------- The selects' menus: tight and light grey, like the creator picker's ----------
@@ -90,4 +93,59 @@
   :is(.mj-ser, .cf-s)::picker(select), :is(.mj-ser, .cf-s):open::picker(select), :is(.mj-ser, .cf-s).up::picker(select) { transform: none; }
   @starting-style { :is(.mj-ser, .cf-s):open::picker(select), :is(.mj-ser, .cf-s).up:open::picker(select) { transform: none; } }
   .mj-step[data-st="now"] .mj-step-i::before { animation: none; border-color: var(--acc); }
+}
+
+/* ---------- What is being made, in the page's top bar (runsTick in audit-create.js) ----------
+   A chip per request beside the page's name: their picture ringed in iris by how far along it is (a dashed grey
+   ring while it waits, a red one if it didn't finish), what was asked, and the step it is on. The bar keeps its
+   height, so nothing under it moves when one comes or goes. */
+body[data-view="jobs"] #bar { grid-template-columns: auto minmax(0, 1fr); }
+#runs { display: none; }
+body[data-view="jobs"] #runs { grid-column: 2; position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; height: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+#runs::-webkit-scrollbar { display: none; }
+/* More than fit (they shrink first, to 150px each): the row scrolls sideways and fades out at the edge it continues past. */
+#runs.over { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+#runs.over.end { mask-image: linear-gradient(to right, transparent, #000 40px); }
+.run { flex: 0 1 auto; min-width: 150px; position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 260px; height: 40px; padding: 0 14px 0 4px; border: 0; border-radius: 999px; background: var(--soft); color: var(--ink); font: inherit; text-align: left; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; transition: background-color .15s ease, box-shadow .15s ease, scale .16s var(--ease-out); }
+.run:active { scale: .97; }
+.run:focus-visible { box-shadow: 0 0 0 2px var(--acc-ring); }
+.run[aria-expanded="true"] { background: #ececef; box-shadow: inset 0 0 0 1px var(--hair-2); }
+@media (hover: hover) and (pointer: fine) { .run:hover { background: #ececef; } }
+/* Leaving, it is out of the row (the others close the gap) and fades where it was. */
+.run.out { position: absolute; margin: 0; pointer-events: none; }
+.run-av { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; }
+.run-av > .av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.run-ring { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; fill: none; stroke-width: 2; }
+.run-tr { stroke: var(--hair-2); }
+.run-pr { stroke: var(--acc); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p, 0)); transition: stroke-dashoffset 1s linear, opacity .2s ease; }
+.run:is([data-st="queued"], [data-st="waiting"]) .run-tr { stroke: #c9c9d0; stroke-dasharray: 2.2 3.2; }
+.run:is([data-st="queued"], [data-st="waiting"]) .run-pr { opacity: 0; }
+.run[data-st="failed"] .run-pr { stroke: var(--bad); }
+.run-t { display: grid; min-width: 0; line-height: 1.25; }
+.run-p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-small); font-weight: 550; letter-spacing: -.005em; }
+.run-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-cap); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.run[data-st="running"] .run-s { color: var(--acc-ink); }
+.run[data-st="failed"] .run-s { color: var(--bad); }
+
+/* The live view a chip opens, under the bar: the request's row (its carousel filling in, its steps), the others
+   kept but hidden so they stay drawn. */
+.run-pop { position: fixed; z-index: 29; display: none; max-height: calc(100dvh - 80px); overflow: auto; overscroll-behavior: contain; padding: 14px 18px 12px; border-radius: 16px; background: #fff; box-shadow: 0 24px 64px -24px rgba(20,20,40,.3), 0 2px 8px -2px rgba(20,20,40,.08), 0 0 0 1px var(--hair); }
+.run-pop.on { display: block; }
+#view[data-view="jobs"] .run-pop #mj-pending { display: block; }
+.run-pop #mj-pending > .mj-row:not(.sel) { display: none; }
+#view[data-view="jobs"] .run-pop .mj-row { margin: 0; padding: 0; }
+.run-pop .mj-row.failed .mj-fail { margin: 0; }
+
+@media (max-width: 860px) {
+  /* A phone: each chip is its picture and ring; the panel names what it is. */
+  body[data-view="jobs"] #runs { gap: 4px; }
+  .run { min-width: 0; height: 40px; padding: 0 4px; }
+  .run-t { display: none; }
+  .run-pop { max-height: calc(100dvh - 72px - var(--composer-h, 110px) - 24px); padding: 12px; }
+  #view[data-view="jobs"] .run-pop .mj-x { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .run { transition: background-color .15s ease, box-shadow .15s ease; }
+  .run:active { scale: none; }
+  .run-pr { transition: opacity .2s ease; }
 }

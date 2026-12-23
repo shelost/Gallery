@@ -39,6 +39,8 @@ async function renderPump() {
   try {
     while (renderQ.length) {
       await idle();
+      // Another of the pumps may have taken the last slide while this one waited.
+      if (!renderQ.length) break;
       const at = Math.max(0, renderQ.findIndex((x) => slideOnScreen(x.fig)));
       const [x] = renderQ.splice(at, 1);
       let timer;
@@ -185,6 +187,8 @@ function macLine() {
 }
 /* A creator the cloud is still studying: their requests wait and run once the study lands. */
 const studying = (h) => `${esc(nameOf(h))} is still being studied. Carousels will be ready once that's done.`;
+/* The request whose live view is open from Create's top bar (audit-create.js); its row is the one shown. */
+let runSel = null;
 /* Asked for and not back yet: grey slides at once, then the carousel as Stanley writes it. */
 function pendingRows(h) {
   const mine = state.queue.filter((q) => inScope(q, h) && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
@@ -193,8 +197,8 @@ function pendingRows(h) {
     const steps = q.status === "running" ? stepsHtml(q) : "";
     // A failed request is one quiet line, not a row of empty slides: what was asked, that it didn't finish
     // (why, on hover), Try again, and × to put it away.
-    if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed" data-flip-id="${fid(`q-${q.id}`)}"><p class="mj-fail">${h ? "" : `<span class="mj-fail-who">${esc(nameOf(q.handle))}</span>`}<b>${esc(cap1(q.prompt))}</b><span class="mj-fail-st" title="${esc(failWhy(q))}">Couldn't finish this one</span><span class="sp"></span><button type="button" class="mj-fail-b" data-qa="again">Try again</button><button type="button" class="mj-fail-x" data-qa="dismiss" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></p></article>`;
-    return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}" data-flip-id="${fid(`q-${q.id}`)}"${q.plan ? ' data-plan="1"' : ""}><div class="mj-s rail">${Array.from({ length: q.plan?.slides || PH }, (_, i) => phSlide(i)).join("")}</div>
+    if (q.status === "failed") return `<article class="mj-row pend failed${q.id === runSel ? " sel" : ""}" data-q="${esc(q.id)}" data-st="failed" data-flip-id="${fid(`q-${q.id}`)}"><p class="mj-fail">${h ? "" : `<span class="mj-fail-who">${esc(nameOf(q.handle))}</span>`}<b>${esc(cap1(q.prompt))}</b><span class="mj-fail-st" title="${esc(failWhy(q))}">Couldn't finish this one</span><span class="sp"></span><button type="button" class="mj-fail-b" data-qa="again">Try again</button><button type="button" class="mj-fail-x" data-qa="dismiss" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></p></article>`;
+    return `<article class="mj-row pend ${esc(q.status)}${q.id === runSel ? " sel" : ""}" data-q="${esc(q.id)}" data-st="${esc(q.status)}" data-flip-id="${fid(`q-${q.id}`)}"${q.plan ? ' data-plan="1"' : ""}><div class="mj-s rail">${Array.from({ length: q.plan?.slides || PH }, (_, i) => phSlide(i)).join("")}</div>
       <aside class="mj-m">${h ? "" : whoTag(q.handle)}<p class="mj-p">${esc(cap1(q.prompt))}</p>${q.plan ? angleHtml(q) : ""}${steps}<div class="mj-x"><span class="mj-st">${st}</span></div>${q.status === "running" ? `<div class="mj-eta"><i style="--p:${etaPart(q).toFixed(3)}"></i></div>` : ""}</aside></article>`;
   }).join("");
 }
@@ -473,35 +477,7 @@ async function assemble(q, rail, draft) {
     if (dx) rail.scrollTo({ left: rail.scrollLeft + dx, behavior: RM ? "auto" : "smooth" });
   }
 }
-/* Jobs: every request not back yet, one line each, so a glance says what the workers are doing. */
-const waitLine = (q) => (q.status === "running" ? clock(elapsed(q)) : `waiting ${clock(elapsed(q))}`);
-function runningTable() {
-  const open = state.queue
-    .filter((q) => q.status === "running" || q.status === "queued")
-    .sort((a, b) => (a.status !== b.status ? (a.status === "running" ? -1 : 1) : a.status === "queued" ? takeOrder(a, b) : (a.at || "").localeCompare(b.at || "")));
-  if (!open.length) return "";
-  return `<table class="mj-tab"><thead><tr><th>Creator</th><th>Prompt</th><th>Stage</th><th>Progress</th><th class="t">Time</th></tr></thead><tbody>${open
-    .map((q) => `<tr data-run="${esc(q.id)}" class="${esc(q.status)}"><td>${whoTag(q.handle)}</td><td class="p">${esc(cap1(q.prompt))}</td><td class="st">${esc(stageOf(q))}${onMac(q) && q.status === "running" ? '<span class="mac"> · Mac</span>' : ""}</td><td class="pr"><span class="mj-eta"><i style="--p:${(q.status === "running" ? etaPart(q) : 0).toFixed(3)}"></i></span></td><td class="t">${waitLine(q)}</td></tr>`)
-    .join("")}</tbody></table>`;
-}
-function runningTick() {
-  const box = $("#mj-run");
-  if (!box) return;
-  const open = state.queue.filter((q) => q.status === "running" || q.status === "queued");
-  const rows = $$("tr[data-run]", box);
-  if (rows.length !== open.length || !open.every((q) => rows.some((r) => r.dataset.run === q.id && r.className === q.status))) {
-    box.innerHTML = runningTable();
-    return;
-  }
-  for (const q of open) {
-    const r = $(`tr[data-run="${CSS.escape(q.id)}"]`, box);
-    $(".st", r).innerHTML = `${esc(stageOf(q))}${onMac(q) && q.status === "running" ? '<span class="mac"> · Mac</span>' : ""}`;
-    $(".t", r).textContent = waitLine(q);
-    $(".pr i", r).style.setProperty("--p", (q.status === "running" ? etaPart(q) : 0).toFixed(3));
-  }
-}
 function sandboxPending() {
-  runningTick();
   const box = $("#mj-pending");
   if (!box) return;
   const mine = state.queue.filter((q) => inScope(q) && q.status !== "done");
@@ -510,7 +486,6 @@ function sandboxPending() {
   if (!(rows.length === mine.length && mine.every((q) => rows.some((r) => r.dataset.q === q.id && r.dataset.st === q.status)))) {
     flipAround(() => {
       box.innerHTML = pendingRows(scopeH());
-      $("#mj-count") && ($("#mj-count").textContent = jobsCount());
     });
     for (const q of mine) delete liveSeen[q.id];
   }
@@ -524,7 +499,7 @@ function sandboxPending() {
     planIn(row, q);
     drawLive(q);
   }
-  queueKeep();
+  runsTick();
 }
 /* Rows with a draft redraw from it as they scroll into view, so edits show and nothing is a stale picture. */
 const rowSeen = new IntersectionObserver((es) => {
@@ -556,7 +531,10 @@ const grow = (t) => {
   const to = Math.min(t.scrollHeight, max);
   t.style.height = `${to}px`;
   t.style.overflowY = t.scrollHeight > max ? "auto" : "hidden";
-  if (box) box.style.height = `${t.offsetHeight}px`;
+  if (box) {
+    box.style.height = `${t.offsetHeight}px`;
+    box.scrollTop = 0; // where overflow: clip isn't supported, the box can still have been scrolled to the caret
+  }
 };
 document.addEventListener("input", (e) => e.target.id === "mj-in" && grow(e.target));
 /* A wider or narrower composer wraps the words again, so its height is measured again. */
@@ -664,29 +642,11 @@ document.addEventListener("toggle", (e) => {
 }, true);
 
 /* ---------- Jobs: every creator's sandbox carousels in one list, as on Midjourney ----------
-   One prompt bar with a creator picker; what is running or queued on top, filling in slide by slide
-   as Stanley writes it; then the newest finished carousels, each marked with whose it is. */
+   The filters first, then one prompt bar with a creator picker; what is running or queued sits in the page's
+   top bar (audit-create.js), each request opening its live view, the carousel filling in slide by slide as
+   Stanley writes it; then the newest finished carousels, each marked with whose it is. */
 const madeAt = (j) => (typeof j.createdAt === "number" ? j.createdAt : Date.parse(j.createdAt) || 0);
 const SANDBOX_CREATORS = () => CREATORS.filter((h) => !REELS.includes(h));
-function jobsCount() {
-  const run = state.queue.filter((q) => q.status === "running").length, wait = state.queue.filter((q) => q.status === "queued").length;
-  const study = state.queue.filter((q) => q.status === "waiting").length;
-  return [run && `${run} writing`, wait && `${wait} queued`, study && `${study} waiting for a study`].filter(Boolean).join(" · ") || "Nothing running";
-}
-/* Create's running and waiting rows sit above the finished carousels, and the queue arrives after the first paint. Until it
-   does, the space they took last time is held open, so the carousels below don't jump down a screen when it lands. */
-const QUEUE_H = "carousel:queue-h";
-function queueHold() {
-  if (state.queueIn) return "";
-  let h = 0;
-  try { h = +localStorage.getItem(QUEUE_H) || 0; } catch {}
-  return h ? ` style="min-height:${Math.min(h, 4000)}px"` : "";
-}
-function queueKeep() {
-  if (!state.queueIn || state.tab !== "jobs") return;
-  const h = ($("#mj-run")?.offsetHeight || 0) + ($("#mj-pending")?.offsetHeight || 0);
-  try { localStorage.setItem(QUEUE_H, String(h)); } catch {}
-}
 function jobsView() {
   const done = (state.gens?.jobs || []).filter((j) => !j.status || j.status === "done");
   const kept = done.filter(cfMatch);
@@ -698,16 +658,14 @@ function jobsView() {
   }
   const pick = SANDBOX_CREATORS().includes(state.jobsFor) ? state.jobsFor : "jayhoovy";
   return `<section class="wide sbx jobs${cf.ov ? " ov-on" : ""}">
+    ${done.length ? cfBar(done, kept.length) : ""}
     <form class="mj-bar" id="mj-form" autocomplete="off">
       <div class="mj-grow"><textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should they post about?" aria-label="Prompt"></textarea></div>
       <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}${seriesPick(pick)}<span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
     <div class="mj-under">${ideasHtml(pick)}<span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
-    <p class="mj-sum" id="mj-count">${jobsCount()}</p>
-    <div id="mj-run"${queueHold()}>${runningTable()}</div>
-    <div id="mj-pending">${pendingRows(null)}</div>
-    ${done.length ? cfBar(done, kept.length) : ""}
+    ${runPop()}
     ${done.length && !kept.length ? cfNone() : ""}
     ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}" data-flip-id="${fid(`d-${day}`)}">${esc(day)}</h3>${js.map((j) => genRow(j, false, true)).join("")}`).join("")}
   </section>`;
@@ -716,7 +674,7 @@ function jobsAfter() {
   sandboxRowsAfter();
   ideasFor($("#mj-h")?.value);
   ovWatch();
-  queueKeep();
+  runsTick();
   // A picture seen before is shown at once on a redraw; only a first arrival fades up.
   for (const img of $$('.mj-row[data-job] .mj-s img')) if (img.complete || jobsSeen.has(img.currentSrc || img.src)) img.classList.add("in");
 }

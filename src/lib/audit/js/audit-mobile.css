@@ -95,16 +95,6 @@ button, .nv, .nav-mark, #views a, .cp-o, .mj-go, .ib, .sl { -webkit-user-select:
   #view[data-view="jobs"] .mj-under .idea { display: none; }
   #view[data-view="jobs"] .mj-sum { display: none; }
 
-  /* What's running: one line each, at the phone's width (who, what it is doing, how long). */
-  #mj-run { margin-bottom: 8px; }
-  .mj-tab { table-layout: fixed; }
-  .mj-tab thead, .mj-tab td.pr { display: none; }
-  .mj-tab td:first-child { width: 34px; }
-  .mj-tab .mj-who span { display: none; }
-  .mj-tab td.st { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mj-tab .t { width: 108px; }
-  .mj-tab tr:first-child td { border-top: 0; }
-
   /* A carousel: its slides swipe sideways and stop on each one, the next one peeking in at the edge to say so.
      Sizes come from the card (a container), so one column on a phone and two on a tablet share the rules. */
   #view[data-view="jobs"] .mj-row { container-type: inline-size; margin: 0 0 32px; gap: 10px; }
