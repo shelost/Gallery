@@ -32,7 +32,7 @@ A name is the first story anyone tells about you, and you don't get a say in it.
 
 This part looks mostly at one country, with a look at a few others at the end. Korea is a good case, because almost every wave in part one left a layer there, and because Koreans have renamed themselves so many times that you can read the waves in their names like rings in a tree.
 
-**For two thousand years, every new story that reached Korea changed what Koreans were called. The one story that has never done it is Korea's own.**
+**For two thousand years, every new story that reached Korea changed what Koreans were called. The stories that have done it least are Korea's own.**
 
 
 ## Twelve names
@@ -101,12 +101,12 @@ The Japanese wave is the only one that came with a deadline. In 1939 the colonia
 
 You can see the wave in girls' names too. By the Supreme Court's count of registered names, the most common for girls born in the 1940s were Young-ja, Jeong-ja and Sun-ja, all ending in 子, the character that ends Japanese girls' names as -ko.
 
-In October 1946 the American military government let Koreans take their old names back, and most did. The Japanese names went in six years. The Chinese ones have lasted twelve hundred.
+In October 1946 the American military government's Name Restoration Order undid the Japanese names, and Koreans went back on the registers under their own. The Japanese names went in six years. The Chinese ones have lasted twelve hundred.
 
 
 ## 7. Seulgi
 
-The first wave that came from inside Korea was a small one. In 1967 a student society at Seoul National University held a contest for beautiful Hangul names, and through the 1970s and 80s some parents started giving their children native words with no characters behind them at all: Seulgi, wisdom; Hanbit, great light; Areum, beauty; Haneul, the sky. In 1992 an insurer counted the names of about 209,000 children, and the most common native name, for boys and girls alike, was Seulgi.
+The first wave that came from inside Korea was a small one. In 1967, by the account of the man who founded it, a new student society at Seoul National University held a contest for beautiful Hangul names, and through the 1970s and 80s some parents started giving their children native words with no characters behind them at all: Seulgi, wisdom; Hanbit, great light; Areum, beauty; Haneul, the sky. In 1992 an insurer counted the names of about 209,000 children, and the most common native name, for boys and girls alike, was Seulgi.
 
 It stayed a minority taste. Since 1991 a name written in characters has had to use characters from an approved list, so most parents still choose characters. But they choose them differently now. The top names of the 2010s were Minjun and Seoyeon, picked first for how they sound, with characters found to fit afterwards. The Chinese layer is still there. It has just gone quiet, the way Latin is still in English.
 
@@ -132,9 +132,9 @@ Korea is an unusually clear case, but it isn't an unusual one. Run the same test
 
 **Persia.** Persia went from Kourosh and Dariush to Mohammad, Ali and Hossein after the Arab conquest, like the rest of the Islamic world. But one book held the line. Around 1010 the poet Ferdowsi finished the *Shahnameh*, the Book of Kings, and wrote down Persia's pre-Islamic heroes in Persian. A thousand years later Iranian boys are still called Rostam, Sohrab and Bijan, and by one estimate something like a tenth of Persian names come out of that one book.
 
-That is the closest thing to a control experiment in this essay. Persia and Korea were both captured by a great outside culture, and both kept their own language. Persia also had an epic of its own heroes, in its own language, that everybody read. Korea didn't, and its heroes' names are footnotes.
+That is the closest thing to a control experiment in this essay. Persia and Korea were both captured by a great outside culture, and both kept their own language. And Korea had an epic too. In the 1190s the poet Yi Gyu-bo wrote the *Lay of King Dongmyeong*, a long poem about Jumong, his mother Yuhwa and his father Haemosu, because he felt the official history had cut Korea's founding story short. But he wrote it in literary Chinese, for the few men who could read that, and it sat in his collected works. Ferdowsi wrote in the Persian everyone spoke, and his book was recited in teahouses. Persian parents name their sons after Rostam. Jumong never became a name Korean parents reached for.
 
-Further out, the same thing is happening now. In 1849 the Spanish governor of the Philippines issued a catalogue of surnames and had families take names from it, which is a large part of why most Filipinos carry Spanish surnames. In 1934 Turkey's Surname Law gave every citizen a surname for the first time. Across Ghana, children still get an Akan day name beside an English or Arabic one: Kofi Annan was born on a Friday. These are the countries where most of the world's children will be born this century, and their parents are deciding right now which stories to name them from.
+Further out, the same thing is happening now. In 1849 the Spanish governor-general of the Philippines, Narciso Clavería, issued a catalogue of surnames and had families take names from it, which is a large part of why most Filipinos carry Spanish surnames. In 1934 Turkey's Surname Law gave every citizen a surname for the first time. Across Ghana, children still get an Akan day name beside an English or Arabic one: Kofi Annan was born on a Friday. These are the countries where most of the world's children will be born this century, and their parents are deciding right now which stories to name them from.
 
 
 ## What King for All does with names
