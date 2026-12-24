@@ -29,7 +29,7 @@ export async function POST({ request, cookies }) {
 }
 
 const page = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>Carousel</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>Slides internal</title>
 <script>${legacy}
 location.replace(legacyPath(location.hash, () => true) || "/carousel");</script>
 </head><body><noscript><a href="/carousel">This page moved to /carousel.</a></noscript></body></html>`;

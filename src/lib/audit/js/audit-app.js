@@ -168,7 +168,7 @@ const pageName = (t) => (t === "updates" ? (state.view !== "analysis" ? spUpName
 function drawBar() {
   const t = state.tab, creator = isCreator(t);
   $("#who").innerHTML = thumbify(`${creator || isPending(t) ? avatarImg(t) : ""}<span>${esc(pageName(t))}</span>`);
-  document.title = `${pageName(t)} · Carousel`;
+  document.title = `${pageName(t)} · Slides internal`;
   const views = $("#views");
   const pages = creator && (state.deep[t] || !state.loaded);
   views.hidden = !pages;
