@@ -12,11 +12,12 @@
   /* The renderer, the editor and the zip library are the app's own files, kept under the app's names so a page that
      has loaded one already doesn't load it again. */
   const RENDER = () => (window.__auditRender ??= import("/audit/js/audit-render.js"));
-  /* Slides are drawn with the editor's own renderer, as on Create (DRAW in audit-sandbox.js), the older copy only if it can't load. */
-  const DRAW = () => (window.__auditDraw ??= import("/audit/js/audit-editor.js").then(
-    (m) => (typeof m.renderSlide === "function" ? m : RENDER()),
-    () => { window.__auditDraw = null; return RENDER(); },
-  ));
+  /* Slides are drawn with the editor's own renderer, as on Create (DRAW in audit-sandbox.js): the renderer alone
+     (audit-editor-draw.js), else the whole editor bundle, the older copy only if neither loads. */
+  const drawWith = (m) => (typeof m?.renderSlide === "function" ? m : null);
+  const DRAW = () => (window.__auditDraw ??= import("/audit/js/audit-editor-draw.js").then(drawWith, () => null)
+    .then((m) => m || import("/audit/js/audit-editor.js").then(drawWith, () => null))
+    .then((m) => m || (window.__auditDraw = null, RENDER())));
   const EDITOR = () => (window.__auditEditor ??= Promise.all([
     import("/audit/js/audit-editor.js"),
     new Promise((ok) => {
