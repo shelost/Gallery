@@ -35,7 +35,7 @@ function phChrome(el) {
       <button type="button" class="ph-main cz-keep-focus" data-ph="download"><span>Download</span></button>
     </header>
     <nav class="ph-tools ph-ntools" aria-label="Tools">${phTool("text", "Text")}${phTool("photo", "Photo")}${phTool("grid", "Grid")}</nav>
-    ${phWordsChrome()}${phPhotoChrome()}`);
+    ${phWordsChrome()}${phPhotoChrome()}${phGridChrome()}`);
 }
 
 /* ---------- Layout ---------- */
@@ -124,6 +124,7 @@ function phExit() {
   el.classList.remove("ph", "ph-grid", "ph-sel", "ph-photo");
   ph.photo = null;
   phPhotoDrop();
+  phGridReset();
   phKbReset(el);
   phHoldScale(false);
   clearTimeout(ph.toastT);
@@ -184,6 +185,7 @@ function phAct(a) {
   if (a === "photo") return railBtn("Change photo")?.click();
   if (a === "grid") return cxSetView(phGrid() ? "edit" : "grid");
   if (a === "toastundo") return phToastUndo();
+  if (["gprev", "gnext", "gdup", "gdel", "gclose"].includes(a)) return phGridAct(a);
   if (["pback", "replace", "crop", "preset", "psmaller", "plarger"].includes(a)) return phPhotoAct(a);
   return phWordsAct(a);
 }
@@ -218,6 +220,7 @@ function phGridSync() {
   if (!b) return;
   b.setAttribute("aria-pressed", String(phGrid()));
   ph.el.classList.toggle("ph-grid", phGrid());
+  if (!phGrid()) phGridReset();
   phSelSync();
 }
 function phListen(el) {
@@ -255,6 +258,7 @@ function phListen(el) {
   el.addEventListener("pointerdown", phWordsDown, true);
   phTypingListen(el);
   phPhotoListen(el);
+  phGridListen(el);
   el.addEventListener("focusin", () => {
     phWordsFocus();
     if (phTyping() && !ph.join) phJoin(true);
@@ -295,6 +299,7 @@ addEventListener("popstate", () => {
   if (!ph.el || !ph.pushed || history.state?.cxPhone === ph.token) return;
   ph.pushed = false;
   const again = phPush;
+  if (phSheetClose()) return again(); // a sheet first
   if ($(".library-open", ph.el)) {
     $('.photo-dock button[aria-label="Close photos"]', ph.el)?.click();
     return again();
@@ -397,6 +402,7 @@ function phRemount(next) {
 }
 /* A still copy of the open slide over where it is, while the editor mounts again under it. */
 function phStill() {
+  if (phGrid()) return phGridStill();
   const slot = phSlot();
   if (!slot) return null;
   const r = slot.getBoundingClientRect(), copy = slot.cloneNode(true);
@@ -408,7 +414,9 @@ function phStill() {
 /* The copy goes once the editor's slide is drawn again (both pictures in, the photo faded in), within a second. */
 async function phLift(still) {
   const t0 = performance.now();
+  const grid = phGrid();
   const drawn = () => {
+    if (grid) return phGridDrawn(still);
     const s = phSlot(), pics = s ? $$("img", s) : [], photo = s && $(".face__photo", s);
     return pics.length > 1 && pics.every((p) => p.complete && p.naturalWidth) && (!photo || photo.classList.contains("is-in"));
   };
