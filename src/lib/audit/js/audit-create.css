@@ -109,7 +109,6 @@ body[data-view="jobs"] #runs { grid-column: 2; position: relative; display: flex
 .run { flex: 0 1 auto; min-width: 150px; position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 260px; height: 40px; padding: 0 14px 0 4px; border: 0; border-radius: 999px; background: var(--soft); color: var(--ink); font: inherit; text-align: left; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; transition: background-color .15s ease, box-shadow .15s ease, scale .16s var(--ease-out); }
 .run:active { scale: .97; }
 .run:focus-visible { box-shadow: 0 0 0 2px var(--acc-ring); }
-.run[aria-expanded="true"] { background: #ececef; box-shadow: inset 0 0 0 1px var(--hair-2); }
 @media (hover: hover) and (pointer: fine) { .run:hover { background: #ececef; } }
 /* Leaving, it is out of the row (the others close the gap) and fades where it was. */
 .run.out { position: absolute; margin: 0; pointer-events: none; }
@@ -127,22 +126,26 @@ body[data-view="jobs"] #runs { grid-column: 2; position: relative; display: flex
 .run[data-st="running"] .run-s { color: var(--acc-ink); }
 .run[data-st="failed"] .run-s { color: var(--bad); }
 
-/* The live view a chip opens, under the bar: the request's row (its carousel filling in, its steps), the others
-   kept but hidden so they stay drawn. */
-.run-pop { position: fixed; z-index: 29; display: none; max-height: calc(100dvh - 80px); overflow: auto; overscroll-behavior: contain; padding: 14px 18px 12px; border-radius: 16px; background: #fff; box-shadow: 0 24px 64px -24px rgba(20,20,40,.3), 0 2px 8px -2px rgba(20,20,40,.08), 0 0 0 1px var(--hair); }
-.run-pop.on { display: block; }
-#view[data-view="jobs"] .run-pop #mj-pending { display: block; }
-.run-pop #mj-pending > .mj-row:not(.sel) { display: none; }
-#view[data-view="jobs"] .run-pop .mj-row { margin: 0; padding: 0; }
-.run-pop .mj-row.failed .mj-fail { margin: 0; }
+/* ---------- What is being made, at the top of the list (pendingRows, audit-feed.js) ----------
+   Each request is a row like a finished carousel's, in the same place a finished one takes, so it becomes one where
+   it stands. Its chip in the bar takes the page to it and lights it: a soft wash that fades, nothing moving. The
+   light's timing lives here alone (--feed-lit). */
+#view[data-view="jobs"] { --feed-lit: 1.4s; }
+#mj-pending.mj-live:empty { display: none; }
+#view[data-view="jobs"] #mj-pending.mj-live { margin-top: 18px; }
+#view[data-view="jobs"] #mj-pending .mj-row.pend { position: relative; isolation: isolate; scroll-margin: 96px 0 160px; }
+#mj-pending .mj-row.pend.lit::before { content: ""; position: absolute; inset: -8px -12px; z-index: -1; border-radius: 16px; background: rgba(91,76,255,.07); pointer-events: none; animation: feed-lit var(--feed-lit) var(--ease-out) both; }
+@keyframes feed-lit { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+/* A finished one waiting for its carousel to reach the list: still, its slides kept as they are. */
+#mj-pending .mj-row.pend.done .mj-st { color: var(--ink3); font-weight: 450; }
 
 @media (max-width: 860px) {
   /* A phone: each chip is its picture and ring; the panel names what it is. */
   body[data-view="jobs"] #runs { gap: 4px; }
   .run { min-width: 0; height: 40px; padding: 0 4px; }
   .run-t { display: none; }
-  .run-pop { max-height: calc(100dvh - 72px - var(--composer-h, 110px) - 24px); padding: 12px; }
-  #view[data-view="jobs"] .run-pop .mj-x { margin-left: 0; }
+  #view[data-view="jobs"] #mj-pending.mj-live { margin-top: 10px; }
+  #view[data-view="jobs"] #mj-pending .mj-row.pend { scroll-margin: 72px 0 calc(var(--composer-h, 110px) + 24px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .run { transition: background-color .15s ease, box-shadow .15s ease; }

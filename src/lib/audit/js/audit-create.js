@@ -161,12 +161,11 @@ function setOverlayAll(on) {
 }
 
 /* ---------- What is being made, in the page's top bar ----------
-   Every request not back yet is a chip in the bar over the page, beside its name: whose it is (their picture,
-   ringed by how far along it is), what was asked, and the step it is on. The bar never changes height, so the
-   page under it never moves when one starts or finishes. A chip opens that request's live view (the carousel
-   filling in slide by slide, and its steps) in a panel under the bar; a request that didn't finish keeps its
-   chip for an hour, its panel offering Try again. A chip arrives where it lands (the others make room), and one
-   that finishes leaves the row at once, fading where it was while the others close the gap. */
+   Every request not back yet has its own row at the top of the list (pendingRows in audit-sandbox.js), and a chip in
+   the bar over the page, beside its name: whose it is (their picture, ringed by how far along it is), what was
+   asked, and the step it is on. The chip is a summary of its row: it takes the page there. The bar never changes
+   height, so the page under it never moves when one starts or finishes. A chip arrives where it lands (the others
+   make room), and one that finishes leaves the row at once, fading where it was while the others close the gap. */
 const RUN_RANK = { running: 0, waiting: 1, queued: 2, failed: 3 };
 function runList() {
   return state.queue
@@ -195,23 +194,19 @@ function runChip(q) {
   b.type = "button";
   b.className = "run";
   b.dataset.run = q.id;
-  b.setAttribute("aria-controls", "run-pop");
   b.innerHTML = thumbify(`<span class="run-av">${avatarImg(q.handle)}<svg class="run-ring" viewBox="0 0 34 34" aria-hidden="true"><circle class="run-tr" cx="17" cy="17" r="15.5"/><circle class="run-pr" cx="17" cy="17" r="15.5" pathLength="100"/></svg></span><span class="run-t"><span class="run-p"></span><span class="run-s"></span></span>`);
   return b;
 }
 function runFill(b, q) {
   if (!b) return;
   b.dataset.st = q.status;
-  b.setAttribute("aria-expanded", String(runSel === q.id));
-  b.setAttribute("aria-label", `${nameOf(q.handle)}: ${cap1(q.prompt)}. ${runStage(q)}`);
+  b.setAttribute("aria-label", `${nameOf(q.handle)}: ${cap1(q.prompt)}. ${runStage(q)}. Show it in the list`);
   b.title = cap1(q.prompt);
   const p = $(".run-p", b), s = $(".run-s", b), words = short(q.prompt, 34), stage = runStage(q);
   if (p.textContent !== words) p.textContent = words;
   if (s.textContent !== stage) s.textContent = stage;
   b.style.setProperty("--p", (runPart(q) * 100).toFixed(1));
 }
-/* The panel a chip opens: Create's rows for what is being made, only the open one shown (pendingRows marks it). */
-const runPop = () => `<div class="run-pop${runSel ? " on" : ""}" id="run-pop" role="region" aria-label="Live view"><div id="mj-pending">${pendingRows(null)}</div></div>`;
 
 /* Brought up to date on every tick of the queue: chips arrive, leave, and say what they are doing now. */
 function runsTick() {
@@ -224,8 +219,6 @@ function runsTick() {
   }
   const on = state.tab === "jobs";
   const list = on ? runList() : [];
-  // The open one gone (it finished, or was put away), its panel closes.
-  if (runSel && !list.some((q) => q.id === runSel)) runShow(null);
   const animate = on && !RM && box.getClientRects().length > 0;
   const chips = $$(".run:not(.out)", box);
   const have = new Map(chips.map((el) => [el.dataset.run, el]));
@@ -259,7 +252,6 @@ function runsTick() {
   }
   for (const q of list) runFill($(`.run[data-run="${CSS.escape(q.id)}"]:not(.out)`, box), q);
   runEdge(box);
-  if (runSel) runPlace();
 }
 /* Says whether the row runs past its edge, and which way, for its fade. */
 function runEdge(box) {
@@ -268,60 +260,32 @@ function runEdge(box) {
   box.classList.toggle("end", over && box.scrollLeft + box.clientWidth >= box.scrollWidth - 1);
 }
 document.addEventListener("scroll", (e) => e.target.id === "runs" && runEdge(e.target), true);
+addEventListener("resize", () => { const box = $("#runs"); if (box) runEdge(box); });
 
-/* Opens one request's live view under the bar (null closes it). Opening, the panel drops in from its chip in
-   180ms; closing, it lifts away faster; from one chip to another, it moves under the new one, its content
-   already swapped. */
-function runShow(id) {
-  const was = runSel;
-  runSel = id;
-  for (const b of $$("#runs .run")) b.setAttribute("aria-expanded", String(b.dataset.run === id));
-  const pop = $("#run-pop");
-  if (!pop) return;
-  for (const r of $$("#mj-pending > .mj-row", pop)) r.classList.toggle("sel", r.dataset.q === id);
-  gsap.killTweensOf(pop);
-  if (!id) {
-    if (!pop.classList.contains("on")) return;
-    if (RM) return pop.classList.remove("on");
-    return gsap.to(pop, { opacity: 0, y: -4, scale: 0.985, duration: 0.12, ease: "power2.in", onComplete: () => { pop.classList.remove("on"); gsap.set(pop, { clearProps: "opacity,transform" }); } });
+/* A chip takes the page to its row: scrolled to the middle of the screen, and lit for a moment so the eye finds
+   it (the light fades; nothing moves). A row the filters hide says so, and offers to clear them. */
+function runGo(id, cleared) {
+  const row = $(`#mj-pending [data-q="${CSS.escape(id)}"]`);
+  if (!row) {
+    const q = state.queue.find((x) => x.id === id);
+    if (cleared || !q || !$("#mj-pending") || feedMatch(q, cf, (x) => versionAt(Date.parse(x.at) || 0))) return;
+    return toast("The filters hide this one", "Show it", () => {
+      Object.assign(cf, { who: "", ver: "", ser: "", st: "" });
+      cfSave();
+      jobsRedraw();
+      requestAnimationFrame(() => runGo(id, true));
+    });
   }
-  pop.classList.add("on");
-  const from = runPlace();
-  // A rail written while it was hidden shows its newest slide now it is seen.
-  const fig = $("#mj-pending > .sel .rail figure.at", pop);
-  if (fig) { const rail = fig.parentElement; rail.scrollLeft = Math.max(0, fig.offsetLeft + fig.offsetWidth - rail.clientWidth + 8); }
-  if (was) return gsap.set(pop, { clearProps: "opacity,transform" });
-  if (RM) return gsap.fromTo(pop, { opacity: 0 }, { opacity: 1, duration: 0.16, ease: "none", clearProps: "opacity" });
-  gsap.fromTo(pop, { opacity: 0, y: -6, scale: 0.985, transformOrigin: `${from}px 0px` }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "expo.out", clearProps: "opacity,transform" });
+  row.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" });
+  row.classList.remove("lit");
+  void row.offsetWidth; // the light starts again if it was still fading
+  row.classList.add("lit");
+  row.addEventListener("animationend", () => row.classList.remove("lit"), { once: true });
+  // Keyboard focus goes with the eye, so Tab carries on from the row.
+  row.tabIndex = -1;
+  row.focus({ preventScroll: true });
 }
-/* The panel sits under the bar, as wide as the page allows, under its chip where it can. Returns where the chip
-   is across it, for the panel to grow out of. */
-function runPlace() {
-  const pop = $("#run-pop"), bar = $("#bar"), chip = runSel && $(`#runs .run[data-run="${CSS.escape(runSel)}"]:not(.out)`);
-  if (!pop || !bar) return 24;
-  // Within the page's column (the bar's width less a margin on a phone).
-  const b = bar.getBoundingClientRect(), sec = innerWidth > 860 && $("#view .sbx.jobs")?.getBoundingClientRect();
-  const lo = sec ? sec.left : b.left + 10, hi = sec ? sec.right : b.right - 10;
-  const w = Math.min(1080, hi - lo);
-  const c = chip?.getBoundingClientRect();
-  const left = Math.max(lo, Math.min(c ? c.left - 8 : lo, hi - w));
-  Object.assign(pop.style, { top: `${b.bottom + 6}px`, left: `${left}px`, width: `${w}px` });
-  return c ? Math.max(0, c.left + c.width / 2 - left) : 24;
-}
-addEventListener("resize", () => {
-  const box = $("#runs");
-  if (box) runEdge(box);
-  if (runSel) runPlace();
-});
 document.addEventListener("click", (e) => {
   const chip = e.target.closest?.("#runs .run:not(.out)");
-  if (chip) return runShow(runSel === chip.dataset.run ? null : chip.dataset.run);
-  // A click anywhere but the panel closes it (the viewer, and the dialogs it opens, are their own).
-  if (runSel && !e.target.closest?.("#run-pop, #cx, #modal, #lb, #toast")) runShow(null);
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || !runSel || $("#cx.on")) return;
-  const chip = $(`#runs .run[data-run="${CSS.escape(runSel)}"]`);
-  runShow(null);
-  chip?.focus({ preventScroll: true });
+  if (chip) runGo(chip.dataset.run);
 });

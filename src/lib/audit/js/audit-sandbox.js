@@ -187,18 +187,22 @@ function macLine() {
 }
 /* A creator the cloud is still studying: their requests wait and run once the study lands. */
 const studying = (h) => `${esc(nameOf(h))} is still being studied. Carousels will be ready once that's done.`;
-/* The request whose live view is open from Create's top bar (audit-create.js); its row is the one shown. */
-let runSel = null;
+/* The requests drawn as rows. On Create (audit-feed.js): every creator's, under the page's filters, a finished one
+   keeping its row until its carousel is in the list. On a creator's Sandbox: theirs, until they finish. */
+const inList = (q) => !!jobOf(q.handle, q.jobId);
+function pendingOf(h) {
+  if (h || state.tab !== "jobs") return state.queue.filter((q) => inScope(q, h) && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+  return feedRows(state.queue, { has: inList, keep: (q) => inScope(q, h) && feedMatch(q, cf, (x) => versionAt(Date.parse(x.at) || 0)) });
+}
 /* Asked for and not back yet: grey slides at once, then the carousel as Stanley writes it. */
 function pendingRows(h) {
-  const mine = state.queue.filter((q) => inScope(q, h) && q.status !== "done").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
-  return mine.map((q) => {
-    const st = q.status === "running" ? runningLine(q) : q.status === "waiting" ? studying(q.handle) : q.engine === "cloud" ? "Waiting for a free worker" : macQueued(q);
+  return pendingOf(h).map((q) => {
+    const st = q.status === "done" ? "Finishing" : q.status === "running" ? runningLine(q) : q.status === "waiting" ? studying(q.handle) : q.engine === "cloud" ? "Waiting for a free worker" : macQueued(q);
     const steps = q.status === "running" ? stepsHtml(q) : "";
     // A failed request is one quiet line, not a row of empty slides: what was asked, that it didn't finish
     // (why, on hover), Try again, and × to put it away.
-    if (q.status === "failed") return `<article class="mj-row pend failed${q.id === runSel ? " sel" : ""}" data-q="${esc(q.id)}" data-st="failed" data-flip-id="${fid(`q-${q.id}`)}"><p class="mj-fail">${h ? "" : `<span class="mj-fail-who">${esc(nameOf(q.handle))}</span>`}<b>${esc(cap1(q.prompt))}</b><span class="mj-fail-st" title="${esc(failWhy(q))}">Couldn't finish this one</span><span class="sp"></span><button type="button" class="mj-fail-b" data-qa="again">Try again</button><button type="button" class="mj-fail-x" data-qa="dismiss" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></p></article>`;
-    return `<article class="mj-row pend ${esc(q.status)}${q.id === runSel ? " sel" : ""}" data-q="${esc(q.id)}" data-st="${esc(q.status)}" data-flip-id="${fid(`q-${q.id}`)}"${q.plan ? ' data-plan="1"' : ""}><div class="mj-s rail">${Array.from({ length: q.plan?.slides || PH }, (_, i) => phSlide(i)).join("")}</div>
+    if (q.status === "failed") return `<article class="mj-row pend failed" data-q="${esc(q.id)}" data-st="failed" data-flip-id="${fid(`q-${q.id}`)}"><p class="mj-fail">${h ? "" : `<span class="mj-fail-who">${esc(nameOf(q.handle))}</span>`}<b>${esc(cap1(q.prompt))}</b><span class="mj-fail-st" title="${esc(failWhy(q))}">Couldn't finish this one</span><span class="sp"></span><button type="button" class="mj-fail-b" data-qa="again">Try again</button><button type="button" class="mj-fail-x" data-qa="dismiss" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></p></article>`;
+    return `<article class="mj-row pend ${esc(q.status)}" data-q="${esc(q.id)}" data-st="${esc(q.status)}" data-flip-id="${fid(`q-${q.id}`)}"${q.plan ? ' data-plan="1"' : ""}><div class="mj-s rail">${Array.from({ length: q.plan?.slides || PH }, (_, i) => phSlide(i)).join("")}</div>
       <aside class="mj-m">${h ? "" : whoTag(q.handle)}<p class="mj-p">${esc(cap1(q.prompt))}</p>${q.plan ? angleHtml(q) : ""}${steps}<div class="mj-x"><span class="mj-st">${st}</span></div>${q.status === "running" ? `<div class="mj-eta"><i style="--p:${etaPart(q).toFixed(3)}"></i></div>` : ""}</aside></article>`;
   }).join("");
 }
@@ -480,14 +484,21 @@ async function assemble(q, rail, draft) {
 function sandboxPending() {
   const box = $("#mj-pending");
   if (!box) return;
-  const mine = state.queue.filter((q) => inScope(q) && q.status !== "done");
+  const mine = pendingOf(scopeH());
   const rows = $$("[data-q]", box);
   $("#mj-runner") && ($("#mj-runner").innerHTML = runnerLine());
   if (!(rows.length === mine.length && mine.every((q) => rows.some((r) => r.dataset.q === q.id && r.dataset.st === q.status)))) {
+    // A row that stays (its status changed: running to finishing, say) keeps its slides as drawn and where its
+    // strip was scrolled, instead of starting again from grey at the first slide.
+    const kept = new Map(rows.filter((r) => mine.some((q) => q.id === r.dataset.q)).map((r) => { const rail = $(".rail", r); return [r.dataset.q, [rail, rail?.scrollLeft || 0]]; }));
     flipAround(() => {
       box.innerHTML = pendingRows(scopeH());
+      for (const [id, [rail, x]] of kept) {
+        const to = rail && $(`[data-q="${CSS.escape(id)}"] .rail`, box);
+        if (to) railKeep(to, rail, x);
+      }
     });
-    for (const q of mine) delete liveSeen[q.id];
+    for (const q of mine) if (!kept.get(q.id)?.[0]?.isConnected) delete liveSeen[q.id];
   }
   for (const q of mine) {
     const row = $(`[data-q="${CSS.escape(q.id)}"]`, box);
@@ -651,9 +662,10 @@ document.addEventListener("toggle", (e) => {
 }, true);
 
 /* ---------- Jobs: every creator's sandbox carousels in one list, as on Midjourney ----------
-   The filters first, then one prompt bar with a creator picker; what is running or queued sits in the page's
-   top bar (audit-create.js), each request opening its live view, the carousel filling in slide by slide as
-   Stanley writes it; then the newest finished carousels, each marked with whose it is. */
+   The filters first, then one prompt bar with a creator picker; then what is running, queued or didn't finish,
+   each in its own row at the top of the list, the carousel filling in slide by slide as Stanley writes it (a
+   chip in the page's top bar says how far each is and scrolls to it, audit-create.js); then the newest finished
+   carousels, each marked with whose it is. */
 const madeAt = (j) => (typeof j.createdAt === "number" ? j.createdAt : Date.parse(j.createdAt) || 0);
 const SANDBOX_CREATORS = () => CREATORS.filter((h) => !REELS.includes(h) && !isPending(h));
 function jobsView() {
@@ -674,7 +686,7 @@ function jobsView() {
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
     <div class="mj-under">${ideasHtml(pick)}<span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
-    ${runPop()}
+    <div id="mj-pending" class="mj-live" role="region" aria-label="Being made">${pendingRows(null)}</div>
     ${done.length && !kept.length ? cfNone() : ""}
     ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}" data-flip-id="${fid(`d-${day}`)}">${esc(day)}</h3>${js.map((j) => genRow(j, false, true)).join("")}`).join("")}
   </section>`;
@@ -697,21 +709,70 @@ const jobsShown = (e) => {
 };
 document.addEventListener("load", jobsShown, true);
 document.addEventListener("error", jobsShown, true);
-/* While Jobs is open: the queue keeps its rows live, and a carousel that finishes moves into the list. */
+/* While Jobs is open: the queue keeps its rows live, and a carousel that finishes becomes its finished row where it
+   stands. The list is asked for again when one finishes, and on every tick while a finished one isn't in it yet. */
 async function jobsPoll(prevQ) {
-  const finished = state.queue.some((x) => x.status === "done" && prevQ.find((y) => y.id === x.id)?.status !== "done");
-  if (finished) {
+  const shown = new Set($$("#mj-pending [data-q]").map((r) => r.dataset.q));
+  const fresh = state.queue.filter((x) => x.status === "done" && prevQ.find((y) => y.id === x.id)?.status !== "done");
+  const holding = state.queue.some((q) => shown.has(q.id) && feedHolding(q, inList));
+  if (fresh.length || holding) {
     const [gens] = await Promise.all([getJson("_gens/state.json"), loadJobEdits()]);
     if (gens) { state.gens = gens; applyJobEdits(); }
     if (state.tab !== "jobs") return;
-    // The row that was filling in takes the finished carousel's id, so it glides into its place in the list.
-    for (const q of state.queue) {
-      const row = q.status === "done" && q.jobId && $(`[data-q="${CSS.escape(q.id)}"]`);
-      if (row) row.dataset.flipId = rowFid(q.handle, q.jobId);
-    }
-    return jobsRedraw();
   }
-  if (JSON.stringify(prevQ) !== JSON.stringify(state.queue)) sandboxPending();
+  const over = feedHandoffs(state.queue, shown, inList);
+  if (over.length) return jobsHandoff(over);
+  // One that finished without a row here (the filters hid it while it ran) still joins the list.
+  if (fresh.some((q) => !shown.has(q.id) && inList(q))) return jobsRedraw();
+  // Compares before it redraws: a row held past its time goes, and nothing else moves.
+  sandboxPending();
+}
+/* The hand-off: the row that was filling in takes the finished carousel's id, so the list is drawn again around it
+   and it glides to its place (the top of the list, as the newest); its slides go with it as they were drawn, so
+   nothing goes grey and comes back. The finished draft then draws over them as the row comes into view. */
+function jobsHandoff(over) {
+  const carry = [];
+  for (const q of over) {
+    const row = $(`#mj-pending [data-q="${CSS.escape(q.id)}"]`);
+    if (!row) continue;
+    const id = rowFid(q.handle, q.jobId);
+    row.dataset.flipId = id;
+    const rail = $(".rail", row);
+    if (rail && $(".asm img", rail)) carry.push([id, rail, rail.scrollLeft]);
+    delete liveSeen[q.id];
+  }
+  flipAround(() => {
+    draw(true, true);
+    for (const [id, rail, x] of carry) {
+      const to = $(`.mj-row[data-job][data-flip-id="${CSS.escape(id)}"] .rail`);
+      if (!to) continue;
+      railKeep(to, railDone(rail), x);
+      // Landed, it turns back to its cover, as every finished row shows it, unless someone is looking along it.
+      if (!RM && rail.scrollLeft > 0) gsap.to(rail, { scrollTo: { x: 0 }, duration: 0.6, ease: "power2.inOut", delay: 0.5, onStart() { if (rail.matches(":hover") || Date.now() - (+rail.dataset.touched || 0) < 5000) this.kill(); } });
+    }
+  });
+}
+/* Puts a rail drawn before in the place of a new one, scrolled to `x`, where it was before the redraw took it out
+   (out of the page an element's scroll reads 0, so it is read before). */
+function railKeep(to, rail, x) {
+  to.replaceWith(rail);
+  rail.scrollLeft = x;
+}
+/* A rail written live, made a finished row's: each slide keeps the picture it last showed as its own, and the
+   assembly layers (styled only inside a row being made) go. */
+function railDone(rail) {
+  rail.dataset.act = "open";
+  for (const fig of $$("figure", rail)) {
+    const top = $$(".asm img", fig).at(-1), img = $(":scope > img", fig);
+    if (top && img) {
+      img.src = top.src;
+      img.classList.add("in");
+      fig.classList.remove("ph");
+    }
+    $(".asm", fig)?.remove();
+    fig.classList.remove("at");
+  }
+  return rail;
 }
 
 /* A failed request's own two buttons: Try again asks for it once more; × puts it away. */

@@ -398,7 +398,7 @@ document.addEventListener("click", (e) => {
     if (a === "zip") return downloadZip(j, act);
     if (a === "again") {
       act.disabled = true;
-      return ask(j.handle, j.prompt, j.series).then((r) => { act.disabled = false; if (r) { closeCx(); if (typeof runShow === "function") runShow(r.id); } }); // its chip in the top bar opens on its live view
+      return ask(j.handle, j.prompt, j.series).then((r) => { act.disabled = false; if (r) { closeCx(); if (typeof runGo === "function") requestAnimationFrame(() => runGo(r.id)); } }); // the page goes to its new row at the top of the list
     }
   }
   const va = t.closest("#cx [data-cxa]");
