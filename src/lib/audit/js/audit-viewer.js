@@ -38,6 +38,26 @@ function cxSetView(v) {
   if (!cx.ed) return;
   cx.ed.update({ view: v });
   for (const b of $$("#cx .cx-views .cx-btn")) { const on = b.dataset.cxa === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+  cxChip(true);
+}
+/* Edit / Grid's white chip slides to the view you're in, by transform; a second click mid-slide turns it from
+   where it is (a CSS transition). It is set in place, unanimated, when the view opens. */
+function cxChip(animate) {
+  const views = $("#cx .cx-views"), on = views && $(".cx-btn.on", views);
+  if (!on || !on.offsetWidth) return;
+  let chip = $(".cx-chip", views);
+  if (!chip) {
+    chip = Object.assign(document.createElement("span"), { className: "cx-chip" });
+    chip.setAttribute("aria-hidden", "true");
+    views.prepend(chip);
+    animate = false;
+  }
+  if (!animate) chip.style.transition = "none";
+  views.classList.add("has-chip");
+  const x = on.getBoundingClientRect().left - views.getBoundingClientRect().left - 2;
+  chip.style.width = `${on.offsetWidth}px`;
+  chip.style.transform = `translateX(${x}px)`;
+  if (!animate) { void chip.offsetWidth; chip.style.transition = ""; }
 }
 /*
  * The photos a slide can swap to: the engine's own checked library (<handle>/library.json, what runs pick
@@ -128,6 +148,7 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
     el = cxShell(viewerChrome(j));
     el.classList.add("ed", "on");
     document.documentElement.style.overflow = "hidden";
+    cxChip(false);
     const landed = viewerIn(el, cx.from, j);
     /* Without the action box's bundle (it lives in the private store, put there by scripts/audit-editor/build.mjs), a draft opens in the picture view. */
     const [d, box, fonts, layout] = await Promise.all([opts.deck || draftOf(j), opts.readOnly ? null : EDITOR().catch(() => null), creatorFonts(j.handle), typeof layoutOf === "function" ? layoutOf(j) : null]);
@@ -258,12 +279,16 @@ async function slotRect(el, j) {
    leaves. The copy flies straight there, so it lands where the slide will be and nothing moves after. */
 function slideWillBe(el, ratio) {
   const W = el.clientWidth || innerWidth, H = el.clientHeight || innerHeight, hr = 1 / ratio;
-  const left = W > 960 ? 348 : 0, deck = W - left;
+  /* A phone (audit-mobile.css, 600px and under) draws the deck wider than the screen, centred, so the slide comes
+     out at the screen's width less 16px a side; up to 860px the slide is centred in its room, top to bottom. */
+  const phone = W <= 600, centred = W <= 860;
+  const left = W > 960 ? 348 : 0, deck = phone ? (W - 32) / 0.8 + 8 : W - left;
   const top = 124, bottom = 18 + Math.ceil(52 * hr) + 14;
   // RAIL_SCALE in the editor's CarouselDeck: the slide takes 0.92 of the room it has.
   const w = Math.round(Math.max(72, Math.min(Math.max(90, H - top - bottom) / hr, Math.max(280, deck - 8) * 0.7)) * 0.92);
   const h = w * hr;
-  return { left: left + (deck - w) / 2, top, width: w, height: h };
+  const x = phone ? (W - w) / 2 : left + (deck - w) / 2;
+  return { left: x, top: centred ? top + Math.max(0, (H - top - bottom - h) / 2) : top, width: w, height: h };
 }
 /* Photo sits under the slide, so it is where the eye already is. */
 function placePhoto(el) {
@@ -356,7 +381,43 @@ function viewerOut(el, to, done) {
   gsap.set(ed, { transformOrigin: "0 0" });
   gsap.to(ed, { x: a.left - b.left * s, y: a.top - b.top * s, scale: s, duration: VW_OUT, ease: "power2.inOut", onComplete: finish });
 }
-addEventListener("resize", () => { const el = $("#cx.ed.on"); if (el) placePhoto(el); });
+addEventListener("resize", () => { const el = $("#cx.ed.on"); if (el) { placePhoto(el); cxChip(false); } });
+
+/* ---------- The filmstrip, reordered: the thumbnails between where one was picked up and where it was dropped
+   close the gap by sliding one place (FLIP, by transform), and the dropped one settles in where it landed. The
+   editor redraws its row by position, so the slide is measured from the slots, not the thumbnails' identity.
+   Interrupted by another drop, each slide starts from where it is on screen. Reduced motion: no slide. */
+const stripDrag = { from: -1 };
+document.addEventListener("dragstart", (e) => {
+  const item = e.target.closest?.("#cx.ed .strip__item");
+  stripDrag.from = item ? [...item.parentElement.querySelectorAll(":scope > .strip__item")].indexOf(item) : -1;
+}, true);
+// Capture: the editor's own drop handler stops the event before it would bubble to the document.
+document.addEventListener("drop", (e) => {
+  const item = e.target.closest?.("#cx.ed .strip__item"), from = stripDrag.from;
+  stripDrag.from = -1;
+  if (!item || from < 0 || RM) return;
+  const items = [...item.parentElement.querySelectorAll(":scope > .strip__item")], to = items.indexOf(item);
+  if (to < 0 || to === from) return;
+  const step = items.length > 1 ? items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left : 0;
+  // After the editor has drawn the new order (its state settles before the next frame).
+  requestAnimationFrame(() => {
+    const now = [...item.parentElement.querySelectorAll(":scope > .strip__item")];
+    const lo = Math.min(from, to), hi = Math.max(from, to), dir = from < to ? 1 : -1;
+    for (let i = lo; i <= hi; i++) {
+      const el = now[i];
+      if (!el) continue;
+      const was = el.getAnimations().find((a) => a.id === "strip-flip");
+      const x0 = was ? new DOMMatrix(getComputedStyle(el).transform).m41 : 0;
+      was?.cancel();
+      if (i === to) {
+        el.animate([{ transform: `translateX(${x0}px) scale(.94)`, opacity: 0.7 }, { transform: "none", opacity: 1 }], { id: "strip-flip", duration: MOTION.base * 1000, easing: "cubic-bezier(.23, 1, .32, 1)" });
+      } else {
+        el.animate([{ transform: `translateX(${x0 + dir * step}px)` }, { transform: "none" }], { id: "strip-flip", duration: MOTION.layout * 1000, easing: "cubic-bezier(.23, 1, .32, 1)" });
+      }
+    }
+  });
+}, true);
 
 const cxCount = () => cx.j.slides.length;
 /* A carousel from before drafts: its pictures, large, with the strip under them. */
