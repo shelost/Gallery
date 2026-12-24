@@ -597,6 +597,12 @@ async function shotPng(url) {
   c.getContext("2d").drawImage(img, (SLIDE_W - w) / 2, (SLIDE_H - h) / 2, w, h);
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("A slide couldn't be saved"))), "image/png"));
 }
+/* What draws a draft's slides: the editor's own renderer once its bundle has loaded (the full-screen view mounts it),
+   so a download is the slide as edited, with the editor's box padding, line breaks and italics; else this page's copy. */
+async function slideRenderer() {
+  const box = await (window.__auditEditor || Promise.resolve(null)).catch(() => null);
+  return typeof box?.renderSlide === "function" ? box : RENDER();
+}
 /* The zip, its slides drawn one at a time; `progress(done, of)` hears of each. */
 async function zipSlides(j, { deck, progress } = {}) {
   const d = deck?.slides ? deck : await draftOf(j);
@@ -605,7 +611,7 @@ async function zipSlides(j, { deck, progress } = {}) {
   const lib = FFLATE(), files = {};
   for (let i = 0; i < n; i++) {
     progress?.(i, n);
-    const b = d?.slides ? await RENDER().then((r) => r.renderSlide(d, i, SLIDE_W)) : await shotPng(src(`${j.handle}/gens/${j.id}/${j.slides[i]}`));
+    const b = d?.slides ? await slideRenderer().then((r) => r.renderSlide(d, i, SLIDE_W)) : await shotPng(src(`${j.handle}/gens/${j.id}/${j.slides[i]}`));
     files[`slide-${String(i + 1).padStart(2, "0")}.png`] = new Uint8Array(await b.arrayBuffer());
   }
   progress?.(n, n);
