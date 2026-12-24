@@ -6,6 +6,7 @@ import { dev } from '$app/environment';
 import { BlobPreconditionFailedError, get, head, list, put } from '@vercel/blob';
 import { THUMB_WIDTHS, imageCache, thumbnail } from './thumbs.js';
 import { cloudBoard } from './cloud-board.js';
+import { isInProgress } from './creators.js';
 
 /*
  * The /carousel site (once /audit) is private: one shared password (AUDIT_PASSWORD, set in Vercel), kept as a
@@ -327,6 +328,7 @@ export const visitorOf = (address) => createHmac('sha256', env.AUDIT_PASSWORD ||
  * picker a person typed it, so it goes before the batches scripts queued (src/lib/audit/queue-order.js).
  */
 export async function addCloudJob(handle, prompt, visitor, series = null) {
+	if (await inProgress(handle)) return { reason: 'in-progress' };
 	const res = await cloud('/jobs', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json', 'x-ovid-visitor': visitor },
@@ -341,6 +343,12 @@ export async function addCloudJob(handle, prompt, visitor, series = null) {
 	return { reason: body.reason ?? (res.status === 404 ? 'no-profile' : 'offline') };
 }
 export const cloudReady = cloudOn;
+
+/*
+ * Whether `handle` is a creator whose profile isn't built yet (_creators.json, see creators.js): nothing may start or
+ * save a carousel for them. Read fresh each time; only the few calls that write a carousel ask.
+ */
+export const inProgress = async (handle) => isInProgress(await readStore('_creators.json').catch(() => ({})), handle);
 
 /*
  * Whether the cloud holds a profile for `handle` (its profile.json). The Studio asks before it queues anything for
