@@ -86,11 +86,11 @@
 @media (hover: hover) and (pointer: fine) { .st-chip:hover { background: var(--soft); border-color: #e2e2e6; } }
 
 /* ---------- The full-screen view's frame (its look is audit-viewer.css's) ---------- */
-#sx { position: fixed; inset: 0; z-index: 60; display: none; color: #f2f2f5; font-family: Inter, system-ui, sans-serif; }
+#sx { position: fixed; inset: 0; z-index: 60; display: none; color: var(--ink); font-family: Inter, system-ui, sans-serif; }
 #sx.on { display: block; }
-#sx .sx-prompt { color: rgba(242,242,245,.72); max-width: 60vw; }
+#sx .sx-prompt { color: var(--ink3); max-width: 60vw; }
 #sx .sx-pics { position: absolute; inset: 56px 24px 32px; display: grid; place-items: center; }
-#sx .sx-pics img { max-width: 100%; max-height: 100%; aspect-ratio: 4 / 5; border-radius: 8px; box-shadow: 0 50px 120px -30px rgba(0,0,0,.75); }
+#sx .sx-pics img { max-width: 100%; max-height: 100%; aspect-ratio: 4 / 5; border-radius: 8px; box-shadow: 0 0 0 1px var(--hair), 0 1px 2px rgba(16,17,19,.05), 0 24px 56px -28px rgba(16,17,19,.32); }
 
 @media (max-width: 860px) {
   .st { padding-top: 0; }
@@ -110,6 +110,7 @@
   .st-s { margin-right: auto; }
   #sx.ed .deck { --w: calc((100vw - 32px) / .8 + 8px); width: var(--w); margin-left: calc((100vw - var(--w)) / 2); }
   #sx.ed .deck button.cz-nav { display: none; }
+  #sx.ed .deck .cz-glass--strip .strip { max-width: calc(100vw - 16px); }
   #sx .sx-prompt { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
