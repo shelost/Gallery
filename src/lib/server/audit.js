@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, normalize, extname } from 'node:path';
 import { env } from '$env/dynamic/private';
@@ -7,6 +7,7 @@ import { BlobPreconditionFailedError, get, head, list, put } from '@vercel/blob'
 import { THUMB_WIDTHS, imageCache, thumbnail } from './thumbs.js';
 import { cloudBoard } from './cloud-board.js';
 import { isInProgress } from './creators.js';
+import { INDEX as FEED_INDEX, checkUpload, draftHash, dropUnless, pictureKey, readToken, withFeed, writeSig } from './feed-pictures.js';
 
 /*
  * The /carousel site (once /audit) is private: one shared password (AUDIT_PASSWORD, set in Vercel), kept as a
@@ -257,9 +258,77 @@ async function remixRules(headers) {
  * at most once a minute per instance, however many pages load (cloud-board.js).
  */
 async function withCloudGens(headers) {
-	const [mac, fromCloud] = await Promise.all([readStore('_gens/state.json').catch(() => ({})), board.gens()]);
-	const jobs = [...(mac.jobs ?? []), ...fromCloud.jobs];
-	return new Response(JSON.stringify({ ...mac, jobs, cloud: fromCloud.cloud }), { headers });
+	const [mac, fromCloud, index, r] = await Promise.all([readStore('_gens/state.json').catch(() => ({})), board.gens(), readStore(FEED_INDEX).catch(() => ({})), editorVersion()]);
+	const jobs = withFeed([...(mac.jobs ?? []), ...fromCloud.jobs], index, r);
+	return new Response(JSON.stringify({ ...mac, jobs, cloud: fromCloud.cloud, feed: feedAccess(jobs, r) }), { headers });
+}
+
+/*
+ * The Create feed's saved slide pictures (feed-pictures.js says why and how they are kept). The page is told the
+ * renderer's version (`r`: pictures drawn by another are drawn again), and for pictures kept in R2, where the worker
+ * is and a read token for each creator in the list: the only creators it may see. Pictures kept in Blob come through
+ * /audit/files like the run's other files, under the same password.
+ */
+const feedR2 = () => !!(env.FEED_WORKER_URL && env.FEED_SECRET && env.FEED_SECRET.length >= 32);
+function feedAccess(jobs, r) {
+	if (!feedR2()) return { r };
+	const tokens = {};
+	for (const j of jobs) if (j?.feed?.s === 'r2' && !tokens[j.handle]) tokens[j.handle] = readToken(env.FEED_SECRET, j.handle);
+	return { r, base: env.FEED_WORKER_URL.replace(/\/$/, ''), tokens };
+}
+
+/*
+ * The editor bundle's version, which draws the feed's pictures (the list's DRAW): its ETag in the store, or a hash of
+ * the local copy. Asked at most once a minute per instance. Null when there is none, and then no picture is marked old.
+ */
+let edVer = { at: 0, v: null };
+async function editorVersion() {
+	if (Date.now() - edVer.at < 60e3) return edVer.v;
+	const short = (s) => (s ? String(s).replace(/\W/g, '').slice(-16) || null : null);
+	let v = null;
+	const local = async (dir) => {
+		const b = await readFile(join(process.cwd(), dir, 'audit-editor.js')).catch(() => null);
+		return b ? createHash('sha256').update(b).digest('hex').slice(0, 16) : null;
+	};
+	if (dev) v = await local('audit-data/_editor-dev');
+	if (!v && env.BLOB_READ_WRITE_TOKEN) v = short((await head('audit/_editor/audit-editor.js', { token: env.BLOB_READ_WRITE_TOKEN }).catch(() => null))?.etag);
+	if (!v) v = await local('audit-data/_editor');
+	edVer = { at: Date.now(), v };
+	return v;
+}
+
+/* A run's draft as the page reads it (the edited copy in the store first, else the cloud's), or null. */
+async function currentDraft(handle, id) {
+	const res = await file(`${handle}/gens/${id}/carousel.json`).catch(() => null);
+	return res?.ok ? res.json().catch(() => null) : null;
+}
+
+/**
+ * Keep a carousel's slide pictures (WebPs the page drew): { handle, id, src, r, colors, files }. Kept only when `src`
+ * is the hash of its draft as stored now. Answers { ok: true, v } or { error }.
+ */
+export async function saveFeedPictures(up) {
+	const draft = up && /^[\w.]{1,40}$/.test(up.handle) && /^[\w-]{1,40}$/.test(up.id) ? await currentDraft(up.handle, up.id) : null;
+	const why = checkUpload(up, draft?.slides ? await draftHash(draft) : null);
+	if (why) return { error: why };
+	const v = `${up.src}-${up.r}`;
+	const r2 = feedR2();
+	await Promise.all(up.files.map(async (bytes, i) => {
+		const key = pictureKey(up.handle, up.id, v, i);
+		if (r2) {
+			const res = await fetch(`${env.FEED_WORKER_URL.replace(/\/$/, '')}/${key}`, { method: 'PUT', headers: { 'content-type': 'image/webp', 'x-feed-sig': writeSig(env.FEED_SECRET, key) }, body: bytes, signal: AbortSignal.timeout(15000) });
+			if (!res.ok) throw new Error(`the picture store said ${res.status}`);
+		} else if (env.BLOB_READ_WRITE_TOKEN) {
+			await put(`audit/${key}`, Buffer.from(bytes), { access: 'private', token: env.BLOB_READ_WRITE_TOKEN, addRandomSuffix: false, allowOverwrite: true, contentType: 'image/webp' });
+		} else {
+			const at = join(process.cwd(), 'audit-data/files', key);
+			await mkdir(dirname(at), { recursive: true });
+			await writeFile(at, bytes);
+		}
+	}));
+	const entry = { v, src: up.src, r: up.r, n: up.files.length, c: up.colors, s: r2 ? 'r2' : 'blob', at: new Date().toISOString() };
+	await updateStore(FEED_INDEX, (idx) => { idx[`${up.handle}/${up.id}`] = entry; });
+	return { ok: true, v };
 }
 
 /* Every finished carousel the page lists, the Mac's and the cloud's, with the page's own edits (removed, …) laid over. */
@@ -568,8 +637,17 @@ export async function saveCarousel(handle, id, carousel) {
 		if (first.slides) await writeStore(`${dir}/carousel.made.json`, first);
 	}
 	await writeStore(`${dir}/carousel.json`, carousel);
+	/* The feed's saved pictures of the draft before go (unless they are of this one): it draws the new draft itself until it saves pictures of it. */
+	await forgetPictures(handle, id, carousel).catch(() => {});
 	/* What the page now draws gets its own grade; a grade that fails to come back is asked again by the page. */
 	await gradeEdited(handle, id, carousel).catch(() => null);
+}
+
+async function forgetPictures(handle, id, carousel) {
+	const key = `${handle}/${id}`;
+	const src = await draftHash(JSON.parse(JSON.stringify(carousel)));
+	if (!(await readStore(FEED_INDEX))[key]) return;
+	await updateStore(FEED_INDEX, (idx) => dropUnless(idx, key, src));
 }
 
 /*
