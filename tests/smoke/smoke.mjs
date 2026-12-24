@@ -391,10 +391,12 @@ await step('in-progress', async () => {
 	await page.waitForSelector(row, { timeout: 20000 });
 	const text = await page.$eval(row, (a) => [a.querySelector('.np-n')?.textContent, a.querySelector('.np-s')?.textContent, a.querySelector('.av-txt')?.textContent].join(' / '));
 	if (text !== `${PENDING.name} / Profile in progress / PF`) fail('in-progress', `the sidebar row reads "${text}"`);
-	const under = await page.$eval(row, (a) => { let p = a.previousElementSibling; while (p && !p.matches('.nh')) p = p.previousElementSibling; return p?.textContent; });
+	// It sits in the sidebar's Creators menu, which opens in place.
+	const under = await page.$eval(row, (a) => a.closest('.ng')?.querySelector('.ng-h')?.textContent.trim());
 	if (under !== 'Creators') fail('in-progress', `the row sits under ${under}`);
 	if (await page.$(`#cp-list .cp-o[data-h="${PENDING.handle}"]`)) fail('in-progress', "the creator picker offers them");
 	if (!(await page.$(`#cp-list .cp-o[data-h="${HANDLE}"]`))) fail('in-progress', 'the creator picker lost the fixture creator');
+	if ((await page.$eval('.ng[data-g="creators"] .ng-t', (b) => b.getAttribute('aria-expanded'))) !== 'true') await page.click('.ng[data-g="creators"] .ng-t');
 	await page.click(row);
 	await page.waitForURL(new RegExp(`/slides/internal/@${PENDING.handle.replace('.', '\\.')}$`), { timeout: 10000 });
 	await page.waitForSelector('#view .pend', { timeout: 10000 });
