@@ -89,8 +89,12 @@ function pendingView(h) {
 }
 
 async function load() {
-  // Carousels on Jobs and the Sandbox are drawn by the renderer: fetch it while the data comes in, not after.
-  if (state.tab === "jobs" || state.tab === "remix" || state.tab === "quality" || state.view === "sandbox") RENDER().catch(() => {});
+  // Carousels on Jobs and the Sandbox are drawn by the editor's renderer (DRAW), their words first placed by the older
+  // copy (RENDER): fetch both while the data comes in, not after.
+  if (state.tab === "jobs" || state.tab === "remix" || state.tab === "quality" || state.view === "sandbox") {
+    RENDER().catch(() => {});
+    DRAW();
+  }
   // The page's own edits to jobs (removed, feedback) come with the first paint, so a removed job never flashes in.
   // The queue comes behind the first paint; Create shows it in the page's top bar, which takes no room of its own.
   const live = livePoll(true);

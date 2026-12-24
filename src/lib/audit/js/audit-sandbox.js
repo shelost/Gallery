@@ -4,6 +4,15 @@
    the arrow saves its slides as PNGs.
    Carousels from before drafts were kept show their screenshots and offer to run again. */
 const RENDER = () => (window.__auditRender ??= import("/audit/js/audit-render.js"));
+/* What every slide picture is drawn with: the editor's own renderer (renderSlide in its bundle, the box, padding and
+   line joins the editor draws and types with), loaded the first time a slide is drawn. The list's slides, the one a
+   slide grows out of when it opens, and Download all draw with it, so none of them is a few px off the editor. Only
+   if the bundle can't load does the older copy (audit-render.js) draw, so a slide still shows; it stays the source of
+   the words' first placement (settle) and the Analysis lines (textLines). The JS alone: drawing needs no styles. */
+const DRAW = () => (window.__auditDraw ??= import("/audit/js/audit-editor.js").then(
+  (m) => (typeof m.renderSlide === "function" ? m : RENDER()),
+  () => { window.__auditDraw = null; return RENDER(); },
+));
 const drafts = {}; // "<handle>/<id>" -> the draft, once fetched
 const shots = new Map(); // a slide's draft + width -> Promise<object URL>
 const PH = 7; // grey slides a carousel starts with, the usual length
@@ -27,7 +36,7 @@ const slideOnScreen = (el) => {
   return r.width > 0 && r.bottom > -200 && r.top < innerHeight + 200;
 };
 function renderSoon(draft, i, width, fig) {
-  if (width >= 1080) return RENDER().then((r) => r.renderSlide(draft, i, width));
+  if (width >= 1080) return DRAW().then((r) => r.renderSlide(draft, i, width));
   return new Promise((ok, no) => {
     renderQ.push({ draft, i, width, fig, ok, no });
     renderPump();
@@ -45,7 +54,7 @@ async function renderPump() {
       const [x] = renderQ.splice(at, 1);
       let timer;
       try {
-        const r = await RENDER();
+        const r = await DRAW();
         x.ok(await Promise.race([r.renderSlide(smallPhotos(x.draft, x.i), x.i, x.width), new Promise((_, no) => (timer = setTimeout(() => no(new Error("slide took too long")), RENDER_MS)))]));
       } catch (e) {
         x.no(e);
@@ -420,7 +429,8 @@ async function assemble(q, rail, draft) {
     lead = i;
   }
   if (!beats.length) return;
-  const R = await RENDER();
+  // Each new line is revealed and framed on the box the slide was drawn with (the editor's renderer, as the slide was).
+  const D = await DRAW(), R = typeof D.textBoxes === "function" ? D : await RENDER();
   for (const b of beats) {
     const { fig, i } = b;
     const keep = new Set(b.newLines);
@@ -609,12 +619,6 @@ async function shotPng(url) {
   c.getContext("2d").drawImage(img, (SLIDE_W - w) / 2, (SLIDE_H - h) / 2, w, h);
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("A slide couldn't be saved"))), "image/png"));
 }
-/* What draws a draft's slides: the editor's own renderer once its bundle has loaded (the full-screen view mounts it),
-   so a download is the slide as edited, with the editor's box padding, line breaks and italics; else this page's copy. */
-async function slideRenderer() {
-  const box = await (window.__auditEditor || Promise.resolve(null)).catch(() => null);
-  return typeof box?.renderSlide === "function" ? box : RENDER();
-}
 /* The zip, its slides drawn one at a time; `progress(done, of)` hears of each. */
 async function zipSlides(j, { deck, progress } = {}) {
   const d = deck?.slides ? deck : await draftOf(j);
@@ -623,7 +627,7 @@ async function zipSlides(j, { deck, progress } = {}) {
   const lib = FFLATE(), files = {};
   for (let i = 0; i < n; i++) {
     progress?.(i, n);
-    const b = d?.slides ? await slideRenderer().then((r) => r.renderSlide(d, i, SLIDE_W)) : await shotPng(src(`${j.handle}/gens/${j.id}/${j.slides[i]}`));
+    const b = d?.slides ? await DRAW().then((r) => r.renderSlide(d, i, SLIDE_W)) : await shotPng(src(`${j.handle}/gens/${j.id}/${j.slides[i]}`));
     files[`slide-${String(i + 1).padStart(2, "0")}.png`] = new Uint8Array(await b.arrayBuffer());
   }
   progress?.(n, n);
