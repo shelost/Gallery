@@ -182,7 +182,8 @@
 #cx.ph.closing :is(.ph-top, .ph-tools, .ph-row, .ph-toast) { opacity: 0 !important; transition: opacity var(--dur-1) var(--ease-out) !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  #cx.ph .slide-grid .sg-cell, #cx.ph .ph-sheet-card { transition: opacity var(--dur-2) ease; translate: none !important; }
+  #cx.ph .slide-grid .sg-cell { transition: none; }
+  #cx.ph .ph-sheet-card { transition: opacity var(--dur-2) ease; translate: none; }
   #cx.ph :is(.ph-btn, .ph-tool):not(:disabled):active, #cx.ph .ph-main:active span, #cx.ph :is(.ph-key, .ph-chip, .ph-dot):active { transform: none; }
   #cx.ph .ph-toast { translate: -50% 0; }
   #cx.ph .piece-stage > .deck-hold { transition: none; }

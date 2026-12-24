@@ -106,7 +106,7 @@ function phEnter(el) {
   el.classList.add("ph");
   phHoldScale(true);
   phChrome(el);
-  Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false, tool: null, tapSel: 0, toastLen: null, letGoAt: 0 });
+  Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false, tool: null, tapSel: 0, toastLen: null, letGoAt: 0, sheet: null });
   phHist();
   phLay();
   phGridSync();
@@ -129,7 +129,7 @@ function phExit() {
   phHoldScale(false);
   clearTimeout(ph.toastT);
   // Wider than a phone now (a phone turned on its side): its controls go, the editor's own come back.
-  for (const e of $$(".ph-safe, .ph-top, .ph-tools, .ph-row, .ph-toast, .ph-still", el)) e.remove();
+  for (const e of $$(".ph-safe, .ph-top, .ph-tools, .ph-row, .ph-toast, .ph-sheet, .ph-still", el)) e.remove();
   // Closed with the X or a pull, not with Back: the entry Back would have used goes too.
   if (ph.pushed) {
     ph.pushed = false;

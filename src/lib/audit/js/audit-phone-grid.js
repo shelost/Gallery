@@ -22,6 +22,7 @@ const phGridChrome = () => `<div class="ph-sheet cz-keep-focus" role="dialog" ar
 
 /* ---------- The edits: one step each, the moved or new slide the open one (as the editor's own moves do) ---------- */
 function phSlidesEdit(fn) {
+  if (!cx.ed || !cx.box || !cx.opts) return false; // no editor to put it in
   const next = structuredClone(cx.d);
   const open = fn(next.slides);
   if (open == null) return false;
@@ -71,13 +72,14 @@ function phSheet(i) {
   $(".ph-item:not(:disabled)", sheet)?.focus({ preventScroll: true });
 }
 function phSheetClose() {
-  const sheet = ph.el && $(".ph-sheet", ph.el);
-  if (!sheet || !ph.sheet) return false;
+  if (!ph.sheet) return false;
   const i = ph.sheet.i;
   ph.sheet = null;
+  const sheet = $("#cx .ph-sheet");
+  if (!sheet) return true;
   sheet.classList.remove("on");
   setTimeout(() => !ph.sheet && (sheet.hidden = true), RM ? 0 : 200);
-  $(`#cx .sg-tile[data-index="${i}"]`)?.focus({ preventScroll: true });
+  if (ph.el) $(`#cx .sg-tile[data-index="${i}"]`)?.focus({ preventScroll: true });
   return true;
 }
 function phGridAct(a) {
@@ -135,7 +137,7 @@ function phGridLift() {
     const r = c.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + top + r.height / 2, left: r.left, top: r.top + top };
   });
-  phGridG.drag = { grid, cells, cell, from, to: from, at, x: h.x, y: h.y, px: h.x, py: h.y, top, moved: false, raf: 0 };
+  phGridG.drag = { id: h.id, draft: cx.d, grid, cells, cell, from, to: from, at, x: h.x, y: h.y, px: h.x, py: h.y, top, moved: false, raf: 0 };
   phGridG.swallow = true;
   cell.classList.add("ph-lifted");
   grid.classList.add("ph-dragging");
@@ -186,14 +188,16 @@ function phGridLetGo() {
     // It settles into its new place, then the change is made (with the copy showing it there).
     phGridG.drag = null;
     phGridG.busy = true;
+    cancelAnimationFrame(d.raf);
     d.cell.style.transition = RM ? "none" : "translate var(--dur-2) var(--ease-out)";
-    d.cell.style.translate = `${d.at[to].left - d.at[from].left}px ${d.at[to].top - d.at[from].top + d.top - d.grid.scrollTop}px`;
+    d.cell.style.translate = `${d.at[to].left - d.at[from].left}px ${d.at[to].top - d.at[from].top}px`;
     d.cell.classList.remove("ph-lifted");
     d.grid.classList.remove("ph-dragging");
     setTimeout(() => {
       phGridG.busy = false;
-      if (!ph.el || !phGrid()) return;
-      phSlidesMove(from, to);
+      // Undone or changed meanwhile (or no editor to change): the drop is dropped, and the slides go back.
+      const ok = ph.el && phGrid() && cx.d === d.draft && phSlidesMove(from, to);
+      if (!ok) for (const c of d.cells) (c.style.transition = "none"), (c.style.translate = "");
     }, RM ? 0 : 180);
   } else {
     phGridDrop(true);
@@ -203,6 +207,7 @@ function phGridLetGo() {
 function phGridListen(el) {
   const G = phGridG;
   el.addEventListener("pointerdown", (e) => {
+    if (G.drag && !G.drag.cell.isConnected) phGridDrop(false); // the grid was drawn again under a held slide
     if (!ph.el || !phGrid() || ph.sheet || G.drag || G.busy || !e.isPrimary) return;
     const tile = e.target.closest?.(".sg-tile");
     if (!tile) return;
@@ -215,7 +220,7 @@ function phGridListen(el) {
       clearTimeout(G.hold.timer); // moved before the hold: the grid's scroll
       G.hold = null;
     }
-    if (G.drag) {
+    if (G.drag && e.pointerId === G.drag.id) {
       e.stopPropagation();
       phGridMove(e.clientX, e.clientY);
     }
@@ -225,7 +230,7 @@ function phGridListen(el) {
       clearTimeout(G.hold.timer);
       G.hold = null;
     }
-    if (!G.drag) return;
+    if (!G.drag || e.pointerId !== G.drag.id) return; // a second finger doesn't drop it
     e.stopPropagation();
     if (e.type === "pointercancel") phGridDrop(true);
     else phGridLetGo();
@@ -255,6 +260,7 @@ function phGridStill() {
   const r = grid.getBoundingClientRect(), copy = grid.cloneNode(true);
   copy.classList.add("ph-still");
   copy.setAttribute("aria-hidden", "true");
+  copy.inert = true;
   Object.assign(copy.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
   copy.dataset.top = String(grid.scrollTop);
   ph.el.append(copy);
@@ -277,6 +283,12 @@ function phGridDrawn(still) {
 }
 
 /* Out of the grid (or the editor closing): nothing stays lifted, and the menu goes. */
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && ph.sheet) {
+    e.preventDefault();
+    phSheetClose();
+  }
+});
 function phGridReset() {
   clearTimeout(phGridG.hold?.timer);
   clearTimeout(phGridG.menuT);
