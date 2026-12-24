@@ -73,6 +73,9 @@ function setPending(d) {
     if (i >= 0) CREATORS.splice(i, 1);
   }
 }
+/* The sidebar's creators: the first creator, then those in progress (the newest, so they sit near the top rather
+   than under everyone), then everyone else in their order. Each as [handle, inProgress]. */
+const navCreators = (creators, pending) => [...creators.slice(0, 1).map((h) => [h, false]), ...pending.map((h) => [h, true]), ...creators.slice(1).map((h) => [h, false])];
 const PENDING_NOTE = "Profile in progress";
 function pendingView(h) {
   const n = state.inProgress[h]?.posts;
@@ -202,7 +205,7 @@ function drawNav() {
   /* Sprint 1's daily updates, one row a day, newest first, right under it. */
   const day = (d) => { const on = t === "updates" && state.view === d.date; return `<a href="${esc(spUpPath(d.date))}" class="nv${on ? " on" : ""}"${on ? ` aria-current="page"` : ""} data-tab="updates">${icon("updates")}<span class="nl">${esc(spUpLabel(d.date))}</span></a>`; };
   const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 1", "remix")}${(spUp.days || []).map(day).join("")}
-    <p class="nh">Creators</p>${CREATORS.map(creator).join("")}${pendingList().map(pending).join("")}
+    <p class="nh">Creators</p>${navCreators(CREATORS, pendingList()).map(([h, p]) => (p ? pending(h) : creator(h))).join("")}
     <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("quality", "Quality", "quality")}
     <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
   const list = $("#nav-list");
