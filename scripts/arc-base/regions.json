@@ -1,0 +1,9 @@
+[
+ {"id":"world","box":[-180,-60,180,84],"ppd":7,"bppd":4,"hppd":3,"hz":3},
+ {"id":"europe","box":[-52,22,78,72],"ppd":18,"bppd":10,"hppd":10,"hz":4},
+ {"id":"asia","box":[94,18,160,50],"ppd":28,"bppd":12,"hppd":12,"hz":4},
+ {"id":"africa","box":[-48,-18,84,42],"ppd":15,"bppd":8,"hppd":8,"hz":4},
+ {"id":"med","box":[8,28,50,46],"ppd":30,"bppd":16,"hppd":20,"hz":5},
+ {"id":"india","box":[58,4,100,42],"ppd":16,"bppd":10,"hppd":10,"hz":4},
+ {"id":"americas","box":[-120,-40,-58,36],"ppd":12,"bppd":8,"hppd":8,"hz":4}
+]

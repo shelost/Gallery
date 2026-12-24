@@ -25,13 +25,13 @@ export function prepare(un: Universe): Prepared {
 }
 
 export const HEADER = 58;
-export const GAP = 30;
-const AGE_H = 24;
-const SAGA_H = 12;
-const SAGA_STEP = 15;
-const WORK_H = 16;
-const WORK_STEP = 19;
-const BEAT_ROW = 24;
+export const GAP = 44;
+const AGE_H = 18;
+const SAGA_H = 13;
+const SAGA_STEP = 14;
+const WORK_H = 4;
+const WORK_STEP = 7;
+const BEAT_ROW = 18;
 
 /** Where every age, saga, work and beat of every universe sits in one mode. */
 export function layoutAtlas(list: Prepared[], mode: Mode): { boxes: Layout; height: number } {
@@ -90,7 +90,7 @@ export function layoutAtlas(list: Prepared[], mode: Mode): { boxes: Layout; heig
 		}
 		un.beats.forEach((b, i) => {
 			const x = X(scale.toU(b.t));
-			boxes[`k:${un.id}:${i}`] = { x0: x, x1: x, y: beatTop + 3, h: 18, o: mode === 'release' ? 0 : 1 };
+			boxes[`k:${un.id}:${i}`] = { x0: x, x1: x, y: beatTop, h: 18, o: mode === 'release' ? 0 : 1 };
 		});
 
 		acc = top + trackH + GAP;

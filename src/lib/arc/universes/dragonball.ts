@@ -33,9 +33,9 @@ const fmt = (t: number) => {
 export const dragonball: Universe = {
 	id: 'dragonball',
 	name: 'Dragon Ball',
-	kicker: 'Akira Toriyama\u2019s martial-arts epic, from a boy with a tail to the gods of the multiverse',
+	kicker: 'A martial-arts epic, from a boy with a tail to the gods of the multiverse',
 	nature:
-		'Fiction. Toriyama\u2019s manga is the canon, continued by Dragon Ball Super and Daima from his outlines; the anime adapt it, and GT is a separate anime-only continuity.',
+		'Fiction: a manga by Akira Toriyama, continued in Dragon Ball Super and Daima. GT tells a different ending.',
 	timeKind: 'years',
 	fmt,
 	palette: { hue: '#f08a3c', deep: '#2a170d', glow: '#ffd36e' },
@@ -96,21 +96,36 @@ export const dragonball: Universe = {
 			}
 		]
 	},
+	cover: {
+		src: '/arc/dragonball/cover-wang-ximeng.webp',
+		title: 'Blue-green peaks over lakes and villages: the Chinese landscape of Goku\u2019s boyhood journey',
+		credit: 'Wang Ximeng, A Thousand Li of Rivers and Mountains (section), handscroll, 1113; Palace Museum, Beijing',
+		licence: 'Public domain',
+		kind: 'influence',
+		alt: 'Section of a silk handscroll: steep blue and green mountains with pines and small houses beside a wide still lake, under a golden-brown sky.',
+		t: 750
+	},
+	picturesTitle: 'Journey to the West, and the places Toriyama drew on',
+	pictures: [
+		{ src: '/arc/dragonball/xiyou.webp', title: 'Sun Wukong on his cloud with his staff, from Journey to the West, the novel Dragon Ball began as a retelling of', credit: 'Unknown artist, 19th century, via Wikimedia Commons', licence: 'Public domain', kind: 'influence', alt: 'Line drawing of a monkey-faced warrior in robes striding on a cloud, a long staff in hand, under a peach tree.', t: 749 },
+		{ src: '/arc/dragonball/long-corridor-painting.webp', title: 'Sun Wukong defends Tang Sanzang from the White Bone Demon: a Journey to the West scene in the Long Corridor, Summer Palace, Beijing', credit: 'Unknown painter, late 19th century; photo shizhao, via Wikimedia Commons', licence: 'Public domain', kind: 'influence', alt: 'Painted beam panel framed in blue and white scrolls: the Monkey King with a raised staff stands before the monk and his companions on a white horse.', t: 749.5 },
+		{ src: '/arc/dragonball/bali-split-gate.webp', title: 'A Balinese split gate: the island of the World Martial Arts Tournament is modelled on Bali', credit: 'Anandajoti Bhikkhu, split gate into a side temple, Pura Puseh Desa Batuan, Bali, via Wikimedia Commons', licence: 'CC BY-SA 4.0', kind: 'place', alt: 'A carved grey stone gate split down the middle, with guardian statues on either side and frangipani trees above, opening onto a temple courtyard.', t: 753 }
+	],
 	ages: [
-		{ id: 'ancient', name: 'The ancient past', start: 650, end: 720, span: 'before Age 720', status: 'estimate', src: 'est', depicted: false, note: 'The Saiyans live under the Tuffles on Planet Plant. This, and the far older wars of the gods and Majin Buu\u2019s rampage millions of years ago, are told only in flashback and guidebooks.' },
-		{ id: 'saiyan-empire', name: 'The Saiyan empire', start: 720, end: 737, span: 'c. Age 720–737', status: 'canon', src: 'chozen', depicted: true, note: 'The Saiyans rise up and wipe out the Tuffles, rename the planet Vegeta, and serve Frieza as planet-sellers until he destroys it in Age 737. Shown in Dragon Ball Minus and the Broly film.' },
-		{ id: 'gohan-years', name: 'Grandpa Gohan\u2019s years', start: 737, end: 749, span: 'Age 737–749', status: 'canon', src: 'chozen', depicted: true, note: 'Goku lands on Earth and is raised by Son Gohan in the mountains. Glimpsed in Jaco the Galactic Patrolman and in flashback.' },
+		{ id: 'ancient', name: 'The ancient past', start: 650, end: 720, span: 'before Age 720', status: 'estimate', src: 'est', depicted: false, note: 'The Saiyans live under the Tuffles on Planet Plant. Long before, Majin Buu ravages the universe and the gods fight him.' },
+		{ id: 'saiyan-empire', name: 'The Saiyan empire', start: 720, end: 737, span: 'c. Age 720–737', status: 'canon', src: 'chozen', depicted: true, note: 'The Saiyans rise up and wipe out the Tuffles, rename the planet Vegeta, and serve Frieza as planet-sellers until he destroys it in Age 737.' },
+		{ id: 'gohan-years', name: 'Grandpa Gohan\u2019s years', start: 737, end: 749, span: 'Age 737–749', status: 'canon', src: 'chozen', depicted: true, note: 'Goku lands on Earth and is raised by Son Gohan in the mountains.' },
 		{ id: 'dragon-ball', name: 'Dragon Ball', start: 749, end: 761, span: 'Age 749–761', status: 'canon', src: 'chozen', key: true, depicted: true, note: 'Goku\u2019s boyhood: Bulma and the hunt for the Dragon Balls, Pilaf, the Red Ribbon Army, three tournaments and King Piccolo, ending with Goku beating Piccolo and marrying Chi-Chi in Age 756.' },
 		{ id: 'saiyans', name: 'The Saiyans', start: 761, end: 762.8, span: 'Age 761–762', status: 'canon', src: 'chozen', depicted: true, note: 'Raditz lands on 12 October 761 and tells Goku what he is; Vegeta and Nappa land on 3 November 762.' },
 		{ id: 'namek', name: 'Namek and Frieza', start: 762.8, end: 763.5, span: 'Age 762', status: 'canon', src: 'daizen', key: true, depicted: true, note: 'The race for Namek\u2019s Dragon Balls. Goku becomes a Super Saiyan and beats Frieza on 24 December 762. Drawn wider to be seen.' },
 		{ id: 'cell', name: 'Androids and Cell', start: 763.5, end: 767.5, span: 'Age 764–767', status: 'canon', src: 'chozen', key: true, depicted: true, note: 'Future Trunks arrives in 764 to warn of the androids, who appear in May 767; the Cell Games end with Gohan winning and Goku dead.' },
-		{ id: 'peace', name: 'The seven-year peace', start: 767.5, end: 774, span: 'Age 767–774', status: 'canon', src: 'chozen', depicted: true, note: 'The manga skips these years; only the non-canon films and a few flashbacks show them.' },
+		{ id: 'peace', name: 'The seven-year peace', start: 767.5, end: 774, span: 'Age 767–774', status: 'canon', src: 'chozen', depicted: true, note: 'Goten is born; Gohan grows up and goes to school in the city.' },
 		{ id: 'buu', name: 'Majin Buu', start: 774, end: 775, span: 'Age 774', status: 'canon', src: 'chozen', key: true, depicted: true, note: 'Babidi revives Buu at the 25th tournament; Earth is destroyed and wished back, and Goku ends Kid Buu with a Spirit Bomb.' },
-		{ id: 'daima', name: 'Daima', start: 775, end: 776, span: 'Age 775', status: 'canon', src: 'daima', depicted: true, note: 'A wish turns Goku and his friends into children, and they travel to the Demon Realm. Toriyama\u2019s last original story.' },
-		{ id: 'quiet', name: 'The quiet years', start: 776, end: 778, span: 'Age 776–778', status: 'canon', src: 'chozen', depicted: false, note: 'Not shown: Goku is farming, and Pan is on the way.' },
-		{ id: 'super', name: 'Gods and universes', start: 778, end: 783, span: 'Age 778–c. 782', status: 'canon', src: 'super', depicted: true, note: 'Dragon Ball Super: Beerus in 778, Frieza\u2019s return in 779, the Tournament of Power in 780, then Broly, Moro, Granolah and Super Hero. The anime and manga disagree on exact years.' },
+		{ id: 'daima', name: 'Daima', start: 775, end: 776, span: 'Age 775', status: 'canon', src: 'daima', depicted: true, note: 'A wish turns Goku and his friends into children, and they travel to the Demon Realm.' },
+		{ id: 'quiet', name: 'The quiet years', start: 776, end: 778, span: 'Age 776–778', status: 'canon', src: 'chozen', depicted: false, note: 'Goku farms; Earth is at peace.' },
+		{ id: 'super', name: 'Gods and universes', start: 778, end: 783, span: 'Age 778–c. 782', status: 'canon', src: 'super', depicted: true, note: 'Dragon Ball Super: Beerus in 778, Frieza\u2019s return in 779, the Tournament of Power in 780, then Broly, Moro, Granolah and the Red Ribbon Army\u2019s return.' },
 		{ id: 'end', name: 'The last tournament', start: 783, end: 785, span: 'Age 784', status: 'canon', src: 'chozen', depicted: true, note: 'The 28th World Martial Arts Tournament. Goku meets Uub, Buu\u2019s reincarnation, and flies off to train him: the manga\u2019s last chapter.' },
-		{ id: 'gt', name: 'After the end (GT)', start: 785, end: 791, span: 'Age 784–790', status: 'legends', src: 'gt', depicted: true, note: 'Only GT goes past Age 784. It is set in 789–790 and ends with Goku leaving with Shenron, plus a coda a hundred years on. Super has since contradicted it.' }
+		{ id: 'gt', name: 'After the end (GT)', start: 785, end: 791, span: 'Age 785–790', status: 'legends', src: 'gt', depicted: true, note: 'GT\u2019s ending: Goku hunts the Black Star Dragon Balls and fights Baby, Super 17 and the Shadow Dragons, then leaves with Shenron. It does not fit with Super.' }
 	],
 	sagas: [
 		{ id: 'db', name: 'Dragon Ball', start: 749, end: 761, status: 'canon', src: 'manga' },
@@ -119,18 +134,18 @@ export const dragonball: Universe = {
 		{ id: 'gt-saga', name: 'Dragon Ball GT', start: 789, end: 791, status: 'legends', src: 'gt' }
 	],
 	works: [
-		{ id: 'manga', title: 'Dragon Ball (manga)', kind: 'comic', start: 749, end: 784, released: 1984, releasedLabel: '1984–95', status: 'canon', src: 'manga', note: 'One manga; the anime split it into Dragon Ball and Z.' },
+		{ id: 'manga', title: 'Dragon Ball (manga)', kind: 'comic', start: 749, end: 784, released: 1984, releasedLabel: '1984–95', status: 'canon', src: 'manga' },
 		{ id: 'db-anime', title: 'Dragon Ball (anime)', kind: 'series', start: 749, end: 761, released: 1986, releasedLabel: '1986–89', saga: 'db', status: 'adaptation', src: 'release' },
 		{ id: 'z-anime', title: 'Dragon Ball Z', kind: 'series', start: 761, end: 784, released: 1989, releasedLabel: '1989–96', saga: 'z', status: 'adaptation', src: 'release' },
-		{ id: 'gt-anime', title: 'Dragon Ball GT', kind: 'series', start: 789, end: 790, released: 1996, releasedLabel: '1996–97', saga: 'gt-saga', status: 'legends', src: 'gt', note: 'Anime-only, not from Toriyama\u2019s story; does not fit with Super.' },
-		{ id: 'kai', title: 'Dragon Ball Z Kai', kind: 'series', start: 761, end: 774, released: 2009, releasedLabel: '2009–15', saga: 'z', status: 'adaptation', src: 'release', note: 'A re-edit of Z, cut closer to the manga.' },
+		{ id: 'gt-anime', title: 'Dragon Ball GT', kind: 'series', start: 789, end: 790, released: 1996, releasedLabel: '1996–97', saga: 'gt-saga', status: 'legends', src: 'gt' },
+		{ id: 'kai', title: 'Dragon Ball Z Kai', kind: 'series', start: 761, end: 774, released: 2009, releasedLabel: '2009–15', saga: 'z', status: 'adaptation', src: 'release' },
 		{ id: 'bog', title: 'Battle of Gods', kind: 'film', start: 778, end: 778, released: 2013, saga: 'super-saga', status: 'canon', src: 'release' },
-		{ id: 'minus', title: 'Dragon Ball Minus', kind: 'comic', start: 737, end: 737, released: 2014, status: 'canon', src: 'minus', note: 'A one-shot by Toriyama: Bardock and Gine send their baby to Earth.' },
+		{ id: 'minus', title: 'Dragon Ball Minus', kind: 'comic', start: 737, end: 737, released: 2014, status: 'canon', src: 'minus', note: 'Bardock and Gine send their baby to Earth.' },
 		{ id: 'res-f', title: 'Resurrection \u2018F\u2019', kind: 'film', start: 779, end: 779, released: 2015, saga: 'super-saga', status: 'canon', src: 'release' },
 		{ id: 'super-anime', title: 'Dragon Ball Super (anime)', kind: 'series', start: 778, end: 780.5, released: 2015, releasedLabel: '2015–18', saga: 'super-saga', status: 'canon', src: 'super' },
 		{ id: 'super-manga', title: 'Dragon Ball Super (manga)', kind: 'comic', start: 778, end: 781, released: 2015, releasedLabel: '2015–', saga: 'super-saga', status: 'canon', src: 'super' },
 		{ id: 'broly', title: 'Dragon Ball Super: Broly', kind: 'film', start: 780.5, end: 780.5, released: 2018, saga: 'super-saga', status: 'canon', src: 'chozen', note: 'Its prologue retells Planet Vegeta\u2019s last years.' },
-		{ id: 'super-hero', title: 'Super Hero', kind: 'film', start: 781.5, end: 781.5, released: 2022, saga: 'super-saga', status: 'canon', src: 'est', note: 'No year given; placed by Pan\u2019s age.' },
+		{ id: 'super-hero', title: 'Super Hero', kind: 'film', start: 781.5, end: 781.5, released: 2022, saga: 'super-saga', status: 'canon', src: 'est' },
 		{ id: 'daima-anime', title: 'Dragon Ball Daima', kind: 'series', start: 775, end: 775, released: 2024, releasedLabel: '2024–25', status: 'canon', src: 'daima' }
 	],
 	characters: [
@@ -236,6 +251,28 @@ export const dragonball: Universe = {
 		{ beat: 'ending', t: 784.2, label: 'Goku flies off with Uub: the manga\u2019s last page', status: 'reading' },
 		{ beat: 'fading', t: 790, label: 'GT only: Goku leaves with Shenron and the Dragon Balls', who: 'goku', status: 'reading' }
 	],
+	lineage: {
+		title: 'The Saiyan families and their Earth kin',
+		people: [
+			{ id: 'king-vegeta', name: 'King Vegeta' },
+			{ id: 'bardock', name: 'Bardock', partners: ['gine'] },
+			{ id: 'gine', name: 'Gine' },
+			{ id: 'ox-king', name: 'Ox-King' },
+			{ id: 'mr-satan', name: 'Mr. Satan' },
+			{ id: 'dr-brief', name: 'Dr. Brief' },
+			{ id: 'raditz', name: 'Raditz', parents: ['bardock', 'gine'] },
+			{ id: 'goku', name: 'Goku', parents: ['bardock', 'gine'], partners: ['chi-chi'], character: 'goku' },
+			{ id: 'chi-chi', name: 'Chi-Chi', parents: ['ox-king'] },
+			{ id: 'vegeta', name: 'Vegeta', parents: ['king-vegeta'], partners: ['bulma'], character: 'vegeta' },
+			{ id: 'bulma', name: 'Bulma', parents: ['dr-brief'], character: 'bulma' },
+			{ id: 'gohan', name: 'Gohan', parents: ['goku', 'chi-chi'], partners: ['videl'], character: 'gohan' },
+			{ id: 'videl', name: 'Videl', parents: ['mr-satan'] },
+			{ id: 'goten', name: 'Goten', parents: ['goku', 'chi-chi'] },
+			{ id: 'trunks', name: 'Trunks', parents: ['vegeta', 'bulma'] },
+			{ id: 'bulla', name: 'Bulla', parents: ['vegeta', 'bulma'] },
+			{ id: 'pan', name: 'Pan', parents: ['gohan', 'videl'] }
+		]
+	},
 	misfit:
 		'Dragon Ball keeps undoing its own falls: the Dragon Balls wish the dead back, so sacrifice and restoration happen again and again and cost little. It has no creation story and no fixed ending: the manga closes in Age 784, GT closes again in 790, and Super reopens the years in between. And its hero never fights for a cause, only for a stronger opponent.'
 };

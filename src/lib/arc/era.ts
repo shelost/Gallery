@@ -32,11 +32,27 @@ export function hexHue(hex: string): number {
 
 /** The hue of every era in a universe, by era id. */
 export function eraHues(un: Universe): Record<string, number> {
-	const base = hexHue(un.palette.hue);
 	const out: Record<string, number> = {};
-	un.ages.forEach((a, i) => (out[a.id] = Math.round((base + i * STEP) % 360)));
+	// Gold is kept for the Bible: its eras stay within the golds, and every
+	// other universe's eras step over the gold part of the wheel.
+	if (un.id === GOLD_ID) {
+		un.ages.forEach((a, i) => (out[a.id] = Math.round(GOLD_LO + ((i * 7) % (GOLD_HI - GOLD_LO)))));
+		return out;
+	}
+	const base = hexHue(un.palette.hue);
+	un.ages.forEach((a, i) => {
+		let h = (base + i * STEP) % 360;
+		if (h >= GOLD_LO - 6 && h <= GOLD_HI + 6) h = (h + (GOLD_HI - GOLD_LO) + 14) % 360;
+		out[a.id] = Math.round(h);
+	});
 	return out;
 }
+
+/** The one universe drawn in gold. */
+export const GOLD_ID = 'bible';
+/** The gold part of the OKLCH wheel, in degrees. */
+const GOLD_LO = 62;
+const GOLD_HI = 98;
 
 /** The era a moment falls in (the last one that has started). */
 export function eraAt(un: Universe, t: number): Age {

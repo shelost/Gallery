@@ -270,6 +270,22 @@ export const loadLand = (() => {
 			}));
 })();
 
+/**
+ * Only the coarse world outline from land.json (about a ninth of its size),
+ * for small maps that never zoom in. Built from land.json's `coarse` field.
+ */
+export const loadCoarse = (() => {
+	/** @type {Promise<any> | null} */
+	let pending = null;
+	return () =>
+		(pending ??= fetch('/blog/world/coarse.json')
+			.then((r) => r.json())
+			.then((/** @type {{ coarse: number[][][][] }} */ body) => ({
+				type: 'MultiPolygon',
+				coordinates: rewind(body.coarse.map((polygon) => polygon.map(decodeRing)))
+			})));
+})();
+
 /** @param {Ring} ring @param {number} lon @param {number} lat */
 function inside(ring, lon, lat) {
 	let hit = false;

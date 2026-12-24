@@ -78,19 +78,19 @@ export const mahabharata: Universe = {
 			id: 'epic', title: 'The Mahabharata (Sanskrit)', kind: 'poem', start: 0, end: 18,
 			released: -100, releasedLabel: 'c. 400 BC–AD 400', releasedStatus: 'estimate',
 			status: 'canon', src: 'brockington',
-			note: 'Attributed by tradition to Vyasa, who is also a character in it. Scholars see centuries of growth; Hiltebeitel argues for a written core between the mid-2nd century BC and the turn of the era.'
+			note: 'Told as Vyasa\u2019s poem; Vyasa is also a character in it, grandfather of both sides.'
 		},
 		{
 			id: 'gita', title: 'The Bhagavad Gita', kind: 'poem', start: 5.2, end: 5.34,
-			released: -150, releasedLabel: 'c. 2nd–1st c. BC, debated', releasedStatus: 'estimate',
+			released: -150, releasedLabel: 'c. 2nd–1st c. BC', releasedStatus: 'estimate',
 			saga: 'gita', status: 'canon', src: 'brockington',
-			note: 'Krishna\u2019s teaching to Arjuna before the first day of battle, Bhishma Parva chapters 23–40 in the critical edition.'
+			note: 'Krishna\u2019s teaching to Arjuna between the two armies, before the first day of battle.'
 		},
-		{ id: 'bori', title: 'Critical edition (Pune)', kind: 'book', start: 0, end: 18, released: 1919, releasedLabel: '1919–1966', status: 'canon', src: 'bori', note: 'Nineteen volumes reconstructed from hundreds of manuscripts; the text this page follows.' },
-		{ id: 'ganguli', title: 'Ganguli\u2019s English translation', kind: 'book', start: 0, end: 18, released: 1883, releasedLabel: '1883–1896', status: 'adaptation', src: 'ganguli', note: 'The first complete English prose translation, from the vulgate text.' },
-		{ id: 'brook', title: 'Peter Brook\u2019s The Mahabharata', kind: 'film', start: 0, end: 18, released: 1989, status: 'adaptation', src: 'adapt', note: 'A nine-hour stage play first given in a quarry near Avignon in 1985, then filmed for television in 1989.' },
-		{ id: 'chopra', title: 'Mahabharat (B.R. Chopra)', kind: 'series', start: 0, end: 12, released: 1988, releasedLabel: '1988–1990', status: 'adaptation', src: 'adapt', note: 'Ninety-four episodes on Doordarshan.' },
-		{ id: 'starplus', title: 'Mahabharat (Star Plus)', kind: 'series', start: 0, end: 12, released: 2013, releasedLabel: '2013–2014', status: 'adaptation', src: 'adapt', note: '267 episodes.' }
+		{ id: 'bori', title: 'Critical edition (Pune)', kind: 'book', start: 0, end: 18, released: 1919, releasedLabel: '1919–1966', status: 'canon', src: 'bori' },
+		{ id: 'ganguli', title: 'Ganguli\u2019s English translation', kind: 'book', start: 0, end: 18, released: 1883, releasedLabel: '1883–1896', status: 'adaptation', src: 'ganguli' },
+		{ id: 'brook', title: 'Peter Brook\u2019s The Mahabharata', kind: 'film', start: 0, end: 18, released: 1989, status: 'adaptation', src: 'adapt' },
+		{ id: 'chopra', title: 'Mahabharat (B.R. Chopra)', kind: 'series', start: 0, end: 12, released: 1988, releasedLabel: '1988–1990', status: 'adaptation', src: 'adapt' },
+		{ id: 'starplus', title: 'Mahabharat (Star Plus)', kind: 'series', start: 0, end: 12, released: 2013, releasedLabel: '2013–2014', status: 'adaptation', src: 'adapt' }
 	],
 	characters: [
 		{
@@ -117,7 +117,7 @@ export const mahabharata: Universe = {
 				{ t: 2.96, f: -0.2, label: 'Gives his born armour and earrings to Indra, disguised as a brahmin' },
 				{ t: 4.71, f: -0.4, label: 'Krishna tells him he is Kunti\u2019s son and offers him the throne; he refuses', turn: true },
 				{ t: 4.73, f: -0.5, label: 'Promises Kunti to spare four of her sons, but not Arjuna' },
-				{ t: 4.9, f: -0.3, label: 'Slighted by Bhishma, vows not to fight while he commands' },
+				{ t: 4.84, f: -0.3, label: 'Slighted by Bhishma, vows not to fight while he commands' },
 				{ t: 7.05, f: 0.4, label: 'Commands the Kauravas on the sixteenth and seventeenth days' },
 				{ t: 7.97, f: -1, label: 'His chariot wheel sinks; Arjuna kills him on the seventeenth day', turn: true, meet: 'karna-dies' },
 				{ t: 17.85, f: 0.6, label: 'Seen in heaven among the gods', meet: 'heaven' }
@@ -210,10 +210,53 @@ export const mahabharata: Universe = {
 		concepts: [
 			{ name: 'Dharma', gloss: 'Right conduct, duty and the order that holds the world together. The epic keeps asking what dharma demands when duties clash; Yudhishthira is the son of the god Dharma.', src: 'bori' },
 			{ name: 'Karma', gloss: 'Actions bear fruit, in this life and in later ones. The text explains many fates, Karna\u2019s and Bhishma\u2019s among them, by deeds and curses from before.', src: 'bori' },
-			{ name: 'The yugas', gloss: 'Four ages of the world, each worse than the one before. The epic says the war was fought between the Dvapara and Kali ages (Adi Parva 2); tradition dates the Kali Yuga, the age of strife, from Krishna\u2019s death.', src: 'ganguli' },
-			{ name: 'Action without attachment', gloss: 'Krishna\u2019s teaching in the Bhagavad Gita: do your duty, but without clinging to its results (Gita 2.47). Arjuna must fight, but not for gain.', src: 'ganguli' }
+			{ name: 'The yugas', gloss: 'Four ages of the world, each worse than the one before. The war is fought between the Dvapara and Kali ages, and tradition dates the Kali Yuga, the age of strife, from Krishna\u2019s death.', src: 'ganguli' },
+			{ name: 'Action without attachment', gloss: 'Krishna\u2019s teaching in the Bhagavad Gita: do your duty, but without clinging to its results. Arjuna must fight, but not for gain.', src: 'ganguli' }
 		]
 	},
 	misfit:
-		'The Mahabharata has no creation and no single dark age to wait out: the world it opens on is already old, and its dark age is the Kali Yuga that begins as it ends. The victory is ruinous, nearly everyone on both sides dies, and the winning side wins by deceptions that Krishna counsels and the text does not hide. Restoration comes only to be grieved, and the righteous king spends his reign wishing he had renounced it.'
+		'The Mahabharata has no creation and no single dark age to wait out: the world it opens on is already old, and its dark age is the Kali Yuga that begins as it ends. The victory is ruinous, nearly everyone on both sides dies, and the winning side wins by deceptions that Krishna counsels and the text does not hide. Restoration comes only to be grieved, and the righteous king spends his reign wishing he had renounced it.',
+	pictures: [
+		{ src: '/arc/mahabharata/ravi-varma-bhishma-oath.webp', title: 'Bhishma\u2019s vow', credit: 'Raja Ravi Varma, oil painting, late 19th century. Public domain, via Wikimedia Commons', t: 0.42 },
+		{ src: '/arc/mahabharata/ravi-varma-draupadi-vastraharan.webp', title: 'Draupadi dragged into the hall after the dice game', credit: 'Raja Ravi Varma, Draupadi Vastraharan, c. 1888\u201390. Public domain, via Wikimedia Commons', t: 1.85 },
+		{ src: '/arc/mahabharata/ravi-varma-keechaka-sairandhri.webp', title: 'Draupadi, disguised as the maid Sairandhri, turns away Kichaka', credit: 'Raja Ravi Varma, Keechaka and Sairandhri, 1890. Public domain, via Wikimedia Commons', t: 3.4 },
+		{ src: '/arc/mahabharata/ravi-varma-krishna-envoy.webp', title: 'Krishna as envoy at the Kaurava court', credit: 'Raja Ravi Varma, Krishna as Envoy, 1905. Public domain, via Wikimedia Commons', t: 4.6 },
+		{ src: '/arc/mahabharata/krishna-arjuna-gita.webp', title: 'Krishna, as charioteer, teaches Arjuna before the battle', credit: 'Unknown South Indian artist, from an album of seventy paintings of Hindu deities, c. 1830, British Museum (1992,0410,0.1.15). Public domain, via Wikimedia Commons', licence: 'Public domain', kind: 'art', alt: 'Blue-skinned Krishna drives a gilded, domed chariot drawn by white horses; Arjuna sits inside with his hands joined, under red banners, one bearing Hanuman.', t: 5.25 },
+		{ src: '/arc/mahabharata/bhishma-bed-of-arrows.webp', title: 'Bhishma falls on a bed of arrows, Arjuna standing over him', credit: 'Unknown artist, popular print, c. 1895. Public domain, via Wikimedia Commons', t: 5.97 },
+		{ src: '/arc/mahabharata/razmnama-bhima-duryodhana.webp', title: 'Bhima defeats Duryodhana', credit: 'Folio from a Razmnama (Persian Mahabharata), Mughal, c. 1616\u201317, Metropolitan Museum of Art. CC0, via Wikimedia Commons', t: 8.9 }
+	],
+	picturesTitle: 'Paintings of the epic, from Mughal folios to Ravi Varma',
+	cover: {
+		src: '/arc/mahabharata/angkor-kurukshetra-relief.webp',
+		title: 'The armies at Kurukshetra',
+		credit: 'Battle of Kurukshetra bas-relief, west gallery, Angkor Wat, Cambodia, 12th century. Photo: Hans Stieglitz, 2008, via Wikimedia Commons',
+		licence: 'CC BY-SA 3.0',
+		kind: 'art',
+		alt: 'Carved sandstone relief: a close rank of crowned foot soldiers with spears on their shoulders, marching in step.',
+		t: 5.5
+	},
+	lineage: {
+		title: 'The house of Kuru',
+		people: [
+			{ id: 'shantanu', name: 'Shantanu', partners: ['ganga', 'satyavati'] },
+			{ id: 'ganga', name: 'Ganga' },
+			{ id: 'satyavati', name: 'Satyavati' },
+			{ id: 'bhishma', name: 'Bhishma', parents: ['shantanu', 'ganga'], character: 'bhishma' },
+			{ id: 'vyasa', name: 'Vyasa', parents: ['satyavati'] },
+			{ id: 'ambika', name: 'Ambika' },
+			{ id: 'ambalika', name: 'Ambalika' },
+			{ id: 'dhritarashtra', name: 'Dhritarashtra', parents: ['vyasa', 'ambika'], partners: ['gandhari'] },
+			{ id: 'gandhari', name: 'Gandhari' },
+			{ id: 'pandu', name: 'Pandu', parents: ['vyasa', 'ambalika'], partners: ['kunti'] },
+			{ id: 'kunti', name: 'Kunti' },
+			{ id: 'karna', name: 'Karna', parents: ['kunti'], character: 'karna' },
+			{ id: 'yudhishthira', name: 'Yudhishthira', parents: ['pandu', 'kunti'], character: 'yudhishthira' },
+			{ id: 'bhima', name: 'Bhima', parents: ['pandu', 'kunti'] },
+			{ id: 'arjuna', name: 'Arjuna', parents: ['pandu', 'kunti'], character: 'arjuna' },
+			{ id: 'duryodhana', name: 'Duryodhana', parents: ['dhritarashtra', 'gandhari'] },
+			{ id: 'draupadi', name: 'Draupadi', partners: ['yudhishthira', 'bhima', 'arjuna'], character: 'draupadi' },
+			{ id: 'abhimanyu', name: 'Abhimanyu', parents: ['arjuna'] }
+		]
+	},
+	cyclic: true
 };

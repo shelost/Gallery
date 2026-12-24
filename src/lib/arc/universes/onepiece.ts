@@ -29,8 +29,8 @@ const fmt = (t: number) => {
 export const onepiece: Universe = {
 	id: 'onepiece',
 	name: 'One Piece',
-	kicker: 'Eiichiro Oda\u2019s sea of pirates, counted from the day Luffy sets sail',
-	nature: 'Fiction. Oda\u2019s manga is the canon, with his databooks and SBS answers; the anime, films and live-action series adapt it.',
+	kicker: 'A sea of pirates, islands and a hidden history, counted from the day Luffy sets sail',
+	nature: 'Fiction: a manga by Eiichiro Oda, still running.',
 	timeKind: 'years',
 	fmt,
 	palette: { hue: '#e0a85a', deep: '#13283a', glow: '#ffdc8f' },
@@ -79,22 +79,38 @@ export const onepiece: Universe = {
 			}
 		]
 	},
+	cover: {
+		src: '/arc/onepiece/cover-dixon-royal-fortune.webp',
+		title: 'A pirate ship under the black flag trades broadsides with a navy ship: the golden age of piracy the story draws its pirates from',
+		credit: 'Charles Dixon, HMS Swallow and the Royal Fortune, Bartholomew Roberts\u2019s ship, at Cape Lopez, 1722; painted 1908',
+		licence: 'Public domain',
+		kind: 'influence',
+		alt: 'Watercolour of two sailing ships firing on each other through white cannon smoke over a green sea; the near ship flies a skull-and-crossbones flag.',
+		t: 0.3
+	},
+	picturesTitle: 'Real pirates and Edo prints it drew on',
+	pictures: [
+		{ src: '/arc/onepiece/kidd-hanging.webp', title: 'Captain Kidd hanging in chains, 1701: a pirate\u2019s public end, as the story opens with Roger\u2019s', credit: 'Anonymous 19th-century engraving, via Wikimedia Commons', licence: 'Public domain', kind: 'influence', alt: 'Engraving of a body bound in chains hanging from a gibbet by the sea, with a sailing boat passing.', t: -22 },
+		{ src: '/arc/onepiece/capture-of-blackbeard.webp', title: 'The Capture of the Pirate, Blackbeard, 1718: the real Edward Teach, whose name Marshall D. Teach takes', credit: 'Jean Leon Gerome Ferris, 1920, via Wikimedia Commons', licence: 'Public domain', kind: 'influence', alt: 'Painting of a sword fight on a smoky ship\u2019s deck: Blackbeard, bearded and in a dark coat, against a naval officer, with crews brawling around them.', t: 0.55 },
+		{ src: '/arc/onepiece/great-wave.webp', title: 'The Great Wave off Kanagawa: Edo Japan, the model for Wano', credit: 'Katsushika Hokusai, c. 1831, via Wikimedia Commons', licence: 'Public domain', kind: 'influence', alt: 'Woodblock print of a towering blue wave with clawed white foam about to break over three boats, Mount Fuji small in the distance.', t: 2.88 },
+		{ src: '/arc/onepiece/anne-bonny.webp', title: 'Anne Bonny, the real pirate Jewelry Bonney is named after', credit: 'Benjamin Cole, engraving for A General History of the Pyrates, 1724', licence: 'Public domain', kind: 'influence', alt: 'Engraving of a long-haired woman in a jacket and wide breeches holding a cutlass and an axe, ships on the sea behind her.', t: 2.98 }
+	],
 	ages: [
-		{ id: 'ancient', name: 'The Ancient Kingdom', start: -1100, end: -900, span: 'before the Void Century', status: 'estimate', src: 'est', depicted: false, note: 'A great kingdom whose name is lost. Known only from the Poneglyphs, the Ohara scholars and Vegapunk\u2019s broadcast at Egghead.' },
-		{ id: 'void', name: 'The Void Century', start: -900, end: -800, span: 'about 900 to 800 years ago', status: 'canon', src: 'manga', key: true, depicted: false, note: 'Joy Boy\u2019s era. The Ancient Kingdom fights an alliance of twenty kings and loses; the sea rises. Told by Robin, Vegapunk and a few silhouettes, never shown in full.' },
-		{ id: 'wg', name: 'World Government rule', start: -800, end: -40, span: 'about 800 years', status: 'canon', src: 'manga', depicted: false, note: 'Twenty kings found the World Government; nineteen move to Mary Geoise and become the Celestial Dragons. Glimpsed in flashbacks of the founding, otherwise backstory.' },
-		{ id: 'rocks', name: 'Rocks and God Valley', start: -40, end: -30, span: 'about 40 years ago', status: 'canon', src: 'manga', depicted: true, note: 'The Rocks Pirates, with Whitebeard, Big Mom and Kaido, are broken at God Valley, 38 years ago, by Roger and Garp together. Shown in flashbacks.' },
-		{ id: 'roger', name: 'Roger\u2019s age', start: -30, end: -21, span: 'until 24 years ago', status: 'canon', src: 'manga', key: true, depicted: true, note: 'Roger\u2019s crew sails the Grand Line with Oden aboard, reaches Laugh Tale, then disbands. Roger gives himself up and is executed at Loguetown. Shown in the Wano flashback.' },
-		{ id: 'great-age', name: 'The Great Age begins', start: -21, end: 0, span: '24 years ago to the voyage', status: 'canon', src: 'manga', depicted: true, note: 'Roger\u2019s last words send thousands to sea. Ohara burns, Oden is executed, Shanks gives Luffy his hat. Shown only in the crew\u2019s flashbacks.' },
+		{ id: 'ancient', name: 'The Ancient Kingdom', start: -1100, end: -900, span: 'before the Void Century', status: 'estimate', src: 'est', depicted: false, note: 'A great kingdom whose name is lost, remembered only on the Poneglyphs.' },
+		{ id: 'void', name: 'The Void Century', start: -900, end: -800, span: 'about 900 to 800 years ago', status: 'canon', src: 'manga', key: true, depicted: false, note: 'Joy Boy\u2019s era. The Ancient Kingdom fights an alliance of twenty kings and loses; the sea rises.' },
+		{ id: 'wg', name: 'World Government rule', start: -800, end: -44, span: 'about 800 years', status: 'canon', src: 'manga', depicted: false, note: 'Twenty kings found the World Government; nineteen move to Mary Geoise and become the Celestial Dragons.' },
+		{ id: 'rocks', name: 'Rocks and God Valley', start: -44, end: -36, span: 'c. 44 to 38 years ago', status: 'estimate', src: 'est', depicted: true, note: 'The Rocks Pirates, with Whitebeard, Big Mom and Kaido, are broken at God Valley by Roger and Garp together.' },
+		{ id: 'roger', name: 'Roger\u2019s age', start: -36, end: -22, span: '38 to 24 years ago', status: 'canon', src: 'manga', key: true, depicted: true, note: 'Roger\u2019s crew sails the Grand Line with Oden aboard, reaches Laugh Tale, then disbands. Roger gives himself up and is executed at Loguetown.' },
+		{ id: 'great-age', name: 'The Great Age begins', start: -22, end: 0, span: '24 years ago to the voyage', status: 'canon', src: 'manga', depicted: true, note: 'Roger\u2019s last words send thousands to sea. Ohara burns, Oden is executed, Shanks gives Luffy his hat.' },
 		{ id: 'east-blue', name: 'East Blue', start: 0, end: 0.12, span: 'Romance Dawn to Loguetown', status: 'canon', src: 'manga', depicted: true, note: 'Luffy gathers Zoro, Nami, Usopp and Sanji. The arcs from here on last weeks or months and are drawn wider to be seen.' },
 		{ id: 'alabasta', name: 'Alabasta', start: 0.12, end: 0.27, span: 'Reverse Mountain to Alabasta', status: 'canon', src: 'manga', depicted: true, note: 'Into the Grand Line; the crew stops Crocodile\u2019s coup and Robin joins.' },
 		{ id: 'sky-sabaody', name: 'Skypiea to Sabaody', start: 0.27, end: 0.5, span: 'Skypiea to Sabaody', status: 'canon', src: 'manga', depicted: true, note: 'Skypiea, Water 7 and Enies Lobby, Thriller Bark, then the crew scattered by Kuma at Sabaody.' },
 		{ id: 'summit', name: 'The Summit War', start: 0.5, end: 0.6, span: 'Impel Down and Marineford', status: 'canon', src: 'manga', key: true, depicted: true, note: 'Luffy breaks into Impel Down and reaches the war at Marineford. Whitebeard and Ace die; the old era ends.' },
-		{ id: 'timeskip', name: 'The two-year timeskip', start: 0.6, end: 2.6, span: 'two years', status: 'canon', src: 'manga', depicted: true, note: 'Each Straw Hat trains apart. The manga skips it, showing only a few pages of each and later flashbacks.' },
+		{ id: 'timeskip', name: 'The two-year timeskip', start: 0.6, end: 2.6, span: 'two years', status: 'canon', src: 'manga', depicted: true, note: 'Each Straw Hat trains apart, on the island where Kuma sent them.' },
 		{ id: 'new-world', name: 'Into the New World', start: 2.6, end: 2.82, span: 'Fish-Man Island to Whole Cake', status: 'canon', src: 'manga', depicted: true, note: 'Fish-Man Island, Punk Hazard, Dressrosa, Zou and Whole Cake Island: Luffy topples Doflamingo and defies Big Mom.' },
 		{ id: 'wano', name: 'Wano', start: 2.82, end: 2.95, span: 'Wano Country', status: 'canon', src: 'manga', key: true, depicted: true, note: 'Kaido and Big Mom are beaten; Luffy\u2019s fruit awakens as Nika and he is named one of the Four Emperors.' },
 		{ id: 'egghead', name: 'Egghead', start: 2.95, end: 3.05, span: 'Egghead Island', status: 'canon', src: 'manga', depicted: true, note: 'The start of the Final Saga. Vegapunk\u2019s broadcast tells the world the sea will rise; the Five Elders come in person.' },
-		{ id: 'elbaph', name: 'Elbaph', start: 3.05, end: 3.15, span: 'the land of giants, now', status: 'canon', src: 'manga', depicted: true, note: 'The current arc, still running at chapter 1202 (December 2026).' }
+		{ id: 'elbaph', name: 'Elbaph', start: 3.05, end: 3.15, span: 'the land of giants, now', status: 'canon', src: 'manga', depicted: true, note: 'The crew reaches the land of giants. The story is still going.' }
 	],
 	sagas: [
 		{ id: 'pre-skip', name: 'Before the timeskip', start: 0, end: 0.6, status: 'canon', src: 'manga' },
@@ -103,14 +119,14 @@ export const onepiece: Universe = {
 	],
 	works: [
 		{ id: 'manga', title: 'One Piece (manga)', kind: 'comic', start: 0, end: 3.15, released: 1997, releasedLabel: '1997–', status: 'canon', src: 'manga' },
-		{ id: 'anime', title: 'One Piece (anime)', kind: 'series', start: 0, end: 3.1, released: 1999, releasedLabel: '1999–', status: 'adaptation', src: 'release', note: 'Toei Animation, still running, a little behind the manga.' },
-		{ id: 'strong-world', title: 'One Piece Film: Strong World', kind: 'film', start: 0.48, end: 0.48, released: 2009, status: 'adaptation', src: 'release', note: 'Story by Oda; set before the timeskip, outside the manga\u2019s plot.' },
+		{ id: 'anime', title: 'One Piece (anime)', kind: 'series', start: 0, end: 3.1, released: 1999, releasedLabel: '1999–', status: 'adaptation', src: 'release' },
+		{ id: 'strong-world', title: 'One Piece Film: Strong World', kind: 'film', start: 0.48, end: 0.48, released: 2009, status: 'adaptation', src: 'release', note: 'Set before the timeskip, outside the main plot.' },
 		{ id: 'film-z', title: 'One Piece Film: Z', kind: 'film', start: 2.65, end: 2.65, released: 2012, status: 'adaptation', src: 'release' },
 		{ id: 'film-gold', title: 'One Piece Film: Gold', kind: 'film', start: 2.72, end: 2.72, released: 2016, status: 'adaptation', src: 'release' },
 		{ id: 'stampede', title: 'One Piece: Stampede', kind: 'film', start: 2.8, end: 2.8, released: 2019, status: 'adaptation', src: 'release' },
 		{ id: 'film-red', title: 'One Piece Film: Red', kind: 'film', start: 2.96, end: 2.96, released: 2022, status: 'adaptation', src: 'release', note: 'Shanks\u2019s daughter Uta; set loosely after Wano.' },
-		{ id: 'netflix', title: 'One Piece (Netflix)', kind: 'series', start: 0, end: 0.12, released: 2023, status: 'adaptation', src: 'release', note: 'Live action. Season 1 adapts East Blue.' },
-		{ id: 'netflix-2', title: 'One Piece: Into the Grand Line', kind: 'series', start: 0.1, end: 0.2, released: 2026, status: 'adaptation', src: 'release', note: 'Live-action season 2: Loguetown to Drum Island.' }
+		{ id: 'netflix', title: 'One Piece (Netflix)', kind: 'series', start: 0, end: 0.12, released: 2023, status: 'adaptation', src: 'release' },
+		{ id: 'netflix-2', title: 'One Piece: Into the Grand Line', kind: 'series', start: 0.1, end: 0.2, released: 2026, status: 'adaptation', src: 'release' }
 	],
 	characters: [
 		{
@@ -118,7 +134,7 @@ export const onepiece: Universe = {
 			blurb: 'A rubber boy who wants to be the freest man on the sea, and turns out to carry a god\u2019s fruit.',
 			points: [
 				{ t: -10, f: 0.3, label: 'Eats the Gum-Gum Fruit; Shanks gives up an arm and his hat for him', meet: 'shanks', turn: true },
-				{ t: -7, f: -0.5, label: 'Sabo is lost; Ace and Luffy swear to live free', meet: 'sabo' },
+				{ t: -9.7, f: -0.5, label: 'Sabo is lost; Ace and Luffy swear to live free', meet: 'sabo' },
 				{ t: 0, f: 0.4, label: 'Sets sail alone in a rowboat', turn: true },
 				{ t: 0.08, f: 0.5, label: 'Frees Nami\u2019s village from Arlong', meet: 'arlong' },
 				{ t: 0.25, f: 0.6, label: 'Beats Crocodile; Alabasta saved' },
@@ -163,7 +179,7 @@ export const onepiece: Universe = {
 			id: 'robin', name: 'Nico Robin', short: 'Robin', color: '#9a7ad0',
 			blurb: 'The last scholar of Ohara, hunted for being able to read history.',
 			points: [
-				{ t: -19, f: -1, label: 'Ohara is burned by a Buster Call; she escapes alone, aged 8', meet: 'ohara', turn: true },
+				{ t: -20, f: -1, label: 'Ohara is burned by a Buster Call; she escapes alone, aged 8', meet: 'ohara', turn: true },
 				{ t: -5, f: -0.7, label: 'Twenty years in hiding, used by crime syndicates' },
 				{ t: 0.25, f: -0.2, label: 'Crocodile falls; she asks to join the crew' },
 				{ t: 0.45, f: 0.6, label: '\u201cI want to live!\u201d at Enies Lobby', meet: 'enies', turn: true },
@@ -179,8 +195,8 @@ export const onepiece: Universe = {
 			blurb: 'Roger\u2019s hidden son, who wondered if he deserved to be born.',
 			points: [
 				{ t: -20, f: -0.6, label: 'Born after Roger\u2019s execution; his mother dies', turn: true },
-				{ t: -10, f: 0.3, label: 'Brothers with Luffy and Sabo', meet: 'sabo' },
-				{ t: -7, f: -0.5, label: 'Sabo is lost', meet: 'sabo' },
+				{ t: -10.2, f: 0.3, label: 'Brothers with Luffy and Sabo' },
+				{ t: -9.7, f: -0.5, label: 'Sabo is lost', meet: 'sabo' },
 				{ t: -2, f: 0.6, label: 'Joins Whitebeard and calls him father' },
 				{ t: 0.2, f: 0.5, label: 'Meets Luffy at Alabasta' },
 				{ t: 0.48, f: -0.7, label: 'Captured by Blackbeard; sentenced to death', turn: true },
@@ -192,7 +208,7 @@ export const onepiece: Universe = {
 			blurb: 'A plague survivor who lived thirteen years for one revenge.',
 			points: [
 				{ t: -14, f: -1, label: 'Flevance burns; amber lead poisoning, his family dead', turn: true },
-				{ t: -13, f: 0.1, label: 'Corazon cures him with the Op-Op Fruit and is killed by Doflamingo', turn: true },
+				{ t: -11, f: 0.1, label: 'Corazon cures him with the Op-Op Fruit and is killed by Doflamingo', turn: true },
 				{ t: 0.59, f: 0.2, label: 'Saves Luffy after Marineford' },
 				{ t: 2.62, f: 0.3, label: 'Alliance with Luffy at Punk Hazard' },
 				{ t: 2.75, f: 0.7, label: 'Doflamingo falls; Corazon avenged', meet: 'dressrosa', turn: true },
@@ -206,10 +222,10 @@ export const onepiece: Universe = {
 		{ beat: 'fall', t: -820, label: 'The Ancient Kingdom destroyed; the sea rises', status: 'reading' },
 		{ beat: 'betrayal', t: -800, label: 'The victors erase the century and crown themselves', status: 'reading' },
 		{ beat: 'long-defeat', t: -400, label: 'Eight hundred years of Celestial Dragons', status: 'reading' },
-		{ beat: 'call', t: -21, label: 'Roger\u2019s last words start the Great Age', status: 'reading' },
+		{ beat: 'call', t: -22, label: 'Roger\u2019s last words start the Great Age', status: 'reading' },
 		{ beat: 'hidden-heir', t: -20, label: 'Roger\u2019s son born in secret', who: 'ace', status: 'reading' },
-		{ beat: 'exile', t: -19, label: 'Ohara burned; Robin hunted for 20 years', who: 'robin', status: 'reading' },
-		{ beat: 'mentor-death', t: -13, label: 'Corazon dies for Law', who: 'law', status: 'reading' },
+		{ beat: 'exile', t: -20, label: 'Ohara burned; Robin hunted for 20 years', who: 'robin', status: 'reading' },
+		{ beat: 'mentor-death', t: -11, label: 'Corazon dies for Law', who: 'law', status: 'reading' },
 		{ beat: 'mentor', t: -10, label: 'Shanks gives Luffy his hat', who: 'luffy', status: 'reading' },
 		{ beat: 'fellowship', t: 0.05, label: 'The Straw Hat crew forms', status: 'reading' },
 		{ beat: 'restoration', t: 0.26, label: 'Alabasta\u2019s rain returns', status: 'reading' },
@@ -223,6 +239,25 @@ export const onepiece: Universe = {
 		{ beat: 'restoration', t: 2.94, label: 'Wano freed; Momonosuke shogun', status: 'reading' },
 		{ beat: 'next-generation', t: 2.95, label: 'A new set of Four Emperors', status: 'reading' }
 	],
+	lineage: {
+		title: 'The families behind the Great Age',
+		people: [
+			{ id: 'garp', name: 'Monkey D. Garp' },
+			{ id: 'roger', name: 'Gol D. Roger', partners: ['rouge'] },
+			{ id: 'rouge', name: 'Portgas D. Rouge' },
+			{ id: 'sukiyaki', name: 'Kozuki Sukiyaki' },
+			{ id: 'homing', name: 'Donquixote Homing' },
+			{ id: 'dragon', name: 'Monkey D. Dragon', parents: ['garp'] },
+			{ id: 'oden', name: 'Kozuki Oden', parents: ['sukiyaki'], partners: ['toki'] },
+			{ id: 'toki', name: 'Kozuki Toki' },
+			{ id: 'doflamingo', name: 'Donquixote Doflamingo', parents: ['homing'] },
+			{ id: 'rosinante', name: 'Donquixote Rosinante (Corazon)', parents: ['homing'] },
+			{ id: 'luffy', name: 'Monkey D. Luffy', parents: ['dragon'], character: 'luffy' },
+			{ id: 'ace', name: 'Portgas D. Ace', parents: ['roger', 'rouge'], character: 'ace' },
+			{ id: 'momonosuke', name: 'Kozuki Momonosuke', parents: ['oden', 'toki'] },
+			{ id: 'hiyori', name: 'Kozuki Hiyori', parents: ['oden', 'toki'] }
+		]
+	},
 	misfit:
-		'One Piece hides its world-myth instead of opening with it: the golden age and the fall happened in the erased Void Century, and the whole voyage is a hunt for what was lost. Its hero is almost never tempted, and his mentor, Shanks, lives; the death that breaks him is his brother\u2019s. Then the Nika reveal folds the world\u2019s returning god into the hero himself, so the sudden turn and the restoration are his. It has no ending yet: the Final Saga is still running.'
+		'One Piece hides its world-myth instead of opening with it: the golden age and the fall happened in the erased Void Century, and the whole voyage is a hunt for what was lost. Its hero is almost never tempted, and his mentor, Shanks, lives; the death that breaks him is his brother\u2019s. Then the Nika reveal folds the world\u2019s returning god into the hero himself, so the sudden turn and the restoration are his. It has no ending yet: the Final Saga is still going.'
 };

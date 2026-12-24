@@ -1,0 +1,368 @@
+{
+	"journey-west": {
+		"title": "China and the road west to India",
+		"box": [
+			62,
+			21,
+			125,
+			46
+		],
+		"res": 0.06,
+		"exag": 15,
+		"tris": 340000,
+		"field": 0.2,
+		"landmarks": [
+			{
+				"name": "Tian Shan",
+				"kind": "range",
+				"at": [
+					80.0,
+					42.3
+				],
+				"rank": 1
+			},
+			{
+				"name": "Pamirs",
+				"kind": "range",
+				"at": [
+					73.4,
+					38.4
+				],
+				"rank": 1
+			},
+			{
+				"name": "Kunlun Mountains",
+				"kind": "range",
+				"at": [
+					84.5,
+					36.0
+				],
+				"rank": 1
+			},
+			{
+				"name": "Himalaya",
+				"kind": "range",
+				"at": [
+					84.0,
+					28.6
+				],
+				"rank": 1
+			},
+			{
+				"name": "Karakoram",
+				"kind": "range",
+				"at": [
+					76.6,
+					35.4
+				],
+				"rank": 2
+			},
+			{
+				"name": "Hindu Kush",
+				"kind": "range",
+				"at": [
+					70.2,
+					35.7
+				],
+				"rank": 2
+			},
+			{
+				"name": "Qilian Mountains",
+				"kind": "range",
+				"at": [
+					98.5,
+					38.7
+				],
+				"rank": 2
+			},
+			{
+				"name": "Altun Mountains",
+				"kind": "range",
+				"at": [
+					89.0,
+					38.3
+				],
+				"rank": 3
+			},
+			{
+				"name": "Qinling",
+				"kind": "range",
+				"at": [
+					107.5,
+					33.7
+				],
+				"rank": 3
+			},
+			{
+				"name": "Everest",
+				"kind": "peak",
+				"at": [
+					86.925,
+					27.988
+				],
+				"rank": 2
+			},
+			{
+				"name": "K2",
+				"kind": "peak",
+				"at": [
+					76.513,
+					35.881
+				],
+				"rank": 3
+			},
+			{
+				"name": "Muztagh Ata",
+				"kind": "peak",
+				"at": [
+					75.116,
+					38.276
+				],
+				"rank": 3
+			},
+			{
+				"name": "Kailash",
+				"kind": "peak",
+				"at": [
+					81.312,
+					31.067
+				],
+				"rank": 2
+			},
+			{
+				"name": "Tibetan Plateau",
+				"kind": "region",
+				"at": [
+					88.0,
+					32.6
+				],
+				"rank": 1
+			},
+			{
+				"name": "Taklamakan Desert",
+				"kind": "region",
+				"at": [
+					82.5,
+					39.0
+				],
+				"rank": 1
+			},
+			{
+				"name": "Gobi",
+				"kind": "region",
+				"at": [
+					104.5,
+					42.8
+				],
+				"rank": 1
+			},
+			{
+				"name": "Hexi Corridor",
+				"kind": "region",
+				"at": [
+					100.0,
+					39.6
+				],
+				"rank": 2
+			},
+			{
+				"name": "Ferghana Valley",
+				"kind": "region",
+				"at": [
+					71.6,
+					40.8
+				],
+				"rank": 3
+			},
+			{
+				"name": "Thar Desert",
+				"kind": "region",
+				"at": [
+					71.5,
+					27.0
+				],
+				"rank": 2
+			},
+			{
+				"name": "Ganges Plain",
+				"kind": "region",
+				"at": [
+					80.8,
+					26.6
+				],
+				"rank": 2
+			},
+			{
+				"name": "Sichuan Basin",
+				"kind": "region",
+				"at": [
+					105.6,
+					30.4
+				],
+				"rank": 3
+			},
+			{
+				"name": "Indus",
+				"kind": "river",
+				"at": [
+					70.4,
+					28.3
+				],
+				"rank": 2
+			},
+			{
+				"name": "Ganges",
+				"kind": "river",
+				"at": [
+					83.4,
+					25.4
+				],
+				"rank": 2
+			},
+			{
+				"name": "Yarlung Tsangpo",
+				"kind": "river",
+				"at": [
+					88.6,
+					29.35
+				],
+				"rank": 3
+			},
+			{
+				"name": "Yellow River",
+				"kind": "river",
+				"at": [
+					107.0,
+					39.6
+				],
+				"rank": 2
+			},
+			{
+				"name": "Tarim River",
+				"kind": "river",
+				"at": [
+					84.5,
+					41.0
+				],
+				"rank": 2
+			},
+			{
+				"name": "Oxus (Amu Darya)",
+				"kind": "river",
+				"at": [
+					64.2,
+					39.4
+				],
+				"rank": 2
+			},
+			{
+				"name": "Syr Darya",
+				"kind": "river",
+				"at": [
+					66.8,
+					42.6
+				],
+				"rank": 3
+			},
+			{
+				"name": "Issyk-Kul",
+				"kind": "lake",
+				"at": [
+					77.3,
+					42.45
+				],
+				"rank": 2
+			},
+			{
+				"name": "Lop Nur",
+				"kind": "lake",
+				"at": [
+					90.3,
+					40.3
+				],
+				"rank": 3
+			},
+			{
+				"name": "Qinghai Lake",
+				"kind": "lake",
+				"at": [
+					100.2,
+					36.9
+				],
+				"rank": 3
+			},
+			{
+				"name": "Arabian Sea",
+				"kind": "sea",
+				"at": [
+					65.0,
+					21.4
+				],
+				"rank": 1
+			},
+			{
+				"name": "Bay of Bengal",
+				"kind": "sea",
+				"at": [
+					89.0,
+					20.9
+				],
+				"rank": 1
+			},
+			{
+				"name": "Yellow Sea",
+				"kind": "sea",
+				"at": [
+					123.0,
+					35.5
+				],
+				"rank": 1
+			},
+			{
+				"name": "East China Sea",
+				"kind": "sea",
+				"at": [
+					124.0,
+					29.0
+				],
+				"rank": 2
+			},
+			{
+				"name": "Yangtze",
+				"kind": "river",
+				"at": [
+					114.5,
+					30.3
+				],
+				"rank": 2
+			},
+			{
+				"name": "North China Plain",
+				"kind": "region",
+				"at": [
+					116.0,
+					37.5
+				],
+				"rank": 2
+			},
+			{
+				"name": "Loess Plateau",
+				"kind": "region",
+				"at": [
+					109.0,
+					37.0
+				],
+				"rank": 3
+			},
+			{
+				"name": "Taihang Mountains",
+				"kind": "range",
+				"at": [
+					113.6,
+					37.3
+				],
+				"rank": 3
+			}
+		]
+	}
+}

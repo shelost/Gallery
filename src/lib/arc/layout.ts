@@ -4,84 +4,132 @@ import { BEATS, BEAT_INDEX } from './beats';
 /*
  * Every universe is drawn on its own 0..1 track, `u`.
  *
- * In-world: time is compressed. The page collects every moment the data
- * mentions (age edges, works, beats, arc points), sorts them, and gives each
- * gap a share of the track proportional to gap^p. Ten thousand empty years
- * become a short stretch; the one year of the War of the Ring gets room to
- * breathe. Ticks always print the real year, so the squeeze is visible.
+ * Dated universes are drawn to scale: one even rate of years per pixel along
+ * the whole band. Where the story leaves a long stretch with nothing in it
+ * (twenty thousand years before the Old Republic), that stretch is cut out
+ * and drawn as a marked break that says how many years it skips, so the rest
+ * can be read at a usable scale. Nothing is quietly stretched or squeezed.
+ *
+ * Order universes (myth, much of scripture) have no years to scale to. Their
+ * `t` is a story position, one unit an age, drawn evenly spaced.
  */
+
+export interface Break {
+	t0: number;
+	t1: number;
+	u0: number;
+	u1: number;
+}
 
 export interface Scale {
 	toU: (t: number) => number;
 	fromU: (u: number) => number;
 	knots: number[];
+	/** Skipped stretches, drawn as marked breaks. Empty for order universes. */
+	breaks: Break[];
+	/** Years per unit of track in the parts drawn to scale (years universes). */
+	rate: number;
 }
+
+/** How wide a break is drawn, as a share of the track. */
+const BREAK_W = 0.025;
 
 export function worldScale(un: Universe): Scale {
 	const raw: number[] = [];
 	for (const a of un.ages) raw.push(a.start, a.end);
+	for (const s of un.sagas) raw.push(s.start, s.end);
 	for (const w of un.works) raw.push(w.start, w.end);
 	for (const b of un.beats) raw.push(b.t);
 	for (const c of un.characters) for (const p of c.points) raw.push(p.t);
-	const sorted = [...new Set(raw)].sort((a, b) => a - b);
-	const knots: number[] = [];
-	for (const t of sorted) if (!knots.length || t - knots[knots.length - 1] > 1e-6) knots.push(t);
+	const knots = [...new Set(raw.filter(Number.isFinite))].sort((a, b) => a - b);
+	const lo = knots[0] ?? 0;
+	const hi = knots[knots.length - 1] ?? 1;
+	const span = hi - lo || 1;
 
-	const p = un.timeKind === 'order' ? 0.55 : 0.22;
-	// The smallest gap still gets a little room so near-simultaneous events separate.
-	const span = knots[knots.length - 1] - knots[0] || 1;
-	const floor = span * 1e-6;
-	const w: number[] = [];
-	for (let i = 1; i < knots.length; i++) w.push(Math.pow(Math.max(knots[i] - knots[i - 1], floor), p));
-
-	// Every era gets a floor share of the width, and the eras a story is best
-	// known for a larger one, so a short but central era (the Argo's voyage,
-	// the Clone Wars) is never squeezed below the width of its own name.
-	const want = (key?: boolean) => (key ? 0.1 : 0.035);
-	const budget = un.ages.reduce((s, a) => s + want(a.key), 0);
-	const k = budget > 0.75 ? 0.75 / budget : 1;
-	for (let pass = 0; pass < 4; pass++) {
-		const total = w.reduce((s, x) => s + x, 0);
-		for (const a of un.ages) {
-			const idx: number[] = [];
-			for (let i = 0; i < w.length; i++) if (knots[i] >= a.start - 1e-9 && knots[i + 1] <= a.end + 1e-9) idx.push(i);
-			const have = idx.reduce((s, i) => s + w[i], 0);
-			const need = want(a.key) * k * total;
-			if (idx.length && have > 0 && have < need) for (const i of idx) w[i] *= need / have;
+	// Which stretches are cut out: only those with no story in them (no work,
+	// moment or beat starts, ends or sits there), the longest first, at most five.
+	const cut: [number, number][] = [];
+	if (un.timeKind === 'years') {
+		const ev: number[] = [];
+		for (const w of un.works) ev.push(w.start, w.end);
+		for (const b of un.beats) ev.push(b.t);
+		for (const c of un.characters) for (const p of c.points) ev.push(p.t);
+		const pts = [...new Set([lo, hi, ...ev])].sort((a, b) => a - b);
+		// A stretch counts as empty only if no work spans across it either.
+		// Works that reach back over most of the band (a long series that
+		// glimpses the distant past in flashback) don't count.
+		const covered = (a: number, b: number) => un.works.some((w) => w.end - w.start < 0.3 * span && w.start < a + 1e-9 && w.end > b - 1e-9);
+		const gaps = pts
+			.slice(1)
+			.map((t, i) => [pts[i], t] as [number, number])
+			.filter(([a, b]) => !covered(a, b))
+			.sort((x, y) => y[1] - y[0] - (x[1] - x[0]));
+		let kept = span;
+		for (const [a, b] of gaps) {
+			if (cut.length >= 5) break;
+			const g = b - a;
+			const rest = kept - g;
+			if (rest <= 0 || g < 0.45 * rest) break;
+			// Leave a sliver of the stretch on each side so ages read where they start.
+			const m = Math.min(g * 0.02, rest * 0.02);
+			cut.push([a + m, b - m]);
+			kept -= g - 2 * m;
 		}
 	}
-	const cum = [0];
-	for (let i = 0; i < w.length; i++) cum.push(cum[i] + w[i]);
-	const total = cum[cum.length - 1] || 1;
-	const us = cum.map((c) => c / total);
 
-	const toU = (t: number) => {
-		if (t <= knots[0]) return 0;
-		if (t >= knots[knots.length - 1]) return 1;
-		let lo = 0,
-			hi = knots.length - 1;
-		while (hi - lo > 1) {
-			const mid = (lo + hi) >> 1;
-			if (knots[mid] <= t) lo = mid;
-			else hi = mid;
+	// Segments along the band: drawn to scale, or a fixed-width break.
+	const segs: { t0: number; t1: number; u0: number; u1: number; brk: boolean }[] = [];
+	const keptYears = span - cut.reduce((s, [a, b]) => s + (b - a), 0);
+	const scaleW = 1 - cut.length * BREAK_W;
+	let u = 0;
+	let t = lo;
+	for (const [a, b] of [...cut].sort((x, y) => x[0] - y[0])) {
+		if (a > t) {
+			const w = ((a - t) / keptYears) * scaleW;
+			segs.push({ t0: t, t1: a, u0: u, u1: u + w, brk: false });
+			u += w;
 		}
-		const f = (t - knots[lo]) / (knots[hi] - knots[lo] || 1);
-		return us[lo] + f * (us[hi] - us[lo]);
+		segs.push({ t0: a, t1: b, u0: u, u1: u + BREAK_W, brk: true });
+		u += BREAK_W;
+		t = b;
+	}
+	if (hi > t || !segs.length) segs.push({ t0: t, t1: hi, u0: u, u1: 1, brk: false });
+	segs[segs.length - 1].u1 = 1;
+
+	const toU = (x: number) => {
+		if (x <= lo) return 0;
+		if (x >= hi) return 1;
+		const sg = segs.find((g) => x <= g.t1) ?? segs[segs.length - 1];
+		return sg.u0 + ((x - sg.t0) / (sg.t1 - sg.t0 || 1)) * (sg.u1 - sg.u0);
 	};
-	const fromU = (u: number) => {
-		if (u <= 0) return knots[0];
-		if (u >= 1) return knots[knots.length - 1];
-		let lo = 0,
-			hi = us.length - 1;
-		while (hi - lo > 1) {
-			const mid = (lo + hi) >> 1;
-			if (us[mid] <= u) lo = mid;
-			else hi = mid;
-		}
-		const f = (u - us[lo]) / (us[hi] - us[lo] || 1);
-		return knots[lo] + f * (knots[hi] - knots[lo]);
+	const fromU = (v: number) => {
+		if (v <= 0) return lo;
+		if (v >= 1) return hi;
+		const sg = segs.find((g) => v <= g.u1) ?? segs[segs.length - 1];
+		return sg.t0 + ((v - sg.u0) / (sg.u1 - sg.u0 || 1)) * (sg.t1 - sg.t0);
 	};
-	return { toU, fromU, knots };
+	return {
+		toU,
+		fromU,
+		knots,
+		breaks: segs.filter((g) => g.brk).map(({ t0, t1, u0, u1 }) => ({ t0, t1, u0, u1 })),
+		rate: keptYears / scaleW
+	};
+}
+
+/** Round tick years for a view showing `years` across `px` pixels, about one every 110px. */
+export function tickStep(years: number, px: number): number {
+	const raw = (years / Math.max(1, px)) * 110;
+	const p = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+	for (const m of [1, 2, 5, 10]) if (m * p >= raw) return Math.max(1, m * p);
+	return 10 * p;
+}
+
+/** How a skipped stretch reads: "about 4,500 years". */
+export function breakLabel(b: Break): string {
+	const y = b.t1 - b.t0;
+	const r = y >= 1000 ? Math.round(y / 100) * 100 : y >= 100 ? Math.round(y / 10) * 10 : Math.round(y);
+	return `${r.toLocaleString('en')} years`;
 }
 
 /** Release order: works evenly spaced by release, ties kept in story order. */

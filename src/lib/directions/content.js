@@ -192,6 +192,22 @@ export const WORKS = [
 		credit: 'Read in the drawer.'
 	},
 	{
+		id: 'arc',
+		topic: 'culture',
+		section: 'writing',
+		kind: 'Diagram',
+		title: 'Arc: the Shared Shape of Great Stories',
+		year: '2026',
+		date: '2026-12-23',
+		ai: true,
+		kicker: 'Diagram',
+		blurb: 'Over two dozen story worlds, from Egyptian myth and the Bible to the Shahnameh, Sundiata and the MCU, laid out as timelines, maps and bubbles, with the beats they share: the fall, the hidden heir, the return.',
+		href: '/arc',
+		media: { kind: 'image', src: '/sistine/frescoes/michelangelo-creation-of-adam.webp', alt: 'Michelangelo, The Creation of Adam, Sistine Chapel ceiling' },
+		medium: 'Interactive diagram.',
+		credit: 'Open the diagram.'
+	},
+	{
 		id: 'mythology',
 		topic: 'writing',
 		section: 'writing',

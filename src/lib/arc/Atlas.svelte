@@ -1,12 +1,14 @@
 <script lang="ts">
+	import { placeTip } from './tip';
 	import { untrack } from 'svelte';
 	import type { Universe, Work, BeatTag } from './types';
 	import { BEATS, BEAT_BY_ID } from './beats';
-	import { STATUS, KIND_NAME } from './index';
-	import { spinePos, fmtT, workSpan, fmtRelease } from './layout';
+	import { STATUS, KIND_NAME, categoryOf } from './index';
+	import { AUTHORS } from './authors';
+	import { spinePos, fmtT, workSpan, fmtRelease, breakLabel } from './layout';
 	import { layoutAtlas, mix, easeInOut, HEADER, type Prepared, type Mode, type Layout, type Box } from './atlas';
 	import { markSvg, texture } from './marks';
-	import { eraHues, eraOfWork } from './era';
+	import { eraHues, eraOfWork, GOLD_ID } from './era';
 
 	let {
 		list,
@@ -40,15 +42,21 @@
 		const d = DELAY * Math.min(1, Math.max(0, b.x0));
 		return easeInOut(Math.min(1, Math.max(0, (prog - d) / (1 - DELAY))));
 	}
-	const cur = (k: string): Box => mix(from[k], to[k], local(to[k]));
+	const HIDDEN: Box = { x0: 0, x1: 0, y: 0, h: 0, o: 0 };
+	// A universe just added by a filter has no box until the next layout lands.
+	const cur = (k: string): Box => (to[k] ? mix(from[k], to[k], local(to[k])) : HIDDEN);
 
+	// Move to a new layout when the mode changes or the set of universes does.
 	let lastMode = mode;
+	let lastList = list;
 	$effect(() => {
 		const m = mode;
+		const l = list;
 		untrack(() => {
-			if (m === lastMode) return;
+			if (m === lastMode && l === lastList) return;
 			lastMode = m;
-			const next = layoutAtlas(list, m);
+			lastList = l;
+			const next = layoutAtlas(l, m);
 			const snap: Layout = {};
 			for (const k in to) snap[k] = cur(k);
 			const hNow = fromH + (toH - fromH) * easeInOut(prog);
@@ -229,15 +237,23 @@
 		{@const lacks = beat && !P.un.beats.some((t) => t.beat === beat)}
 		<section
 			class="band"
+			class:gold={P.un.id === GOLD_ID}
 			style="--hue:{P.un.palette.hue};--deep:{P.un.palette.deep};--glow:{P.un.palette.glow};--tex:{textures[P.un.id]}"
 			aria-label={P.un.name}
 		>
 			<header class="band-head" style="transform:translateY({band.y}px)">
 				<span class="emblem" aria-hidden="true">{@html marks[P.un.id]}</span>
 				<div class="titles">
-					<h2><button class="open" onclick={() => onopen(P.un.id)}>{P.un.name}</button></h2>
+					<h2><button class="open" onclick={() => onopen(P.un.id)}>{P.un.name}</button><span class="kind">{categoryOf(P.un.id).name}</span></h2>
 					<p>{P.un.kicker}</p>
 				</div>
+				{#if AUTHORS[P.un.id]}
+					{@const au = AUTHORS[P.un.id]}
+					<span class="by" title="{au.name}: {au.role}">
+						{#if au.src}<img src={au.src} alt="" width="22" height="22" loading="lazy" />{/if}
+						<span>{au.unknown ? 'Many hands' : au.name}</span>
+					</span>
+				{/if}
 				{#if P.un.forces}
 				<p class="forces">
 					<span title={P.un.forces.energy?.gloss ?? P.un.forces.noEnergy}><i class="f-energy" aria-hidden="true"></i><b>Energy</b> {P.un.forces.energy?.name ?? 'none'}</span>
@@ -274,7 +290,7 @@
 					onpointerenter={() => showAge(P, a.id, b)}
 					onpointerleave={() => (tip = null)}
 				>
-					{#if (b.x1 - b.x0) * W > 70}<span>{a.name}</span>{/if}
+					{#if (b.x1 - b.x0) * W > 64}<span>{a.name}</span>{/if}
 				</div>
 			{/each}
 
@@ -297,9 +313,15 @@
 					onpointerleave={() => (tip = null)}
 					onclick={() => onopen(P.un.id)}
 				>
-					{#if (b.x1 - b.x0) * W > 38}<span>{w.title}</span>{/if}
+					
 				</div>
 			{/each}
+
+			{#if mode === 'world'}
+				{#each P.scale.breaks as bk}
+					<i class="cut" style="left:{((bk.u0 + bk.u1) / 2) * W}px;top:{band.y + HEADER - 2}px;height:{band.h + 4}px" title="{breakLabel(bk)} skipped here" aria-hidden="true"></i>
+				{/each}
+			{/if}
 
 			{#each P.un.beats as t, i}
 				{@const key = `k:${P.un.id}:${i}`}
@@ -310,7 +332,7 @@
 					<i
 						class="breakline"
 						aria-hidden="true"
-						style="transform:translate3d({Math.min(cx, b.x0 * W)}px,{b.y + b.h / 2}px,0);width:{Math.abs(cx - b.x0 * W)}px;opacity:{local(to[key])}"
+						style="transform:translate3d({Math.min(cx, b.x0 * W)}px,{b.y + b.h / 2}px,0);width:{Math.abs(cx - b.x0 * W)}px;opacity:{to[key] ? local(to[key]) : 0}"
 					></i>
 				{/if}
 				<button
@@ -348,7 +370,7 @@
 	</svg>
 
 	{#if tip}
-		<div class="tip" style="left:{Math.min(Math.max(tip.x, 140), W - 140)}px;top:{tip.y}px" role="status">
+		<div class="tip" use:placeTip={tip} style="left:{Math.min(Math.max(tip.x, 172), W - 172)}px;top:{tip.y}px" role="status">
 			<small>{tip.uni}</small>
 			<strong>{tip.title}</strong>
 			{#each tip.lines as l}<span>{l}</span>{/each}
@@ -453,13 +475,52 @@
 		min-width: 0;
 		flex: 1;
 	}
+	.kind {
+		display: inline-block;
+		margin: 0 0 0 10px;
+		padding: 2px 8px;
+		vertical-align: 4px;
+		border-radius: 999px;
+		box-shadow: inset 0 0 0 1px var(--rule);
+		font: 400 11px/1.3 var(--ui);
+		font-style: normal;
+		color: var(--muted);
+		letter-spacing: 0.01em;
+	}
+	.by {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		flex: none;
+		font: 400 11px/1.2 var(--ui);
+		color: var(--muted);
+		max-width: 180px;
+	}
+	.by span {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.by img {
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
+		object-fit: cover;
+		filter: grayscale(0.4);
+		box-shadow: 0 0 0 1px var(--rule);
+	}
+	@media (max-width: 720px) {
+		.by span {
+			display: none;
+		}
+	}
 	.forces {
 		margin: 0;
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: 4px 14px;
-		font: 400 12px/1.3 var(--ui);
+		font: 400 11px/1.3 var(--ui);
 		color: var(--ink-2);
 		max-width: 46%;
 		text-align: right;
@@ -493,7 +554,7 @@
 	}
 	.titles h2 {
 		margin: 0;
-		font: 400 21px/1.1 var(--display);
+		font: 400 19px/1.1 var(--display);
 		letter-spacing: -0.005em;
 	}
 	.open {
@@ -512,8 +573,8 @@
 		border-radius: 2px;
 	}
 	.titles p {
-		margin: 2px 0 0;
-		font: 400 12.5px/1.3 var(--ui);
+		margin: 3px 0 0;
+		font: 400 12px/1.3 var(--ui);
 		color: var(--muted);
 		white-space: nowrap;
 		overflow: hidden;
@@ -554,75 +615,69 @@
 	}
 	/* Each era has its own hue (--eh); lightness and chroma come from the theme. */
 	.age {
-		--age-bg: oklch(0.37 0.065 var(--eh));
-		--age-ink: oklch(0.94 0.035 var(--eh));
+		--age-bg: oklch(0.31 0.045 var(--eh));
+		--age-ink: oklch(0.9 0.03 var(--eh));
 		background-color: var(--age-bg);
-		background-image: var(--tex);
-		border-radius: 3px;
-		box-shadow: inset -2px 0 0 var(--bg);
-		font: 500 11.5px/24px var(--ui);
+		border-radius: 2px;
+		box-shadow: inset -1px 0 0 var(--bg);
+		font: 400 10.5px/18px var(--ui);
+		letter-spacing: 0.01em;
 		color: var(--age-ink);
-		padding: 0 8px;
+		padding: 0 7px;
 		box-sizing: border-box;
 	}
+	/* The eras a story is known for: the same strip, in its full colour. */
 	.age.key {
-		--age-bg: oklch(0.5 0.12 var(--eh));
+		--age-bg: oklch(0.47 0.1 var(--eh));
 		--age-ink: oklch(0.98 0.02 var(--eh));
-		font-weight: 700;
-		box-shadow:
-			inset 0 3px 0 oklch(0.8 0.14 var(--eh)),
-			inset -2px 0 0 var(--bg);
+		font-weight: 600;
 	}
-	/* Backstory only: hatched and dashed, so it reads without colour too. */
+	/* Backstory only: an outline with fine hatching, so it reads without colour too. */
 	.age.lore {
-		--age-ink: oklch(0.82 0.05 var(--eh));
+		--age-ink: oklch(0.78 0.04 var(--eh));
 		background-color: transparent;
-		background-image: repeating-linear-gradient(135deg, oklch(0.37 0.065 var(--eh) / 0.8) 0 3px, transparent 3px 7px);
-		box-shadow: inset 0 0 0 1px oklch(0.6 0.08 var(--eh) / 0.8);
+		background-image: repeating-linear-gradient(135deg, oklch(0.4 0.05 var(--eh) / 0.55) 0 1px, transparent 1px 5px);
+		box-shadow: inset 0 0 0 0.75px oklch(0.6 0.06 var(--eh) / 0.8);
 		font-style: italic;
 	}
 	:global(.arc[data-theme='light']) .age {
-		--age-bg: oklch(0.9 0.05 var(--eh));
-		--age-ink: oklch(0.3 0.08 var(--eh));
+		--age-bg: oklch(0.93 0.035 var(--eh));
+		--age-ink: oklch(0.32 0.07 var(--eh));
 	}
 	:global(.arc[data-theme='light']) .age.key {
-		--age-bg: oklch(0.78 0.12 var(--eh));
-		--age-ink: oklch(0.22 0.08 var(--eh));
-		box-shadow:
-			inset 0 3px 0 oklch(0.5 0.16 var(--eh)),
-			inset -2px 0 0 var(--bg);
+		--age-bg: oklch(0.8 0.1 var(--eh));
+		--age-ink: oklch(0.2 0.07 var(--eh));
 	}
 	:global(.arc[data-theme='light']) .age.lore {
-		--age-ink: oklch(0.38 0.07 var(--eh));
-		background-image: repeating-linear-gradient(135deg, oklch(0.86 0.06 var(--eh)) 0 3px, transparent 3px 7px);
-		box-shadow: inset 0 0 0 1px oklch(0.6 0.09 var(--eh));
+		--age-ink: oklch(0.4 0.06 var(--eh));
+		background-image: repeating-linear-gradient(135deg, oklch(0.78 0.06 var(--eh)) 0 1px, transparent 1px 5px);
+		box-shadow: inset 0 0 0 0.75px oklch(0.65 0.08 var(--eh));
 	}
 	.saga {
-		border-radius: 2px;
-		border-top: 2px solid var(--hue);
-		font: 500 10px/1 var(--ui);
+		border-top: 1px solid var(--hue);
+		font: 400 9.5px/1 var(--ui);
+		letter-spacing: 0.02em;
 		color: var(--muted);
-		padding: 2px 4px 0;
+		padding: 2px 2px 0;
 		box-sizing: border-box;
-		opacity: 0.9;
 	}
+	/* Works are fine lines in their era's colour; the title is in the pop-up. */
 	.work {
-		--work-bg: oklch(0.8 0.09 var(--eh));
-		--work-ink: oklch(0.22 0.04 var(--eh));
-		--work-soft: oklch(0.42 0.06 var(--eh));
-		border-radius: 4px;
+		--work-bg: oklch(0.74 0.09 var(--eh));
+		border-radius: 2px;
 		background: var(--work-bg);
-		color: var(--work-ink);
-		font: 500 11px/16px var(--ui);
-		padding: 0 6px;
 		box-sizing: border-box;
 		cursor: pointer;
-		box-shadow: 0 0 0 1px var(--bg);
+		overflow: visible;
+	}
+	/* A taller invisible target than the line itself. */
+	.work::before {
+		content: '';
+		position: absolute;
+		inset: -2px 0;
 	}
 	:global(.arc[data-theme='light']) .work {
-		--work-bg: oklch(0.5 0.11 var(--eh));
-		--work-ink: #fff;
-		--work-soft: oklch(0.88 0.05 var(--eh));
+		--work-bg: oklch(0.55 0.11 var(--eh));
 	}
 	.work span,
 	.age span,
@@ -632,31 +687,19 @@
 		text-overflow: ellipsis;
 	}
 	.work.adaptation {
-		background: repeating-linear-gradient(
-			135deg,
-			var(--work-bg) 0 5px,
-			color-mix(in oklab, var(--work-bg) 55%, var(--work-soft)) 5px 8px
-		);
-		text-shadow:
-			0 0 2px var(--work-bg),
-			0 0 4px var(--work-bg),
-			0 0 6px var(--work-bg);
+		opacity: 0.5;
 	}
 	.work.legends {
 		background: transparent;
-		color: var(--work-bg);
-		border: 1px dashed var(--work-bg);
+		box-shadow: inset 0 0 0 0.75px var(--work-bg);
 	}
 	.work.estimate {
-		background: var(--work-soft);
-		color: var(--ink);
-		outline: 1px dotted var(--work-bg);
-		outline-offset: -1px;
+		background: repeating-linear-gradient(90deg, var(--work-bg) 0 3px, transparent 3px 5px);
 	}
 	.work:hover,
 	.work.focus {
-		filter: brightness(1.15);
-		box-shadow: 0 0 0 1px var(--bg), 0 0 0 2px var(--ink);
+		box-shadow: 0 0 0 1.5px var(--ink);
+		opacity: 1;
 		z-index: 2;
 	}
 
@@ -676,8 +719,8 @@
 		z-index: 3;
 	}
 	.beat i {
-		width: 8px;
-		height: 8px;
+		width: 6px;
+		height: 6px;
 		background: var(--beat);
 		transform: rotate(45deg);
 		transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.2s, box-shadow 0.2s;
@@ -686,7 +729,7 @@
 		border-radius: 50%;
 		transform: none;
 		background: transparent;
-		box-shadow: inset 0 0 0 2px var(--beat);
+		box-shadow: inset 0 0 0 1.25px var(--beat);
 	}
 	.beat.dim i {
 		opacity: 0.25;
@@ -759,12 +802,23 @@
 		opacity: 0.18;
 	}
 
+	/* a stretch of years cut out of a dated band */
+	.cut {
+		position: absolute;
+		width: 7px;
+		margin-left: -3.5px;
+		z-index: 3;
+		background: var(--bg);
+		border-inline: 1px dashed color-mix(in oklab, var(--ink-2) 35%, transparent);
+		pointer-events: auto;
+	}
+
 	.tip {
 		position: absolute;
-		transform: translate(-50%, calc(-100% - 10px));
+		translate: -50% calc(-100% - 10px);
 		z-index: 10;
 		width: max-content;
-		max-width: 280px;
+		max-width: min(340px, calc(100vw - 24px));
 		background: var(--panel);
 		color: var(--ink);
 		border: 1px solid var(--rule);
@@ -781,12 +835,15 @@
 	@keyframes pop {
 		from {
 			opacity: 0;
-			transform: translate(-50%, calc(-100% - 4px)) scale(0.97);
+			scale: 0.97;
 		}
 	}
 	.tip small {
 		color: var(--muted);
 		font-size: 11px;
+	}
+	.tip:global(.below) {
+		translate: -50% 34px;
 	}
 	.tip strong {
 		font: 400 16px/1.2 var(--display);
@@ -820,6 +877,42 @@
 		.tip,
 		.ticks {
 			animation: none;
+		}
+	}
+
+	/* The Bible, in gold: gilded eras with a soft light round them, a gilded
+	   title and a glowing emblem. The light breathes slowly unless motion is
+	   reduced. */
+	.band.gold .age {
+		box-shadow:
+			inset -1px 0 0 var(--bg),
+			0 0 12px -2px oklch(0.82 0.14 85 / 0.55);
+	}
+	.band.gold .age.key {
+		background-image: linear-gradient(100deg, oklch(0.62 0.12 75), oklch(0.83 0.13 88) 45%, oklch(0.68 0.12 80));
+		--age-ink: oklch(0.22 0.04 70);
+	}
+	.band.gold .open {
+		background: linear-gradient(100deg, oklch(0.7 0.13 75), oklch(0.9 0.12 92), oklch(0.72 0.13 80));
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+	}
+	.band.gold .emblem {
+		filter: drop-shadow(0 0 6px oklch(0.85 0.14 88 / 0.8));
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.band.gold .age.key,
+		.band.gold .emblem {
+			animation: arc-gold 5s ease-in-out infinite alternate;
+		}
+	}
+	@keyframes arc-gold {
+		from {
+			filter: drop-shadow(0 0 3px oklch(0.85 0.14 88 / 0.35));
+		}
+		to {
+			filter: drop-shadow(0 0 9px oklch(0.88 0.14 88 / 0.85));
 		}
 	}
 </style>

@@ -1,12 +1,21 @@
 <script lang="ts">
+	import { placeTip } from './tip';
 	import { onMount } from 'svelte';
 	import type { ArcPoint, Character } from './types';
 	import { BEAT_BY_ID } from './beats';
-	import { STATUS, KIND_NAME } from './index';
-	import { fmtT, workSpan, fmtRelease, packLanes } from './layout';
+	import { STATUS, KIND_NAME, categoryOf, GOLD_ID } from './index';
+	import { fmtT, workSpan, fmtRelease, packLanes, tickStep, breakLabel } from './layout';
 	import { easeInOut, type Prepared } from './atlas';
 	import { markSvg, texture } from './marks';
 	import { eraHues, eraOfWork } from './era';
+	import { AUTHORS } from './authors';
+	import Lineage from './Lineage.svelte';
+	import StoryCircle from './StoryCircle.svelte';
+	import WorldPicture from './WorldPicture.svelte';
+	import StoryMap from './StoryMap.svelte';
+	import Map3D from './Map3D.svelte';
+	import { loadWorld, peekWorld, type World } from './worlds';
+	import { PORTRAITS, STILLS } from './portraits';
 
 	let {
 		P,
@@ -23,6 +32,35 @@
 	} = $props();
 
 	const un = $derived(P.un);
+	const author = $derived(AUTHORS[P.un.id]);
+	// The world map's data is its own chunk: fetch it for this universe.
+	let world = $state.raw<World | undefined>(peekWorld(P.un.id));
+	$effect(() => {
+		const id = P.un.id;
+		let live = true;
+		world = peekWorld(id);
+		loadWorld(id).then((w) => {
+			if (live) world = w;
+		});
+		return () => (live = false);
+	});
+	const faces = $derived(PORTRAITS[P.un.id] ?? {});
+	const stills = $derived(STILLS[P.un.id] ?? []);
+	let showSpoilers = $state(false);
+	// A world drawn differently in different ages (Middle-earth) gets a switch;
+	// it starts on the last age, the one most of the story is set in.
+	let ageIx = $state<number | null>(null);
+	/** Terrain models built in Blender (scripts/arc-3d), by universe, with the map box each was built for. */
+	const THREE_D: Record<string, { id: string; box: number[] }> = { chinese: { id: 'journey-west', box: [62, 21, 125, 46] } };
+	let in3d = $state(false);
+	const ageMaps = $derived(world?.ages ?? []);
+	const shownAge = $derived(ageMaps.length ? ageMaps[ageIx ?? ageMaps.length - 1] : null);
+	const shownWorld = $derived(world && shownAge ? { ...world, drawn: shownAge.map, geo: shownAge.geo } : world);
+	const model3d = $derived.by(() => {
+		const m = THREE_D[un.id];
+		const b = shownWorld?.geo?.box;
+		return m && b && m.box.every((v, i) => v === b[i]) ? m.id : null;
+	});
 	const hues = $derived(eraHues(P.un));
 	const toU = (t: number) => P.scale.toU(t);
 
@@ -74,38 +112,45 @@
 	// ---- rows ----
 	const TICK_H = 22;
 	const AGE_Y = 26;
-	const AGE_H = 28;
+	const AGE_H = 20;
 	const sagaLanes = $derived(packLanes(un.sagas, (s) => toU(s.start), (s) => Math.max(toU(s.end), toU(s.start) + 0.01), 0.005));
 	const nS = $derived(Math.max(1, ...[...sagaLanes.values()].map((l) => l + 1)));
 	const SAGA_Y = $derived(AGE_Y + AGE_H + 10);
 	const workLanes = $derived(packLanes(un.works, (w) => toU(w.start), (w) => Math.max(toU(w.end), toU(w.start) + 0.012), 0.003));
 	const nW = $derived(Math.max(1, ...[...workLanes.values()].map((l) => l + 1)));
 	const WORK_Y = $derived(SAGA_Y + nS * 17 + 8);
-	const BEAT_Y = $derived(WORK_Y + nW * 22 + 10);
+	const BEAT_Y = $derived(WORK_Y + nW * 16 + 10);
 	const CHART_Y = $derived(BEAT_Y + 40);
 	const CHART_H = 300;
 	const H = $derived(CHART_Y + CHART_H + 30);
 	const fy = (f: number) => CHART_Y + CHART_H / 2 - f * (CHART_H / 2 - 18);
 
 	// ---- ticks ----
+	// Dated universes: round years at one even step, never inside a break.
+	// Order universes have no years, so no ticks.
 	const ticks = $derived.by(() => {
-		if (!un.fmt) return [];
+		if (un.timeKind !== 'years' || !un.fmt) return [];
+		const visibleYears = (d1 - d0) * P.scale.rate;
+		const step = tickStep(visibleYears, W);
 		const out: { x: number; label: string }[] = [];
-		// Labels are left-aligned at their tick, so each needs room for the
-		// previous label's own width (about 6.3px a character) plus a gap.
-		let nextFree = 0,
-			last = '';
-		for (const t of P.scale.knots) {
+		const t0 = P.scale.fromU(d0);
+		const t1 = P.scale.fromU(d1);
+		let nextFree = -Infinity;
+		for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) {
+			if (P.scale.breaks.some((b) => t > b.t0 && t < b.t1)) continue;
 			const x = Xt(t);
-			if (x < 0 || x > W - 40) continue;
+			if (x < 0 || x > W - 30 || x < nextFree) continue;
 			const label = fmtT(un, t);
-			if (label === last || x < nextFree) continue;
 			out.push({ x, label });
-			nextFree = x + Math.max(96, label.length * 6.3 + 18);
-			last = label;
+			nextFree = x + label.length * 6.3 + 16;
 		}
 		return out;
 	});
+	const breaks = $derived(
+		P.scale.breaks
+			.map((b) => ({ ...b, x0: X(b.u0), x1: X(b.u1), label: breakLabel(b) }))
+			.filter((b) => b.x1 > 0 && b.x0 < W)
+	);
 
 	// ---- characters ----
 	// End labels: where several lines end close together, push their names
@@ -237,18 +282,44 @@
 	const clip = $derived(`arc-clip-${un.id}`);
 </script>
 
-<article class="uv" style="--hue:{un.palette.hue};--deep:{un.palette.deep};--glow:{un.palette.glow};--tex:{tex}">
+<article class="uv" class:gold={un.id === GOLD_ID} style="--hue:{un.palette.hue};--deep:{un.palette.deep};--glow:{un.palette.glow};--tex:{tex}">
 	<header class="uv-head">
 		<button class="back" onclick={onclose}>All universes</button>
 		<div class="uv-title">
 			<span class="emblem" aria-hidden="true">{@html emblem}</span>
 			<div>
 				<h2 tabindex="-1" id="uv-title">{un.name}</h2>
+				<p class="kind">{categoryOf(un.id).name}</p>
 				<p class="kicker">{un.kicker}</p>
 				<p class="nature">{un.nature}</p>
 			</div>
+			{#if author}
+				<figure class="author">
+					{#if author.src}
+						<img src={author.src} alt={author.alt ?? author.name} width="64" height="64" loading="lazy" />
+					{:else}
+						<span class="author-blank" aria-hidden="true">{author.name.slice(0, 1)}</span>
+					{/if}
+					<figcaption>
+						<b>{author.name}</b>
+						<span>{author.role}{#if author.imagined}. An imagined likeness{/if}</span>
+						{#if author.credit}<small>{author.credit}</small>{/if}
+					</figcaption>
+				</figure>
+			{/if}
 		</div>
 	</header>
+
+	{#if un.cover}
+		<figure class="cover">
+			<img src={un.cover.src} alt={un.cover.alt ?? un.cover.title} />
+			<figcaption>
+				<strong>{un.cover.title}</strong>
+				{#if un.cover.kind === 'influence'}<em>An influence on the story, not art from it.</em>{:else if un.cover.kind === 'place'}<em>A real place, not art from the story.</em>{/if}
+				<span>{un.cover.credit}. {un.cover.licence ?? 'Public domain'}.</span>
+			</figcaption>
+		</figure>
+	{/if}
 
 	<div class="controls" role="toolbar" aria-label="Zoom">
 		<button onclick={() => zoomBy(0.5)}>Zoom in</button>
@@ -298,6 +369,9 @@
 					<line x1={tk.x} x2={tk.x} y1={TICK_H - 4} y2={H - 30} class="tickline" />
 					<text x={tk.x + 4} y={14} class="tick">{tk.label}</text>
 				{/each}
+				{#if un.timeKind === 'order'}
+					<text x={4} y={14} class="tick order-note">Story order, evenly spaced: no years</text>
+				{/if}
 
 				{#each un.ages as a}
 					{@const x0 = Xt(a.start)}
@@ -316,12 +390,12 @@
 						onpointerenter={() => (tip = { x: (x0 + x1) / 2, y: AGE_Y, title: a.name, lines: [a.span, ...(a.depicted === false ? ['Backstory only: no book, film or series shows it.'] : a.depicted ? ['Shown on the page or screen.'] : []), ...(a.note ? [a.note] : [])], status: a.status })}
 						onpointerleave={() => (tip = null)}
 					>
-						<rect x={x0} y={AGE_Y} width={Math.max(1, x1 - x0 - 2)} height={AGE_H} rx="4" class="age-bg" />
+						<rect x={x0} y={AGE_Y} width={Math.max(1, x1 - x0 - 2)} height={AGE_H} rx="2" class="age-bg" />
 						{#if a.depicted === false}
-							<rect x={x0} y={AGE_Y} width={Math.max(1, x1 - x0 - 2)} height={AGE_H} rx="4" class="age-hatch" />
+							<rect x={x0} y={AGE_Y} width={Math.max(1, x1 - x0 - 2)} height={AGE_H} rx="2" class="age-hatch" />
 						{/if}
 						{#if x1 - x0 > 60}
-							<text x={Math.max(x0, 0) + 8} y={AGE_Y + 18} class="age-label">{fit(a.name, Math.min(x1, W) - Math.max(x0, 0) - 14)}</text>
+							<text x={Math.max(x0, 0) + 7} y={AGE_Y + 13.5} class="age-label">{fit(a.name, Math.min(x1, W) - Math.max(x0, 0) - 14)}</text>
 						{/if}
 					</g>
 				{/each}
@@ -348,9 +422,10 @@
 				{#each un.works as w}
 					{@const x0 = Xt(w.start)}
 					{@const x1 = Math.max(Xt(w.end), x0 + 6)}
-					{@const y = WORK_Y + (workLanes.get(w) ?? 0) * 22}
+					{@const y = WORK_Y + (workLanes.get(w) ?? 0) * 16}
 					<g
 						class="work {w.status}"
+						style="--eh:{hues[eraOfWork(un, w).id]}"
 						data-hit
 						role="presentation"
 						onclick={() => zoomTo(toU(w.start) - 0.01, toU(w.end) + 0.01)}
@@ -364,9 +439,10 @@
 							})}
 						onpointerleave={() => (tip = null)}
 					>
-						<rect x={x0} y={y} width={x1 - x0} height="17" rx="4" fill={w.status === 'adaptation' ? `url(#hatch-${un.id})` : undefined} />
+						<rect x={x0} y={y - 2} width={x1 - x0} height="16" class="hit" />
+						<rect x={x0} y={y + 9} width={x1 - x0} height="3.5" rx="1.75" class="bar" />
 						{#if x1 - x0 > 50}
-							<text x={Math.max(x0, 0) + 6} y={y + 12.5}>{fit(w.title, Math.min(x1, W) - Math.max(x0, 0) - 10)}</text>
+							<text x={Math.max(x0, 0) + 1} y={y + 6.5}>{fit(w.title, Math.min(x1, W) - Math.max(x0, 0) - 4)}</text>
 						{/if}
 					</g>
 				{/each}
@@ -392,9 +468,9 @@
 					>
 						<rect x="-10" y="-10" width="20" height="20" fill="transparent" />
 						{#if B.scope === 'world'}
-							<rect x="-4.5" y="-4.5" width="9" height="9" transform="rotate(45)" class="mk" />
+							<rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)" class="mk" />
 						{:else}
-							<circle r="4.5" class="mk" />
+							<circle r="3.5" class="mk" />
 						{/if}
 						{#if beat === t.beat}
 							<text y="-12" text-anchor="middle" class="beat-label">{B.name}</text>
@@ -432,7 +508,7 @@
 								onkeydown={(e) => e.key === 'Enter' && (follow = follow === c.id ? null : c.id)}
 							>
 								<circle r="12" fill="transparent" />
-								<circle r={p.turn ? 5.5 : 3.5} class="dot" />
+								<circle r={p.turn ? 4.5 : 3} class="dot" />
 							</g>
 						{/each}
 						{#if c.points.length}
@@ -444,11 +520,25 @@
 						{/if}
 					</g>
 				{/each}
+				<!-- skipped stretches: the band is cut here, and says by how much -->
+				{#each breaks as b}
+					{@const w = Math.max(6, b.x1 - b.x0)}
+					{@const mx = (b.x0 + b.x1) / 2}
+					<g class="brk" aria-hidden="true">
+						<rect x={mx - w / 2} y={TICK_H - 4} width={w} height={H - TICK_H - 26} class="brk-gap" />
+						{#each [mx - w / 2 + 1.5, mx + w / 2 - 1.5] as zx}
+							<path d="M{zx} {TICK_H - 4} {Array.from({ length: Math.ceil((H - TICK_H) / 10) }, (_, i) => `L${zx + (i % 2 ? -2 : 2)} ${TICK_H + i * 10}`).join(' ')}" class="brk-line" />
+						{/each}
+					</g>
+					{#if w > 24}
+						<text x={mx} y={14} class="tick brk-label" text-anchor="middle">{b.label}</text>
+					{/if}
+				{/each}
 			</g>
 		</svg>
 
 		{#if tip}
-			<div class="tip" style="left:{Math.min(Math.max(tip.x, 140), W - 140)}px;top:{tip.y}px" role="status">
+			<div class="tip" use:placeTip={tip} style="left:{Math.min(Math.max(tip.x, 172), W - 172)}px;top:{tip.y}px" role="status">
 				<strong>{tip.title}</strong>
 				{#each tip.lines as l}<span>{l}</span>{/each}
 				{#if tip.status}<em class="badge {tip.status}">{STATUS[tip.status as keyof typeof STATUS].name}</em>{/if}
@@ -491,13 +581,24 @@
 		<div class="legend" role="group" aria-label="Follow a character">
 			{#each un.characters as c, ci}
 				<button class="who" class:on={follow === c.id} aria-pressed={follow === c.id} style="--c:var(--s{ci + 1})" onclick={() => (follow = follow === c.id ? null : c.id)}>
-					<i></i>{c.name}
+					{#if faces[c.id] && (!faces[c.id].spoiler || showSpoilers)}<img class="face" src={faces[c.id].src} alt="" width="22" height="22" loading="lazy" />{:else}<i></i>{/if}{c.name}
 				</button>
 			{/each}
 		</div>
 
 		{#if followed}
 			<div class="story">
+				{#if faces[followed.id]}
+					{@const f = faces[followed.id]}
+					<figure class="portrait">
+						{#if f.spoiler && !showSpoilers}
+							<button class="spoil" onclick={() => (showSpoilers = true)}>Show picture (spoiler)</button>
+						{:else}
+							<img src={f.src} alt={f.alt} loading="lazy" />
+						{/if}
+						<figcaption>{f.credit}. {f.licence}.</figcaption>
+					</figure>
+				{/if}
 				<p class="blurb">{followed.blurb}</p>
 				<ol>
 					{#each [...followed.points].sort((a, b) => a.t - b.t) as p}
@@ -516,19 +617,88 @@
 		{/if}
 	</section>
 
+	{#if world}
+		<section class="known" aria-labelledby="known-h">
+			<h3 id="known-h">The known world</h3>
+			{#if ageMaps.length}
+				<div class="age-maps" role="radiogroup" aria-label="Which map to show">
+					{#each ageMaps as a, i}
+						<button role="radio" aria-checked={shownAge === a} class:on={shownAge === a} onclick={() => (ageIx = i)}>{a.name}</button>
+					{/each}
+				</div>
+				{#if shownAge?.caption}<p class="known-cap">{shownAge.caption}</p>{/if}
+			{/if}
+			{#if model3d}
+				<div class="age-maps" role="radiogroup" aria-label="Flat map or 3D terrain">
+					<button role="radio" aria-checked={!in3d} class:on={!in3d} onclick={() => (in3d = false)}>Flat map</button>
+					<button role="radio" aria-checked={in3d} class:on={in3d} onclick={() => (in3d = true)}>3D terrain</button>
+				</div>
+			{/if}
+			{#if shownWorld && model3d && in3d}
+				<Map3D world={shownWorld} id={model3d} hue={un.palette.hue} onjump={(t) => zoomTo(toU(t) - 0.03, toU(t) + 0.03)} />
+			{:else if shownWorld && (shownWorld.geo || shownWorld.drawn)}
+				{#key shownAge}
+					<StoryMap world={shownWorld} hue={un.palette.hue} onjump={(t) => zoomTo(toU(t) - 0.03, toU(t) + 0.03)} />
+				{/key}
+			{/if}
+			{#if world.image || world.diagram}
+				<div class="known-pic" class:aside={!!(world.geo || world.drawn)}>
+					<WorldPicture {world} hue={un.palette.hue} />
+				</div>
+			{:else}
+				<p class="known-cap"><strong>{world.title}.</strong> {world.caption} {world.drawn ? 'A map drawn for this page from what the stories say, not an official map.' : ''}</p>
+			{/if}
+		</section>
+	{/if}
+
+	<section class="shapes" aria-label="The story as a circle, and its family tree">
+		{#if un.characters.length}
+			<div class="shape-circle">
+				<h3>The story as a circle</h3>
+				<StoryCircle {un} toU={P.scale.toU} {follow} {beat} {onbeat} />
+			</div>
+		{/if}
+		{#if un.lineage?.people.length}
+			<div class="shape-tree">
+				<Lineage title={un.lineage.title} people={un.lineage.people} characters={un.characters} {follow} onfollow={(id) => (follow = id)} />
+			</div>
+		{/if}
+	</section>
+
 	{#if un.pictures?.length}
 		<section class="pictures" aria-label="Paintings">
-			<h3>In the Sistine Chapel</h3>
+			<h3>{un.picturesTitle ?? 'Pictures'}</h3>
 			<div class="strip">
 				{#each un.pictures as pic}
 					<figure>
 						<button onclick={() => zoomTo(toU(pic.t) - 0.04, toU(pic.t) + 0.04)} aria-label="Zoom to {pic.title}">
-							<img src={pic.src} alt={pic.title} loading="lazy" />
+							<img src={pic.src} alt={pic.alt ?? pic.title} loading="lazy" />
 						</button>
-						<figcaption><strong>{pic.title}</strong><span>{pic.credit}. Public domain.</span></figcaption>
+						<figcaption><strong>{pic.title}</strong>{#if pic.kind === 'influence'}<em>An influence, not art from the story</em>{:else if pic.kind === 'place'}<em>A real place</em>{/if}<span>{pic.credit}. {pic.licence ?? 'Public domain'}.</span></figcaption>
 					</figure>
 				{/each}
 			</div>
+		</section>
+	{/if}
+
+	{#if stills.length}
+		<section class="pictures stills" aria-labelledby="stills-h">
+			<h3 id="stills-h">Stills</h3>
+			<div class="strip">
+				{#each stills as st}
+					<figure>
+						{#if st.spoiler && !showSpoilers}
+							<button class="spoil-tile" onclick={() => (showSpoilers = true)}>Spoiler: show</button>
+						{:else}
+							<button onclick={() => zoomTo(toU(st.t) - 0.04, toU(st.t) + 0.04)} aria-label="Zoom to {st.title}">
+								<img src={st.src} alt={st.alt} loading="lazy" />
+							</button>
+						{/if}
+						<figcaption><strong>{st.title}</strong><span>{st.credit}. {st.licence}.</span></figcaption>
+					</figure>
+				{/each}
+			</div>
+			<p class="fine">Small images from the works themselves, credited to their makers and shown for comment.</p>
 		</section>
 	{/if}
 
@@ -611,6 +781,151 @@
 	.back:hover {
 		color: var(--ink);
 		border-color: var(--ink-2);
+	}
+	.known {
+		margin: 56px 0 0;
+	}
+	.age-maps {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-bottom: 10px;
+	}
+	.age-maps button {
+		all: unset;
+		cursor: pointer;
+		font: 400 13px/1 var(--ui);
+		color: var(--ink-2);
+		padding: 7px 12px;
+		border-radius: 99px;
+		box-shadow: inset 0 0 0 1px var(--rule);
+	}
+	.age-maps button.on {
+		color: var(--ink);
+		box-shadow: inset 0 0 0 1.5px var(--hue);
+	}
+	.age-maps button:focus-visible {
+		outline: 2px solid var(--focus);
+	}
+	.known-pic.aside {
+		margin-top: 28px;
+		max-width: 520px;
+	}
+	.known-cap {
+		margin: 10px 0 0;
+		max-width: 64ch;
+		font: 400 13px/1.5 var(--ui);
+		color: var(--ink-2);
+	}
+	.known-cap strong {
+		font-weight: 500;
+		color: var(--ink);
+	}
+	.known h3 {
+		margin: 0 0 18px;
+		font: 400 19px/1.2 var(--display);
+	}
+	.shapes {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 48px 64px;
+		align-items: flex-start;
+		margin: 56px 0 0;
+	}
+	.shapes h3 {
+		margin: 0 0 18px;
+		font: 400 19px/1.2 var(--display);
+	}
+	.shape-circle {
+		flex: 0 1 360px;
+	}
+	.shape-tree {
+		flex: 1 1 420px;
+		min-width: 0;
+	}
+	.shape-tree :global(.lineage) {
+		margin: 0;
+	}
+	.kind {
+		display: inline-block;
+		margin: 8px 0 0;
+		padding: 2px 8px;
+		vertical-align: 4px;
+		border-radius: 999px;
+		box-shadow: inset 0 0 0 1px var(--rule);
+		font: 400 11px/1.3 var(--ui);
+		font-style: normal;
+		color: var(--muted);
+		letter-spacing: 0.01em;
+	}
+	.cover {
+		margin: 28px 0 32px;
+	}
+	.cover img {
+		display: block;
+		width: 100%;
+		height: clamp(180px, 30vw, 340px);
+		object-fit: cover;
+		border-radius: 4px;
+	}
+	.cover figcaption {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 12px;
+		margin-top: 8px;
+		font: 400 11.5px/1.4 var(--ui);
+		color: var(--muted);
+	}
+	.cover strong {
+		font-weight: 500;
+		color: var(--ink-2);
+	}
+	.author {
+		margin: 4px 0 0 auto;
+		flex: 0 1 300px;
+		display: flex;
+		gap: 12px;
+		align-items: flex-start;
+	}
+	.author img,
+	.author-blank {
+		flex: none;
+		width: 56px;
+		height: 56px;
+		border-radius: 50%;
+		object-fit: cover;
+		filter: grayscale(0.35);
+		box-shadow: 0 0 0 1px var(--rule);
+	}
+	.author-blank {
+		display: grid;
+		place-items: center;
+		font: 400 22px/1 var(--display);
+		color: var(--muted);
+		background: color-mix(in oklab, var(--hue) 10%, transparent);
+	}
+	.author figcaption {
+		display: grid;
+		gap: 2px;
+		font: 400 12px/1.4 var(--ui);
+		color: var(--ink-2);
+	}
+	.author b {
+		font: 400 15px/1.2 var(--display);
+		color: var(--ink);
+	}
+	.author small {
+		font-size: 10.5px;
+		color: var(--muted);
+	}
+	@media (max-width: 720px) {
+		.author {
+			margin: 14px 0 0;
+			flex-basis: 100%;
+		}
+		.uv-title {
+			flex-wrap: wrap;
+		}
 	}
 	.uv-title {
 		display: flex;
@@ -717,7 +1032,7 @@
 		--age-ink: oklch(0.99 0.015 var(--eh));
 	}
 	.age.key .age-label {
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.age.lore {
 		--age-bg: oklch(0.27 0.035 var(--eh));
@@ -747,11 +1062,11 @@
 		--age-ink: oklch(0.38 0.07 var(--eh));
 	}
 	.era-col {
-		fill: oklch(0.6 0.1 var(--eh) / 0.07);
+		fill: oklch(0.6 0.1 var(--eh) / 0.05);
 		pointer-events: none;
 	}
 	.era-col.key {
-		fill: oklch(0.65 0.12 var(--eh) / 0.13);
+		fill: oklch(0.65 0.12 var(--eh) / 0.1);
 	}
 	.era-col.lore {
 		fill: oklch(0.6 0.05 var(--eh) / 0.035);
@@ -774,7 +1089,8 @@
 		stroke-width: 2;
 	}
 	.age-label {
-		font: 500 12px var(--ui);
+		font: 400 11px var(--ui);
+		letter-spacing: 0.01em;
 		fill: var(--age-ink);
 		pointer-events: none;
 	}
@@ -784,51 +1100,54 @@
 	}
 	.saga:focus-visible line,
 	.saga:hover line {
-		stroke-width: 4;
+		stroke-width: 2.5;
 	}
 	.work {
 		cursor: zoom-in;
 	}
 	.saga line {
 		stroke: var(--hue);
-		stroke-width: 2;
+		stroke-width: 1;
 	}
 	.saga text {
 		font: 500 10.5px var(--ui);
 		fill: var(--muted);
 	}
-	.work rect {
-		fill: var(--work-bg);
+	.work .hit {
+		fill: transparent;
+	}
+	.work .bar {
+		fill: oklch(0.74 0.09 var(--eh));
+	}
+	:global(.arc[data-theme='light']) .work .bar {
+		fill: oklch(0.55 0.11 var(--eh));
+	}
+	.work.adaptation .bar {
+		opacity: 0.5;
+	}
+	.work.legends .bar {
+		fill: transparent;
+		stroke: oklch(0.7 0.09 var(--eh));
+		stroke-width: 0.75;
+	}
+	.work.estimate .bar {
 		stroke: var(--bg);
 		stroke-width: 1;
-	}
-	.work.legends rect {
-		fill: transparent;
-		stroke: var(--hue);
 		stroke-dasharray: 3 2;
 	}
-	.work.estimate rect {
-		fill: var(--work-soft);
-		stroke: var(--hue);
-		stroke-dasharray: 1 2;
-	}
 	.work text {
-		font: 500 11px var(--ui);
-		fill: var(--work-ink);
+		font: 400 10.5px var(--ui);
+		fill: var(--ink-2);
 		pointer-events: none;
 	}
-	.work.legends text,
-	.work.estimate text {
-		fill: var(--ink);
-	}
-	.work:hover rect {
+	.work:hover .bar {
+		opacity: 1;
 		stroke: var(--ink);
+		stroke-width: 1;
+		stroke-dasharray: none;
 	}
-	:global(.hatch-bg) {
-		fill: var(--work-bg);
-	}
-	:global(.hatch-line) {
-		fill: var(--work-soft);
+	.work:hover text {
+		fill: var(--ink);
 	}
 	.beatrule {
 		stroke: var(--rule);
@@ -883,11 +1202,11 @@
 	.char .line {
 		fill: none;
 		stroke: var(--c);
-		stroke-width: 2;
+		stroke-width: 1.5;
 		stroke-linecap: round;
 	}
 	.char.on .line {
-		stroke-width: 3;
+		stroke-width: 2.5;
 	}
 	.line.draw {
 		stroke-dasharray: 8000;
@@ -908,7 +1227,7 @@
 	.pt .dot {
 		fill: var(--c);
 		stroke: var(--bg);
-		stroke-width: 2;
+		stroke-width: 1.5;
 		transition: r 0.2s;
 	}
 	.pt.turn .dot {
@@ -929,12 +1248,29 @@
 		stroke-width: 4px;
 	}
 
+	.brk-gap {
+		fill: var(--bg);
+	}
+	.brk-line {
+		fill: none;
+		stroke: var(--ink-2);
+		stroke-width: 0.75;
+		opacity: 0.55;
+	}
+	.brk-label {
+		fill: var(--ink-2);
+		font-style: italic;
+	}
+	.order-note {
+		font-style: italic;
+	}
+
 	.tip {
 		position: absolute;
-		transform: translate(-50%, calc(-100% - 10px));
+		translate: -50% calc(-100% - 10px);
 		z-index: 10;
 		width: max-content;
-		max-width: 280px;
+		max-width: min(340px, calc(100vw - 24px));
 		background: var(--panel);
 		color: var(--ink);
 		border: 1px solid var(--rule);
@@ -946,6 +1282,9 @@
 		gap: 3px;
 		font: 400 12.5px/1.4 var(--ui);
 		pointer-events: none;
+	}
+	.tip:global(.below) {
+		translate: -50% 34px;
 	}
 	.tip strong {
 		font: 400 16px/1.2 var(--display);
@@ -1266,6 +1605,69 @@
 		.line.draw {
 			animation: none;
 			stroke-dasharray: none;
+		}
+	}
+	/* The Bible's own page: a gilded title and emblem, like an illuminated page. */
+	.uv.gold #uv-title {
+		background: linear-gradient(100deg, oklch(0.66 0.13 75), oklch(0.9 0.12 92) 50%, oklch(0.7 0.13 80));
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+	}
+	.uv.gold .uv-title .emblem {
+		filter: drop-shadow(0 0 8px oklch(0.85 0.14 88 / 0.8));
+	}
+	.uv.gold .uv-head {
+		border-top: 1px solid oklch(0.8 0.13 85 / 0.7);
+		box-shadow: 0 -12px 30px -18px oklch(0.85 0.14 88 / 0.8);
+		padding-top: 14px;
+	}
+	.face {
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
+		object-fit: cover;
+		/* Portraits are 4:5 with the head in the upper third. */
+		object-position: 50% 22%;
+		flex: none;
+		box-shadow: 0 0 0 1.5px var(--c);
+	}
+	.portrait {
+		float: right;
+		width: 160px;
+		margin: 0 0 12px 20px;
+	}
+	.portrait img {
+		width: 160px;
+		height: 200px;
+		object-fit: cover;
+		border-radius: 4px;
+		display: block;
+	}
+	.portrait figcaption {
+		margin-top: 6px;
+		font: 400 11px/1.4 var(--ui);
+		color: var(--muted);
+	}
+	.spoil,
+	.spoil-tile {
+		width: 160px;
+		height: 200px;
+		border: 1px dashed var(--rule);
+		border-radius: 4px;
+		background: none;
+		color: var(--muted);
+		font: 400 12px var(--ui);
+		cursor: pointer;
+	}
+	.spoil-tile {
+		width: 100%;
+		height: 140px;
+	}
+	@media (max-width: 560px) {
+		.portrait {
+			float: none;
+			margin: 0 0 12px;
 		}
 	}
 </style>

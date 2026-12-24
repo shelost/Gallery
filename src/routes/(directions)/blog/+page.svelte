@@ -41,7 +41,7 @@
 				title: work.title,
 				blurb: work.blurb,
 				date: parse(work.date),
-				ai: false,
+				ai: Boolean(work.ai),
 				topic: work.topic
 			}))
 		].sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));

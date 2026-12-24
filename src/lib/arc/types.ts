@@ -113,6 +113,16 @@ export interface Picture {
 	src: string;
 	title: string;
 	credit: string;
+	/** Its licence, shown with the credit. Defaults to public domain. */
+	licence?: string;
+	/**
+	 * What the picture is to the story: art of the story or its culture ('art'),
+	 * a real place it was filmed or modelled on ('place'), or work it drew on or
+	 * that looks like it ('influence'). Captions say so. Defaults to 'art'.
+	 */
+	kind?: 'art' | 'place' | 'influence';
+	/** Plain words of description for screen readers, when the title is not enough. */
+	alt?: string;
 	/** The `t` this picture illustrates. */
 	t: number;
 }
@@ -122,6 +132,35 @@ export interface Concept {
 	name: string;
 	gloss: string;
 	src?: string;
+}
+
+/** The person behind a story, with a portrait where a free one exists. */
+export interface Author {
+	name: string;
+	/** One short line: "Author of the novels", "Traditional author", "Compiler". */
+	role: string;
+	/** Portrait under static/, or unset when there is no free likeness. */
+	src?: string;
+	alt?: string;
+	credit?: string;
+	/** The picture is a later imagining, not a likeness made from life. */
+	imagined?: boolean;
+	/** No author is known; `src` then shows the oldest text instead. */
+	unknown?: boolean;
+}
+
+/** One person in a family tree. */
+export interface Kin {
+	id: string;
+	name: string;
+	/** Ids of the parents this page follows. */
+	parents?: string[];
+	/** Another telling's parents, shown as a variant. */
+	alt?: { parents: string[]; who: string };
+	/** Ids of partners, drawn as a link between them. */
+	partners?: string[];
+	/** A character id in this universe, when the person also has a fortune line. */
+	character?: string;
 }
 
 /** What moves the world in this story. */
@@ -149,7 +188,7 @@ export interface Universe {
 	/** How to print a `t` (years universes only). */
 	fmt?: (t: number) => string;
 	palette: { hue: string; deep: string; glow: string };
-	mark: 'orbits' | 'hex' | 'rings' | 'frost' | 'spiral' | 'rays' | 'whirl' | 'meander' | 'wheel' | 'roots' | 'swell' | 'stars' | 'trine';
+	mark: 'orbits' | 'hex' | 'rings' | 'frost' | 'spiral' | 'rays' | 'whirl' | 'meander' | 'wheel' | 'roots' | 'swell' | 'stars' | 'trine' | 'cloud' | 'gate' | 'interlace' | 'candles' | 'quarters' | 'blade' | 'horizon' | 'steps' | 'knots' | 'cowrie' | 'bow' | 'stele' | 'drum' | 'plume' | 'leafmark';
 	ages: Age[];
 	sagas: Saga[];
 	works: Work[];
@@ -159,6 +198,14 @@ export interface Universe {
 	misfit: string;
 	forces: Forces;
 	pictures?: Picture[];
+	/** A heading for the pictures: the series or place they come from. */
+	picturesTitle?: string;
+	/** One large picture that gives the story's look and mood at a glance. */
+	cover?: Picture;
+	/** A family tree of the people the story turns on: gods, a house, a bloodline. */
+	lineage?: { title: string; people: Kin[] };
+	/** The story ends where it began, or turns in a cycle (Ragnarök, the Avatar, the kalpas). */
+	cyclic?: boolean;
 	sources: Record<string, Source>;
 }
 

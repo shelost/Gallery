@@ -1,18 +1,31 @@
 <script lang="ts">
-	const NUMBER: Record<number, string> = { 9: 'Nine', 10: 'Ten', 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen' };
+	const NUMBER: Record<number, string> = { 9: 'Nine', 10: 'Ten', 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen', 15: 'Fifteen', 16: 'Sixteen', 17: 'Seventeen', 18: 'Eighteen', 19: 'Nineteen', 20: 'Twenty', 21: 'Twenty-one', 22: 'Twenty-two', 23: 'Twenty-three', 24: 'Twenty-four', 25: 'Twenty-five', 26: 'Twenty-six', 27: 'Twenty-seven', 28: 'Twenty-eight', 29: 'Twenty-nine', 30: 'Thirty' };
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { UNIVERSES, STATUS } from '$lib/arc/index';
+	import { UNIVERSES, STATUS, CATEGORIES, CATEGORY, GOLD_ID, type Category } from '$lib/arc/index';
 	import { BEATS, BEAT_BY_ID } from '$lib/arc/beats';
 	import { prepare, type Mode } from '$lib/arc/atlas';
 	import { fmtT } from '$lib/arc/layout';
 	import Atlas from '$lib/arc/Atlas.svelte';
+	import Bubbles from '$lib/arc/Bubbles.svelte';
+	import OriginMap from '$lib/arc/OriginMap.svelte';
+	import WorldsGrid from '$lib/arc/WorldsGrid.svelte';
 	import UniverseView from '$lib/arc/UniverseView.svelte';
 
-	const list = UNIVERSES.map(prepare);
+	const all = UNIVERSES.map(prepare);
+	let kind = $state<Category | null>(null);
+	const list = $derived(kind ? all.filter((p) => CATEGORY[p.un.id] === kind) : all);
 
 	let mode = $state<Mode>('world');
+	type View = 'timeline' | 'bubbles' | 'map' | 'worlds';
+	const VIEWS: { id: View; name: string }[] = [
+		{ id: 'timeline', name: 'Timeline' },
+		{ id: 'bubbles', name: 'Bubbles' },
+		{ id: 'map', name: 'Map' },
+		{ id: 'worlds', name: 'Worlds' }
+	];
+	let view = $state<View>('timeline');
 	let beat = $state<string | null>(null);
 	let theme = $state<'dark' | 'light'>('dark');
 	let reduced = $state(false);
@@ -21,7 +34,9 @@
 	// exists in the browser: read it after mount, so hydration matches the HTML.
 	let mounted = $state(false);
 	const openId = $derived(mounted ? page.url.searchParams.get('u') : null);
-	const open = $derived(list.find((p) => p.un.id === openId) ?? null);
+	// The Metamorphoses now lives inside Greek mythology.
+	const ALIAS: Record<string, string> = { ovid: 'greek' };
+	const open = $derived(all.find((p) => p.un.id === (openId && (ALIAS[openId] ?? openId))) ?? null);
 
 	onMount(() => {
 		const saved = localStorage.getItem('arc-theme');
@@ -33,6 +48,8 @@
 		if (b && BEAT_BY_ID[b]) beat = b;
 		const m = page.url.searchParams.get('order');
 		if (m === 'release' || m === 'align') mode = m;
+		const v = page.url.searchParams.get('view');
+		if (v === 'bubbles' || v === 'map' || v === 'worlds') view = v;
 		mounted = true;
 	});
 
@@ -48,13 +65,20 @@
 		else p.delete('beat');
 		if (mode !== 'world') p.set('order', mode);
 		else p.delete('order');
+		if (view !== 'timeline') p.set('view', view);
+		else p.delete('view');
 		const q = p.toString();
 		return q ? `?${q}` : page.url.pathname;
 	}
 
-	async function openUniverse(id: string) {
+	async function openUniverse(id: string, at?: string) {
 		await goto(url({ u: id }), { noScroll: false, keepFocus: true });
 		await tick();
+		const el = at ? document.getElementById(at) : null;
+		if (el) {
+			el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+			return;
+		}
 		window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
 		document.getElementById('uv-title')?.focus({ preventScroll: true });
 	}
@@ -62,10 +86,14 @@
 		const id = openId;
 		await goto(url({ u: null }), { noScroll: true, keepFocus: true });
 		await tick();
-		document.querySelector<HTMLElement>(`[aria-label="${list.find((p) => p.un.id === id)?.un.name}"] .open`)?.focus();
+		document.querySelector<HTMLElement>(`[aria-label="${all.find((p) => p.un.id === id)?.un.name}"] .open`)?.focus();
 	}
 	function pickBeat(id: string | null) {
 		beat = id;
+		history.replaceState(history.state, '', url({}));
+	}
+	function pickView(v: View) {
+		view = v;
 		history.replaceState(history.state, '', url({}));
 	}
 	function pickMode(m: Mode) {
@@ -81,6 +109,11 @@
 
 	const count = (id: string) => list.filter((p) => p.un.beats.some((t) => t.beat === id)).length;
 
+	// The moment behind one cell of the pattern grid.
+	let mx = $state<{ u: string; b: string } | null>(null);
+	const mxP = $derived(mx ? list.find((p) => p.un.id === mx!.u) : null);
+	const mxTags = $derived(mxP && mx ? mxP.un.beats.filter((t) => t.beat === mx!.b) : []);
+
 	function cell(p: (typeof list)[number], id: string): 'in' | 'out' | 'none' {
 		const tags = p.un.beats.filter((t) => t.beat === id);
 		if (!tags.length) return 'none';
@@ -90,7 +123,9 @@
 
 <svelte:head>
 	<title>Arc: the shared shape of great stories</title>
-	<meta name="description" content="Star Wars, the MCU, Middle-earth, Narnia, Ovid, the Bible and Naruto drawn on their own timelines, with ages, sagas, every work, character arcs, and the beats they share." />
+	<!-- Hebrew for the Bible's names; served by unicode range, so it loads only where Hebrew appears. -->
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500&family=Noto+Serif+Hebrew:wght@400&display=swap" />
+	<meta name="description" content="Myths, the Bible, epics and modern sagas, from Egypt and Greece to Middle-earth, Star Wars and One Piece, drawn on their own timelines and maps, with ages, works, character arcs and the beats they share." />
 	<meta property="og:title" content="Arc" />
 </svelte:head>
 
@@ -108,6 +143,13 @@
 				</button>
 			</header>
 
+			<div class="views" role="radiogroup" aria-label="View">
+				{#each VIEWS as v}
+					<button role="radio" aria-checked={view === v.id} class:on={view === v.id} onclick={() => pickView(v.id)}>{v.name}</button>
+				{/each}
+			</div>
+
+			{#if view === 'timeline'}
 			<div class="bar">
 				<div class="orders" role="radiogroup" aria-label="Order">
 					{#each ORDERS as o}
@@ -116,6 +158,7 @@
 				</div>
 				<p class="hint" aria-live="polite">{ORDERS.find((o) => o.id === mode)?.hint}</p>
 			</div>
+			{/if}
 
 			<div class="beats" role="group" aria-label="Pick a beat to light it up in every universe">
 				{#each BEATS as B}
@@ -152,16 +195,39 @@
 				</div>
 			</div>
 
+			{#if view === 'timeline'}
 			<div class="key" aria-label="Key">
 				<span><i class="k-world"></i>World beat</span>
 				<span><i class="k-hero"></i>Hero beat</span>
-				<span><i class="k-canon"></i>Canon</span>
+				<span><i class="k-age"></i>Era</span>
+				<span><i class="k-keyage"></i>Key era</span>
+				<span><i class="k-lore"></i>Backstory only</span>
+				<span><i class="k-canon"></i>Work</span>
 				<span><i class="k-adapt"></i>Adaptation</span>
 				<span><i class="k-legends"></i>Legends</span>
 				<span><i class="k-est"></i>Estimate</span>
+				{#if mode === 'world'}<span><i class="k-cut"></i>Years cut out</span>{/if}
 				{#if mode === 'align'}<span><i class="k-break"></i>Breaks the shared order</span>{/if}
 			</div>
+			{/if}
 
+			<div class="kinds" role="group" aria-label="Show one kind of story">
+				<button aria-pressed={kind === null} class:on={kind === null} onclick={() => (kind = null)}>All <span>{all.length}</span></button>
+				{#each CATEGORIES as c}
+					{@const n = all.filter((p) => CATEGORY[p.un.id] === c.id).length}
+					{#if n}
+						<button aria-pressed={kind === c.id} class:on={kind === c.id} title={c.gloss} onclick={() => (kind = kind === c.id ? null : c.id)}>{c.name} <span>{n}</span></button>
+					{/if}
+				{/each}
+			</div>
+
+			{#if view === 'bubbles'}
+				<Bubbles {list} {beat} {reduced} onopen={openUniverse} />
+			{:else if view === 'map'}
+				<OriginMap {list} {beat} {reduced} onopen={openUniverse} />
+			{:else if view === 'worlds'}
+				<WorldsGrid {list} onopen={openUniverse} />
+			{:else}
 			<div class="atlas-scroll">
 				<div class="atlas-min">
 					<Atlas {list} {mode} {beat} {reduced} onopen={openUniverse} onbeat={pickBeat} />
@@ -169,9 +235,10 @@
 			</div>
 
 			<p class="note">
-				Time is squeezed: long empty stretches take little room and busy years get more, so read the labels, not the distances. Ovid and the Bible are placed by story order with no invented dates.
+				Dated worlds are drawn to one even scale of years. Where a long stretch holds no story at all, it is cut out and marked with a dashed gap, so the busy years keep their room. Myths and scripture have no dates: their ages are placed in story order, evenly spaced.
 				Open a universe to zoom from its ages down to single works and follow its characters.
 			</p>
+			{/if}
 
 			<section class="matrix" aria-labelledby="mx">
 				<h2 id="mx">The shape at a glance</h2>
@@ -181,7 +248,7 @@
 						<thead>
 							<tr>
 								<th scope="col"><span class="sr">Beat</span></th>
-								{#each list as p}<th scope="col"><button class="mx-u" onclick={() => openUniverse(p.un.id)}>{p.un.name}</button></th>{/each}
+								{#each list as p}<th scope="col" class:gold={p.un.id === GOLD_ID}><button class="mx-u" onclick={() => openUniverse(p.un.id)}>{p.un.name}</button></th>{/each}
 							</tr>
 						</thead>
 						<tbody>
@@ -190,12 +257,35 @@
 									<th scope="row"><button class="mx-b" class:person={B.scope === 'hero'} onclick={() => pickBeat(beat === B.id ? null : B.id)}>{B.name}</button></th>
 									{#each list as p}
 										{@const c = cell(p, B.id)}
-										<td class={c}><i aria-hidden="true"></i><span class="sr">{c === 'in' ? 'in order' : c === 'out' ? 'out of order' : 'absent'}</span></td>
+										<td class={c} class:gold={p.un.id === GOLD_ID} class:on={mx?.u === p.un.id && mx?.b === B.id}>
+											{#if c === 'none'}
+												<i aria-hidden="true"></i><span class="sr">absent</span>
+											{:else}
+												<button
+													aria-label="{B.name} in {p.un.name}, {c === 'in' ? 'in order' : 'out of order'}"
+													aria-expanded={mx?.u === p.un.id && mx?.b === B.id}
+													onclick={() => (mx = mx?.u === p.un.id && mx?.b === B.id ? null : { u: p.un.id, b: B.id })}
+												><i aria-hidden="true"></i></button>
+											{/if}
+										</td>
 									{/each}
 								</tr>
 							{/each}
 						</tbody>
 					</table>
+				</div>
+				<div class="mx-moment" aria-live="polite">
+					{#if mxP && mx}
+						<p class="mx-head"><b>{BEAT_BY_ID[mx.b].name}</b> in {mxP.un.name}</p>
+						<ul>
+							{#each mxTags as t}
+								<li><span class="mx-when">{fmtT(mxP.un, t.t)}</span>{t.label}</li>
+							{/each}
+						</ul>
+						<button class="mx-open" onclick={() => { const id = mxP!.un.id; const b = mx!.b; mx = null; pickBeat(b); openUniverse(id); }}>See it in {mxP.un.name}</button>
+					{:else}
+						<p class="mx-hint">Pick a mark to see the moment it stands for.</p>
+					{/if}
 				</div>
 			</section>
 
@@ -238,8 +328,8 @@
 
 <style>
 	.arc {
-		--display: 'Hedvig Letters Serif', 'Newsreader', Georgia, serif;
-		--ui: 'Google Sans Flex', 'Inter', system-ui, sans-serif;
+		--display: 'Hedvig Letters Serif', 'Newsreader', 'Noto Serif Hebrew', Georgia, serif;
+		--ui: 'Google Sans Flex', 'Inter', 'Noto Sans Hebrew', system-ui, sans-serif;
 		--bg: #121a2e;
 		--panel: #1a2340;
 		--ink: #ece6d6;
@@ -551,7 +641,7 @@
 		display: inline-block;
 		width: 18px;
 		height: 10px;
-		border-radius: 3px;
+		border-radius: 2px;
 	}
 	.key .k-world {
 		width: 7px;
@@ -573,25 +663,53 @@
 		background: var(--break);
 		transform: rotate(45deg);
 	}
+	.key .k-age {
+		height: 9px;
+		background: color-mix(in oklab, var(--ink-2) 30%, transparent);
+	}
+	.key .k-keyage {
+		height: 9px;
+		background: var(--ink-2);
+	}
+	.key .k-lore {
+		height: 9px;
+		background: repeating-linear-gradient(135deg, var(--ink-2) 0 1px, transparent 1px 4px);
+		box-shadow: inset 0 0 0 0.75px var(--ink-2);
+	}
 	.key .k-canon {
+		height: 4px;
 		background: var(--ink-2);
 	}
 	.key .k-adapt {
-		background: repeating-linear-gradient(135deg, var(--ink-2) 0 3px, transparent 3px 5px);
+		height: 4px;
+		background: var(--ink-2);
+		opacity: 0.5;
 	}
 	.key .k-legends {
-		border: 1px dashed var(--ink-2);
+		height: 4px;
+		box-shadow: inset 0 0 0 0.75px var(--ink-2);
+	}
+	.key .k-cut {
+		width: 7px;
+		height: 12px;
+		border-radius: 0;
+		border-inline: 1px dashed var(--ink-2);
 	}
 	.key .k-est {
-		border: 1px dotted var(--ink-2);
-		background: color-mix(in oklab, var(--ink-2) 25%, transparent);
+		height: 4px;
+		background: repeating-linear-gradient(90deg, var(--ink-2) 0 3px, transparent 3px 5px);
 	}
 
 	.atlas-scroll {
-		overflow-x: auto;
-		overflow-y: visible;
 		margin: 0 -8px;
 		padding: 0 8px;
+	}
+	/* Scroll sideways only where the bands are wider than the screen: a scrolling
+	   box also clips vertically, which would cut off the top band's pop-ups. */
+	@media (max-width: 820px) {
+		.atlas-scroll {
+			overflow-x: auto;
+		}
 	}
 	.atlas-min {
 		min-width: 780px;
@@ -614,6 +732,63 @@
 		max-width: 72ch;
 		margin: 0 0 18px;
 	}
+	.views {
+		display: flex;
+		gap: 22px;
+		margin: 0 0 18px;
+		border-bottom: 1px solid var(--rule);
+	}
+	.views button {
+		all: unset;
+		cursor: pointer;
+		padding: 8px 0 9px;
+		margin-bottom: -1px;
+		font: 400 14px/1.2 var(--ui);
+		color: var(--muted);
+		border-bottom: 1px solid transparent;
+	}
+	.views button:hover {
+		color: var(--ink);
+	}
+	.views button.on {
+		color: var(--ink);
+		border-bottom-color: var(--ink);
+	}
+	.views button:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.kinds {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin: 0 0 22px;
+	}
+	.kinds button {
+		all: unset;
+		cursor: pointer;
+		padding: 5px 11px;
+		border-radius: 999px;
+		box-shadow: inset 0 0 0 1px var(--rule);
+		font: 400 12.5px/1.2 var(--ui);
+		color: var(--ink-2);
+	}
+	.kinds button span {
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+		margin-left: 3px;
+	}
+	.kinds button:hover {
+		color: var(--ink);
+	}
+	.kinds button.on {
+		color: var(--ink);
+		box-shadow: inset 0 0 0 1px var(--ink-2);
+	}
+	.kinds button:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
 	.matrix {
 		margin-bottom: 72px;
 	}
@@ -633,6 +808,15 @@
 		vertical-align: bottom;
 		padding: 0 4px 10px;
 		width: 104px;
+	}
+	/* The Bible's column in gold. */
+	th.gold .mx-u {
+		color: oklch(0.72 0.13 80);
+		text-shadow: 0 0 10px oklch(0.85 0.14 88 / 0.6);
+	}
+	td.gold {
+		background: linear-gradient(180deg, oklch(0.85 0.12 88 / 0.1), oklch(0.85 0.12 88 / 0.16));
+		box-shadow: inset 1px 0 0 oklch(0.8 0.13 85 / 0.35), inset -1px 0 0 oklch(0.8 0.13 85 / 0.35);
 	}
 	.mx-u {
 		all: unset;
@@ -668,17 +852,81 @@
 	.matrix td {
 		text-align: center;
 	}
+	.matrix td button {
+		all: unset;
+		cursor: pointer;
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 30px;
+	}
+	.matrix td button:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: -4px;
+	}
+	.matrix td.on {
+		background: color-mix(in oklab, var(--beat) 16%, transparent);
+	}
 	.matrix td i {
 		display: inline-block;
-		width: 10px;
-		height: 10px;
+		width: 7px;
+		height: 7px;
 		transform: rotate(45deg);
+		transition: transform 0.2s;
+	}
+	.matrix td button:hover i {
+		transform: rotate(45deg) scale(1.5);
 	}
 	.matrix td.in i {
 		background: var(--beat);
 	}
 	.matrix td.out i {
-		box-shadow: inset 0 0 0 1.6px var(--break);
+		box-shadow: inset 0 0 0 1.25px var(--break);
+	}
+	.mx-moment {
+		margin-top: 18px;
+		min-height: 88px;
+		max-width: 62ch;
+		font: 400 14px/1.5 var(--ui);
+		color: var(--ink-2);
+	}
+	.mx-head {
+		margin: 0 0 6px;
+		color: var(--ink);
+	}
+	.mx-head b {
+		font-weight: 600;
+	}
+	.mx-moment ul {
+		margin: 0 0 10px;
+		padding: 0;
+		list-style: none;
+	}
+	.mx-moment li {
+		display: flex;
+		gap: 12px;
+		padding: 3px 0;
+	}
+	.mx-when {
+		flex: none;
+		width: 11ch;
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+	.mx-open {
+		all: unset;
+		cursor: pointer;
+		color: var(--ink);
+		border-bottom: 1px solid var(--beat);
+	}
+	.mx-open:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.mx-hint {
+		margin: 0;
+		color: var(--muted);
+		font-style: italic;
 	}
 	.matrix td.none i {
 		width: 4px;
