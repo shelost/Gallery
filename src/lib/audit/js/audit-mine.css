@@ -11,9 +11,11 @@ body {
 
 #me-nav {
   position: fixed; top: 0; bottom: 0; left: 0; width: 240px; display: flex; flex-direction: column;
-  padding: 18px 10px calc(14px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+  padding: 0 10px calc(14px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
   box-sizing: border-box; background: var(--paper-2); box-shadow: inset -1px 0 0 rgba(22,22,26,.04);
 }
+/* The Slides logo (audit-brand.css) in a 56px top row, its words in line with the links below. */
+.me-top { display: flex; align-items: center; height: 56px; padding-left: 8px; margin-bottom: 8px; }
 .me-who { display: flex; align-items: center; gap: 11px; padding: 4px 10px 22px; min-width: 0; }
 .me-av { width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; background: var(--soft); }
 .me-id { display: grid; min-width: 0; }
@@ -55,6 +57,7 @@ body {
     height: calc(56px + env(safe-area-inset-top, 0px)); background: rgba(255,255,255,.86);
     backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); box-shadow: inset 0 -1px 0 rgba(22,22,26,.05);
   }
+  .me-top { height: 56px; padding-left: 0; margin: 0 4px 0 0; }
   .me-who { flex: 1; padding: 0; gap: 9px; }
   .me-av { width: 28px; height: 28px; }
   .me-id small { display: none; }

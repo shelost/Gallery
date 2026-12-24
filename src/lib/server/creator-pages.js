@@ -218,7 +218,7 @@ export function clearCreator(cookies) {
 /* ---------- What a creator may see ---------- */
 
 /* The page's scripts and styles a creator's page loads; every other file under /audit/js stays the main password's. */
-export const CREATOR_ASSETS = new Set(['audit-mine.js', 'audit-mine.css', 'audit-viewer.css', 'audit-studio.css', 'audit-render.js', 'fflate.min.js', 'audit-editor.js', 'audit-editor.css']);
+export const CREATOR_ASSETS = new Set(['audit-mine.js', 'audit-mine.css', 'audit-brand.css', 'audit-viewer.css', 'audit-studio.css', 'audit-render.js', 'fflate.min.js', 'audit-editor.js', 'audit-editor.css']);
 
 /* Each creator's carousels, kept a minute per instance: every photo on their page asks. */
 const runsKept = new Map();

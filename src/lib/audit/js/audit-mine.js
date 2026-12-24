@@ -131,7 +131,7 @@
     const root = $("#me-view"), v = view();
     $$(".me-links a").forEach((a) => a.classList.toggle("on", a.dataset.v === v));
     if (!st.data) return;
-    document.title = v === "whats-new" ? "What's new · Carousel" : "Your carousels · Carousel";
+    document.title = v === "whats-new" ? "What's new · Slides" : "Your carousels · Slides";
     root.innerHTML = v === "whats-new" ? newsView() : createView();
     if (v === "create") { meta(); watchRows(); }
   }
