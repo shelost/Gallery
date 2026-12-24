@@ -656,8 +656,8 @@ function rxPaint(h, force) {
 /* The page drawn again for new records: only the creators whose part changed, or the whole page when there's no
    part to change yet or the creators themselves changed. */
 function rxRedraw() {
-  /* On the summary tab only its live numbers change. */
-  if (rx.sub === "sprint") return sprintRefresh();
+  /* Off the send set (the summary, or a day's updates) only the summary's live numbers change. */
+  if (spTab() !== "send") return sprintRefresh();
   const drawn = $$("#view .rx-g").map((g) => g.dataset.who).join();
   if (!drawn || drawn !== rxCreators().join()) return draw(false, true);
   for (const h of rxCreators()) rxPaint(h);
@@ -672,19 +672,20 @@ const rxCreators = () => {
   for (const j of rxReels()) if (!rxHidden(j)) best.set(j.handle, Math.max(best.get(j.handle) ?? -1, rxPlays(j)));
   return [...best.keys()].sort((a, b) => (b === RX_FIRST) - (a === RX_FIRST) || best.get(b) - best.get(a));
 };
-/* The page: Sprint 1's summary and its before and afters (audit-sprint.js), then the send set. */
+/* The page, the sprint's homepage (Heewon, Dec 24): this week's goal, then a tab for each day of the sprint
+   (audit-sprint.js), then two more: Sprint 1's summary and its before and afters, and the send set. Unpicked, it
+   opens on the newest day with updates. */
 function remixView() {
-  const names = SP_CREATORS.map(spFirst);
-  const top = `<div class="rx-top sp-top"><h1>Sprint 1</h1><p class="sub">${esc(names.slice(0, -1).join(", "))} and ${esc(names.at(-1))}.</p></div>`;
-  /* Two tabs (Heewon, Dec 21): the carousels to send, per creator, first; the sprint's summary apart. */
-  const sub = rx.sub === "sprint" ? "sprint" : "send";
-  const tab = (k, label) => `<button type="button" role="tab" class="sp-tab${sub === k ? " on" : ""}" data-sp="sub" data-sub="${k}" aria-selected="${sub === k}">${label}</button>`;
-  const tabs = `<div class="sp-tabs" role="tablist" aria-label="Sprint 1">${tab("send", "Carousels to send")}${tab("sprint", "Sprint 1 summary")}</div>`;
-  return `<section class="wide rx-page sp">${top}${tabs}${sub === "sprint" ? sprintTop() : sendSetView()}</section>`;
+  const names = SP_CREATORS.map(spFirst), days = spDays();
+  const span = days.length ? `${spDate(days[0].date, { month: "short", day: "numeric" })} to ${spDate(days.at(-1).date, { month: "short", day: "numeric" })} · ` : "";
+  const top = `<div class="rx-top sp-top"><h1>Sprint 1</h1><p class="sub">${esc(span)}${esc(names.slice(0, -1).join(", "))} and ${esc(names.at(-1))}.</p></div>`;
+  const on = spTab();
+  const body = on === "send" ? sendSetView() : on === "sprint" ? sprintTop() : spDayPanel(on);
+  return `<section class="wide rx-page sp">${top}${spBanner()}${spTabs(on)}<div id="sp-panel" class="sp-panel${on === "send" || on === "sprint" ? "" : " sp-dayp"}" role="tabpanel" aria-labelledby="sp-t-${esc(on)}">${body}</div></section>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest('[data-sp="sub"]');
-  if (!b || rx.sub === b.dataset.sub) return;
+  if (!b || spTab() === b.dataset.sub) return;
   rx.sub = b.dataset.sub;
   draw(false, true);
   scrollTo({ top: 0 });

@@ -4,6 +4,9 @@
    grows in); a table under the first for the exact counts. The then-and-now
    carousels reuse the changelog's strips (.cl-ba, .cl-strip). */
 .sp .sp-top .sub { max-width: 62ch; }
+/* Small annotative text on these pages (state lines, axes, table heads, the "Not started" pill): --ink3 is 3.3:1 on
+   paper, too faint at these sizes, so it is mixed one step toward --ink2, which clears 4.5:1 on paper and on --soft. */
+.sp { --sp-ann: color-mix(in srgb, var(--ink2) 60%, var(--ink3)); }
 
 /* This week's Super Specific Goal: the page's first and largest thing, one sentence on the accent's faint tint. */
 .sp-banner { margin: 32px 0 0; max-width: 880px; padding: clamp(22px, 4vw, 36px) clamp(20px, 4vw, 40px); border-radius: var(--r-xl); background: var(--acc-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 14%, transparent); }
@@ -33,7 +36,7 @@
 /* Super Specific Goals: the same big sentences, each under a small line saying which week it is. */
 .sp-ssg .sp-goal { margin: 22px 0 0; padding: 22px 0 0; border-top: 1px solid var(--line); }
 .sp-ssg h2 + .sp-goal { border-top: 0; padding-top: 0; }
-.sp-gk { margin: 0 0 6px; font-size: var(--t-small); color: var(--ink3); }
+.sp-gk { margin: 0 0 6px; font-size: var(--t-small); color: var(--sp-ann); }
 .sp-gs { margin: 10px 0 0; font-size: var(--t-lede); font-weight: 600; color: var(--ink); }
 .sp-gs .sp-num { font-weight: 650; }
 
@@ -58,16 +61,16 @@
 .sp-b i { flex: none; width: calc((100% - 88px) * var(--v, 0)); height: 10px; border-radius: 0 4px 4px 0; background: var(--sp-c); }
 .sp-b span { flex: none; font-size: var(--t-cap); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sp-b.now span { color: var(--ink); font-weight: 600; }
-.sp-by { margin: 4px 0 0; font-size: var(--t-cap); line-height: 1.45; color: var(--ink3); }
+.sp-by { margin: 4px 0 0; font-size: var(--t-cap); line-height: 1.45; color: var(--sp-ann); }
 
 .sp-tw { margin: 22px 0 0; overflow-x: auto; }
 .sp-t { width: 100%; border-collapse: collapse; font-size: var(--t-small); font-variant-numeric: tabular-nums; }
 .sp-t th, .sp-t td { padding: 8px 12px 8px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.sp-t thead th { font-weight: 500; color: var(--ink3); font-size: var(--t-cap); }
+.sp-t thead th { font-weight: 500; color: var(--sp-ann); font-size: var(--t-cap); }
 .sp-t tbody th { font-weight: 550; }
-.sp-t .was { color: var(--ink3); }
+.sp-t .was { color: var(--sp-ann); }
 
-.sp-src { margin: 14px 0 0; font-size: var(--t-cap); color: var(--ink3); }
+.sp-src { margin: 14px 0 0; font-size: var(--t-cap); color: var(--sp-ann); }
 .sp-src summary { width: max-content; cursor: pointer; list-style: none; border-radius: var(--r-xs); }
 .sp-src summary::-webkit-details-marker { display: none; }
 .sp-src summary::after { content: " ›"; }
@@ -81,7 +84,7 @@
 
 .sp-also { margin: 12px 0 0; padding: 0; list-style: none; font-size: var(--t-body); line-height: 1.55; color: var(--ink2); }
 .sp-also b { color: var(--ink); font-weight: 600; }
-.sp-cite { margin-left: 4px; font-size: var(--t-cap); color: var(--ink3); }
+.sp-cite { margin-left: 4px; font-size: var(--t-cap); color: var(--sp-ann); }
 
 /* The send set: its own heading after the sprint, and the answer to "do we have five for each?" */
 .sp-send { margin: 72px 0 0; padding: 28px 0 0; border-top: 1px solid var(--line); }
@@ -95,7 +98,7 @@
 .sp-rn { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-small); color: var(--ink2); }
 .sp-rn .av, .sp-rn .av-txt { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; font-size: 8px; }
 .sp-ready li b { font-size: var(--t-h2); font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.sp-rd { font-size: var(--t-cap); color: var(--ink3); }
+.sp-rd { font-size: var(--t-cap); color: var(--sp-ann); }
 
 @media (max-width: 640px) {
   .sp-row { grid-template-columns: 1fr; gap: 6px; }
@@ -138,7 +141,7 @@
 .sp-st[data-s="live"] { background: var(--acc); color: #fff; box-shadow: none; }
 .sp-st[data-s="merged"] { background: var(--acc-soft); color: var(--acc-ink); box-shadow: none; }
 .sp-st[data-s="building"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent); color: var(--acc-ink); }
-.sp-st[data-s="not-started"] { color: var(--ink3); box-shadow: inset 0 0 0 1px var(--line); }
+.sp-st[data-s="not-started"] { color: var(--sp-ann); box-shadow: inset 0 0 0 1px var(--hair-2); }
 
 /* Theirs beside ours: three slides a side, the count as a thin bar under each. */
 .sp-pr { margin: 22px 0 0; }
@@ -173,7 +176,7 @@
 .sp-rm em { position: absolute; top: 2px; left: 0; transform: translateX(-50%); font-style: normal; font-size: var(--t-cap); color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sp-rm.now em { color: var(--ink); font-weight: 600; }
 .sp-rm.lo em { top: auto; bottom: -16px; }
-.sp-rx { display: flex; justify-content: space-between; margin: 18px 28px 0 126px; font-size: var(--t-micro); color: var(--ink3); }
+.sp-rx { display: flex; justify-content: space-between; margin: 18px 28px 0 126px; font-size: var(--t-micro); color: var(--sp-ann); }
 
 /* Screenshots and slides with a caption and, where it has one, their state. */
 .sp-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 18px 0 0; }
@@ -181,7 +184,7 @@
 .sp-shots .sp-im { aspect-ratio: auto; height: auto; object-fit: contain; box-shadow: inset 0 0 0 1px var(--line); }
 .sp-shots figcaption { display: grid; gap: 2px; margin-top: 8px; font-size: var(--t-cap); line-height: 1.4; }
 .sp-shots figcaption span { color: var(--ink); }
-.sp-shots figcaption small { font-size: var(--t-cap); color: var(--ink3); }
+.sp-shots figcaption small { font-size: var(--t-cap); color: var(--sp-ann); }
 .sp-rich .sp-tw { margin-top: 16px; }
 
 @media (max-width: 640px) {
@@ -193,4 +196,47 @@
   .sp-cells { gap: 3px; }
   .sp-cells .sp-sw > span { display: none; }
   .sp-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+
+/* The homepage's tabs (audit-sprint.js spTabs): the sprint's days as one strip, a week read left to right, then the
+   summary and the send set as a second, smaller pill. Each day says what it holds (updates, a holiday's name, no
+   update) so the strip reads as a calendar before anything is opened. On a phone the strip scrolls sideways and
+   the next day peeks past its edge. */
+.sp-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 28px 0 0; }
+.sp-week, .sp-views { display: flex; gap: 2px; padding: 3px; border-radius: var(--r-m); background: var(--soft); min-width: 0; }
+.sp-week { max-width: 100%; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.sp-week::-webkit-scrollbar { display: none; }
+.sp-views { border-radius: 999px; }
+.sp-nav .sp-tab { flex: none; }
+.sp-wd { display: grid; justify-items: start; gap: 1px; height: auto; min-width: 104px; padding: 8px 14px 9px; border-radius: calc(var(--r-m) - 3px); text-align: start; scroll-snap-align: start; }
+.sp-wd .sp-wn { font-size: var(--t-cap); color: var(--sp-ann); }
+.sp-wd b { font-size: var(--t-body); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sp-wd small { font-size: var(--t-cap); color: var(--sp-ann); white-space: nowrap; }
+.sp-wd.has small { color: var(--acc-ink); font-weight: 600; }
+.sp-wd.hol small { color: var(--ink2); }
+.sp-wd.on .sp-wn { color: var(--ink2); }
+
+/* A day's panel: the day's name and a way to its own page, then its sections, as on that page. */
+.sp-panel { margin: 40px 0 0; }
+.sp-dayp { max-width: 880px; }
+.sp-dh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; padding: 0 0 14px; border-bottom: 1px solid var(--line); }
+.sp-dn { margin: 0; font-size: var(--t-h1); font-weight: 650; letter-spacing: -.03em; color: var(--ink); }
+.sp-open, .sp-back { color: var(--acc-ink); font-weight: 600; text-decoration: none; border-radius: var(--r-xs); }
+.sp-open { font-size: var(--t-small); white-space: nowrap; }
+.sp-open:hover, .sp-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sp-open:focus-visible, .sp-back:focus-visible { outline: none; box-shadow: var(--focus); }
+.sp-dayp .sp-day { margin: 28px 0 0; }
+.sp-none { margin: 22px 0 0; font-size: var(--t-body); color: var(--ink2); }
+
+/* A holiday: its name, large and quiet, and one word under it. No plans, no deadlines. */
+.sp-hol { margin: 22px 0 0; max-width: 880px; padding: clamp(22px, 4vw, 32px); border-radius: var(--r-xl); background: var(--soft); }
+.sp-up .sp-hol { margin-top: 32px; }
+.sp-ht { margin: 0; font-size: clamp(26px, 3.2vw, 34px); line-height: 1.1; font-weight: 650; letter-spacing: -.03em; color: var(--ink); }
+.sp-hs { margin: 6px 0 0; font-size: var(--t-body); color: var(--ink2); }
+
+@media (max-width: 640px) {
+  .sp-nav { margin-top: 22px; }
+  .sp-wd { min-width: 88px; padding: 7px 11px 8px; }
+  .sp-panel { margin-top: 28px; }
+  .sp-dn { font-size: var(--t-h2); }
 }
