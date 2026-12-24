@@ -106,7 +106,7 @@ function phEnter(el) {
   el.classList.add("ph");
   phHoldScale(true);
   phChrome(el);
-  Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false, tool: null, tapSel: 0, toastLen: null, letGoAt: 0, sheet: null });
+  Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false, tool: null, tapSel: 0, toastLen: null, letGoAt: 0, sheet: null, files: null, making: null });
   phHist();
   phLay();
   phGridSync();
@@ -190,26 +190,14 @@ function phAct(a) {
   return phWordsAct(a);
 }
 /* The slides are drawn and zipped (audit-viewer.js cxDownload); the button breathes until they are. */
-function phDownload() {
-  const b = $('[data-ph="download"]', ph.el);
-  cxDownload();
-  if (!cxBusy) return;
-  b.classList.add("busy");
-  b.setAttribute("aria-label", "Saving slides…");
-  const wait = setInterval(() => {
-    if (cxBusy) return;
-    clearInterval(wait);
-    b.classList.remove("busy");
-    b.removeAttribute("aria-label");
-  }, 200);
-}
 /* Typing in a text box: the top bar's button is Done (it ends the typing, the editor keeps the words), not Download. */
 const phTyping = () => !!ph.el && ph.el.contains(document.activeElement) && document.activeElement.isContentEditable;
 function phTypingSync() {
   const b = ph.el && $('[data-ph="download"]', ph.el);
   if (!b) return;
   const typing = phTyping();
-  $("span", b).textContent = typing ? "Done" : "Download";
+  $("span", b).textContent = typing ? "Done" : phMainIdle();
+  b.classList.toggle("busy", !typing && !!ph.making);
   if (typing && !ph.selOnly) phKbStart();
   else if (!typing) phKbEnd();
 }
@@ -357,6 +345,7 @@ const phJoin = (on) => Object.assign(ph, { join: on, joined: false });
 /* A carousel as Undo sees it: its slides and format, without which words are selected (the editor keeps that in the slides). */
 const phKey = (d) => d.aspectRatio + JSON.stringify(d.slides, (k, v) => (k === "selectedTextItemId" ? undefined : v));
 function phHist() {
+  phFilesCheck();
   if (!ph.el) return;
   $('[data-ph="undo"]', ph.el).disabled = !ph.undo.length;
   $('[data-ph="redo"]', ph.el).disabled = !ph.redo.length;

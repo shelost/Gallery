@@ -62,7 +62,7 @@
 #cx.ph .ph-top [data-ph="close"] { justify-self: start; }
 /* Download: a white pill, its target the bar's full 44. */
 #cx.ph .ph-main { justify-self: end; height: 44px; padding: 4px 4px; }
-#cx.ph .ph-main span { display: grid; place-items: center; height: 36px; padding: 0 16px; border-radius: var(--r-pill); background: var(--ink); color: var(--bg); font: 600 var(--t-body)/1 var(--sans); letter-spacing: -.01em; }
+#cx.ph .ph-main span { display: grid; place-items: center; height: 36px; padding: 0 16px; white-space: nowrap; border-radius: var(--r-pill); background: var(--ink); color: var(--bg); font: 600 var(--t-body)/1 var(--sans); letter-spacing: -.01em; }
 #cx.ph .ph-main.busy span { animation: breathe 1.2s ease-out infinite; }
 
 /* ---------- The tool bar ---------- */
