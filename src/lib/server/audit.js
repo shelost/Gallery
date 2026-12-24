@@ -411,6 +411,11 @@ async function writeStore(name, value) {
  * Change a store in place: read it, let edit() change it, and write it back only if no one else wrote it
  * meanwhile (the Blob ETag); if someone did, read again and redo the change. Returns what edit() returns.
  */
+/*
+ * A read that came back compressed carries a weak ETag (W/"…"), which If-Match never matches, so every guarded write
+ * of a larger file failed as if someone else kept writing it. The tag names the same stored file either way.
+ */
+const strongEtag = (tag) => (typeof tag === 'string' ? tag.replace(/^W\//, '') : tag);
 export async function updateStore(name, edit) {
 	const token = env.BLOB_READ_WRITE_TOKEN;
 	if (!token) {
@@ -426,7 +431,7 @@ export async function updateStore(name, edit) {
 		const out = edit(value);
 		try {
 			// A store that isn't there yet is only created if it still isn't, so a racing first write is not lost either.
-			await put(`audit/${name}`, JSON.stringify(value, null, 1), { access: 'private', token, addRandomSuffix: false, contentType: 'application/json', ...(exists ? { ifMatch: got.blob.etag } : { allowOverwrite: false }) });
+			await put(`audit/${name}`, JSON.stringify(value, null, 1), { access: 'private', token, addRandomSuffix: false, contentType: 'application/json', ...(exists ? { ifMatch: strongEtag(got.blob.etag) } : { allowOverwrite: false }) });
 			return out;
 		} catch (e) {
 			if (exists && !(e instanceof BlobPreconditionFailedError)) throw e;
