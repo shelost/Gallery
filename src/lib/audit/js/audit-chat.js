@@ -88,3 +88,14 @@ function cxRewrite(request, draft) {
   if (CX_STYLE.test(text)) return reply(CX_CHAT.after);
   return reply(CX_CHAT.cant);
 }
+
+/* The site's planner for asks the editor can't read exactly (/audit/chat), when the site has one set up. */
+let cxPlanCheck = null;
+function cxPlanOn() {
+  return (cxPlanCheck ??= fetch("/audit/chat", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : { on: false })).then((j) => !!j.on, () => false));
+}
+async function cxPlan(request, signal) {
+  const res = await fetch("/audit/chat", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(request), signal });
+  if (!res.ok) throw new Error(`plan ${res.status}`);
+  return res.json();
+}

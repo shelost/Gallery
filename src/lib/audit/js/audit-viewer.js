@@ -135,7 +135,8 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
            the page and says what works for anything else. Nothing is sent anywhere. Only this page (behind the
            site password) gives the editor a chat: the Studio and creators' own pages mount it without one. The
            thread is kept on this device, one per carousel. */
-        chat: { rewrite: (request) => cxRewrite(request, cx.d) },
+        /* `plan`: asks the editor can't read exactly go to the site's planner (/audit/chat), only when it is set up. */
+        chat: { rewrite: (request) => cxRewrite(request, cx.d), ...(await cxPlanOn() ? { plan: cxPlan } : {}) },
       });
       viewerReveal(el, j);
       return;
