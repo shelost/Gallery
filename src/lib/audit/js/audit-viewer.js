@@ -62,7 +62,32 @@ function loadPickerPhotos(j) {
   const asks = [];
   if (!state.libs?.[j.handle]) asks.push(getJson(`${j.handle}/library/library.json`).then((l) => { if (l) state.libs[j.handle] = l; }, () => {}));
   if (!(j.handle in state.engineLibs)) asks.push(getJson(`${j.handle}/library.json`).then((l) => { state.engineLibs[j.handle] = Array.isArray(l) ? l : []; }, () => {}));
-  if (asks.length) Promise.all(asks).then(() => { if (cx.j === j) cx.ed?.update({ photos: libraryPhotos(j.handle), subjects: [...cx.subjects, ...librarySubjects(j.handle)] }); });
+  if (asks.length) Promise.all(asks).then(() => { if (cx.j === j) cx.ed?.update({ ...(cx.photos && { photos: libraryPhotos(j.handle) }), subjects: [...cx.subjects, ...librarySubjects(j.handle)] }); });
+}
+/*
+ * The photo panel's pictures are the creator's originals, a megabyte or two each, and the panel asks for its first
+ * nine at once even while closed. So the editor opens with none, and they are handed over once its slide is drawn
+ * and the page has a quiet moment, or the moment the panel opens, whichever is first: the open never waits behind
+ * them. (`cx.photos`: whether this carousel's editor has been given them.)
+ */
+function offerPhotos(j) {
+  if (cx.j !== j || cx.photos || !cx.ed) return;
+  cx.photos = true;
+  cx.photoWatch?.disconnect();
+  cx.ed.update({ photos: libraryPhotos(j.handle) });
+}
+function photosLater(el, j, shown) {
+  // The editor's own box carries .library-open while the panel is open; it is drawn a frame or two after mounting.
+  const watch = (tries = 0) => {
+    if (cx.j !== j || cx.photos) return;
+    const box = $(".cx-ed .create", el);
+    if (!box) return tries < 60 && requestAnimationFrame(() => watch(tries + 1));
+    cx.photoWatch = new MutationObserver(() => box.classList.contains("library-open") && offerPhotos(j));
+    cx.photoWatch.observe(box, { attributes: true, attributeFilter: ["class"] });
+  };
+  watch();
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 200));
+  shown.finally(() => idle(() => offerPhotos(j), { timeout: 2000 }));
 }
 function cxShell(html) {
   let el = $("#cx");
@@ -95,7 +120,7 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
   loadPickerPhotos(j);
   flushSave();
   cxDrop();
-  Object.assign(cx, { j, d: null, i: Math.max(0, j.slides.length ? Math.min(at, j.slides.length - 1) : at), dirty: false, side: null });
+  Object.assign(cx, { j, d: null, i: Math.max(0, j.slides.length ? Math.min(at, j.slides.length - 1) : at), dirty: false, side: null, photos: false });
   let el;
   if (j.carousel) {
     /* A carousel with a draft: the view and the flight out of the clicked slide start at once, while the draft
@@ -116,7 +141,7 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
       cx.ed = box.mountActionBox($(".cx-ed", el), {
         draft: cx.d,
         nodeId: `audit-${j.handle}-${j.id}`,
-        photos: libraryPhotos(j.handle),
+        photos: [], // offerPhotos
         keepPlacement: true,
         onChange: (next, user) => cxEdit(j, next, user),
         onUpload: (blob) => uploadPhoto(j, blob),
@@ -137,7 +162,7 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
            thread is kept on this device, one per carousel. */
         chat: { rewrite: (request) => cxRewrite(request, cx.d) },
       });
-      viewerReveal(el, j);
+      photosLater(el, j, viewerReveal(el, j));
       return;
     }
     /* Its draft didn't come (the editor's bundle did): say so on the dark, rather than a picture view with no pictures. */
@@ -162,6 +187,8 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
 }
 /* Takes the editor down, once the carousel view has faded out or another carousel opens in it. */
 function cxDrop() {
+  cx.photoWatch?.disconnect();
+  cx.photoWatch = null;
   cx.ed?.unmount();
   cx.ed = null;
 }
