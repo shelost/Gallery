@@ -106,7 +106,8 @@ function phEnter(el) {
   el.classList.add("ph");
   phHoldScale(true);
   phChrome(el);
-  Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false, tool: null, tapSel: 0, toastLen: null, letGoAt: 0, sheet: null, files: null, making: null });
+  Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false, tool: null, tapSel: 0, toastLen: null, letGoAt: 0, sheet: null });
+  phFilesReset();
   phHist();
   phLay();
   phGridSync();
@@ -125,6 +126,7 @@ function phExit() {
   ph.photo = null;
   phPhotoDrop();
   phGridReset();
+  phFilesReset();
   phKbReset(el);
   phHoldScale(false);
   clearTimeout(ph.toastT);
