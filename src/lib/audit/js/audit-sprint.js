@@ -446,8 +446,7 @@ document.addEventListener("click", (e) => {
   sprintRefresh();
 });
 
-/* The interactive pages (Heewon, Dec 24: "as interactive and informative and visual as these Claude updates, not as
-   colourful"): one plain claim as each headline, big pictures that explain with an outline on the part that matters,
+/* The interactive pages, interactive and visual but not colourful: one plain claim as each headline, big pictures that explain with an outline on the part that matters,
    short captions, and controls to step through. Words, numbers and pictures all come from the store (`training`,
    `story`, read by sprint-updates.js); nothing here names a creator. Every control is a button or a range, so it
    works by touch and keyboard, and motion stops under reduced motion (audit-sprint.css). */
@@ -511,7 +510,7 @@ function sxItem(c, k) {
   const vis = c.slider ? sxSlider(c.slider, k) : c.frames?.length ? sxFrames(c.frames, k) : c.compare ? sxCompare(c.compare, k) : "";
   const pts = c.points?.length ? `<ol class="sx-pts">${c.points.map((p, i) => {
     const open = !!sx.open[`${k}-${i}`];
-    return `<li class="${open ? "open" : ""}"><button type="button" class="sx-pt" data-sx="pt" data-k="${esc(k)}" data-i="${i}"${Number.isInteger(p.frame) ? ` data-f="${p.frame}"` : ""}${Number.isInteger(p.row) ? ` data-row="${p.row}"` : ""} aria-expanded="${p.more ? open : "false"}"${p.more ? ` aria-controls="sx-m-${esc(k)}-${i}"` : ""}><span class="sx-n" aria-hidden="true">${i + 1}</span><span class="sx-pt-t">${esc(p.t)}</span>${p.more ? `<span class="sx-chev" aria-hidden="true"></span>` : ""}</button>${p.more ? `<div class="sx-more" id="sx-m-${esc(k)}-${i}"${open ? "" : " hidden"}><p>${esc(p.more)}</p></div>` : ""}</li>`;
+    return `<li class="${open ? "open" : ""}"><button type="button" class="sx-pt" data-sx="pt" data-k="${esc(k)}" data-i="${i}"${Number.isInteger(p.frame) ? ` data-f="${p.frame}"` : ""}${Number.isInteger(p.row) ? ` data-row="${p.row}"` : ""} ${p.more ? ` aria-expanded="${open}" aria-controls="sx-m-${esc(k)}-${i}"` : ""}><span class="sx-n" aria-hidden="true">${i + 1}</span><span class="sx-pt-t">${esc(p.t)}</span>${p.more ? `<span class="sx-chev" aria-hidden="true"></span>` : ""}</button>${p.more ? `<div class="sx-more" id="sx-m-${esc(k)}-${i}"${open ? "" : " hidden"}><p>${esc(p.more)}</p></div>` : ""}</li>`;
   }).join("")}</ol>` : "";
   const goal = c.goal ? `<p class="dc-g"><span>Goal</span> ${esc(c.goal.line)}</p>` : "";
   return `<article class="sx-it${c.size === "l" ? " sx-wide" : ""}${vis ? "" : " sx-novis"}">${vis ? `<div class="sx-vis">${vis}</div>` : ""}<div class="sx-txt">${tags ? `<p class="dc-tags">${tags}</p>` : ""}<h3 class="sx-t">${esc(c.title)}</h3>${c.line ? `<p class="sx-l">${esc(c.line)}</p>` : ""}${pts}${c.table ? spTable(c.table) : ""}${c.note ? `<p class="dc-n">${esc(c.note)}</p>` : ""}${goal}</div></article>`;
@@ -582,6 +581,7 @@ document.addEventListener("click", (e) => {
     if (b.dataset.f !== undefined) sxGo(k, b.dataset.f);
     if (b.dataset.row !== undefined) b.closest(".sx-it")?.querySelector(`[data-sx="cmp"][data-v="${b.dataset.row}"]`)?.click();
     const card = b.closest(".sx-it");
+    card?.querySelectorAll(".sx-pts > li").forEach((x) => x.classList.toggle("on", x === li));
     card?.querySelectorAll(".sx-pin").forEach((p) => p.classList.toggle("on", +p.dataset.n === +b.dataset.i + 1));
     if (!more) return;
     sx.open[key] = !sx.open[key];
