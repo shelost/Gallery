@@ -51,6 +51,7 @@ button, .nv, .nav-mark, #views a, .cp-o, .mj-go, .ib, .sl { -webkit-user-select:
   #nav { padding-top: env(safe-area-inset-top, 0px); padding-left: env(safe-area-inset-left, 0px); touch-action: pan-y; will-change: transform; }
   #nav[data-drag], #nav-scrim[data-drag] { transition: none !important; }
   #nav-list { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .nav-foot { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
   .nv { height: 44px; font-size: 15px; }
   .nc { height: 44px; }
   .nh { margin-top: 24px; }
