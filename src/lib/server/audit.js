@@ -262,6 +262,15 @@ async function withCloudGens(headers) {
 	return new Response(JSON.stringify({ ...mac, jobs, cloud: fromCloud.cloud }), { headers });
 }
 
+/* Every finished carousel the page lists, the Mac's and the cloud's, with the page's own edits (removed, …) laid over. */
+export async function allGenJobs() {
+	const [mac, fromCloud, edits] = await Promise.all([readStore('_gens/state.json').catch(() => ({})), cloudOn() ? board.gens() : { jobs: [] }, readJobEdits().catch(() => ({}))]);
+	return [...(mac.jobs ?? []), ...(fromCloud.jobs ?? [])].map((j) => {
+		const e = edits[`${j?.handle}/${j?.id}`];
+		return e?.status ? { ...j, status: e.status } : j;
+	});
+}
+
 /*
  * Screenshots of a creator's real Instagram profile grid (<handle>/profile-grid*.png), wherever they were put:
  * Blob (audit-data/ locally) or the cloud's storage. Their paths, oldest name first; [] when there are none.
@@ -379,6 +388,25 @@ async function mirrorToCloud(name, value) {
 		await cloud(`/files/${name}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body });
 	} catch {
 		/* the next change copies it again */
+	}
+}
+
+/*
+ * readStore, but only a missing file reads as {}: a store that can't be reached, or answers anything else, throws.
+ * For a file whose absence must never be guessed (the creator sessions ended early, creator-pages.js).
+ */
+export async function readStoreStrict(name) {
+	if (env.BLOB_READ_WRITE_TOKEN) {
+		const got = await get(`audit/${name}`, { access: 'private', token: env.BLOB_READ_WRITE_TOKEN, useCache: false });
+		if (!got) return {};
+		if (got.statusCode !== 200) throw new Error(`store answered ${got.statusCode}`);
+		return JSON.parse(await new Response(got.stream).text());
+	}
+	try {
+		return JSON.parse(await readFile(join(process.cwd(), 'audit-data/files', name), 'utf8'));
+	} catch (e) {
+		if (e?.code === 'ENOENT') return {};
+		throw e;
 	}
 }
 
