@@ -105,7 +105,7 @@ function phEnter(el) {
   ph.el = el;
   el.classList.add("ph");
   phChrome(el);
-  Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false, tool: null, tapSel: 0 });
+  Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false, tool: null, tapSel: 0, toastLen: null, letGoAt: 0 });
   phHist();
   phLay();
   phGridSync();
@@ -250,7 +250,7 @@ function phListen(el) {
   // The editor's bar changes with what is selected (and with each font, colour or box chosen): the phone's follows.
   let queued = false;
   new MutationObserver((list) => {
-    if (queued || list.every((m) => m.target.closest?.(".ph-row, .ph-toast, .ph-top, .ph-tools"))) return;
+    if (!ph.el || queued || list.every((m) => m.target.closest?.(".ph-row, .ph-toast, .ph-top, .ph-tools"))) return;
     queued = true;
     requestAnimationFrame(() => { queued = false; phSelSync(); });
   }).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-label", "class"] });
@@ -281,7 +281,9 @@ addEventListener("popstate", () => {
     document.activeElement.blur();
     return again();
   }
-  if (phWordsOn()) {
+  // Back lets go of the words, unless it just tried and they stayed selected: then it goes on to the next layer.
+  if (phWordsOn() && !phGrid() && performance.now() - (ph.letGoAt || 0) > 1500) {
+    ph.letGoAt = performance.now();
     phLetGo();
     return again();
   }
@@ -327,6 +329,7 @@ function phHist() {
   if (!ph.el) return;
   $('[data-ph="undo"]', ph.el).disabled = !ph.undo.length;
   $('[data-ph="redo"]', ph.el).disabled = !ph.redo.length;
+  phToastCheck();
 }
 function phStep(from, to) {
   if (!from.length || !cx.ed || !cx.box || !cx.opts) return phHist();

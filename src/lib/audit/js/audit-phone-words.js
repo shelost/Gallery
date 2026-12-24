@@ -38,6 +38,7 @@ function phSelSync() {
   if (on !== ph.el.classList.contains("ph-sel")) {
     ph.el.classList.toggle("ph-sel", on);
     ph.tool = on ? "font" : null;
+    if (!on) ph.letGoAt = 0;
     phToolSync();
   } else if (on) phRowDraw();
 }
@@ -113,8 +114,12 @@ function phWordsAct(a) {
     return phToolSync();
   }
   if (a === "delete") {
-    ph.last = 0; // its own step, so Undo brings back exactly these words
-    phRailBtn('[aria-label="Delete"]')?.click();
+    const del = phRailBtn('[aria-label="Delete"]');
+    if (!del) return;
+    // Its own step (not part of any typing), so Undo brings back exactly these words.
+    phJoin(false);
+    ph.last = 0;
+    del.click();
     requestAnimationFrame(phSelSync);
     return phToast("Removed");
   }
@@ -143,7 +148,7 @@ async function phPick(kind, key) {
 
 /* The menus behind Font and Colour are opened in the hidden bar to read and press their options. */
 function phMenu(kind) {
-  const open = kind === "font" ? ".tb-menu .tb-font" : ".tb-panel .tb-swatch";
+  const open = kind === "font" ? ".tb-menu .tb-font:not(.tb-match-go)" : ".tb-panel .tb-swatch";
   if (!phRailBtn(open)) phRailBtn(kind === "font" ? ".rl-font" : '[aria-label="Colour"]')?.click();
   return $$(open, phRail());
 }
@@ -167,10 +172,11 @@ function phOptions(kind) {
   }
   // Colours: the ones this carousel's words already use first (the creator's), then the editor's swatches.
   const hex = (c) => String(c || "").trim().toUpperCase();
-  const words = phWords(), now = hex(words?.textStyle?.color);
+  // With a box on, the colour picked is the box's (the words take a colour that reads on it).
+  const words = phWords(), now = hex(words?.textStyle?.backdropStyle === "rectangle" ? words.textStyle.outlineColor : words?.textStyle?.color);
   const used = [...new Set((cx.d?.slides || []).flatMap((s) => s.textItems || []).map((t) => hex(t.textStyle?.color)).filter((c) => /^#[0-9A-F]{6}$/.test(c)))];
   const sw = new Map(items.map((b) => [hex(b.getAttribute("aria-label")), b]));
-  const all = [...used, ...[...sw.keys()].filter((c) => !used.includes(c))];
+  const all = [...used, ...[...sw.keys()].filter((c) => !used.includes(c) && /^#[0-9A-F]{6}$/.test(c))];
   // Until the editor has drawn its swatches there's nothing to press: a colour waits for them (phPick).
   return all.map((c) => ({ color: c, on: c === now, ready: sw.size > 0, press: () => (sw.get(c) ? sw.get(c).click() : phHexColor(c)) }));
 }
@@ -198,7 +204,7 @@ function phRowDraw() {
       <span class="ph-group">${["left", "center", "right"].map((a) => key(a, `Align ${a}`, `aria-pressed="${align === a}"`)).join("")}</span>
       ${phOptions("font").map((o) => `<button type="button" class="ph-chip" data-pick="font" data-key="${esc(o.label)}" aria-pressed="${o.on}" style="font-family:${esc(o.family)};font-weight:${esc(o.weight || 600)}">${esc(o.label)}</button>`).join("")}`;
   } else if (ph.tool === "color") {
-    html = phOptions("color").map((o) => `<button type="button" class="ph-dot" data-pick="color" data-key="${o.color}" aria-label="${o.color}" aria-pressed="${o.on}"><span style="background:${o.color}"></span></button>`).join("");
+    html = phOptions("color").map((o) => `<button type="button" class="ph-dot" data-pick="color" data-key="${esc(o.color)}" aria-label="${esc(o.color)}" aria-pressed="${o.on}"><span style="background:${esc(o.color)}"></span></button>`).join("");
   } else if (ph.tool === "box") {
     const on = phRailBtn(".rl-box")?.getAttribute("aria-label") === "Box: on";
     html = `<button type="button" class="ph-chip" data-ph="boxoff" aria-pressed="${!on}">No box</button><button type="button" class="ph-chip" data-ph="boxon" aria-pressed="${on}">Box</button>`;
@@ -221,14 +227,26 @@ function phAlign(a) {
   ph.holdSel = performance.now();
   phEditStep(next);
   // The editor comes back with nothing selected: the same words are selected again, where they were.
-  if (r) phReselect(r.left + r.width / 2, r.top + r.height / 2);
+  if (r) phReselect(r);
 }
-async function phReselect(x, y) {
+/* A point on the words box drawn where `r` was that a press would land on (another box may cover its middle). */
+function phPointOn(r) {
+  const same = (h) => { const q = h.getBoundingClientRect(); return Math.abs(q.left - r.left) < 2 && Math.abs(q.top - r.top) < 2 && Math.abs(q.width - r.width) < 2; };
+  const h = $$(".cx-ed .cz-hit.is-text", ph.el).find(same);
+  if (!h) return null;
+  for (const [fx, fy] of [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5], [0.5, 0.2], [0.5, 0.8]]) {
+    const x = r.left + r.width * fx, y = r.top + r.height * fy;
+    if (document.elementFromPoint(x, y)?.closest(".cz-hit") === h) return [x, y];
+  }
+  return null;
+}
+async function phReselect(r) {
   // The new editor may take a moment to draw, or to take a press: keep trying for up to 1.5 seconds.
   const until = performance.now() + 1500;
   while (ph.el && !phWordsOn() && performance.now() < until) {
     ph.holdSel = performance.now();
-    if (document.elementFromPoint(x, y)?.closest(".cz-hit.is-text")) phPress(x, y);
+    const at = phPointOn(r);
+    if (at) phPress(...at);
     await phFrames(6);
   }
   ph.holdSel = 0;
@@ -242,10 +260,22 @@ function phToast(what) {
   clearTimeout(ph.toastT);
   t.innerHTML = `<span>${esc(what)}</span><button type="button" data-ph="toastundo">Undo</button>`;
   t.classList.add("on");
-  ph.toastT = setTimeout(() => t.classList.remove("on"), 6000);
+  ph.toastT = setTimeout(phToastHide, 6000);
+  // Its Undo is for this delete only: any other change after it (or Undo up top) takes the toast away.
+  ph.toastLen = null;
+  requestAnimationFrame(() => (ph.toastLen = ph.undo.length));
+}
+function phToastHide() {
+  clearTimeout(ph.toastT);
+  ph.toastLen = null;
+  $(".ph-toast", ph.el)?.classList.remove("on");
+}
+/* Called whenever the history changes (phHist). */
+function phToastCheck() {
+  if (ph.toastLen != null && ph.undo.length !== ph.toastLen) phToastHide();
 }
 function phToastUndo() {
-  $(".ph-toast", ph.el)?.classList.remove("on");
-  clearTimeout(ph.toastT);
-  phStep(ph.undo, ph.redo);
+  const ok = ph.toastLen != null && ph.undo.length === ph.toastLen;
+  phToastHide();
+  if (ok) phStep(ph.undo, ph.redo);
 }
