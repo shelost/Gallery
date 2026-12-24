@@ -5,7 +5,7 @@
 const fxr = { doc: undefined, loading: null };
 function fixesLoad() {
   if (fxr.loading) return fxr.loading;
-  /* A failed load is said as such and tried again on the next visit, never taken for an empty report. */
+  /* A failed load is said as such (reloading tries again), never taken for an empty report. */
   return (fxr.loading = fetch("/audit/fixes", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null), () => null)
     .then((d) => { fxr.loading = null; fxr.doc = d && Array.isArray(d.items) ? d : null; }));
 }
@@ -56,7 +56,7 @@ function fixesView() {
     fixesLoad().then(() => { if (state.tab !== "fixes") return; draw(false, true); toAnchor(); });
     return `<section class="fx"><p class="empty">Loading…</p></section>`;
   }
-  if (fxr.doc === null) { fxr.doc = undefined; return `<section class="fx"><h1>Fix report</h1><p class="empty">The report didn't load. Reload to try again.</p></section>`; }
+  if (fxr.doc === null) { return `<section class="fx"><h1>Fix report</h1><p class="empty">The report didn't load. Reload to try again.</p></section>`; }
   const d = fxr.doc, items = d.items;
   if (!items.length) return `<section class="fx"><h1>Fix report</h1><p class="empty">Nothing in the report yet.</p></section>`;
   const count = (s) => items.filter((i) => fxState(i) === s).length;
