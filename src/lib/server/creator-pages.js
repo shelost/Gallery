@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { env } from '$env/dynamic/private';
-import { addCloudJob, allGenJobs, cloudReady, file, freshJson, readStore, updateStore, visitorOf } from './audit.js';
+import { addCloudJob, allGenJobs, cloudReady, file, freshJson, hasCloudProfile, readCloudQueue, readStore, updateStore, visitorOf } from './audit.js';
 
 /*
  * Creator pages: each creator signs in with a password of their own and sees one small page, their own carousels
@@ -12,14 +12,15 @@ import { addCloudJob, allGenJobs, cloudReady, file, freshJson, readStore, update
  *
  * Everything about who the creators are lives in the private store (audit-data/ locally), never in this repo:
  *
- *   _creator-pages/access.json     { "<handle>": { name, hash, newCarousels } }: hash is scrypt$<salt>$<key>, the only
- *                                  form of a password the sign-in reads. newCarousels lets them start new (paid)
- *                                  carousels; off unless set to true.
+ *   _creator-pages/access.json     { "<handle>": { name, hash, limit } }: hash is scrypt$<salt>$<key>, the only
+ *                                  form of a password the sign-in reads. limit: how many new (paid) carousels they
+ *                                  may start from their page, DEFAULT_LIMIT unless set (0 stops them); Heewon
+ *                                  changes it on /carousel/access.
  *   _creator-pages/passwords.json  { "<handle>": "<password>" }: for the main password's /carousel/access only.
  *   _creator-pages/changelog.json  { entries: [{ at: "YYYY-MM-DD", text }] }: the plain list of what's new.
  *   _creator-pages/fails.json      recent wrong passwords, by address and by creator (the slow-down).
  *   _creator-pages/ended.json      sessions logged out before they ran out.
- *   _creator-pages/asks/<handle>.json  the carousels they asked for, while newCarousels is on.
+ *   _creator-pages/runs/<handle>.json  the new carousels they started, and whether each still counts.
  *
  * scripts/creator-access.mjs makes a creator's password and writes the two files about it.
  *
@@ -55,7 +56,7 @@ async function loadKept() {
 	const value = {};
 	for (const [h, c] of Object.entries(raw ?? {})) {
 		if (!HANDLE.test(h) || typeof c?.hash !== 'string' || !c.hash.startsWith('scrypt$')) continue;
-		value[h] = { handle: h, name: typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 80) : h, hash: c.hash, newCarousels: c.newCarousels === true };
+		value[h] = { handle: h, name: typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 80) : h, hash: c.hash, limit: limitOf(c) };
 	}
 	kept = { at: Date.now(), value, ended: new Set(Object.keys(ended ?? {})) };
 	return kept;
@@ -148,14 +149,14 @@ function sessionToken(c, now) {
 	return `${payload}.${sign(payload)}`;
 }
 
-/** This request's creator: { handle, name, newCarousels }, or null (no session, a bad one, or creator pages off). */
+/** This request's creator: { handle, name, limit }, or null (no session, a bad one, or creator pages off). */
 export async function creatorSession(cookies, now = Date.now()) {
 	const s = verified(cookies, now);
 	if (!s) return null;
 	const { value, ended } = await loadKept();
 	const c = value[s.h];
 	if (!c || versionOf(c.hash) !== s.v || ended.has(s.s)) return null;
-	return { handle: c.handle, name: c.name, newCarousels: c.newCarousels };
+	return { handle: c.handle, name: c.name, limit: c.limit };
 }
 
 /* The cookie's contents when its signature and expiry hold: { h, v, s, exp }; null otherwise. */
@@ -344,56 +345,175 @@ export async function creatorChangelog() {
 		.slice(0, 20);
 }
 
-/* ---------- New carousels (each one is paid for: off unless their setting says so) ---------- */
+/* ---------- New carousels: each creator may start up to their limit (paid; counted on the server) ---------- */
 
-const PROMPT_MIN = 3, PROMPT_MAX = 280, PER_DAY = 3;
-const asks = (handle) => `${DIR}/asks/${handle}.json`;
+/*
+ * _creator-pages/runs/<handle>.json is the count: { runs: [{ id, at, state }] }, newest first.
+ *   held    a slot booked while the cloud is being asked. Still held after HOLD_MS, it is matched to the board by its
+ *           prompt (p, a short hash): found, it becomes that run; not found, nothing was made and it stops counting;
+ *   asked   the cloud took it; counts until it finishes;
+ *   done    it finished and is on their page; counts for good;
+ *   failed  the cloud gave up on it, or it never showed up: our fault, so it no longer counts.
+ * The slot is booked in the same guarded write that reads the count (updateStore's ETag), so many asks at once can
+ * never book more than the limit; an ask that can't get its write through is refused, not let in.
+ * Only asks from a creator's own page are counted here: Heewon's own runs and the carousels made before never are.
+ */
+export const DEFAULT_LIMIT = 50;
+const PROMPT_MIN = 3, PROMPT_MAX = 280;
+const HOLD_MS = 10 * 60e3, LOST_MS = 26 * 3600e3, SHOW_FAILED_MS = 24 * 3600e3;
+const runsFile = (handle) => `${DIR}/runs/${handle}.json`;
+const promptKey = (t) => createHash('sha256').update(t.replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 12);
+const counts = (r) => r.state === 'held' || r.state === 'asked' || r.state === 'done';
+const limitOf = (c) => (Number.isInteger(c?.limit) && c.limit >= 0 && c.limit <= 1000 ? c.limit : DEFAULT_LIMIT);
 
-/** Their page's state: who they are, whether they may start a carousel, their carousels, and what's new. */
+/* Each run's state, brought up to date with the cloud's board and the carousels on their page. */
+async function settleRuns(handle, now = Date.now()) {
+	const [rec, board, made] = await Promise.all([readStore(runsFile(handle)).catch(() => ({})), readCloudQueue().catch(() => null), creatorRuns(handle)]);
+	const mine = (board?.items ?? []).filter((i) => i?.handle === handle);
+	const live = new Map(mine.map((i) => [i.id, i.status]));
+	const shown = new Set(made.map((r) => r.id));
+	/* Every run brought up to date; a hold the cloud did take (same prompt, after it) becomes that run. */
+	const settle = (runs) => {
+		const known = new Set(runs.map((r) => r.id));
+		return runs.map((r) => {
+			if (r.state === 'held') {
+				if (now - Date.parse(r.at) <= HOLD_MS) return r;
+				const found = r.p && mine.find((i) => !known.has(i.id) && typeof i.prompt === 'string' && promptKey(i.prompt) === r.p && Date.parse(i.at) >= Date.parse(r.at) - 60e3);
+				if (!found) return { ...r, state: 'failed' };
+				known.add(found.id);
+				return { ...r, id: found.id, state: 'asked' };
+			}
+			if (r.state !== 'asked') return r;
+			if (shown.has(r.id) || live.get(r.id) === 'done') return { ...r, state: 'done' };
+			if (live.get(r.id) === 'failed' || now - Date.parse(r.at) > LOST_MS) return { ...r, state: 'failed' };
+			return r;
+		});
+	};
+	const runs = Array.isArray(rec.runs) ? rec.runs : [];
+	if (JSON.stringify(settle(runs)) === JSON.stringify(runs)) return runs;
+	return updateStore(runsFile(handle), (f) => (f.runs = settle(Array.isArray(f.runs) ? f.runs : []))).catch(() => runs);
+}
+
+/** Their page's state: who they are, how many new carousels they have left, what's being made, their carousels. */
 export async function creatorState(session) {
-	const [runs, changelog, rec] = await Promise.all([creatorRuns(session.handle), creatorChangelog(), session.newCarousels ? readStore(asks(session.handle)).catch(() => ({})) : {}]);
-	const done = new Set(runs.map((r) => r.id));
-	const today = new Date().toISOString().slice(0, 10);
-	const asked = (rec.asks ?? []).filter((a) => RUN_ID.test(a?.id ?? ''));
+	const [runs, made, changelog] = await Promise.all([settleRuns(session.handle), creatorRuns(session.handle), creatorChangelog()]);
+	const used = runs.filter(counts).length;
+	const shown = new Set(made.map((r) => r.id));
+	const now = Date.now();
 	return {
 		creator: { name: session.name, handle: session.handle },
-		canCreate: session.newCarousels && cloudReady(),
-		left: session.newCarousels ? Math.max(0, PER_DAY - asked.filter((a) => a.at?.startsWith(today)).length) : 0,
-		pending: session.newCarousels ? asked.filter((a) => !done.has(a.id) && Date.now() - Date.parse(a.at) < 6 * 3600e3).map((a) => ({ id: a.id, at: a.at })) : [],
-		carousels: runs,
+		canCreate: session.limit > 0 && cloudReady(),
+		limit: session.limit,
+		left: Math.max(0, session.limit - used),
+		pending: runs
+			.filter((r) => (r.state === 'asked' && !shown.has(r.id)) || (r.state === 'failed' && r.id && !r.id.startsWith('held-') && now - Date.parse(r.at) < SHOW_FAILED_MS))
+			.map((r) => ({ id: r.id, at: r.at, failed: r.state === 'failed' })),
+		carousels: made,
 		changelog
 	};
 }
 
-/** Start one carousel for them: { id } or { status, reason }. Refused unless their newCarousels setting is on. */
-export async function creatorAsk(session, text, address) {
-	if (!session?.newCarousels) return { status: 403, reason: 'off' };
+/*
+ * Asks for one creator wait their turn on this instance, so a burst of clicks doesn't fight over the count's file
+ * (the guarded write still keeps instances apart). A write that keeps losing is tried again for a few seconds: the
+ * second one records a carousel the cloud already took, and must not be dropped.
+ */
+const turns = new Map(); // handle -> { tail, waiting }
+const MAX_WAITING = 3, TURN_MS = 25e3;
+function inTurn(handle, work) {
+	const t = turns.get(handle) ?? { tail: Promise.resolve(), waiting: 0 };
+	if (t.waiting >= MAX_WAITING) return Promise.resolve({ status: 503, reason: 'busy' });
+	t.waiting++;
+	/* A turn waits for the one before it, but never longer than TURN_MS: a stuck call can't hold the line. */
+	const before = Promise.race([t.tail, new Promise((r) => setTimeout(r, TURN_MS))]);
+	const run = before.then(() => work());
+	t.tail = run.catch(() => {}).finally(() => {
+		if (--t.waiting === 0 && turns.get(handle) === t) turns.delete(handle);
+	});
+	turns.set(handle, t);
+	return run;
+}
+async function persist(name, edit, tries = 4) {
+	for (let i = 0; ; i++) {
+		try {
+			return await updateStore(name, edit);
+		} catch (e) {
+			if (i + 1 >= tries) throw e;
+			await new Promise((r) => setTimeout(r, 200 * (i + 1) + Math.random() * 200));
+		}
+	}
+}
+
+/**
+ * Start one carousel for them, from their own profile (the session's handle; nothing the page sends picks it):
+ * { id, left } or { status, reason }. The slot is booked before the cloud is asked and given back if it says no.
+ */
+export const creatorAsk = (session, text) => (session?.handle ? inTurn(session.handle, () => ask(session, text)) : Promise.resolve({ status: 403, reason: 'off' }));
+async function ask(session, text) {
+	if (!session) return { status: 403, reason: 'off' };
+	if (!(session.limit > 0)) return { status: 403, reason: 'off' };
 	if (!cloudReady()) return { status: 503, reason: 'offline' };
 	const prompt = typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim() : '';
 	if (prompt.length < PROMPT_MIN || prompt.length > PROMPT_MAX) return { status: 400, reason: 'prompt' };
-	const today = new Date().toISOString().slice(0, 10);
-	const room = await updateStore(asks(session.handle), (r) => {
-		const n = (r.asks ?? []).filter((a) => a.at?.startsWith(today)).length;
-		if (n >= PER_DAY) return false;
-		r.asks = [{ id: `held-${Date.now().toString(36)}`, at: new Date().toISOString() }, ...(r.asks ?? [])].slice(0, 200);
-		return r.asks[0].id;
-	});
-	if (!room) return { status: 429, reason: 'day' };
-	const got = await addCloudJob(session.handle, prompt, visitorOf(address));
-	await updateStore(asks(session.handle), (r) => {
-		r.asks = (r.asks ?? []).flatMap((a) => (a.id !== room ? [a] : got.item ? [{ ...a, id: got.item.id }] : []));
-	}).catch(() => {});
-	return got.item ? { id: got.item.id } : { status: got.reason === 'offline' ? 503 : 429, reason: got.reason };
+	const handle = session.handle;
+	if (!(await hasCloudProfile(handle))) return { status: 503, reason: 'not-ready' };
+	await settleRuns(handle);
+	const hold = `held-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
+	let booked;
+	try {
+		booked = await persist(runsFile(handle), (f) => {
+			f.runs = Array.isArray(f.runs) ? f.runs : [];
+			if (f.runs.filter(counts).length >= session.limit) return false;
+			f.runs = [{ id: hold, at: new Date().toISOString(), state: 'held', p: promptKey(prompt) }, ...f.runs].slice(0, 2000);
+			return true;
+		});
+	} catch {
+		return { status: 503, reason: 'busy' };
+	}
+	if (!booked) return { status: 429, reason: 'used-up' };
+	const got = await addCloudJob(handle, prompt, visitorOf(`creator:${handle}`)).catch(() => ({ reason: 'offline' }));
+	const left = await persist(runsFile(handle), (f) => {
+		f.runs = (f.runs ?? []).flatMap((r) => (r.id !== hold ? [r] : got.item ? [{ ...r, id: got.item.id, state: 'asked' }] : []));
+		return Math.max(0, session.limit - f.runs.filter(counts).length);
+	}, 8).catch(() => null);
+	if (got.item) return { id: got.item.id, left };
+	/* The cloud said no: nothing was made, so the slot is theirs again (or comes back when the hold runs out). */
+	return { status: got.reason === 'offline' ? 503 : 429, reason: ['queue-full', 'visitor-busy', 'visitor-hourly', 'daily-cap'].includes(got.reason) ? 'busy' : 'offline' };
 }
 
 /* ---------- For the main password only ---------- */
 
-/** Every creator with a page: { handle, name, newCarousels, password } (the password as kept for Heewon to copy). */
+/** How many new carousels each creator has used of their limit. */
+async function usedOf(handle) {
+	return (await settleRuns(handle).catch(() => [])).filter(counts).length;
+}
+
+/** Sets one creator's limit (0 stops new carousels). True when they have a page. */
+export async function setCreatorLimit(handle, limit) {
+	if (!HANDLE.test(handle ?? '') || !Number.isInteger(limit) || limit < 0 || limit > 1000) return false;
+	const ok = await updateStore(`${DIR}/access.json`, (a) => {
+		if (!a[handle]) return false;
+		a[handle].limit = limit;
+		return true;
+	});
+	kept = null;
+	return ok;
+}
+
+/* ---------- For the main password only ---------- */
+
+/** Every creator with a page: { handle, name, limit, used, hasPassword }. Passwords are read one at a time (creatorPassword). */
 export async function creatorAccessList() {
 	const [all, plain] = await Promise.all([access(), readStore(`${DIR}/passwords.json`).catch(() => ({}))]);
-	return Object.values(all)
-		.map((c) => ({ handle: c.handle, name: c.name, newCarousels: c.newCarousels, password: typeof plain?.[c.handle] === 'string' ? plain[c.handle] : null }))
-		.sort((a, b) => a.name.localeCompare(b.name));
+	const list = await Promise.all(Object.values(all).map(async (c) => ({ handle: c.handle, name: c.name, limit: c.limit, used: await usedOf(c.handle), hasPassword: typeof plain?.[c.handle] === 'string' })));
+	return list.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** One creator's password as kept for Heewon to copy, or null. */
+export async function creatorPassword(handle) {
+	if (!HANDLE.test(handle ?? '')) return null;
+	const plain = await readStore(`${DIR}/passwords.json`).catch(() => ({}));
+	return typeof plain?.[handle] === 'string' ? plain[handle] : null;
 }
 
 /** Whether a POST came from this site's own page (the creator page's calls are JSON, which the form check skips). */

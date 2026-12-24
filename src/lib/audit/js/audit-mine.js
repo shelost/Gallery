@@ -102,15 +102,18 @@
       <div class="st-rail" role="list">${Array.from({ length: SLIDES }, (_, k) => `<figure class="st-sl ph" role="listitem" data-i="${k}"><img alt=""></figure>`).join("")}</div>
     </article>`;
   }
+  /* One being made (a few minutes), or one that didn't work: that one never counts against their limit. */
   function pendingHtml(p) {
-    return `<article class="st-item pending" data-pending="${esc(p.id)}"><header class="st-h"><p class="st-p">New carousel</p><span class="st-s">Being written</span></header>
+    if (p.failed) return `<article class="st-item failed" data-pending="${esc(p.id)}"><header class="st-h"><p class="st-p">New carousel</p><span class="st-s">Didn't work · not counted</span></header>
+      <p class="me-fail">This one couldn't be made. It doesn't count toward your ${esc(String(st.data.limit))}, so you can ask again.</p></article>`;
+    return `<article class="st-item pending" data-pending="${esc(p.id)}"><header class="st-h"><p class="st-p">New carousel</p><span class="st-s">Being made · a few minutes</span></header>
       <div class="st-rail" role="list">${Array.from({ length: SLIDES }, (_, k) => `<figure class="st-sl ph" role="listitem" data-i="${k}"><img alt=""></figure>`).join("")}</div></article>`;
   }
 
   function createView() {
     const d = st.data, all = d.carousels, n = all.length;
     const box = d.canCreate ? `<form class="st-box" novalidate><label class="st-sr" for="st-q">Describe a carousel</label>
-        <textarea id="st-q" rows="1" maxlength="280" placeholder="What should your next carousel be about?" autocomplete="off" enterkeyhint="send"></textarea>
+        <textarea id="st-q" rows="1" maxlength="280" placeholder="Describe your next carousel" autocomplete="off" enterkeyhint="send"></textarea>
         <button class="st-go" type="submit" aria-label="Make carousel" title="Make carousel (Enter)">${ICON.up}</button></form><p class="st-meta" aria-live="polite"></p>` : "";
     const rows = all.slice(0, st.shown).map((c, i) => rowHtml(c, n - i)).join("");
     return `<div class="st"><h1 class="me-h">Your carousels</h1>
@@ -159,21 +162,35 @@
     }, () => fig.classList.add("bad")));
   }
 
-  /* ---------- New carousels (only when their setting allows) ---------- */
+  /* ---------- New carousels, up to their limit (counted on the server) ---------- */
   function meta() {
     const el = $(".st-meta"), q = $("#st-q");
     if (!el || !q) return;
-    el.textContent = st.note || (st.data.left ? `${st.data.left} left today` : "That's all for today. You can make more tomorrow.");
-    $(".st-go").disabled = st.busy || !q.value.trim() || !st.data.left;
+    const { left, limit } = st.data;
+    el.textContent = st.busy ? "Starting your carousel…" : st.note || (left ? `${left} of ${limit} left` : `You've used all ${limit} of your new carousels.`);
+    q.disabled = !left;
+    $(".st-go").disabled = st.busy || !q.value.trim() || !left;
   }
-  const REFUSED = { day: "That's all for today. You can make more tomorrow.", prompt: "Write a few words about the carousel you want (up to 280 characters).", offline: "That couldn't be reached. Try again in a minute.", off: "New carousels aren't open on your page yet." };
+  const REFUSED = {
+    "used-up": "You've used all your new carousels.",
+    prompt: "Write a few words about the carousel you want (up to 280 characters).",
+    busy: "We're making a lot of carousels right now. Try again in a few minutes. This didn't count.",
+    offline: "New carousels can't start right now. Try again later. This didn't count.",
+    "not-ready": "New carousels aren't ready for your page yet.",
+    off: "New carousels aren't open on your page."
+  };
   async function ask(prompt) {
     if (st.busy || !prompt) return;
     st.busy = true; st.note = ""; meta();
     try {
       const r = await fetch("/audit/mine", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt }) });
       const body = await r.json().catch(() => ({}));
-      if (!r.ok) { st.note = REFUSED[body.reason] || "That didn't go through. Try again in a minute."; return; }
+      if (!r.ok) {
+        st.note = REFUSED[body.reason] || REFUSED.offline;
+        if (body.reason === "used-up") { st.data = await load().catch(() => st.data); st.note = ""; draw(); }
+        return;
+      }
+      $("#st-q").value = "";
       st.data = await load();
       draw();
       poll();
@@ -182,9 +199,15 @@
   let timer = 0;
   function poll() {
     clearTimeout(timer);
-    if (!st.data?.pending?.length) return;
+    if (!st.data?.pending?.some((p) => !p.failed)) return;
     timer = setTimeout(async () => {
-      if (!document.hidden) { try { const before = st.data.carousels.length; st.data = await load(); if (st.data.carousels.length !== before || !st.data.pending.length) draw(); } catch {} }
+      if (!document.hidden) {
+        try {
+          const before = JSON.stringify([st.data.carousels.length, st.data.pending, st.data.left]);
+          st.data = await load();
+          if (JSON.stringify([st.data.carousels.length, st.data.pending, st.data.left]) !== before && !$("#st-q:focus")) draw();
+        } catch {}
+      }
       poll();
     }, 15000);
   }

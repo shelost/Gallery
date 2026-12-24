@@ -3,8 +3,9 @@
 //
 //   bun --env-file=.env.development.local scripts/creator-access.mjs set <handle> --name "<their name>"
 //       Gives <handle> a new password (their handle, then 14 random characters), which also ends every session
-//       signed in with their old one. Keeps their newCarousels setting.
-//   bun --env-file=… scripts/creator-access.mjs new-carousels <handle> on|off
+//       signed in with their old one. Keeps their limit.
+//   bun --env-file=… scripts/creator-access.mjs limit <handle> <n>   (new carousels they may start; 0 stops them.
+//       Unset, it is 50. /carousel/access changes it too.)
 //   bun --env-file=… scripts/creator-access.mjs remove <handle>
 //   bun --env-file=… scripts/creator-access.mjs list        (handles, names and settings; never passwords)
 //
@@ -50,7 +51,7 @@ async function update(name, edit) {
 		edit(value);
 		if (exists) await put(`${DIR}/backup/${name.replace(/\.json$/, '')}-${Date.now()}.json`, text, { access: 'private', token, addRandomSuffix: false, allowOverwrite: false, contentType: 'application/json' });
 		try {
-			await put(`${DIR}/${name}`, JSON.stringify(value, null, 1), { access: 'private', token, addRandomSuffix: false, contentType: 'application/json', ...(exists ? { ifMatch: got.blob.etag } : { allowOverwrite: false }) });
+			await put(`${DIR}/${name}`, JSON.stringify(value, null, 1), { access: 'private', token, addRandomSuffix: false, contentType: 'application/json', ...(exists ? { ifMatch: got.blob.etag.replace(/^W\//, '') } : { allowOverwrite: false }) });
 			return value;
 		} catch (e) {
 			if (exists && !(e instanceof BlobPreconditionFailedError)) throw e;
@@ -65,7 +66,7 @@ const flag = (name) => {
 	return i >= 0 ? rest[i + 1] : undefined;
 };
 if (cmd !== 'list' && !HANDLE.test(handle ?? '')) {
-	console.error('Usage: creator-access.mjs set|new-carousels|remove <handle> … | list');
+	console.error('Usage: creator-access.mjs set|limit|remove <handle> … | list');
 	process.exit(2);
 }
 
@@ -74,20 +75,20 @@ if (cmd === 'set') {
 	const hash = await hashPassword(password);
 	const name = flag('name');
 	await update('access.json', (all) => {
-		all[handle] = { ...(all[handle] ?? {}), ...(name ? { name } : {}), hash, newCarousels: all[handle]?.newCarousels === true };
+		all[handle] = { ...(all[handle] ?? {}), ...(name ? { name } : {}), hash };
 	});
 	await update('passwords.json', (all) => {
 		all[handle] = password;
 	});
 	console.log(`${handle}: new password kept. Copy it from /carousel/access.`);
-} else if (cmd === 'new-carousels') {
-	const on = rest[0] === 'on';
-	if (!['on', 'off'].includes(rest[0])) throw new Error('new-carousels takes on or off');
+} else if (cmd === 'limit') {
+	const n = Number(rest[0]);
+	if (!Number.isInteger(n) || n < 0 || n > 1000) throw new Error('limit takes a whole number from 0 to 1000');
 	await update('access.json', (all) => {
 		if (!all[handle]) throw new Error(`${handle} has no page`);
-		all[handle].newCarousels = on;
+		all[handle].limit = n;
 	});
-	console.log(`${handle}: new carousels ${on ? 'on' : 'off'}.`);
+	console.log(`${handle}: may start ${n} new carousels.`);
 } else if (cmd === 'remove') {
 	await update('access.json', (all) => void delete all[handle]);
 	await update('passwords.json', (all) => void delete all[handle]);
@@ -95,7 +96,7 @@ if (cmd === 'set') {
 } else if (cmd === 'list') {
 	const got = await get(`${DIR}/access.json`, { access: 'private', token, useCache: false }).catch(() => null);
 	const all = got?.statusCode === 200 ? JSON.parse(await new Response(got.stream).text()) : {};
-	for (const [h, c] of Object.entries(all)) console.log(`${h}\t${c.name ?? ''}\tnew carousels ${c.newCarousels === true ? 'on' : 'off'}`);
+	for (const [h, c] of Object.entries(all)) console.log(`${h}\t${c.name ?? ''}\tlimit ${Number.isInteger(c.limit) ? c.limit : '50 (default)'}`);
 } else {
 	console.error(`Unknown command ${cmd}`);
 	process.exit(2);

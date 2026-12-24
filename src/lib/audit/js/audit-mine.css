@@ -70,3 +70,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .me-links a, .me-out button { transition: none; }
 }
+
+/* A new carousel that couldn't be made: one quiet line in its place. */
+#me-view .me-fail { margin: 6px 0 0; color: var(--ink2); font-size: 13px; line-height: 1.5; }
