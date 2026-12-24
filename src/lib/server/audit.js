@@ -262,6 +262,15 @@ async function withCloudGens(headers) {
 	return new Response(JSON.stringify({ ...mac, jobs, cloud: fromCloud.cloud }), { headers });
 }
 
+/* Every finished carousel the page lists, the Mac's and the cloud's, with the page's own edits (removed, …) laid over. */
+export async function allGenJobs() {
+	const [mac, fromCloud, edits] = await Promise.all([readStore('_gens/state.json').catch(() => ({})), cloudOn() ? board.gens() : { jobs: [] }, readJobEdits().catch(() => ({}))]);
+	return [...(mac.jobs ?? []), ...(fromCloud.jobs ?? [])].map((j) => {
+		const e = edits[`${j?.handle}/${j?.id}`];
+		return e?.status ? { ...j, status: e.status } : j;
+	});
+}
+
 /*
  * Screenshots of a creator's real Instagram profile grid (<handle>/profile-grid*.png), wherever they were put:
  * Blob (audit-data/ locally) or the cloud's storage. Their paths, oldest name first; [] when there are none.

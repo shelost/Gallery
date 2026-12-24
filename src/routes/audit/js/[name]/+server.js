@@ -1,6 +1,7 @@
 import { allowed, editorBundle } from '$lib/server/audit.js';
 import { ASSETS, assetTag } from '$lib/server/audit-assets.js';
 import { studioConfig } from '$lib/server/studio.js';
+import { CREATOR_ASSETS, creatorSession } from '$lib/server/creator-pages.js';
 
 const TYPES = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
 
@@ -15,7 +16,8 @@ const STUDIO_ASSETS = new Set(['audit-studio.js', 'audit-studio.css', 'audit-vie
  * carries an ETag, so an unchanged one answers 304 instead of coming down again.
  */
 export async function GET({ params, cookies, url, request }) {
-	if (!allowed(cookies) && !(STUDIO_ASSETS.has(params.name) && studioConfig().open)) return new Response('Not found', { status: 404 });
+	const open = allowed(cookies) || (STUDIO_ASSETS.has(params.name) && studioConfig().open) || (CREATOR_ASSETS.has(params.name) && !!(await creatorSession(cookies)));
+	if (!open) return new Response('Not found', { status: 404 });
 	const type = TYPES[params.name.split('.').pop()];
 	if (EDITOR.test(params.name)) {
 		const got = await editorBundle(params.name, request.headers.get('if-none-match'));

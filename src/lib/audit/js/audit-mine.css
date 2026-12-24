@@ -1,0 +1,72 @@
+/* A creator's own page (creator.html, audit-mine.js): a quiet sidebar with only who they are, their carousels and
+   what's new, and the page beside it. Its carousels wear the Studio's rows (audit-studio.css). On a phone the
+   sidebar becomes a bar across the top. */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+body {
+  --ink: #16161a; --ink2: #55555d; --ink3: #8d8d95; --line: #ececef; --soft: #f5f5f7; --paper-2: #fafafb;
+  --e: cubic-bezier(.23, 1, .32, 1);
+  margin: 0; background: #fff; color: var(--ink); font: 14px/1.45 Inter, system-ui, sans-serif; letter-spacing: -.006em;
+  -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01";
+}
+
+#me-nav {
+  position: fixed; top: 0; bottom: 0; left: 0; width: 240px; display: flex; flex-direction: column;
+  padding: 18px 10px calc(14px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+  box-sizing: border-box; background: var(--paper-2); box-shadow: inset -1px 0 0 rgba(22,22,26,.04);
+}
+.me-who { display: flex; align-items: center; gap: 11px; padding: 4px 10px 22px; min-width: 0; }
+.me-av { width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; background: var(--soft); }
+.me-id { display: grid; min-width: 0; }
+.me-id b, .me-id small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-id b { font-size: 14px; font-weight: 600; letter-spacing: -.012em; }
+.me-id small { color: var(--ink3); font-size: 12.5px; }
+.me-links { display: grid; gap: 2px; flex: 1; align-content: start; }
+.me-links a, .me-out button {
+  display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: none;
+  color: var(--ink2); font: 500 14px/1 Inter, system-ui, sans-serif; letter-spacing: -.006em; text-decoration: none; cursor: pointer;
+  transition: background-color .15s ease, color .15s ease, box-shadow .2s var(--e);
+}
+.me-links a.on { background: #fff; color: var(--ink); font-weight: 550; box-shadow: 0 1px 2px rgba(22,22,26,.06), 0 0 0 .5px rgba(22,22,26,.06); }
+.me-links svg, .me-out svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.me-out { margin: 0; }
+.me-out button { width: 100%; }
+@media (hover: hover) and (pointer: fine) { .me-links a:not(.on):hover, .me-out button:hover { background: rgba(22,22,26,.04); color: var(--ink); } }
+.me-links a:focus-visible, .me-out button:focus-visible { outline: 2px solid rgba(91,76,255,.5); outline-offset: 1px; }
+
+#me-main { padding: 40px max(28px, env(safe-area-inset-right, 0px)) 0 calc(240px + 40px); min-width: 0; }
+#me-view .st { padding-top: 0; }
+.me-h { max-width: 1120px; margin: 0 auto 6px; font-size: 24px; font-weight: 650; letter-spacing: -.025em; }
+.me-sub { max-width: 1120px; margin: 0 auto 28px; color: var(--ink3); font-size: 13px; font-variant-numeric: tabular-nums; }
+#me-view .st-feed { margin-top: 0; }
+#me-view .st-box + .st-meta + .st-feed { margin-top: 32px; }
+.me-more { display: block; margin: 8px auto 0; }
+.me-none { max-width: 1120px; margin: 0 auto; color: var(--ink2); }
+
+/* What's new: dates in the margin, one plain line each. */
+.me-new { max-width: 640px; margin: 0; padding: 0; list-style: none; }
+.me-new li { display: grid; grid-template-columns: 72px 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 22px; }
+.me-new time { color: var(--ink3); font-size: 12.5px; line-height: 22px; font-variant-numeric: tabular-nums; }
+.me-new-h, .me-new-sub { max-width: 640px; margin-left: 0; }
+
+@media (max-width: 860px) {
+  #me-nav {
+    position: sticky; z-index: 30; bottom: auto; width: auto; flex-direction: row; align-items: center; gap: 4px;
+    padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+    height: calc(56px + env(safe-area-inset-top, 0px)); background: rgba(255,255,255,.86);
+    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); box-shadow: inset 0 -1px 0 rgba(22,22,26,.05);
+  }
+  .me-who { flex: 1; padding: 0; gap: 9px; }
+  .me-av { width: 28px; height: 28px; }
+  .me-id small { display: none; }
+  .me-links { display: flex; flex: none; }
+  .me-links a, .me-out button { height: 40px; padding: 0 10px; }
+  .me-links span, .me-out span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .me-links a, .me-out button { width: 40px; justify-content: center; padding: 0; }
+  #me-main { padding: 20px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+  .me-h { font-size: 21px; }
+  .me-sub { margin-bottom: 18px; }
+  .me-new li { grid-template-columns: 58px 1fr; gap: 12px; font-size: 14.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-links a, .me-out button { transition: none; }
+}

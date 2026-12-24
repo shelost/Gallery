@@ -1,11 +1,14 @@
 import page from '$lib/audit/page.html?raw';
 import studio from '$lib/audit/studio.html?raw';
+import creator from '$lib/audit/creator.html?raw';
 import { pinAssets } from './audit-assets.js';
 
 /* The /carousel pages, with their scripts and styles pinned to their content hashes so the browser keeps them. */
 export const APP = pinAssets(page);
 /* The Studio alone, for a visitor without the password: no sidebar, none of the audit's scripts. */
 export const STUDIO = pinAssets(studio);
+/* A creator's own page (creator-pages.js): their carousels and what's new, none of the site's other scripts. */
+export const CREATOR = pinAssets(creator);
 
 export const HTML = { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'private, no-store' };
 

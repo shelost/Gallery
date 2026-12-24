@@ -1,6 +1,8 @@
 import { redirect } from '@sveltejs/kit';
 import legacy from '$lib/audit/js/audit-legacy.js?raw';
 import { COOKIE, COOKIE_OPTIONS, allowed, tokenFor } from '$lib/server/audit.js';
+import { creatorsOn } from '$lib/server/creator-pages.js';
+import { signIn } from '$lib/server/sign-in.js';
 
 /*
  * The page moved to /carousel. An old /audit link carries its page in the #anchor, which never reaches the
@@ -21,8 +23,10 @@ export function GET({ cookies }) {
 	return new Response(page, { headers: HEADERS });
 }
 
-/* A password form left open on the old page still signs in. */
-export async function POST({ request, cookies }) {
+/* A password form left open on the old page still signs in (counted like the new form's while creator pages are on). */
+export async function POST(event) {
+	const { request, cookies } = event;
+	if (creatorsOn()) return signIn(event, '/carousel');
 	const token = tokenFor((await request.formData()).get('password'));
 	if (token) cookies.set(COOKIE, token, COOKIE_OPTIONS);
 	redirect(303, '/carousel');
