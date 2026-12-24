@@ -1,0 +1,68 @@
+/* /carousel/fixes, the fix report (audit-fixes.js). The shared tokens only (audit-tokens.css). */
+.fx { max-width: 1080px; }
+.fx .fx-top h1 { font-family: inherit; font-size: var(--t-h1); line-height: 1.15; font-weight: 700; letter-spacing: -.025em; }
+.fx .fx-top .sub { max-width: 68ch; margin-top: var(--s2); font-size: var(--t-body); }
+.fx-tally { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin: var(--s4) 0 0; font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+.fx-tally > span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Where each problem stands, as a list to jump from. */
+.fx-toc { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2px var(--s4); margin: var(--s5) 0 0; padding: var(--s3) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.fx-toc a { display: flex; align-items: center; gap: var(--s2); padding: 6px var(--s2); border-radius: var(--r-xs); color: var(--ink); text-decoration: none; font-size: var(--t-small); transition: background-color var(--dur-1) var(--ease-out); }
+.fx-toc a:hover { background: var(--wash-1); }
+.fx-toc a:focus-visible { outline: none; box-shadow: var(--focus); }
+.fx-toc .fx-dot { margin-left: auto; }
+.fx-n { flex: none; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r-pill); background: var(--soft); color: var(--ink2); font-size: var(--t-micro); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* A status: a dot and its words. Fixed is the only green; built-not-live is amber; not fixed is red. */
+.fx-st { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 3px 10px 3px 8px; border-radius: var(--r-pill); background: var(--soft); color: var(--ink); font-size: var(--t-cap); font-weight: 550; white-space: nowrap; }
+.fx-st::before, .fx-dot { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink3); flex: none; }
+.fx-dot { display: inline-block; }
+.fx-st.fx-fixed::before, .fx-dot.fx-fixed { background: var(--ok); }
+.fx-st.fx-unchecked::before, .fx-dot.fx-unchecked { background: color-mix(in srgb, var(--ok) 45%, var(--ink3)); }
+.fx-st.fx-built::before, .fx-dot.fx-built { background: var(--warn); }
+.fx-st.fx-not-fixed::before, .fx-dot.fx-not-fixed { background: var(--bad); }
+
+/* One problem. */
+.fx-i { margin: var(--s7) 0 0; scroll-margin-top: 72px; }
+.fx-h { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.fx-h h2 { margin: 0; font-size: var(--t-h2); line-height: 1.25; font-weight: 650; letter-spacing: -.015em; }
+.fx-h .fx-n { min-width: 24px; height: 24px; font-size: var(--t-cap); }
+.fx-q { margin: var(--s3) 0 0; padding: 2px 0 2px var(--s3); border-left: 2px solid var(--hair-2); color: var(--ink); font-size: var(--t-body); line-height: 1.5; max-width: 80ch; }
+.fx-q::before { content: "“"; } .fx-q::after { content: "”"; }
+
+.fx-pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s3); margin: var(--s4) 0 0; }
+.fx-pic { margin: 0; min-width: 0; }
+.fx-pic img { display: block; width: 100%; height: auto; border-radius: var(--r-s); background: var(--tile); box-shadow: 0 0 0 1px var(--hair); cursor: zoom-in; }
+.fx-pic figcaption { display: grid; gap: 2px; margin-top: var(--s2); font-size: var(--t-small); line-height: 1.4; color: var(--ink2); }
+.fx-pic figcaption b { color: var(--ink); font-weight: 600; }
+.fx-pic.fx-before figcaption b { color: var(--bad); }
+
+.fx-b { max-width: 80ch; }
+.fx-b h3 { margin: var(--s4) 0 var(--s1); font-size: var(--t-small); font-weight: 650; color: var(--ink); }
+.fx-b p, .fx-b li { font-size: var(--t-body); line-height: 1.55; }
+.fx-b p { margin: 0; }
+.fx-b ul { margin: 0; padding-left: 1.1em; }
+.fx-b li + li { margin-top: 2px; }
+.fx-parts { list-style: none; padding: 0 !important; display: grid; gap: var(--s2); }
+.fx-parts li { display: flex; align-items: flex-start; gap: var(--s3); }
+.fx-parts li .fx-st { margin-top: 1px; min-width: 128px; }
+.fx-why, .fx-ck { margin-top: var(--s3) !important; padding: var(--s2) var(--s3); border-radius: var(--r-xs); background: var(--paper-2); box-shadow: 0 0 0 1px var(--hair); }
+.fx-links { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-top: var(--s3) !important; font-size: var(--t-small) !important; }
+.fx-links a { color: var(--acc); text-decoration: none; }
+.fx-links a:hover { text-decoration: underline; }
+.fx-links a:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 4px; }
+
+/* Measured numbers: one row a quantity, one column a slide. */
+.fx-tw { overflow-x: auto; margin: var(--s1) 0 0; -webkit-overflow-scrolling: touch; }
+.fx-t { border-collapse: collapse; font-size: var(--t-small); font-variant-numeric: tabular-nums; min-width: 520px; }
+.fx-t th, .fx-t td { padding: 7px var(--s3) 7px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.fx-t thead th { color: var(--ink2); font-weight: 600; }
+.fx-t tbody th { font-weight: 600; white-space: nowrap; }
+
+@media (max-width: 860px) {
+  .fx .fx-top h1 { font-size: 28px; }
+  .fx-i { margin-top: var(--s6); }
+  .fx-pics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .fx-parts li { flex-direction: column; gap: var(--s1); }
+  .fx-parts li .fx-st { min-width: 0; }
+}
