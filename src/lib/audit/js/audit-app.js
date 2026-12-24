@@ -1,6 +1,6 @@
 /* /carousel: loads the data, draws the sidebar and the picked page, keeps the outline on the right in step, and moves between pages.
    Each page has its own address: /carousel/studio, /carousel/create, /carousel/@<creator>[/<view>] (analysis, library or sandbox),
-   /carousel/sprint-1 (once /carousel/remix; the sprint's homepage, a tab a day), /carousel/updates/<date> (Sprint 1's daily updates), /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
+   /carousel/sprint-1 (once /carousel/remix; the sprint's homepage, a tab a day), /carousel/updates/<date> (Sprint 1's daily updates), /carousel/fixes (the fix report), /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
    still work (audit-legacy.js). */
 const HANDLES = ["ranastudies_", "ashley.elle.co", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee", "trainwithcharan", "miahniycole", "akingforall"];
 const REELS = ["parth_jairam.exe"];
@@ -9,7 +9,7 @@ const CREATORS = ["jayhoovy", ...HANDLES, ...REELS];
 const VIEWS = [["analysis", "Analysis"], ["posts", "Posts"], ["library", "Resources"], ["sandbox", "Sandbox"]];
 const STUDIES = [["fonts", "Fonts"], ["detext", "Recycle"], ["devices", "Device test"]];
 /* The pages that aren't a creator: their tab inside the page, their address, their name. */
-const PAGES = [["studio", "studio", "Studio"], ["jobs", "create", "Create"], ["remix", "sprint-2", "Sprint 2"], ["sprint1", "sprint-1", "Sprint 1"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["quality", "quality", "Quality"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
+const PAGES = [["studio", "studio", "Studio"], ["jobs", "create", "Create"], ["remix", "sprint-2", "Sprint 2"], ["sprint1", "sprint-1", "Sprint 1"], ["fixes", "fixes", "Fix report"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["quality", "quality", "Quality"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
 const BASE = "/carousel";
 /* Old names for a page's address, kept so their links still land: /carousel/recycling, /carousel/jobs,
    /carousel/remix open /carousel/sprint-2 (this week; it was called Sprint 1 until Dec 24, and /carousel/sprint-1 is now
@@ -196,6 +196,7 @@ const ICONS = {
   quality: `<path d="M4 16V9.5M8.7 16V5M13.3 16v-4.5M18 16H2"/>`,
   fonts: `<path d="M3 16 7.5 4h1L13 16M4.6 12h6.8M14 10.5c.6-.7 1.4-1 2.2-1 1.2 0 1.8.7 1.8 1.9V16M18 13.2c-2.4 0-4 .5-4 1.5 0 .8.6 1.3 1.6 1.3 1.4 0 2.4-1 2.4-2.8"/>`,
   detext: `<path d="M7 5.5 9 2.5l2 3M5.5 13 2.5 13l1.5-3M14.5 13h3l-1.5-3M6.3 6.8 3.9 11M13.7 6.8l2.4 4.2M7.5 15.5h5"/>`,
+  fixes: `<path d="M4 10.5 8 14.5 16 5.5"/>`,
   updates: `<rect x="3.5" y="4" width="13" height="12.5" rx="2"/><path d="M3.5 8h13M7 2.5v3M13 2.5v3"/>`,
   devices: `<rect x="2.5" y="4" width="15" height="10" rx="1.6"/><path d="M7 17h6M10 14v3"/>`,
 };
@@ -209,7 +210,7 @@ function drawNav() {
   /* Studio isn't listed: Create is the page for making carousels. /carousel/studio still opens it. */
   /* Sprint 1's daily updates, one row a day, newest first, right under it. */
   const day = (d) => { const on = t === "updates" && state.view === d.date; return `<a href="${esc(spUpPath(d.date))}" class="nv${on ? " on" : ""}"${on ? ` aria-current="page"` : ""} data-tab="updates">${icon("updates")}<span class="nl">${esc(spUpLabel(d.date))}</span></a>`; };
-  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 2", "remix")}${(spUp.days || []).map(day).join("")}${row("sprint1", "Sprint 1", "remix")}
+  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 2", "remix")}${(spUp.days || []).map(day).join("")}${row("sprint1", "Sprint 1", "remix")}${row("fixes", "Fix report", "fixes")}
     <p class="nh">Creators</p>${navCreators(CREATORS, pendingList()).map(([h, p]) => (p ? pending(h) : creator(h))).join("")}
     <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("quality", "Quality", "quality")}
     <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
@@ -328,6 +329,7 @@ function render() {
   if (t === "studio") return `<h1>Studio</h1><p class="sub">Describe a carousel and it's made from the house profile, the one visitors use.</p><div id="studio"></div>`;
   if (t === "remix") return remixView();
   if (t === "sprint1") return sprintOneView();
+  if (t === "fixes") return fixesView();
   if (t === "updates") return updatesView(state.view !== "analysis" ? state.view : null);
   if (t === "engine") return engineView();
   if (t === "changelog") return changelogView();
@@ -362,7 +364,7 @@ function draw(first, quiet) {
     drawn = html;
     const restore = quiet ? keepInputs() : null;
     v.innerHTML = html;
-    v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "remix", "updates", "engine", "changelog", "quality", "studio"].includes(state.tab) ? state.tab : state.tab === "sprint1" ? "remix" : state.tab === "detext" ? "recycle" : "study";
+    v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "remix", "updates", "fixes", "engine", "changelog", "quality", "studio"].includes(state.tab) ? state.tab : state.tab === "sprint1" ? "remix" : state.tab === "detext" ? "recycle" : "study";
     // The page's CSS keys off body[data-view], not body:has(#view[data-view]): a :has() over the whole page made
     // every element added anywhere (the editor adds hundreds as it measures words) restyle the page.
     document.body.dataset.view = v.dataset.view;
