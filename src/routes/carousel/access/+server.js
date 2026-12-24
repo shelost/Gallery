@@ -1,32 +1,23 @@
-import { json } from '@sveltejs/kit';
 import { allowed } from '$lib/server/audit.js';
-import { DEFAULT_LIMIT, creatorAccessList, creatorPassword, creatorsOn, sameOrigin, setCreatorLimit } from '$lib/server/creator-pages.js';
+import { DEFAULT_LIMIT, creatorAccessList, creatorsOn, sameOrigin, setCreatorLimit } from '$lib/server/creator-pages.js';
 
 /*
- * /carousel/access: each creator's own password, to copy and send them, how many new carousels each has started of
- * their limit, and the limit itself to change. The main password only: anyone else (a creator included) gets the
- * same 404 as an address that isn't there. Passwords are made with scripts/creator-access.mjs and kept in the
- * private store; the page holds none of them until Show or Copy asks for one (?password=<handle>).
+ * /carousel/access: how many new carousels each creator has started of their limit, and the limit itself to change.
+ * The main password only: anyone else (a creator included) gets the same 404 as an address that isn't there.
+ * Passwords are made with scripts/creator-access.mjs, which keeps only their hashes where the site reads them and
+ * writes the passwords themselves to a file on the Mac that ran it; the site never holds or shows one.
  */
 export const prerender = false;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const HEADERS = { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'private, no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' };
-const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' };
-const MASK = '••••••••••••';
 
 export async function GET({ cookies, url }) {
 	if (!allowed(cookies)) return new Response('Not found', { status: 404 });
-	const one = url.searchParams.get('password');
-	if (one !== null) {
-		const password = await creatorPassword(one);
-		return password ? json({ password }, { headers: NO_STORE }) : new Response('Not found', { status: 404, headers: NO_STORE });
-	}
 	const list = await creatorAccessList();
 	const on = creatorsOn();
 	const rows = list
 		.map((c) => `<tr><td><b>${esc(c.name)}</b><span>@${esc(c.handle)}</span></td>
-			<td>${c.hasPassword ? `<code data-h="${esc(c.handle)}">${MASK}</code><button type="button" data-show>Show</button><button type="button" data-copy>Copy</button>` : '<em>No password kept</em>'}</td>
 			<td><b>${c.used}</b> of ${c.limit} new carousels used</td>
 			<td><form method="post" class="lim"><input type="hidden" name="handle" value="${esc(c.handle)}"><label>Limit <input name="limit" type="number" min="0" max="1000" step="1" value="${c.limit}" inputmode="numeric"></label><button>Save</button></form></td></tr>`)
 		.join('');
@@ -39,10 +30,9 @@ export async function GET({ cookies, url }) {
   .state { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 550; background: ${on ? '#e7f6ec' : '#f2f2f4'}; color: ${on ? '#17663a' : '#55555d'}; }
   .note { color: #17663a; }
   .scroll { overflow-x: auto; }
-  table { border-collapse: collapse; min-width: 760px; }
+  table { border-collapse: collapse; min-width: 560px; }
   td { padding: 12px 18px 12px 0; border-top: 1px solid #eee; vertical-align: middle; white-space: nowrap; }
   td span { display: block; color: #77777f; font-size: 12.5px; }
-  code { display: inline-block; min-width: 22ch; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; margin-right: 10px; }
   button { font: inherit; font-size: 12.5px; padding: 4px 10px; margin-right: 4px; border-radius: 8px; border: 1px solid #e4e4e8; background: #fff; cursor: pointer; }
   button:hover { background: #f5f5f7; }
   .lim { display: flex; gap: 8px; align-items: center; margin: 0; }
@@ -54,30 +44,14 @@ export async function GET({ cookies, url }) {
     table, tbody, tr, td { display: block; min-width: 0; }
     tr { padding: 14px 0; border-top: 1px solid #eee; }
     td { border: 0; padding: 4px 0; white-space: normal; }
-    code { min-width: 0; }
   }
 </style></head><body>
 <h1>Creator access</h1>
 <p><span class="state">${on ? 'Creator sign-in is on' : 'Creator sign-in is off on this site'}</span></p>
-<p>Each creator signs in at <a href="${esc(url.origin)}/slides">${esc(url.origin)}/slides</a> with their own password and sees only their own carousels and what's new. They may start new carousels from their page up to their limit (${DEFAULT_LIMIT} unless changed here; 0 stops them). Only those count: your own runs and the carousels made before don't, and one that fails gives its slot back. To sign out, use Log out at the foot of the site's sidebar.</p>
+<p>Each creator signs in at <a href="${esc(url.origin)}/slides">${esc(url.origin)}/slides</a> with their own password (made by scripts/creator-access.mjs, kept only on the Mac that made it) and sees only their own carousels and what's new. They may start new carousels from their page up to their limit (${DEFAULT_LIMIT} unless changed here; 0 stops them). Only those count: your own runs and the carousels made before don't, and one that fails gives its slot back. To sign out, use Log out at the foot of the site's sidebar.</p>
 ${saved ? `<p class="note">Saved. A creator's page picks up a new limit within a few seconds.</p>` : ''}
-${list.length ? `<div class="scroll"><table>${rows}</table></div>` : '<p><em>No creator has a password yet.</em></p>'}
-<script>
-const pw = async (code) => {
-  if (code.dataset.pw) return code.dataset.pw;
-  const r = await fetch('?password=' + encodeURIComponent(code.dataset.h), { cache: 'no-store' });
-  if (!r.ok) throw new Error();
-  return (await r.json()).password;
-};
-document.addEventListener('click', async (e) => {
-  const b = e.target.closest('button[data-show], button[data-copy]'); if (!b) return;
-  const code = b.parentElement.querySelector('code');
-  try {
-    if (b.hasAttribute('data-show')) { const shown = code.textContent !== '${MASK}'; code.textContent = shown ? '${MASK}' : await pw(code); b.textContent = shown ? 'Show' : 'Hide'; }
-    if (b.hasAttribute('data-copy')) { await navigator.clipboard.writeText(await pw(code)); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1500); }
-  } catch { b.textContent = 'Try again'; }
-});
-</script></body></html>`;
+${list.length ? `<div class="scroll"><table>${rows}</table></div>` : '<p><em>No creator has a page yet.</em></p>'}
+</body></html>`;
 	return new Response(body, { headers: HEADERS });
 }
 

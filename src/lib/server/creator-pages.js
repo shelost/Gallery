@@ -16,13 +16,13 @@ import { addCloudJob, allGenJobs, cloudReady, file, freshJson, hasCloudProfile, 
  *                                  form of a password the sign-in reads. limit: how many new (paid) carousels they
  *                                  may start from their page, DEFAULT_LIMIT unless set (0 stops them); Heewon
  *                                  changes it on /carousel/access.
- *   _creator-pages/passwords.json  { "<handle>": "<password>" }: for the main password's /carousel/access only.
  *   _creator-pages/changelog.json  { entries: [{ at: "YYYY-MM-DD", text }] }: the plain list of what's new.
  *   _creator-pages/fails.json      recent wrong passwords, by address and by creator (the slow-down).
  *   _creator-pages/ended.json      sessions logged out before they ran out.
  *   _creator-pages/runs/<handle>.json  the new carousels they started, and whether each still counts.
  *
- * scripts/creator-access.mjs makes a creator's password and writes the two files about it.
+ * scripts/creator-access.mjs makes a creator's password: its hash goes to access.json, the password itself only to a
+ * file on the Mac that ran it.
  *
  * A creator session is not the main session: allowed() in audit.js stays false for it, so every page, call and file
  * of the site refuses it as before. What it may reach is listed here and nowhere else: its own page, its own
@@ -631,18 +631,10 @@ export async function setCreatorLimit(handle, limit) {
 
 /* ---------- For the main password only ---------- */
 
-/** Every creator with a page: { handle, name, limit, used, hasPassword }. Passwords are read one at a time (creatorPassword). */
+/** Every creator with a page: { handle, name, limit, used }. */
 export async function creatorAccessList() {
-	const [all, plain] = await Promise.all([access(), readStore(`${DIR}/passwords.json`).catch(() => ({}))]);
-	const list = await Promise.all(Object.values(all).map(async (c) => ({ handle: c.handle, name: c.name, limit: c.limit, used: await usedOf(c.handle), hasPassword: typeof plain?.[c.handle] === 'string' })));
+	const list = await Promise.all(Object.values(await access()).map(async (c) => ({ handle: c.handle, name: c.name, limit: c.limit, used: await usedOf(c.handle) })));
 	return list.sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/** One creator's password as kept for Heewon to copy, or null. */
-export async function creatorPassword(handle) {
-	if (!HANDLE.test(handle ?? '')) return null;
-	const plain = await readStore(`${DIR}/passwords.json`).catch(() => ({}));
-	return typeof plain?.[handle] === 'string' ? plain[handle] : null;
 }
 
 /** Whether a POST came from this site's own page (the creator page's calls are JSON, which the form check skips). */
