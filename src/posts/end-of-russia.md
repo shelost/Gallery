@@ -19,9 +19,10 @@ published: false
 
 <script>
   import Fertility from '$lib/russia/Fertility.svelte'
+  import RussiaMap from '$lib/russia/RussiaMap.svelte'
 </script>
 
-*A disclaimer first. This is not an essay against Russians. In my experience Russians are some of the most talented people in the world. The best engineer and the best manager I have ever worked with is my former boss at Stan, Vitalii Dodonov, who is <mark>[where Vitalii is from: waiting on Heewon]</mark>. Some of the sharpest minds of the last fifty years came out of Russia or the Soviet Union. What follows is about the Russian state, not the Russian people, and the argument is that the state is failing them.*
+*A disclaimer first. This is not an essay against Russians. In my experience Russians are some of the most talented people in the world. The best engineer and the best manager I have ever worked with is my former boss at Stan, Vitalii Dodonov, who is from Russia. Some of the sharpest minds of the last fifty years came out of Russia or the Soviet Union. What follows is about the Russian state, not the Russian people, and the argument is that the state is failing them.*
 
 ## The thesis
 
@@ -34,6 +35,8 @@ That is a prediction, not a fact, and the second half of this essay is the stron
 Russia is the most stubborn state in modern history. The Mongols ruled it for two centuries and it outlasted them. The Poles held Moscow in 1610 and were thrown out in 1612. Napoleon took Moscow in 1812 and lost his army in the retreat. Hitler got to the edge of the city and lost the war. No one has ever conquered Russia and kept it.
 
 But Russia has fallen twice, in 1917 and in 1991, and both times it fell from the inside. In 1917 the army walked home and the tsar's own ministers gave up on him. In 1991 no one invaded at all; the Soviet Union simply stopped being believed in, and fifteen countries walked out. Russia's history says it can survive anything except itself. So the question to ask about Russia is never who could beat it. It is whether the state still has the people, the money and the belief to hold itself together. Right now, on each count, the answer is getting worse.
+
+<RussiaMap kind="reach" />
 
 ## The people
 
@@ -74,6 +77,8 @@ Russia or the Soviet Union made these people, or made their parents, and every o
 
 So here is what I think happens. Russia continues to exist. It doesn't vanish, and nobody conquers it. But the state that is left is a rump, centred on Moscow and St Petersburg, looking west and mostly in Europe. East of the Urals, Moscow's grip loosens. Siberia and the Far East hold most of Russia's oil, gas, timber and metals; the Siberian and Far Eastern federal districts alone cover about two-thirds of the country and had about 25 million people in the 2021 census. They get pulled into East Asia's economy, and in practice into its politics.
 
+<RussiaMap kind="people" />
+
 ## The case against me
 
 I owe the other side a fair hearing, because it is strong.
@@ -87,6 +92,8 @@ Japan, China and Korea all have fewer children per woman than Russia does. Nobod
 **The people there are Russian.** Most people in Siberia and the Far East are ethnic Russians: about four in five of those in the Far Eastern district who gave an ethnicity in the 2021 census. There is no independence movement with any real support. Russia also has thousands of nuclear warheads, and no neighbour is going to take land from a nuclear power. And Beijing may well prefer a weak, dependent Russia to a broken one. A Russia that sells it cheap oil and votes with it at the UN is more useful than a dozen unstable statelets on its border, and Carnegie's analysts have been calling a Chinese takeover of the Far East "dramatic myth" for years.
 
 I accept all of that. My prediction is about influence, not borders. I expect the maps to show one Russia for a long time after Moscow has stopped running its east in any meaningful way, the way the maps showed one Holy Roman Empire long after Vienna had stopped running Germany.
+
+<RussiaMap kind="forecast" />
 
 **Japan and Korea have little leverage.** True. Japan and Russia have never signed a peace treaty after 1945, and the Kuril Islands are still disputed. Korea has investment and shipbuilding, and the Russian Far East has some history with both. But neither can match China's money or its border. If the east drifts, it drifts mostly to China; Japan and Korea are customers and investors at the edge, more welcome locally because they come with no fear of annexation.
 
