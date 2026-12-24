@@ -7,16 +7,16 @@
    ink. The sidebar and the page are one paper. */
 :root {
   /* Ink and paper. */
-  --ink: #1a1c1f; --ink2: #55585e; --ink3: #74787f;
+  --ink: #1a1c1f; --ink2: #55585e; --ink3: #6c7077;
   --bg: #fff; /* the page and the sidebar: one paper, no rule between */
   --paper-2: #fafafb; /* a shade under the paper, for small wells (a note, a rating); never the sidebar */
   --line: #ecedef; --soft: #f4f5f6; --tile: #f4f5f6;
   --hair: rgba(26,28,31,.07); --hair-2: rgba(26,28,31,.13);
   /* Ink washes for states, in one ladder: hover, the current item, pressed. */
   --wash-1: rgba(26,28,31,.04); --wash-2: rgba(26,28,31,.055); --wash-3: rgba(26,28,31,.08);
-  /* The one accent: Stanley's iris. --acc fills and links (5.8:1 on paper); --acc-2 is the lighter step for
-     decoration only; --acc-soft a tint behind accent text. */
-  --acc: #5a4ee0; --acc-2: #8479ff; --acc-ink: #5a4ee0; --acc-soft: rgba(132,121,255,.12); --acc-ring: rgba(132,121,255,.45);
+  /* The one accent: Stanley's iris. --acc fills, links and the focus ring (5.8:1 on paper); --acc-ink a step darker for a
+     pressed fill; --acc-2 the lighter step, decoration only; --acc-soft a tint behind accent text. */
+  --acc: #5a4ee0; --acc-2: #8479ff; --acc-ink: #4b3fe0; --acc-soft: rgba(132,121,255,.12); --acc-ring: rgba(132,121,255,.45);
   --ok: #17803a; --bad: #c4352b; --warn: #a2580f;
   --glass: rgba(255,255,255,.82); --glass-blur: saturate(180%) blur(20px);
 
@@ -24,7 +24,7 @@
   --e1: 0 1px 1px rgba(16,17,19,.03), 0 0 0 1px var(--hair);
   --e2: 0 1px 2px rgba(16,17,19,.04), 0 12px 32px -16px rgba(16,17,19,.18), 0 0 0 1px var(--hair);
   --e3: 0 2px 6px rgba(16,17,19,.04), 0 28px 64px -24px rgba(16,17,19,.28), 0 0 0 1px var(--hair);
-  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--acc-ring);
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--acc); /* the keyboard's ring: the accent itself, 5.8:1 */
 
   /* Radius: a chip, a control, a card, a panel, the composer; pills are round. */
   --r: 10px; --r-xs: 6px; --r-s: 10px; --r-m: 14px; --r-l: 20px; --r-xl: 24px; --r-pill: 999px;

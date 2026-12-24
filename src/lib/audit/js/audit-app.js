@@ -210,10 +210,15 @@ function drawNav() {
     <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
   const list = $("#nav-list");
   if (list.dataset.html !== html) {
-    const hl = $("#nav-hl");
+    /* The highlight leaves the page with the old rows; put back, it restarts from where it was drawn, mid-glide
+       or not, instead of from its last target. */
+    const hl = $("#nav-hl"), cs = hl && getComputedStyle(hl), at = cs && { t: cs.transform, h: cs.height };
     list.innerHTML = thumbify(html);
     list.dataset.html = html;
-    if (hl) list.prepend(hl);
+    if (hl) {
+      list.prepend(hl);
+      if (at.t && at.t !== "none") { hl.style.transition = "none"; hl.style.transform = at.t; hl.style.height = at.h; getComputedStyle(hl).transform; hl.style.transition = ""; }
+    }
   }
   navHighlight();
 }
@@ -243,13 +248,20 @@ function navToggle(open) {
     return;
   }
   const closing = open === undefined ? !root.classList.contains("nav-closed") : !open;
-  const v = $("#view"), before = v.firstElementChild?.getBoundingClientRect().left ?? 0;
+  /* The page and the page's name move with the sidebar (FLIP: drawn at the new place, then slid from the old).
+     Where they stand is read with any slide still under way, so a second click mid-way reverses from there; the
+     name is measured on its own, since the sidebar's button comes and goes beside it. */
+  const v = $("#view"), bar = $(".bar-l"), who = $("#who");
+  const pageX = () => v.firstElementChild?.getBoundingClientRect().left ?? 0, whoX = () => who.getBoundingClientRect().left;
+  const p0 = pageX(), w0 = whoX();
+  gsap.killTweensOf([v, bar], "x"); // only the slide: a page fading in or out at the same moment carries on
+  gsap.set([v, bar], { x: 0 });
   root.classList.toggle("nav-closed", closing);
   try { localStorage.setItem("carousel:nav", closing ? "closed" : "open"); } catch {}
-  const after = v.firstElementChild?.getBoundingClientRect().left ?? 0;
-  /* The page and its bar move as one with the sidebar (FLIP: drawn at the new place, then slid from the old). The
-     old place is read with any slide still under way, so a second click mid-way reverses from where it stands. */
-  if (!RM && before !== after) gsap.fromTo([v, $(".bar-l")], { x: before - after }, { x: 0, duration: MOTION.layout, ease: MOTION.ease, overwrite: true, clearProps: "transform" });
+  const p1 = pageX(), w1 = whoX();
+  const slide = (el, dx) => (!RM && dx ? gsap.fromTo(el, { x: dx }, { x: 0, duration: MOTION.layout, ease: MOTION.ease, clearProps: "transform" }) : gsap.set(el, { clearProps: "transform" }));
+  slide(v, p0 - p1);
+  slide(bar, w0 - w1);
   (closing ? $("#nav-btn") : $("#nav-x"))?.focus({ preventScroll: true });
 }
 document.addEventListener("click", (e) => {
