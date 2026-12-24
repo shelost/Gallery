@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { allowed, readStore } from '$lib/server/audit.js';
-import { cardsOf, daysOf, sprintOf } from '$lib/server/sprint-updates.js';
+import { cardsOf, daysOf, sprintOf, storyOf, trainingOf } from '$lib/server/sprint-updates.js';
 
 /*
  * Sprint 1's daily updates, newest first, for /carousel/updates/<date>. The text is kept in the private store
@@ -13,5 +13,5 @@ const NO_STORE = { 'cache-control': 'private, no-cache', 'x-robots-tag': 'noinde
 export async function GET({ cookies }) {
 	if (!allowed(cookies)) return new Response('Not found', { status: 404 });
 	const doc = await readStore('sprint-1/daily.json').catch(() => ({}));
-	return json({ days: daysOf(doc), sprint: sprintOf(doc), cards: cardsOf(doc) }, { headers: NO_STORE });
+	return json({ days: daysOf(doc), sprint: sprintOf(doc), cards: cardsOf(doc), story: storyOf(doc), training: trainingOf(doc) }, { headers: NO_STORE });
 }
