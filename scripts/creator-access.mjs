@@ -1,9 +1,10 @@
-// Creator pages' passwords (src/lib/server/creator-pages.js), in the private store. Prints no password: Heewon reads and
-// copies them on /carousel/access, signed in with the main password.
+// Creator pages' passwords (src/lib/server/creator-pages.js). Only each password's hash goes to the private store;
+// the password itself is written to one file on this Mac (--out, default ~/Documents/slides-creator-passwords.txt,
+// readable by its owner only) and printed nowhere.
 //
-//   bun --env-file=.env.development.local scripts/creator-access.mjs set <handle> --name "<their name>"
+//   bun --env-file=.env.development.local scripts/creator-access.mjs set <handle> --name "<their name>" [--out <file>]
 //       Gives <handle> a new password (their handle, then 14 random characters), which also ends every session
-//       signed in with their old one. Keeps their limit.
+//       signed in with their old one. Keeps their limit. Its line in the file is replaced.
 //   bun --env-file=… scripts/creator-access.mjs limit <handle> <n>   (new carousels they may start; 0 stops them.
 //       Unset, it is 50. /carousel/access changes it too.)
 //   bun --env-file=… scripts/creator-access.mjs remove <handle>
@@ -12,6 +13,9 @@
 // Needs BLOB_READ_WRITE_TOKEN. Each file is copied to _creator-pages/backup/<file>-<time>.json before it is
 // written, and written only if nobody wrote it meanwhile (its ETag).
 import { randomBytes, scrypt } from 'node:crypto';
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 
@@ -60,6 +64,13 @@ async function update(name, edit) {
 	throw new Error(`${name} kept changing; try again`);
 }
 
+/* The passwords file: one line per creator (handle, name, password), owner-only; a creator's old line is replaced. */
+function keepLine(file, handle, line) {
+	const lines = existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter((l) => l && !l.startsWith(`${handle}\t`)) : [];
+	writeFileSync(file, `${[...lines, line].join('\n')}\n`, { mode: 0o600 });
+	chmodSync(file, 0o600);
+}
+
 const [cmd, handle, ...rest] = process.argv.slice(2);
 const flag = (name) => {
 	const i = rest.indexOf(`--${name}`);
@@ -74,13 +85,12 @@ if (cmd === 'set') {
 	const password = `${handle}.${randomPart(14)}`;
 	const hash = await hashPassword(password);
 	const name = flag('name');
-	await update('access.json', (all) => {
+	const saved = await update('access.json', (all) => {
 		all[handle] = { ...(all[handle] ?? {}), ...(name ? { name } : {}), hash };
 	});
-	await update('passwords.json', (all) => {
-		all[handle] = password;
-	});
-	console.log(`${handle}: new password kept. Copy it from /carousel/access.`);
+	const out = flag('out') ?? join(homedir(), 'Documents', 'slides-creator-passwords.txt');
+	keepLine(out, handle, `${handle}\t${saved[handle].name ?? ''}\t${password}`);
+	console.log(`${handle}: new password written to ${out}.`);
 } else if (cmd === 'limit') {
 	const n = Number(rest[0]);
 	if (!Number.isInteger(n) || n < 0 || n > 1000) throw new Error('limit takes a whole number from 0 to 1000');
@@ -91,8 +101,7 @@ if (cmd === 'set') {
 	console.log(`${handle}: may start ${n} new carousels.`);
 } else if (cmd === 'remove') {
 	await update('access.json', (all) => void delete all[handle]);
-	await update('passwords.json', (all) => void delete all[handle]);
-	console.log(`${handle}: page closed, password forgotten.`);
+	console.log(`${handle}: page closed. Its line in the passwords file no longer opens anything.`);
 } else if (cmd === 'list') {
 	const got = await get(`${DIR}/access.json`, { access: 'private', token, useCache: false }).catch(() => null);
 	const all = got?.statusCode === 200 ? JSON.parse(await new Response(got.stream).text()) : {};
