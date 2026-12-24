@@ -18,8 +18,18 @@ const phPhotoChrome = () => `<nav class="ph-tools ph-ptools" aria-label="Photo">
 const phPhotoSlide = () => cx.d?.slides?.[cx.d.selectedSlideIndex ?? 0];
 const phPhotoT = () => ({ x: 0, y: 0, scale: 1, rotation: 0, ...(phPhotoSlide()?.photoTransform || {}) });
 
+/* The fingers on the photo, kept here so letting go of the photo from anywhere (Back, words, closing) drops them. */
+const phPhotoG = { fingers: new Map(), gesture: null, fromWords: null };
+function phPhotoDrop() {
+  const g = phPhotoG;
+  const moved = !!g.gesture;
+  g.fingers.clear();
+  g.gesture = g.fromWords = null;
+  if (moved) phPhotoShow(phPhotoT()); // a move cut short: the picture goes back to what the carousel holds
+}
 function phPhotoSelect(on) {
   if (!ph.el || !!ph.photo === on) return;
+  if (!on) phPhotoDrop();
   ph.photo = on ? { t: phPhotoT() } : null;
   ph.el.classList.toggle("ph-photo", on);
   if (on) phPhotoRow();
@@ -65,7 +75,8 @@ function phPhotoSnap(t, k, px) {
 function phPhotoCommit(t) {
   const i = cx.d.selectedSlideIndex ?? 0;
   const before = phPhotoT();
-  if (["x", "y", "scale"].every((k) => Math.abs(before[k] - t[k]) < 0.01)) return phPhotoShow(before);
+  if (!cx.ed || !cx.box || !cx.opts) return phPhotoShow(before); // nothing to write it into
+  if (["x", "y", "scale", "rotation"].every((k) => Math.abs(before[k] - t[k]) < 0.01)) return phPhotoShow(before);
   const next = structuredClone(cx.d);
   const same = t.x === 0 && t.y === 0 && t.scale === 1 && !t.rotation;
   next.slides[i].photoTransform = same ? undefined : { x: t.x, y: t.y, scale: t.scale, rotation: t.rotation };
@@ -81,24 +92,25 @@ function phPhotoAct(a) {
   const slot = phSlot();
   if (!slot) return;
   const t = phPhotoT();
-  if (a === "preset") return phPhotoCommit({ ...t, x: 0, y: 0, scale: 1 });
+  if (a === "preset") return phPhotoCommit({ ...t, x: 0, y: 0, scale: 1, rotation: 0 });
   if (a === "psmaller" || a === "plarger") return phPhotoCommit(phPhotoClamp({ ...t, scale: t.scale * (a === "plarger" ? 1.15 : 1 / 1.15) }, slot));
 }
 
 /* ---------- The finger ---------- */
 function phPhotoListen(el) {
-  const fingers = new Map();
-  let tap = null, gesture = null;
+  const G = phPhotoG, fingers = G.fingers;
+  let tap = null;
   /* On the open slide: its photo, or (only while the photo is selected, so a pinch can start over them) its words. */
   const onSlide = (e, words = false) => {
     const slot = phSlot();
     if (!slot) return null;
+    if (!$(".face__photo", slot)) return null; // a slide with no photo has nothing to select
     if (!e.target.closest?.(".cz-hit")) return slot.contains(e.target) ? slot : null;
     if (!words) return null;
     const r = slot.getBoundingClientRect();
     return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom ? slot : null;
   };
-  let fromWords = null;
+  const width = (slot) => slot.getBoundingClientRect().width; // as drawn, should the deck be scaled
   el.addEventListener("pointerdown", (e) => {
     if (!ph.el || phTyping() || e.pointerType === "mouse" && e.button !== 0) return;
     const slot = onSlide(e);
@@ -108,20 +120,22 @@ function phPhotoListen(el) {
       return;
     }
     const over = !slot && onSlide(e, true);
-    if (!slot && !over) return e.target.closest(".ph-tools, .ph-row, .ph-top") ? undefined : phPhotoSelect(false);
+    // Off the slide lets go of the photo, but not mid-move (a second finger that missed the slide is ignored).
+    if (!slot && !over) return fingers.size || e.target.closest(".ph-tools, .ph-row, .ph-top") ? undefined : phPhotoSelect(false);
     // Over words: still the photo's move or pinch, but a tap that doesn't move selects the words (on lift).
-    if (!fingers.size) fromWords = over ? { x: e.clientX, y: e.clientY } : null;
+    if (!fingers.size) G.fromWords = over ? { x: e.clientX, y: e.clientY } : null;
     e.stopPropagation(); // the editor doesn't turn the slide under a photo being moved
     e.preventDefault();
     try { e.target.setPointerCapture(e.pointerId); } catch {}
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    gesture = { start: new Map(fingers), t: fingers.size > 1 ? { ...ph.photo.t } : (ph.photo.t = phPhotoT()), w: (slot || over).clientWidth };
+    if (fingers.size === 1) ph.photo.t = ph.photo.raw = phPhotoT();
+    G.gesture = { start: new Map(fingers), t: { ...ph.photo.raw }, w: width(slot || over) };
   }, true);
   el.addEventListener("pointermove", (e) => {
     if (!ph.photo || !fingers.has(e.pointerId)) return;
     e.stopPropagation();
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const slot = phSlot();
+    const slot = phSlot(), gesture = G.gesture;
     if (!slot || !gesture) return;
     const px = gesture.w / PH_BASE_W; // screen pixels per unit
     const pts = [...fingers.keys()].filter((k) => gesture.start.has(k));
@@ -129,7 +143,8 @@ function phPhotoListen(el) {
     const dist = (m, ks) => (ks.length < 2 ? 1 : Math.hypot(m.get(ks[0]).x - m.get(ks[1]).x, m.get(ks[0]).y - m.get(ks[1]).y) || 1);
     const a = mid(gesture.start, pts), b = mid(fingers, pts);
     let t = { ...gesture.t, x: gesture.t.x + (b.x - a.x) / px, y: gesture.t.y + (b.y - a.y) / px, scale: gesture.t.scale * (dist(fingers, pts) / dist(gesture.start, pts)) };
-    t = phPhotoClamp(t, slot);
+    t = ph.photo.raw = phPhotoClamp(t, slot);
+    t = { ...t };
     t.x = phPhotoSnap(t, "x", px);
     t.y = phPhotoSnap(t, "y", px);
     ph.photo.t = t;
@@ -146,14 +161,14 @@ function phPhotoListen(el) {
     e.stopPropagation();
     fingers.delete(e.pointerId);
     if (fingers.size) {
-      // One finger of a pinch lifted: the other carries on from here.
-      gesture = { start: new Map(fingers), t: { ...ph.photo.t }, w: gesture?.w || phSlot()?.clientWidth || 1 };
+      // One finger of a pinch lifted: the other carries on from here (from where the fingers put it, before a snap).
+      G.gesture = { start: new Map(fingers), t: { ...ph.photo.raw }, w: G.gesture?.w || width(phSlot()) || 1 };
       return;
     }
-    gesture = null;
+    G.gesture = null;
     ph.photo.snap = null;
-    const w = fromWords;
-    fromWords = null;
+    const w = G.fromWords;
+    G.fromWords = null;
     if (w && Math.hypot(e.clientX - w.x, e.clientY - w.y) < 10) {
       phPhotoShow(phPhotoT());
       phPhotoSelect(false);

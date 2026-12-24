@@ -123,6 +123,7 @@ function phExit() {
   ph.el = null;
   el.classList.remove("ph", "ph-grid", "ph-sel", "ph-photo");
   ph.photo = null;
+  phPhotoDrop();
   phKbReset(el);
   phHoldScale(false);
   clearTimeout(ph.toastT);
