@@ -5,8 +5,8 @@ import { CREATOR_ASSETS, creatorSession } from '$lib/server/creator-pages.js';
 
 const TYPES = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
 
-/* The action box's bundle is Stan's code, so it comes from the private store, not from this repo. */
-const EDITOR = /^audit-editor\.(js|css)$/;
+/* The action box's bundle (and its renderer alone, -draw) is Stan's code, so it comes from the private store, not from this repo. */
+const EDITOR = /^audit-editor(\.css|(-draw)?\.js)$/;
 /*
  * A file's notes taken out: every block comment in a style sheet; in a script only the blocks at its very top and those
  * that start a line, which in these bundles are notes, never code. Line comments are left: they can't be told apart
@@ -15,7 +15,7 @@ const EDITOR = /^audit-editor\.(js|css)$/;
 const stripNotes = (text, css) => (css ? text.replace(/\/\*[\s\S]*?\*\//g, '') : text.replace(/^\s*\/\*[\s\S]*?\*\/[ \t]*\n?/gm, ''));
 
 /* What the Studio alone loads (studio.html): served without the password only while the Studio is open to everyone. */
-const STUDIO_ASSETS = new Set(['audit-studio.js', 'audit-studio.css', 'audit-viewer.css', 'audit-render.js', 'fflate.min.js', 'audit-editor.js', 'audit-editor.css']);
+const STUDIO_ASSETS = new Set(['audit-studio.js', 'audit-studio.css', 'audit-viewer.css', 'audit-render.js', 'fflate.min.js', 'audit-editor.js', 'audit-editor.css', 'audit-editor-draw.js']);
 
 /*
  * The page asks for each file under its content hash (?v=), so the browser keeps it for good and a new

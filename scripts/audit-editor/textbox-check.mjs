@@ -93,11 +93,16 @@ await page.goto(`${URL_}/carousel/create`);
 await page.waitForFunction(() => typeof state !== "undefined" && state.gens?.jobs?.length > 0, null, { timeout: 120000 });
 await page.waitForTimeout(3000);
 
-/* Download on a page that never opened the editor: DRAW must hand over the editor's renderer, not the older copy. */
+/* Download on a page that never opened the editor: DRAW must hand over the editor's renderer (the bundle's, or the
+   same renderer built alone from the same commit, audit-editor-draw.js), not the older copy. That they draw alike is
+   what the download column checks. */
 const drawIsEditor = await page.evaluate(async () => {
   if (window.__auditEditor) return "editor already loaded";
   if (typeof DRAW !== "function") return "this page has no DRAW: its slides are drawn with the older renderer";
-  const [draw, editor] = await Promise.all([DRAW(), import("/audit/js/audit-editor.js")]);
+  const draw = await DRAW();
+  const alone = await import("/audit/js/audit-editor-draw.js").catch(() => null);
+  if (alone && draw.renderSlide === alone.renderSlide) return true;
+  const editor = await import("/audit/js/audit-editor.js");
   return draw.renderSlide === editor.renderSlide ? true : "DRAW is not the editor's renderer";
 });
 
