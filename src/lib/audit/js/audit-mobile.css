@@ -107,6 +107,7 @@ button, .nv, .nav-mark, #views a, .cp-o, .mj-go, .ib, .sl { -webkit-user-select:
   #view[data-view="jobs"] .mj-m { gap: 8px; }
   #view[data-view="jobs"] .mj-p { font-size: 16px; -webkit-line-clamp: 3; }
   #view[data-view="jobs"] .mj-x { margin-left: -10px; }
+  .mj-x > :is(.mj-ver, .mj-baked) { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* a long version name gives way, rather than push the row past the screen (a phone then zooms the whole page out) */
   #view[data-view="jobs"] .mj-day { margin: 30px 0 12px; }
   #view[data-view="jobs"] .mj-day:first-of-type { margin-top: 20px; }
 }
