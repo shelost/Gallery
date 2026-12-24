@@ -1,0 +1,7 @@
+/* The name at the top left: one logo per site, drawn from the image itself (static/brand/), never from text.
+   The internal site shows slides-internal.web.svg; the page sent to creators shows slides.web.svg. Both files
+   share one 138×90 frame with about 14 units of air around the words, so one size fits both, and the margins
+   take that air back: the words line up with the sidebar's links and sit in the middle of its 56px top row. */
+.brand-mark { display: block; flex: none; margin: -4px 0 -4px -10px; border-radius: 10px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.brand-mark img { display: block; width: 98px; height: 64px; }
+.brand-mark:focus-visible { outline: 2px solid rgba(91,76,255,.5); outline-offset: -6px; }
