@@ -438,40 +438,7 @@ function sandboxAfter() {
   if (fresh.length) gsap.from(fresh, { opacity: 0, y: -14, duration: T(0.7), ease: "expo.out", stagger: T(0.06), onComplete: () => fresh.forEach((r) => r.classList.remove("fresh")) });
   ideasFor(cur.h);
 }
-/* Up to three of a creator's own prompt ideas (study/prompts.json) under the prompt: on their Sandbox page the ones
-   not made yet, and on Create for the creator picked (the Studio's examples, from the creator's own study) those
-   first, then ones already made, so there are always some to start from. They arrive behind the first paint and
-   come in under the prompt once they do, if that creator is still the one shown. */
-function ideasHtml(h, fill = state.tab === "jobs") {
-  const all = state.prompts?.[h] || [], made = (p) => jobsOf(h).some((j) => j.prompt === p);
-  const fresh = all.filter((p) => !made(p));
-  return (fill ? [...fresh, ...all.filter(made)] : fresh).slice(0, 3)
-    .map((p) => `<button type="button" class="idea" data-idea="${esc(p)}">${esc(cap1(p))}</button>`).join("");
-}
-const ideasShown = () => (state.tab === "jobs" ? $("#mj-h")?.value : isCreator(state.tab) && state.view === "sandbox" ? state.tab : null);
-function ideasFor(h) {
-  if (!h) return;
-  const show = () => {
-    const under = $(".mj-under");
-    if (!under || ideasShown() !== h) return;
-    for (const b of $$(".idea", under)) b.remove();
-    under.insertAdjacentHTML("afterbegin", ideasHtml(h));
-  };
-  if (state.prompts?.[h]) return show();
-  getJson(`${h}/study/prompts.json`).then((p) => {
-    if (!Array.isArray(p)) return;
-    (state.prompts ??= {})[h] = p;
-    show();
-  }, () => {});
-}
-document.addEventListener("click", (e) => {
-  const idea = e.target.closest("[data-idea]");
-  if (!idea) return;
-  const i = $("#mj-in");
-  i.value = idea.dataset.idea;
-  grow(i);
-  i.focus();
-});
+/* The prompt ideas under the prompt (ideasHtml, ideasFor) live in audit-ideas.js. */
 document.addEventListener("submit", async (e) => {
   if (e.target.id !== "mj-form") return;
   e.preventDefault();
@@ -484,4 +451,5 @@ document.addEventListener("submit", async (e) => {
   if (!r) return gsap.fromTo("#mj-form", { x: -6 }, { x: 0, duration: T(0.4), ease: "elastic.out(1, .3)" });
   i.value = "";
   grow(i);
+  ideasReturn();
 });
