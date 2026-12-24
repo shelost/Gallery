@@ -107,10 +107,11 @@ await step('sprint', async () => {
 	await page.waitForFunction(() => /^We have 1 carousel to send$/.test(document.querySelector('#view [data-sp="send"] .sp-big')?.textContent || ''), null, { timeout: 20000 })
 		.catch(async () => fail('sprint', `the headline reads "${await page.textContent('#view [data-sp="send"] .sp-big').catch(() => '')}"`));
 	if (!(await page.$('#view .sp-ssg .sp-goal'))) fail('sprint', 'the Super Specific Goals are missing');
-	// An old link to /carousel/sprint-1 still lands on this week's page.
+	// /carousel/sprint-1 is last week's page now, and its first line points an old link at this week.
 	await page.goto(`${base}/carousel/sprint-1`);
-	await page.waitForSelector('#view h1', { timeout: 20000 });
-	if (!page.url().endsWith('/carousel/sprint-2')) fail('sprint', `/carousel/sprint-1 became ${page.url()}`);
+	await page.waitForSelector('#view .s1-now a', { timeout: 20000 }).catch(() => fail('sprint', 'last week has no link to this week'));
+	if ((await page.textContent('#view h1'))?.trim() !== 'Sprint 1') fail('sprint', 'last week is not titled Sprint 1');
+	if ((await page.getAttribute('#view .s1-now a', 'href')) !== '/carousel/sprint-2') fail('sprint', "last week's link doesn't open Sprint 2");
 });
 
 await step('remix', async () => {
