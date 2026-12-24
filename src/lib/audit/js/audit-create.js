@@ -267,7 +267,8 @@ addEventListener("resize", () => { const box = $("#runs"); if (box) runEdge(box)
 function runGo(id, cleared) {
   const row = $(`#mj-pending [data-q="${CSS.escape(id)}"]`);
   if (!row) {
-    if (cleared || !$("#mj-pending") || !cfOn()) return;
+    const q = state.queue.find((x) => x.id === id);
+    if (cleared || !q || !$("#mj-pending") || feedMatch(q, cf, (x) => versionAt(Date.parse(x.at) || 0))) return;
     return toast("The filters hide this one", "Show it", () => {
       Object.assign(cf, { who: "", ver: "", ser: "", st: "" });
       cfSave();
@@ -280,6 +281,9 @@ function runGo(id, cleared) {
   void row.offsetWidth; // the light starts again if it was still fading
   row.classList.add("lit");
   row.addEventListener("animationend", () => row.classList.remove("lit"), { once: true });
+  // Keyboard focus goes with the eye, so Tab carries on from the row.
+  row.tabIndex = -1;
+  row.focus({ preventScroll: true });
 }
 document.addEventListener("click", (e) => {
   const chip = e.target.closest?.("#runs .run:not(.out)");

@@ -488,10 +488,17 @@ function sandboxPending() {
   const rows = $$("[data-q]", box);
   $("#mj-runner") && ($("#mj-runner").innerHTML = runnerLine());
   if (!(rows.length === mine.length && mine.every((q) => rows.some((r) => r.dataset.q === q.id && r.dataset.st === q.status)))) {
+    // A row that stays (its status changed: running to finishing, say) keeps its slides as drawn and where its
+    // strip was scrolled, instead of starting again from grey at the first slide.
+    const kept = new Map(rows.filter((r) => mine.some((q) => q.id === r.dataset.q)).map((r) => { const rail = $(".rail", r); return [r.dataset.q, [rail, rail?.scrollLeft || 0]]; }));
     flipAround(() => {
       box.innerHTML = pendingRows(scopeH());
+      for (const [id, [rail, x]] of kept) {
+        const to = rail && $(`[data-q="${CSS.escape(id)}"] .rail`, box);
+        if (to) railKeep(to, rail, x);
+      }
     });
-    for (const q of mine) delete liveSeen[q.id];
+    for (const q of mine) if (!kept.get(q.id)?.[0]?.isConnected) delete liveSeen[q.id];
   }
   for (const q of mine) {
     const row = $(`[data-q="${CSS.escape(q.id)}"]`, box);
@@ -673,7 +680,7 @@ function jobsView() {
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
     <div class="mj-under">${ideasHtml(pick)}<span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
-    <div id="mj-pending" class="mj-live" aria-label="Being made">${pendingRows(null)}</div>
+    <div id="mj-pending" class="mj-live" role="region" aria-label="Being made">${pendingRows(null)}</div>
     ${done.length && !kept.length ? cfNone() : ""}
     ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}" data-flip-id="${fid(`d-${day}`)}">${esc(day)}</h3>${js.map((j) => genRow(j, false, true)).join("")}`).join("")}
   </section>`;
@@ -700,16 +707,19 @@ document.addEventListener("error", jobsShown, true);
    stands. The list is asked for again when one finishes, and on every tick while a finished one isn't in it yet. */
 async function jobsPoll(prevQ) {
   const shown = new Set($$("#mj-pending [data-q]").map((r) => r.dataset.q));
-  const finished = state.queue.some((x) => x.status === "done" && prevQ.find((y) => y.id === x.id)?.status !== "done");
-  const holding = state.queue.some((q) => shown.has(q.id) && q.status === "done" && !inList(q));
-  if (finished || holding) {
+  const fresh = state.queue.filter((x) => x.status === "done" && prevQ.find((y) => y.id === x.id)?.status !== "done");
+  const holding = state.queue.some((q) => shown.has(q.id) && feedHolding(q, inList));
+  if (fresh.length || holding) {
     const [gens] = await Promise.all([getJson("_gens/state.json"), loadJobEdits()]);
     if (gens) { state.gens = gens; applyJobEdits(); }
     if (state.tab !== "jobs") return;
   }
   const over = feedHandoffs(state.queue, shown, inList);
   if (over.length) return jobsHandoff(over);
-  if (finished || JSON.stringify(prevQ) !== JSON.stringify(state.queue)) sandboxPending();
+  // One that finished without a row here (the filters hid it while it ran) still joins the list.
+  if (fresh.some((q) => !shown.has(q.id) && inList(q))) return jobsRedraw();
+  // Compares before it redraws: a row held past its time goes, and nothing else moves.
+  sandboxPending();
 }
 /* The hand-off: the row that was filling in takes the finished carousel's id, so the list is drawn again around it
    and it glides to its place (the top of the list, as the newest); its slides go with it as they were drawn, so
@@ -722,16 +732,25 @@ function jobsHandoff(over) {
     const id = rowFid(q.handle, q.jobId);
     row.dataset.flipId = id;
     const rail = $(".rail", row);
-    if (rail && $(".asm img", rail)) carry.push([id, rail]);
+    if (rail && $(".asm img", rail)) carry.push([id, rail, rail.scrollLeft]);
     delete liveSeen[q.id];
   }
   flipAround(() => {
     draw(true, true);
-    for (const [id, rail] of carry) {
+    for (const [id, rail, x] of carry) {
       const to = $(`.mj-row[data-job][data-flip-id="${CSS.escape(id)}"] .rail`);
-      if (to) to.replaceWith(railDone(rail));
+      if (!to) continue;
+      railKeep(to, railDone(rail), x);
+      // Landed, it turns back to its cover, as every finished row shows it, unless someone is looking along it.
+      if (!RM && rail.scrollLeft > 0) gsap.to(rail, { scrollTo: { x: 0 }, duration: 0.6, ease: "power2.inOut", delay: 0.5, onStart() { if (rail.matches(":hover") || Date.now() - (+rail.dataset.touched || 0) < 5000) this.kill(); } });
     }
   });
+}
+/* Puts a rail drawn before in the place of a new one, scrolled to `x`, where it was before the redraw took it out
+   (out of the page an element's scroll reads 0, so it is read before). */
+function railKeep(to, rail, x) {
+  to.replaceWith(rail);
+  rail.scrollLeft = x;
 }
 /* A rail written live, made a finished row's: each slide keeps the picture it last showed as its own, and the
    assembly layers (styled only inside a row being made) go. */

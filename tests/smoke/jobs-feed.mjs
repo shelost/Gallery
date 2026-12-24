@@ -29,9 +29,10 @@ const check = (ok, what) => (ok ? notes.push(`ok  ${what}`) : failures.push(what
 const ISO = (ms = Date.now()) => new Date(ms).toISOString();
 
 /* The mock queue, as the server would answer it. `fixture` is the real finished carousel the mock writes. */
-const mock = { items: [], listed: false, fixture: null, posts: 0, polls: 0 };
-const H = 'jayhoovy';
-const JOB = 'mock-feed-j1';
+const mock = { items: [], listed: false, listed2: false, fixture: null, posts: 0, polls: 0 };
+/* The creator the mock writes for: the page's first creator, unless FEED_HANDLE names another. */
+let H = process.env.FEED_HANDLE || '';
+const JOB = 'mock-feed-j1', JOB2 = 'mock-feed-j2';
 const live = (k) => ({ id: 'mock-run', handle: H, prompt: 'Mock: the three habits that got me my first job', status: 'running', engine: 'cloud', at: ISO(Date.now() - 95e3), startedAt: ISO(Date.now() - 90e3), liveAt: ISO(Date.now() - 50e3), jobId: JOB, plan: { slides: mock.fixture.n, claim: 'Three small habits beat one big plan.' }, ...(k ? { live: `l${k}`, slides: k } : {}) });
 
 const browser = await chromium.launch({ channel: process.env.SMOKE_CHANNEL || 'chrome', headless: true });
@@ -51,19 +52,10 @@ await context.route('**/audit/queue*', async (route) => {
 	const real = await route.fetch().then((r) => r.json()).catch(() => ({}));
 	return route.fulfill({ json: { ...real, items: mock.items, cloudDown: false } });
 });
-/* The mock job's files are the fixture's; its live draft is the fixture cut to the slides written so far. */
-await context.route(`**/audit/files/${H}/gens/${JOB}/**`, async (route) => {
-	const url = route.request().url();
-	if (/\/live\.json/.test(url)) {
-		const d = structuredClone(mock.fixture.draft);
-		d.slides = d.slides.slice(0, liveSlides);
-		return route.fulfill({ json: d });
-	}
-	return route.continue({ url: url.replace(JOB, mock.fixture.id) });
-});
 await context.route('**/audit/files/_gens/state.json*', async (route) => {
 	const real = await route.fetch().then((r) => r.json());
 	if (mock.listed) real.jobs = [...(real.jobs || []), { ...mock.fixture.job, id: JOB, prompt: live(0).prompt, createdAt: ISO(), endedAt: ISO(), status: 'done' }];
+	if (mock.listed2) real.jobs = [...real.jobs, { ...mock.fixture.job, id: JOB2, prompt: 'Mock: one the filters hid while it ran', series: { id: 'mock-series', name: 'Mock series' }, createdAt: ISO(), endedAt: ISO(), status: 'done' }];
 	return route.fulfill({ json: real });
 });
 
@@ -89,6 +81,17 @@ const open = async () => {
 
 // The fixture: the first creator's newest finished carousel with a draft.
 await page.goto(`${base}/carousel/create`);
+H ||= await page.evaluate(() => CREATORS[0]);
+/* The mock job's files are the fixture's; its live draft is the fixture cut to the slides written so far. */
+await context.route(`**/audit/files/${H}/gens/mock-feed-*/**`, async (route) => {
+	const url = route.request().url();
+	if (/\/live\.json/.test(url)) {
+		const d = structuredClone(mock.fixture.draft);
+		d.slides = d.slides.slice(0, liveSlides);
+		return route.fulfill({ json: d });
+	}
+	return route.continue({ url: url.replace(/mock-feed-j\d/, mock.fixture.id) });
+});
 await page.evaluate(() => localStorage.removeItem('carousel:create-filters'));
 mock.fixture = await page.evaluate(async (h) => {
 	const gens = await fetch('/audit/files/_gens/state.json').then((r) => r.json());
@@ -131,18 +134,39 @@ d = await drawn();
 check(JSON.stringify(rowsAfter) === JSON.stringify(rows) && d.drawn >= 4, `after a reload: the same rows (${rowsAfter}), ${d.drawn} slides back`);
 await shot('3-desktop-after-reload');
 
-// 4. It finishes, but the list doesn't have it yet: the row stays.
+// 4. It finishes, but the list doesn't have it yet: the row stays, its strip where it was (no rewind to slide 1).
 liveSlides = mock.fixture.n;
-mock.items[0] = { ...live(mock.fixture.n), status: 'done', endedAt: ISO() };
+mock.items[0] = live(mock.fixture.n);
 await tick();
+await page.waitForFunction((n) => document.querySelectorAll('[data-q="mock-run"] .rail figure .asm img').length >= n, mock.fixture.n, { timeout: 30e3 }).catch(() => {});
+await settle(1200);
+/* The lowest scroll the strip shows over the next `ms`, frame by frame, from where it is now. */
+const watchStrip = (sel, ms) => page.evaluate(([sel, ms]) => new Promise((ok) => {
+	const from = document.querySelector(sel)?.scrollLeft ?? -1;
+	let min = Infinity;
+	const t0 = performance.now();
+	const f = () => { const r = document.querySelector(sel); if (r) min = Math.min(min, r.scrollLeft); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok({ from, min, end: document.querySelector(sel)?.scrollLeft ?? -1 }); };
+	requestAnimationFrame(f);
+}), [sel, ms]);
+await page.$eval('[data-q="mock-run"] .rail', (r) => (r.scrollLeft = r.scrollWidth));
+await settle(300);
+mock.items[0] = { ...live(mock.fixture.n), status: 'done', endedAt: ISO() };
+const strip4 = watchStrip('[data-q="mock-run"] .rail', 1600);
+await page.evaluate(() => liveTick());
+const s4 = await strip4;
+check(s4.from > 0 && s4.min >= s4.from - 2, `running → finishing: the strip stays where it was (scroll ${Math.round(s4.from)} → lowest ${Math.round(s4.min)})`);
+await settle(600);
 check(!!(await page.$('#mj-pending [data-q="mock-run"].done')), 'finished, not listed yet: its row stays, "Finishing"');
 await shot('4-desktop-finishing');
 
 // 5. The list has it: the row becomes the carousel in place.
 mock.listed = true;
 const before = await page.$eval('[data-q="mock-run"]', (r) => r.getBoundingClientRect().top);
+const scrolled = await page.$eval('[data-q="mock-run"] .rail', (r) => r.scrollLeft);
 await page.evaluate(() => liveTick());
 await page.waitForSelector(`.mj-row[data-job="${JOB}"]`, { timeout: 15e3 }).catch(() => {});
+const s5 = await page.$eval(`.mj-row[data-job="${JOB}"] .rail`, (r) => r.scrollLeft).catch(() => -1);
+check(Math.abs(s5 - scrolled) <= 2, `the hand-off keeps the strip where it was (${Math.round(scrolled)} → ${Math.round(s5)}), then turns it back to the cover`);
 const right = await page.evaluate((job) => {
 	const row = document.querySelector(`.mj-row[data-job="${job}"]`);
 	const figs = row ? [...row.querySelectorAll('.rail figure')] : [];
@@ -183,6 +207,19 @@ await settle(700);
 const lit = await page.$eval('[data-q="mock-queued"]', (r) => ({ lit: r.classList.contains('lit'), top: r.getBoundingClientRect().top, h: innerHeight }));
 check(lit.lit && lit.top > 0 && lit.top < lit.h, `chip → its row, in view and lit (top ${Math.round(lit.top)}px)`);
 await shot('8-desktop-chip-scrolls');
+
+// 8b. One that finishes while the filters hide its row (asked with no series; the engine picked one) still joins the list.
+await page.evaluate((h) => { cf.ser = `${h}/mock-series`; cfSave(); jobsRedraw(); }, H);
+mock.items.unshift({ id: 'mock-hidden', handle: H, prompt: 'Mock: one the filters hid while it ran', status: 'running', engine: 'cloud', at: ISO(), startedAt: ISO(), jobId: JOB2 });
+await tick();
+check(!(await page.$('#mj-pending [data-q="mock-hidden"]')), 'a request outside the series filter has no row');
+mock.items[0] = { ...mock.items[0], status: 'done', endedAt: ISO() };
+mock.listed2 = true;
+await tick();
+await page.waitForSelector(`.mj-row[data-job="${JOB2}"]`, { timeout: 15e3 }).catch(() => {});
+check(!!(await page.$(`.mj-row[data-job="${JOB2}"]`)), 'it finished while hidden, and its carousel is in the list');
+await shot('8b-desktop-finished-while-hidden');
+await page.evaluate(() => { localStorage.removeItem('carousel:create-filters'); });
 
 // 9. A phone and a tablet.
 for (const [w, h, name] of [[390, 844, 'phone-390'], [768, 1024, 'tablet-768']]) {
