@@ -85,3 +85,16 @@ body {
 
 /* When new carousels aren't open: one quiet line where the box would be. */
 #me-view .me-closed { max-width: 1120px; margin: 0 auto 28px; color: var(--ink2); font-size: 13px; }
+
+/* The main password's preview: whose page, and the way back. Quiet, in the Log out's place. */
+.me-preview { display: grid; gap: var(--s2); padding: var(--s3); border-radius: var(--r-s); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--hair); }
+.me-preview label { color: var(--ink3); font-size: var(--t-cap); }
+.me-preview select { font: 500 var(--t-body)/1.2 var(--sans); color: var(--ink); padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--bg); }
+.me-preview select:focus-visible, .me-preview a:focus-visible { outline: none; box-shadow: var(--focus); }
+.me-preview a { color: var(--ink2); font-size: var(--t-small); text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { .me-preview a:hover { color: var(--ink); text-decoration: underline; } }
+@media (max-width: 860px) {
+  .me-preview { display: flex; align-items: center; gap: var(--s2); padding: 0; background: none; box-shadow: none; }
+  .me-preview label, .me-preview a { display: none; }
+  .me-preview select { max-width: 104px; padding: 4px 6px; font-size: var(--t-small); }
+}

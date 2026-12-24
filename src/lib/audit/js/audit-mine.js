@@ -114,7 +114,7 @@
     const d = st.data, all = d.carousels, n = all.length;
     const box = d.canCreate ? `<form class="st-box" novalidate><label class="st-sr" for="st-q">Describe a carousel</label>
         <textarea id="st-q" rows="1" maxlength="280" placeholder="Describe your next carousel" autocomplete="off" enterkeyhint="send"></textarea>
-        <button class="st-go" type="submit" aria-label="Make carousel" title="Make carousel (Enter)">${ICON.up}</button></form><p class="st-meta" aria-live="polite"></p>` : `<p class="me-closed">New carousels aren't open on your page right now.</p>`;
+        <button class="st-go" type="submit" aria-label="Make carousel" title="Make carousel (Enter)">${ICON.up}</button></form><p class="st-meta" aria-live="polite"></p>` : d.preview ? `<p class="me-closed">Preview of ${esc(d.creator.name)}'s page. New carousels start only from their own sign-in.</p>` : `<p class="me-closed">New carousels aren't open on your page right now.</p>`;
     const rows = all.slice(0, st.shown).map((c, i) => rowHtml(c, n - i)).join("");
     return `<div class="st"><h1 class="me-h">Your carousels</h1>
       <p class="me-sub">${n ? `${n} made for you so far` : "None yet"}</p>${box}
@@ -139,6 +139,21 @@
     const c = st.data.creator;
     $(".me-id b").textContent = c.name;
     $(".me-id small").textContent = `@${c.handle}`;
+    const av = $(".me-av");
+    if (av) { av.hidden = false; av.src = `/audit/mine/avatar?h=${encodeURIComponent(c.handle)}`; }
+    previewBar();
+  }
+  /* The main password's preview of a creator's page: pick whose, or go back to the team's pages (no Log out here). */
+  function previewBar() {
+    const p = st.data.preview, out = $(".me-out");
+    if (!p || !out) return;
+    const box = document.createElement("div");
+    box.className = "me-preview";
+    box.innerHTML = `<label for="me-as">Preview as</label><select id="me-as">${p.choices.map((c) => `<option value="${esc(c.handle)}"${c.handle === st.data.creator.handle ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select><a href="/carousel/create">Team pages</a>`;
+    out.replaceWith(box);
+    box.querySelector("select").addEventListener("change", (e) => {
+      location.href = `/slides${view() === "whats-new" ? "/whats-new" : ""}?as=${encodeURIComponent(e.target.value)}`;
+    });
   }
 
   /* Rows fill as they come near the screen. */
