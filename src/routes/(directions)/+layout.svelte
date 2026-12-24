@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 	import PostPeek from '$lib/components/PostPeek.svelte';
 	import { isPeekableSlug, slugFromHref } from '$lib/postPeek';
+	import { loadPost } from '$lib/posts.js';
 	import { isDirection } from '$lib/directions/content.js';
 	import { setDirectionsContext } from '$lib/directions/context.js';
 	import CursorInk from '$lib/directions/CursorInk.svelte';
@@ -24,11 +25,24 @@
 	let linked = $state(/** @type {string | null} */ (null));
 
 	const peekSlug = $derived(page.state.postSlug ?? linked);
-	const peekPost = $derived(
-		peekSlug
-			? (posts.find((post) => post.slug === peekSlug) ?? { slug: peekSlug, content: null, meta: {} })
-			: null
-	);
+
+	/** The open post's body: the layout lists frontmatter only, so the drawer loads the body it shows. */
+	let peekBody = $state.raw(/** @type {{ slug: string, content: any } | null} */ (null));
+	$effect(() => {
+		const slug = peekSlug;
+		if (!slug || peekBody?.slug === slug) return;
+		loadPost(slug)
+			.catch(() => null)
+			.then((post) => {
+				if (peekSlug === slug) peekBody = { slug, content: post?.content ?? null };
+			});
+	});
+
+	const peekPost = $derived.by(() => {
+		if (!peekSlug) return null;
+		const listed = posts.find((post) => post.slug === peekSlug) ?? { slug: peekSlug, meta: {} };
+		return { ...listed, content: peekBody?.slug === peekSlug ? peekBody.content : null };
+	});
 
 	/** Shallow history entry, so Back closes the drawer. @param {string} slug */
 	function openPeek(slug) {

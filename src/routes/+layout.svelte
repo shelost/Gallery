@@ -1,6 +1,4 @@
 <script>
-  import Header from "./Header.svelte";
-  import Navbar from "./Navbar.svelte";
   import { dev } from "$app/environment";
   import { onMount } from "svelte";
   import { themeColor, animationsEnabled } from "$lib/store";

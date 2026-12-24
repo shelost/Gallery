@@ -1,6 +1,7 @@
 
 
 <script>
+  import "material-icons/iconfont/material-icons.css";
   import { onMount, onDestroy } from 'svelte';
   import { writable, get, derived } from 'svelte/store';
   import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';

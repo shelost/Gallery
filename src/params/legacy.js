@@ -1,6 +1,6 @@
-import { LEGACY } from '$lib/legacy.js';
+import { LEGACY_SLUGS } from '$lib/legacy-slugs.js';
 
 /** @param {string} param */
 export function match(param) {
-	return Object.hasOwn(LEGACY, param);
+	return LEGACY_SLUGS.has(param);
 }

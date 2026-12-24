@@ -44,7 +44,7 @@
             in:fly={{y: 50, delay: 200+index*50}}
             on:click = {(event) => {handleClick(event, image, index)}}
         >
-            <img src = '../img/{image.url}.{image.type ? image.type : "png"}' alt = 'Image'>
+            <img src = '../img/{image.url}.{image.type ? image.type : "png"}' alt = 'Image' loading = 'lazy' decoding = 'async'>
             <p> {image.caption} </p>
         </div>
 
@@ -103,6 +103,9 @@
                 margin-bottom: 6px;
                 background: white;
                 width: 100%;
+                /* Square until the picture arrives, then its own shape: lazy pictures need a size
+                   to know whether they are near the screen. */
+                aspect-ratio: auto 1 / 1;
             }
             p{
                 color: rgba(black, 0.5);

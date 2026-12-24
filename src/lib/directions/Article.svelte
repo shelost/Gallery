@@ -59,7 +59,7 @@
 	{#if blurb}<p class="blurb">{blurb}</p>{/if}
 	{#if blog}
 		<p class="byline">
-			<img src="/heewon9.png" alt="" width="20" height="20" />
+			<img src="/heewon9-60.png" alt="" width="20" height="20" />
 			<span class="author">Heewon Ahn</span>
 			{#if meta.date}<span>·</span><time datetime={meta.date}>{formatDate(meta.date)}</time>{/if}
 			{#if meta.ai}<AiSpark />{/if}

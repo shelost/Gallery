@@ -11,7 +11,7 @@
 		<figure>
 			<div class="frame">
 				<!-- No title on the img: Article.captionImages wraps titled imgs and breaks this layout. -->
-				<img class="fit" src={image.src} alt={image.alt} />
+				<img class="fit" src={image.src} alt={image.alt} loading="lazy" decoding="async" />
 			</div>
 			{#if image.title}
 				<figcaption>{image.title}</figcaption>

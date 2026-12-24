@@ -4,6 +4,23 @@ import { mdsvex } from 'mdsvex';
 import sveltePreprocess from 'svelte-preprocess';
 
 /** @type {import('@sveltejs/kit').Config} */
+/**
+ * Markdown images and embeds load when they near the screen, not all at once with the page:
+ * long posts carry dozens of full-size pictures.
+ */
+function lazyMedia() {
+	/** @param {any} node */
+	const visit = (node) => {
+		if (node.type === 'element' && (node.tagName === 'img' || node.tagName === 'iframe')) {
+			node.properties ??= {};
+			node.properties.loading ??= 'lazy';
+			if (node.tagName === 'img') node.properties.decoding ??= 'async';
+		}
+		node.children?.forEach(visit);
+	};
+	return (/** @type {any} */ tree) => visit(tree);
+}
+
 const config = {
 	extensions: ['.svelte', '.md'],
 	kit: {
@@ -21,6 +38,7 @@ const config = {
 		vitePreprocess(),
 		mdsvex({
 			extension: '.md',
+			rehypePlugins: [lazyMedia]
 		}),
 		sveltePreprocess({
 			scss: {
