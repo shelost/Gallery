@@ -100,17 +100,19 @@ function spGoals() {
    its size and place, not its colour. Its words are kept with the daily updates in the private store (the file's
    `sprint.goal`), so the homepage and every day's page say the same thing. */
 const spSsg = () => spUp.sprint?.goal || "";
-const spBanner = () => (spSsg() ? `<section class="sp-banner" aria-label="This week's goal"><p class="sp-bk">This week's goal</p><p class="sp-bt">${esc(spSsg())}</p></section>` : "");
+const spBanner = () => (spSsg() ? `<section class="sp-banner" aria-label="This week's goal"><p class="sp-bk">This week's goal</p><p class="sp-bt">${esc(spSsg())}</p></section>${state.tab === "remix" ? sxTraining() : ""}` : "");
 
 /* The daily updates, newest first, from the private store via /audit/sprint/updates (never in this repo). Each day
    has its own page, /carousel/updates/<date>, listed in the sidebar under Sprint 1; the Sprint 1 homepage has a tab for each. */
-const spUp = { days: undefined, sprint: null, cards: {} };
+const spUp = { days: undefined, sprint: null, cards: {}, story: {}, training: null };
 function spUpdatesLoad() {
   if (spUp.loading) return spUp.loading;
   return (spUp.loading = fetch("/audit/sprint/updates", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null), () => null)
     .then((d) => {
       spUp.sprint = d?.sprint && typeof d.sprint === "object" ? d.sprint : null;
       spUp.cards = d?.cards && typeof d.cards === "object" ? d.cards : {};
+      spUp.story = d?.story && typeof d.story === "object" ? d.story : {};
+      spUp.training = d?.training && typeof d.training === "object" ? d.training : null;
       return (spUp.days = Array.isArray(d?.days) ? d.days : []);
     }));
 }
@@ -127,7 +129,7 @@ function updatesView(date) {
   if (spUp.days === undefined) return `<section class="wide sp"><p class="empty">Loading…</p></section>`;
   const d = spUp.days.find((x) => x.date === date) || (date ? null : spUp.days[0]);
   /* A day with cards and no entry of its own (Dec 21's training count) is its cards. */
-  if (!d && date && spCards(date).length) return `<section class="wide sp sp-up"><div class="sp-top"><h1>${esc(spUpLabel(date))}</h1><p class="sub"><time datetime="${esc(date)}">${esc(spDate(date))}</time> · ${spSprintLink()}</p></div>
+  if (!d && date && (spCards(date).length || spStory(date))) return `<section class="wide sp sp-up"><div class="sp-top"><h1>${esc(spUpLabel(date))}</h1><p class="sub"><time datetime="${esc(date)}">${esc(spDate(date))}</time> · ${spSprintLink()}</p></div>
     ${spBanner()}${spDayBody(null, date)}</section>`;
   if (!d) {
     /* A sprint holiday has no updates by design: its page says it's a holiday, as its tab does. */
@@ -156,7 +158,7 @@ function spTab() {
 }
 const spHoliday = (name) => `<div class="sp-hol"><p class="sp-ht">${esc(name)}</p><p class="sp-hs">Holiday</p></div>`;
 function spTabs(on) {
-  const today = spToday(), has = new Set([...(spUp.days || []).map((d) => d.date), ...Object.keys(spUp.cards || {}).filter((k) => spCards(k).length)]);
+  const today = spToday(), has = new Set([...(spUp.days || []).map((d) => d.date), ...Object.keys(spUp.cards || {}).filter((k) => spCards(k).length), ...Object.keys(spUp.story || {})]);
   const tab = (k, inner, cls = "", label = "") => `<button type="button" role="tab" id="sp-t-${esc(k)}" class="sp-tab${cls}${on === k ? " on" : ""}" data-sp="sub" data-sub="${esc(k)}" aria-selected="${on === k}" aria-controls="sp-panel" tabindex="${on === k ? 0 : -1}"${label ? ` aria-label="${esc(label)}"` : ""}>${inner}</button>`;
   const days = spDays().map((d) => {
     const note = d.holiday || (has.has(d.date) ? "Updates" : d.date > today ? "" : "No update");
@@ -169,7 +171,7 @@ function spTabs(on) {
 function spDayPanel(date) {
   if (spUp.days === undefined) return `<p class="empty">Loading…</p>`;
   const d = spUp.days.find((x) => x.date === date), cal = spDays().find((x) => x.date === date);
-  const cards = spCards(date).length;
+  const cards = spCards(date).length || !!spStory(date);
   const head = `<div class="sp-dh"><h2 class="sp-dn">${esc(spDate(date))}</h2>${d || cards ? `<a class="sp-open" href="${esc(spUpPath(date))}">Open as its own page <span aria-hidden="true">→</span></a>` : ""}</div>`;
   if (d || cards) return `${head}${spDayBody(d, date)}`;
   if (cal?.holiday) return `${head}${spHoliday(cal.holiday)}`;
@@ -261,6 +263,7 @@ function spBento(cards) {
   return `<div class="dc-wrap"><div class="dc-grid">${cards.map((c, i) => spCard(c, [s6[i], s2[i]])).join("")}</div></div>`;
 }
 function spDayBody(d, date = d?.date) {
+  if (spStory(date)) return sxDay(date);
   const cards = spCards(date);
   const day = d ? `<article class="sp-day">${d.groups.map(spGroup).join("")}</article>` : "";
   if (!cards.length) return day;
@@ -441,4 +444,163 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   sp.who = b.dataset.who;
   sprintRefresh();
+});
+
+/* The interactive pages, interactive and visual but not colourful: one plain claim as each headline, big pictures that explain with an outline on the part that matters,
+   short captions, and controls to step through. Words, numbers and pictures all come from the store (`training`,
+   `story`, read by sprint-updates.js); nothing here names a creator. Every control is a button or a range, so it
+   works by touch and keyboard, and motion stops under reduced motion (audit-sprint.css). */
+const sx = { metric: "carousels", stage: null, who: -1, frame: {}, cmp: {}, slide: {}, open: {} };
+const sxN = (x) => (Number.isFinite(x) ? x.toLocaleString("en-US") : "–");
+const spStory = (date) => (date && spUp.story?.[date] && typeof spUp.story[date] === "object" ? spUp.story[date] : null);
+
+/* The sprint's training: a bar a creator for the chosen measure at the chosen stage, the first stage's count left
+   behind as a grey ghost so the growth reads at a glance, and the total above them. A row opens to its own note. */
+const SX_METRIC = { carousels: "Carousels", slides: "Slides" };
+function sxStage(t) { return sx.stage === null || sx.stage >= t.stages.length ? t.stages.length - 1 : sx.stage; }
+function sxTraining() {
+  const t = spUp.training;
+  if (!t?.rows?.length) return "";
+  const seg = Object.entries(SX_METRIC).map(([k, l]) => `<button type="button" class="sx-sb" data-sx="metric" data-v="${k}" aria-pressed="${sx.metric === k}">${l}</button>`).join("");
+  const st = sxStage(t);
+  const stages = t.stages.map((l, i) => `<button type="button" class="sx-sb" data-sx="stage" data-v="${i}" aria-pressed="${st === i}">${esc(l)}</button>`).join("");
+  const rows = t.rows.map((r, i) => `<li class="sx-r${sx.who === i ? " open" : ""}"><button type="button" class="sx-rb" data-sx="who" data-v="${i}" aria-expanded="${sx.who === i}" aria-controls="sx-rn-${i}"><span class="sx-rname">${esc(r.name)}</span><span class="sx-track" aria-hidden="true"><i class="sx-ghost"></i><i class="sx-fill"></i></span><span class="sx-val"></span></button><p class="sx-rn" id="sx-rn-${i}"${sx.who === i ? "" : " hidden"}></p></li>`).join("");
+  const notes = t.notes?.length ? `<details class="sx-src"><summary>Where the numbers come from</summary>${t.notes.map((n) => `<p>${esc(n)}</p>`).join("")}</details>` : "";
+  const tpl = document.createElement("template");
+  tpl.innerHTML = `<section class="sx-train" aria-label="${esc(t.claim)}"><div class="sx-th"><h2 class="sx-claim">${esc(t.claim)}</h2>${t.line ? `<p class="sx-line">${esc(t.line)}</p>` : ""}</div>
+    <div class="sx-ctl"><div class="sx-seg" role="group" aria-label="Count">${seg}</div><div class="sx-seg" role="group" aria-label="When">${stages}</div></div>
+    <p class="sx-total" aria-live="polite"></p><p class="sx-key" aria-hidden="true"><span class="sx-k0"></span><span class="sx-k1"></span></p><ul class="sx-bars">${rows}</ul>${notes}</section>`;
+  sxTrainPaint(tpl.content.firstElementChild);
+  return tpl.innerHTML;
+}
+/* Fills the chart's numbers in place, so a click moves the bars rather than redrawing the page. */
+function sxTrainPaint(root = $("#view .sx-train")) {
+  const t = spUp.training;
+  if (!t || !root) return;
+  const m = sx.metric, st = sxStage(t);
+  const max = Math.max(1, ...t.rows.flatMap((r) => r[m]));
+  const total = (i) => t.rows.reduce((a, r) => a + r[m][i], 0);
+  const label = SX_METRIC[m].toLowerCase();
+  root.querySelector(".sx-total").innerHTML = `<b>${sxN(total(st))}</b> <span>${esc(label)} · ${esc(t.stages[st])}${st ? ` · from ${sxN(total(0))}` : ""}</span>`;
+  root.querySelector(".sx-k0").textContent = t.stages[0];
+  root.querySelector(".sx-k1").textContent = t.stages[st];
+  root.querySelector(".sx-key").hidden = !st;
+  root.querySelectorAll(".sx-r").forEach((li, i) => {
+    const r = t.rows[i], v = r[m][st], v0 = r[m][0];
+    li.querySelector(".sx-ghost").style.setProperty("--v", (v0 / max).toFixed(4));
+    li.querySelector(".sx-fill").style.setProperty("--v", (v / max).toFixed(4));
+    li.querySelector(".sx-val").innerHTML = `<b>${sxN(v)}</b>${st && v !== v0 ? `<small>from ${sxN(v0)}</small>` : ""}`;
+    li.querySelector(".sx-rb").setAttribute("aria-label", `${r.name}: ${sxN(v)} ${label}, ${t.stages[st]}${st ? `, from ${sxN(v0)}` : ""}`);
+    const both = t.stages.map((s, k) => `${s}: ${sxN(r.carousels[k])} carousels, ${sxN(r.slides[k])} slides`).join(" · ");
+    li.querySelector(".sx-rn").textContent = [r.note, both].filter(Boolean).join(" ");
+  });
+  root.querySelectorAll('[data-sx="metric"]').forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === m));
+  root.querySelectorAll('[data-sx="stage"]').forEach((b) => b.setAttribute("aria-pressed", +b.dataset.v === st));
+}
+
+/* A day's page: its claim, then each finished piece as a card with its pictures, then the longer text, folded. */
+function sxDay(date) {
+  const d = spStory(date);
+  const items = d.items.map((c, i) => sxItem(c, `${date}-${i}`)).join("");
+  const details = d.details?.length ? `<details class="dc-more sx-det"><summary>See the details</summary><article class="sp-day">${d.details.map((g) => `<div class="sp-dg"><h3 class="sp-dt">${esc(g.title)}</h3><ul>${g.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</article></details>` : "";
+  return `<div class="sx-day"><header class="sx-dh"><p class="sx-dclaim">${esc(d.claim)}</p>${d.line ? `<p class="sx-dline">${esc(d.line)}</p>` : ""}</header><div class="sx-grid">${items}</div>${details}</div>`;
+}
+function sxItem(c, k) {
+  const tags = [c.state ? `<span class="dc-tag" data-s="${esc(c.state)}">${esc(SP_CARD_STATE[c.state] || c.state)}</span>` : "", c.goal ? `<span class="dc-tag">${esc(SP_PART[c.goal.part] || c.goal.part)}</span>` : ""].join("");
+  const vis = c.slider ? sxSlider(c.slider, k) : c.frames?.length ? sxFrames(c.frames, k) : c.compare ? sxCompare(c.compare, k) : "";
+  const pts = c.points?.length ? `<ol class="sx-pts">${c.points.map((p, i) => {
+    const open = !!sx.open[`${k}-${i}`];
+    return `<li class="${open ? "open" : ""}"><button type="button" class="sx-pt" data-sx="pt" data-k="${esc(k)}" data-i="${i}"${Number.isInteger(p.frame) ? ` data-f="${p.frame}"` : ""}${Number.isInteger(p.row) ? ` data-row="${p.row}"` : ""} ${p.more ? ` aria-expanded="${open}" aria-controls="sx-m-${esc(k)}-${i}"` : ""}><span class="sx-n" aria-hidden="true">${i + 1}</span><span class="sx-pt-t">${esc(p.t)}</span>${p.more ? `<span class="sx-chev" aria-hidden="true"></span>` : ""}</button>${p.more ? `<div class="sx-more" id="sx-m-${esc(k)}-${i}"${open ? "" : " hidden"}><p>${esc(p.more)}</p></div>` : ""}</li>`;
+  }).join("")}</ol>` : "";
+  const goal = c.goal ? `<p class="dc-g"><span>Goal</span> ${esc(c.goal.line)}</p>` : "";
+  return `<article class="sx-it${c.size === "l" ? " sx-wide" : ""}${vis ? "" : " sx-novis"}">${vis ? `<div class="sx-vis">${vis}</div>` : ""}<div class="sx-txt">${tags ? `<p class="dc-tags">${tags}</p>` : ""}<h3 class="sx-t">${esc(c.title)}</h3>${c.line ? `<p class="sx-l">${esc(c.line)}</p>` : ""}${pts}${c.table ? spTable(c.table) : ""}${c.note ? `<p class="dc-n">${esc(c.note)}</p>` : ""}${goal}</div></article>`;
+}
+/* A big picture is shown whole: it opts out of the 240px thumbnails (thumbify), and still opens in the lightbox. */
+const sxImg = (p, alt) => `<img class="sp-im" loading="lazy" decoding="async" src="${esc(src(p.src))}" alt="${esc(alt ?? p.alt ?? p.cap ?? "")}" data-z data-nothumb>`;
+/* A picture with its outline and numbered pins, in percent of the picture. */
+function sxPic(f, alt) {
+  const box = f.box ? `<span class="sx-box" style="--x:${f.box.x}%;--y:${f.box.y}%;--w:${f.box.w}%;--h:${f.box.h}%" aria-hidden="true"></span>` : "";
+  const pins = (f.pins || []).map((p) => `<span class="sx-pin" data-n="${p.n}" style="--x:${p.x}%;--y:${p.y}%" aria-hidden="true">${p.n}</span>`).join("");
+  return `<div class="sx-pic">${sxImg(f, alt)}${box}${pins}</div>`;
+}
+/* Frames: the states of one thing, stepped through with the buttons under them (or the arrow keys); one frame is
+   just a picture with its caption. */
+function sxFrames(fs, k) {
+  const at = Math.min(sx.frame[k] || 0, fs.length - 1);
+  const stack = fs.map((f, i) => `<figure class="sx-fr${i === at ? " on" : ""}" data-f="${i}"${i === at ? "" : ' aria-hidden="true"'}>${sxPic(f)}</figure>`).join("");
+  if (fs.length === 1) return `<div class="sx-step one">${stack}${fs[0].cap ? `<p class="sx-cap">${esc(fs[0].cap)}</p>` : ""}</div>`;
+  const dots = fs.map((f, i) => `<button type="button" class="sx-dot" data-sx="go" data-k="${esc(k)}" data-v="${i}" aria-label="${esc(`${i + 1}: ${f.cap || ""}`)}" aria-pressed="${i === at}"></button>`).join("");
+  return `<div class="sx-step" data-k="${esc(k)}" data-n="${fs.length}">${stack}<div class="sx-nav"><button type="button" class="sx-arr" data-sx="go" data-k="${esc(k)}" data-v="-1" aria-label="Previous" aria-disabled="${!at}"><span aria-hidden="true">‹</span></button><p class="sx-cap" aria-live="polite"><b>${at + 1} of ${fs.length}</b> ${esc(fs[at].cap || "")}</p><button type="button" class="sx-arr" data-sx="go" data-k="${esc(k)}" data-v="+1" aria-label="Next" aria-disabled="${at >= fs.length - 1}"><span aria-hidden="true">›</span></button><span class="sx-dots">${dots}</span></div></div>`;
+}
+function sxGo(k, to) {
+  const step = $(`#view .sx-step[data-k="${CSS.escape(k)}"]`);
+  if (!step) return;
+  const n = +step.dataset.n, at = sx.frame[k] || 0;
+  const next = to === "-1" ? at - 1 : to === "+1" ? at + 1 : +to;
+  if (!(next >= 0 && next < n) || next === at) return;
+  sx.frame[k] = next;
+  const fs = [...step.querySelectorAll(".sx-fr")];
+  fs.forEach((f, i) => { f.classList.toggle("on", i === next); if (i === next) f.removeAttribute("aria-hidden"); else f.setAttribute("aria-hidden", "true"); });
+  const cap = step.querySelector(".sx-cap");
+  const label = step.querySelectorAll(".sx-dot")[next]?.getAttribute("aria-label")?.replace(/^\d+: /, "") || "";
+  cap.innerHTML = `<b>${next + 1} of ${n}</b> ${esc(label)}`;
+  step.querySelectorAll(".sx-dot").forEach((d, i) => d.setAttribute("aria-pressed", i === next));
+  const [prev, fwd] = step.querySelectorAll(".sx-arr");
+  prev.setAttribute("aria-disabled", next === 0); fwd.setAttribute("aria-disabled", next === n - 1);
+}
+/* A before and after of the same thing, one over the other: the range (drag, tap or arrow keys) moves the edge. */
+function sxSlider(s, k) {
+  const p = sx.slide[k] ?? 50;
+  return `<div class="sx-sl" style="--p:${p}%"><div class="sx-pic sx-slp">${sxImg(s.before)}<div class="sx-after">${sxImg(s.after)}</div><span class="sx-edge" aria-hidden="true"></span><span class="sx-lab sx-lb">${esc(s.before.label || "Before")}</span><span class="sx-lab sx-la">${esc(s.after.label || "After")}</span><input class="sx-range" type="range" min="0" max="100" value="${p}" data-sx="slide" data-k="${esc(k)}" aria-label="${esc(`${s.before.label || "Before"} and ${s.after.label || "after"}: drag to compare`)}"></div></div>`;
+}
+/* Rows to compare, one at a time, picked by name. */
+function sxCompare(c, k) {
+  const at = Math.min(sx.cmp[k] || 0, c.rows.length - 1);
+  const pills = c.rows.length > 1 ? `<div class="sx-seg sx-who" role="group" aria-label="Creator">${c.rows.map((r, i) => `<button type="button" class="sx-sb" data-sx="cmp" data-k="${esc(k)}" data-v="${i}" aria-pressed="${i === at}">${esc(r.who)}</button>`).join("")}</div>` : "";
+  const rows = c.rows.map((r, i) => `<div class="sx-cr" data-r="${i}"${i === at ? "" : " hidden"}>${spBlock({ kind: "pair", left: r.left, right: r.right })}</div>`).join("");
+  return `<div class="sx-cmp" data-k="${esc(k)}">${pills}${rows}</div>`;
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-sx]");
+  if (!b || b.tagName === "INPUT") return;
+  const k = b.dataset.k, v = b.dataset.v;
+  if (b.dataset.sx === "metric") { sx.metric = v; sxTrainPaint(); }
+  else if (b.dataset.sx === "stage") { sx.stage = +v; sxTrainPaint(); }
+  else if (b.dataset.sx === "who") {
+    sx.who = sx.who === +v ? -1 : +v;
+    $$("#view .sx-r").forEach((li, i) => { li.classList.toggle("open", i === sx.who); li.querySelector(".sx-rb").setAttribute("aria-expanded", i === sx.who); li.querySelector(".sx-rn").hidden = i !== sx.who; });
+  } else if (b.dataset.sx === "go") sxGo(k, v);
+  else if (b.dataset.sx === "cmp") {
+    sx.cmp[k] = +v;
+    const root = b.closest(".sx-cmp");
+    root.querySelectorAll(".sx-cr").forEach((r) => { r.hidden = +r.dataset.r !== +v; });
+    root.querySelectorAll('[data-sx="cmp"]').forEach((x) => x.setAttribute("aria-pressed", x === b));
+  } else if (b.dataset.sx === "pt") {
+    const key = `${k}-${b.dataset.i}`, li = b.parentElement, more = li.querySelector(".sx-more");
+    if (b.dataset.f !== undefined) sxGo(k, b.dataset.f);
+    if (b.dataset.row !== undefined) b.closest(".sx-it")?.querySelector(`[data-sx="cmp"][data-v="${b.dataset.row}"]`)?.click();
+    const card = b.closest(".sx-it");
+    card?.querySelectorAll(".sx-pts > li").forEach((x) => x.classList.toggle("on", x === li));
+    card?.querySelectorAll(".sx-pin").forEach((p) => p.classList.toggle("on", +p.dataset.n === +b.dataset.i + 1));
+    if (!more) return;
+    sx.open[key] = !sx.open[key];
+    more.hidden = !sx.open[key];
+    li.classList.toggle("open", sx.open[key]);
+    b.setAttribute("aria-expanded", sx.open[key]);
+  }
+});
+document.addEventListener("input", (e) => {
+  const r = e.target.closest?.('[data-sx="slide"]');
+  if (!r) return;
+  sx.slide[r.dataset.k] = +r.value;
+  r.closest(".sx-sl").style.setProperty("--p", `${r.value}%`);
+});
+/* Left and right arrows step a picture's frames while focus is in it (a range keeps its own arrows). */
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const step = e.target.closest?.(".sx-step[data-k]");
+  if (!step || e.target.tagName === "INPUT") return;
+  e.preventDefault();
+  sxGo(step.dataset.k, e.key === "ArrowLeft" ? "-1" : "+1");
 });

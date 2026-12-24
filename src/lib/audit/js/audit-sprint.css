@@ -324,3 +324,132 @@
 .sp .cl-lab span { color: var(--sp-ann); }
 .sp-cells .sp-sw > span { color: var(--ink); }
 .sp-cells .sp-sw.dk > span { color: #fff; }
+
+/* The interactive pages (audit-sprint.js sx*): white page, light grey cards with a hairline edge, the one purple
+   accent spent on what's selected (a bar's fill, a pressed control, an outline on a picture); the slides bring the
+   colour. Ink on --soft: --ink 16:1, --ink2 7:1. */
+.sx-sb, .sx-rb, .sx-pt, .sx-arr, .sx-dot { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+.sx-sb:focus-visible, .sx-rb:focus-visible, .sx-pt:focus-visible, .sx-arr:focus-visible, .sx-dot:focus-visible, .sx-range:focus-visible + .sx-edge, .sx-src summary:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--acc); }
+
+/* Segmented controls: grey track, the pressed one white. */
+.sx-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, auto); gap: 2px; max-width: 100%; padding: 3px; border-radius: var(--r-m); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.sx-sb { min-height: 32px; padding: 4px 12px; line-height: 1.2; border: 0; border-radius: calc(var(--r-m) - 3px); background: none; font-size: var(--t-small); font-weight: 500; color: var(--ink2); cursor: pointer; transition: background-color var(--dur-1) ease, color var(--dur-1) ease; }
+.sx-sb:hover { color: var(--ink); }
+.sx-sb[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px rgba(20,20,40,.08); }
+
+/* The training chart, under the week's goal. */
+.sx-train { margin: 12px 0 0; padding: clamp(18px, 3vw, 28px) clamp(18px, 3vw, 32px); border-radius: var(--r-s); background: var(--soft); box-shadow: inset 0 0 0 1px var(--hair-2); }
+.sx-th { display: grid; gap: 4px; }
+.sx-claim { margin: 0; font-size: var(--t-h2); line-height: 1.2; font-weight: 650; letter-spacing: -.02em; color: var(--ink); text-wrap: balance; }
+.sx-line { margin: 0; max-width: 70ch; font-size: var(--t-body); line-height: 1.5; color: var(--ink2); }
+.sx-ctl { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 16px 0 0; }
+.sx-total { margin: 18px 0 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.sx-total b { font-size: clamp(30px, 4vw, 40px); line-height: 1; font-weight: 700; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sx-total span { font-size: var(--t-small); color: var(--ink2); }
+.sx-bars { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.sx-rb { display: grid; grid-template-columns: 88px minmax(0, 1fr) 120px; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 4px 8px; margin: 0 -8px; border: 0; border-radius: var(--r-xs); background: none; text-align: start; cursor: pointer; transition: background-color var(--dur-1) ease; box-sizing: content-box; }
+.sx-rb:hover, .sx-r.open .sx-rb { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.sx-rname { font-size: var(--t-body); font-weight: 600; color: var(--ink); }
+.sx-track { position: relative; height: 14px; }
+.sx-track i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% * var(--v, 0)); min-width: 2px; border-radius: 0 4px 4px 0; transition: width var(--dur-3, 360ms) var(--ease); }
+.sx-fill { background: var(--acc); }
+.sx-ghost { z-index: 1; background: color-mix(in srgb, var(--bg) 62%, transparent); }
+.sx-key { display: flex; gap: 14px; margin: 0 0 8px; font-size: var(--t-cap); color: var(--ink2); }
+.sx-key[hidden] { display: none; }
+.sx-key span { display: inline-flex; align-items: center; gap: 6px; }
+.sx-key span::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--acc); }
+.sx-key .sx-k0::before { background: color-mix(in srgb, var(--acc) 38%, var(--bg)); }
+.sx-val { display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sx-val b { font-size: var(--t-body); font-weight: 650; color: var(--ink); }
+.sx-val small { font-size: var(--t-cap); color: var(--sp-ann); }
+.sx-rn { margin: 2px 0 8px 100px; max-width: 70ch; font-size: var(--t-small); line-height: 1.5; color: var(--ink2); }
+.sx-src { margin: 12px 0 0; font-size: var(--t-cap); color: var(--sp-ann); }
+.sx-src summary { width: max-content; cursor: pointer; border-radius: var(--r-xs); }
+.sx-src p { margin: 6px 0 0; max-width: 80ch; line-height: 1.5; }
+
+/* A day: one plain claim, then the finished pieces as cards. */
+.sx-day { container-type: inline-size; margin: 24px 0 0; }
+.sx-dh { max-width: 880px; }
+.sx-dclaim { margin: 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.15; font-weight: 700; letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
+.sx-dline { margin: 8px 0 0; max-width: 72ch; font-size: var(--t-lede); line-height: 1.5; color: var(--ink2); text-wrap: pretty; }
+.sx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 22px 0 0; }
+.sx-it { display: grid; align-content: start; gap: 16px; min-width: 0; padding: 18px; border-radius: var(--r-s); background: var(--soft); box-shadow: inset 0 0 0 1px var(--hair-2); }
+.sx-it.sx-wide { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.sx-it.sx-wide.sx-novis { grid-template-columns: minmax(0, 1fr); }
+.sx-step { max-width: 620px; }
+.sx-step.one { max-width: 260px; }
+.sx-txt { display: flex; flex-direction: column; min-width: 0; }
+.sx-txt .dc-tags { margin-bottom: 8px; }
+.sx-t { margin: 0; font-size: var(--t-h2); line-height: 1.25; font-weight: 650; letter-spacing: -.015em; color: var(--ink); text-wrap: balance; }
+.sx-l { margin: 6px 0 0; max-width: 62ch; font-size: var(--t-body); line-height: 1.5; color: var(--ink); }
+.sx-txt .dc-g { margin-top: 14px; }
+.sx-txt > :has(+ .dc-g) { margin-bottom: 0; }
+
+/* Numbered points: each a button that opens what changed, and shows its picture. */
+.sx-pts { display: grid; gap: 2px; margin: 12px 0 0; padding: 0; list-style: none; }
+.sx-pt { display: grid; grid-template-columns: 24px minmax(0, 1fr) 12px; align-items: start; gap: 10px; width: 100%; min-height: 36px; padding: 6px 8px; margin: 0 -8px; border: 0; border-radius: var(--r-xs); background: none; text-align: start; font-size: var(--t-body); line-height: 1.45; cursor: pointer; transition: background-color var(--dur-1) ease; box-sizing: content-box; }
+.sx-pt:hover, .sx-pts li.open .sx-pt { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.sx-n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1px var(--hair-2); font-size: var(--t-cap); font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sx-pts li.open .sx-n, .sx-pts li.on .sx-n { background: var(--acc); color: #fff; box-shadow: none; }
+.sx-pts li.on .sx-pt { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.sx-pt-t { padding-top: 1px; color: var(--ink); }
+.sx-chev { width: 0; height: 0; margin-top: 7px; border-block: 4px solid transparent; border-inline-start: 6px solid var(--ink3); transition: transform var(--dur-2) var(--ease); }
+.sx-pts li.open .sx-chev { transform: rotate(90deg); }
+.sx-more p { margin: 2px 0 8px 34px; max-width: 64ch; font-size: var(--t-small); line-height: 1.5; color: var(--ink2); }
+
+/* Pictures: big, with an outline on the part that matters and numbered pins. */
+.sx-vis { min-width: 0; }
+.sx-pic { position: relative; width: 100%; line-height: 0; }
+.sx-pic .sp-im { aspect-ratio: auto; width: 100%; height: auto; object-fit: contain; border-radius: var(--r-xs); background: var(--bg); box-shadow: 0 1px 2px rgba(20,20,40,.06), 0 0 0 1px var(--hair-2); }
+.sx-box { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); border-radius: 10px; box-shadow: 0 0 0 2px var(--acc), 0 0 0 6px color-mix(in srgb, var(--acc) 22%, transparent); pointer-events: none; }
+.sx-pin { position: absolute; left: var(--x); top: var(--y); display: grid; place-items: center; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--ink); color: #fff; font-size: var(--t-cap); font-weight: 650; line-height: 1; box-shadow: 0 0 0 2px #fff; pointer-events: none; transition: background-color var(--dur-1) ease, transform var(--dur-2) var(--ease); }
+.sx-pin.on { background: var(--acc); transform: scale(1.15); }
+
+/* Frames, stacked in one place; the one on fades in. */
+.sx-step { display: grid; }
+.sx-step > .sx-fr { grid-area: 1 / 1; margin: 0; opacity: 0; visibility: hidden; transition: opacity var(--dur-2) var(--ease), visibility 0s linear var(--dur-2); }
+.sx-step > .sx-fr.on { opacity: 1; visibility: visible; transition: opacity var(--dur-2) var(--ease), visibility 0s; }
+.sx-step > .sx-nav, .sx-step > .sx-cap { grid-area: 2 / 1; }
+.sx-nav { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; grid-template-areas: "prev cap next" ". dots ."; align-items: center; gap: 4px 8px; margin: 12px 0 0; }
+.sx-nav .sx-cap { grid-area: cap; margin: 0; text-align: center; }
+.sx-arr:first-child { grid-area: prev; }
+.sx-arr:last-of-type { grid-area: next; }
+.sx-cap { margin: 10px 0 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink2); }
+.sx-cap b { margin-right: 6px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sx-arr { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1px var(--hair-2); font-size: 20px; line-height: 1; color: var(--ink); cursor: pointer; transition: background-color var(--dur-1) ease, opacity var(--dur-1) ease; }
+.sx-arr:hover { background: color-mix(in srgb, var(--ink) 5%, var(--bg)); }
+.sx-arr[aria-disabled="true"] { opacity: .4; cursor: default; }
+.sx-dots { grid-area: dots; display: flex; justify-content: center; gap: 2px; }
+.sx-dot { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center; }
+.sx-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--ink3) 50%, transparent); transition: background-color var(--dur-1) ease, transform var(--dur-1) ease; }
+.sx-dot[aria-pressed="true"]::before { background: var(--acc); transform: scale(1.2); }
+
+/* Before and after: one picture over the other; the range is the whole picture, so a drag anywhere moves the edge. */
+.sx-slp { overflow: hidden; border-radius: var(--r-xs); touch-action: pan-y; }
+.sx-after { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--p)); }
+.sx-after .sp-im { height: 100%; }
+.sx-edge { position: absolute; top: 0; bottom: 0; left: var(--p); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(20,20,40,.2); pointer-events: none; }
+.sx-edge::after { content: ""; position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(20,20,40,.3), inset 0 0 0 2px var(--acc); }
+.sx-lab { position: absolute; top: 10px; padding: 3px 8px; border-radius: var(--r-xs); background: rgba(20,20,30,.72); color: #fff; font-size: var(--t-cap); font-weight: 600; line-height: 1.3; pointer-events: none; }
+.sx-lb { left: 10px; }
+.sx-la { right: 10px; }
+.sx-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+
+/* Compare: a name at a time, theirs beside ours. */
+.sx-cmp .sx-who { margin: 0 0 4px; }
+.sx-cmp .sp-pr { margin-top: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-sb, .sx-rb, .sx-pt, .sx-arr, .sx-chev, .sx-pin, .sx-dot::before, .sx-track i, .sx-step > .sx-fr, .sx-step > .sx-fr.on { transition: none; }
+}
+@container (max-width: 760px) {
+  .sx-grid { grid-template-columns: minmax(0, 1fr); }
+  .sx-it.sx-wide { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (max-width: 640px) {
+  .sx-ctl .sx-seg { display: grid; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+  .sx-sb { padding: 4px 8px; }
+  .sx-rb { grid-template-columns: 64px minmax(0, 1fr) 92px; gap: 8px; }
+  .sx-rn { margin-left: 0; }
+  .sx-it { padding: 14px; }
+}

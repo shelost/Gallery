@@ -165,3 +165,85 @@ export function sprintOf(doc) {
 	const goal = str(s.goal, 120);
 	return goal || days.length ? { goal, days } : null;
 }
+
+/*
+ * The interactive day page (the store's `story`, by date), read in place of a day's cards and entry when a day has
+ * one, so the older readers stay untouched. Finished, live work only. A day: { claim, line?, items, details? }.
+ *   item { title, line?, state?, goal?, size? (l | m), frames?, slider?, compare?, points?, table?, note? }
+ *     frames: a picture, or a few to step through (the states of one thing), each { src, alt, cap, box?, pins? }:
+ *       box { x, y, w, h } outlines the part that matters, pins [{ x, y, n }] put point n's number on the picture,
+ *       all in percent of the picture.
+ *     slider { before: { src, alt, label }, after: {…} }: a real before and after of the same thing, dragged across.
+ *     compare { rows: [{ who, left: side, right: side }] }: one row at a time, picked by name (a side as in `pair`).
+ *     points [{ t, more?, frame?, row? }]: numbered; each opens to say more, and shows its frame or compare row.
+ *   details [{ title, items }]: the day's longer text, finished work only, folded shut.
+ * And the sprint's training, for the homepage's chart (`training`):
+ *   { claim, line?, stages: [label], rows: [{ name, carousels: [n per stage], slides: [n per stage], note? }],
+ *     notes: [text] }
+ */
+const boxOf = (b) => {
+	const x = pct(b?.x), y = pct(b?.y), w = pct(b?.w), h = pct(b?.h);
+	return x !== null && y !== null && w && h ? { x, y, w, h } : null;
+};
+function frameOf(f) {
+	const p = picOf(f);
+	if (!p) return null;
+	const box = boxOf(f.box);
+	const pins = list(f.pins, 9).map((q) => ({ x: pct(q?.x), y: pct(q?.y), n: num(q?.n) })).filter((q) => q.x !== null && q.y !== null && q.n >= 1 && q.n <= 9);
+	return { ...p, ...(box ? { box } : {}), ...(pins.length ? { pins } : {}) };
+}
+function slideOf(s) {
+	const p = picOf(s);
+	return p ? { ...p, label: str(s.label, 40) } : null;
+}
+function itemOf(c) {
+	const title = str(c?.title, 80);
+	if (!title) return null;
+	const part = GOAL_PARTS.includes(c.goal?.part) ? c.goal.part : null, why = str(c.goal?.line, 160);
+	const out = { title, line: str(c.line, 200), state: CARD_STATES.includes(c.state) ? c.state : null, goal: part && why ? { part, line: why } : null, size: c.size === 'l' ? 'l' : 'm' };
+	const frames = list(c.frames, 6).map(frameOf).filter(Boolean);
+	if (frames.length) out.frames = frames;
+	const before = slideOf(c.slider?.before), after = slideOf(c.slider?.after);
+	if (before && after) out.slider = { before, after };
+	const rows = list(c.compare?.rows, 6).map((r) => ({ who: str(r?.who, 40), left: sideOf(r?.left), right: sideOf(r?.right) })).filter((r) => r.who && r.left && r.right && r.left.pics.length + r.right.pics.length);
+	if (rows.length) out.compare = { rows };
+	const points = list(c.points, 6).map((p) => ({ t: str(p?.t, 160), more: str(p?.more, 400), frame: num(p?.frame), row: num(p?.row) })).filter((p) => p.t);
+	if (points.length) out.points = points.map((p) => ({ t: p.t, ...(p.more ? { more: p.more } : {}), ...(p.frame !== null && p.frame >= 0 && p.frame < (frames.length || 0) ? { frame: p.frame } : {}), ...(p.row !== null && p.row >= 0 && p.row < rows.length ? { row: p.row } : {}) }));
+	const table = c.table && typeof c.table === 'object' ? BLOCKS.table(c.table) : null;
+	if (table) out.table = table;
+	const note = str(c.note, 240);
+	if (note) out.note = note;
+	return out;
+}
+function storyDayOf(s) {
+	const claim = str(s?.claim, 140);
+	const items = list(s?.items, 8).map(itemOf).filter(Boolean);
+	if (!claim || !items.length) return null;
+	const details = list(s.details, 12).map((g) => ({ title: str(g?.title, 60), items: list(g?.items, 12).map((i) => str(i, 600)).filter(Boolean) })).filter((g) => g.title && g.items.length);
+	return { claim, line: str(s.line, 240), items, ...(details.length ? { details } : {}) };
+}
+
+/** The interactive day pages, by date: a malformed day is dropped alone. */
+export function storyOf(doc) {
+	const s = doc?.story;
+	const out = {};
+	if (!s || typeof s !== 'object' || Array.isArray(s)) return out;
+	for (const [date, d] of Object.entries(s).slice(0, 31)) {
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+		const day = storyDayOf(d);
+		if (day) out[date] = day;
+	}
+	return out;
+}
+
+/** The training chart: every row has a count for every stage, in both measures. */
+export function trainingOf(doc) {
+	const t = doc?.training;
+	const claim = str(t?.claim, 140);
+	const stages = list(t?.stages, 6).map((x) => str(x, 40)).filter(Boolean);
+	if (!claim || stages.length < 2) return null;
+	const counts = (xs) => (Array.isArray(xs) && xs.length === stages.length && xs.every((x) => num(x) !== null && x >= 0) ? xs : null);
+	const rows = list(t.rows, 12).map((r) => ({ name: str(r?.name, 40), carousels: counts(r?.carousels), slides: counts(r?.slides), note: str(r?.note, 200) })).filter((r) => r.name && r.carousels && r.slides);
+	if (!rows.length) return null;
+	return { claim, line: str(t.line, 240), stages, rows, notes: list(t.notes, 4).map((x) => str(x, 300)).filter(Boolean) };
+}
