@@ -1,5 +1,6 @@
-/* /carousel/sprint-1 (once /carousel/remix): what Sprint 1 changed for its five creators, before and
-   after, then the send set (audit-remix.js), which stays as it was: Heewon still picks from it (Dec 21).
+/* /carousel/sprint-1 (once /carousel/remix): the sprint's homepage. This week's goal, a tab for each day of the
+   sprint (its updates, or a holiday), then the summary of what Sprint 1 changed for its five creators, before and
+   after, and the send set (audit-remix.js), which stays as it was: Heewon still picks from it (Dec 21).
    Every number is read from stored data at runtime, or is an aggregate count with its source named here:
    - Carousels learned from, and the other platforms' posts: /audit/sprint (src/routes/audit/sprint), each
      creator's voice profile before the Dec 21 rebuild (its backup in the cloud's storage) and now.
@@ -88,40 +89,184 @@ function spGoalStatus() {
 /* Super Specific Goals: last week's and this week's, each with where it stands. Last week's status is the live
    count of what's ready to send. */
 function spGoals() {
+  const ssg = spSsg();
   return `<section class="sp-sec sp-ssg"><h2 data-toc>Super Specific Goals</h2>
     <div class="sp-goal" data-sp="ssg"><p class="sp-gk">Last week</p><p class="sp-big">Send the creators these newly improved carousels for feedback</p><p class="sp-gs">${spGoalStatus()}</p></div>
-    <div class="sp-goal"><p class="sp-gk">This week</p><p class="sp-big">${esc(SP_SSG)}</p><p class="sp-gs">${spNum("In progress")}</p></div>
+    ${ssg ? `<div class="sp-goal"><p class="sp-gk">This week</p><p class="sp-big">${esc(ssg)}</p><p class="sp-gs">${spNum("In progress")}</p></div>` : ""}
   </section>`;
 }
 
-/* This week's Super Specific Goal, the page's first thing: one large sentence on the accent's tint. */
-const SP_SSG = "Consistent quality Carousel Engine open to Creators";
-const spBanner = () => `<section class="sp-banner" aria-label="This week's Super Specific Goal"><p class="sp-bk">This week's Super Specific Goal</p><p class="sp-bt">${esc(SP_SSG)}</p></section>`;
+/* This week's Super Specific Goal, the page's first thing: one large sentence on the accent's tint. Its words are
+   kept with the daily updates in the private store (the file's `sprint.goal`), so the homepage and every day's page
+   say the same thing. */
+const spSsg = () => spUp.sprint?.goal || "";
+const spBanner = () => (spSsg() ? `<section class="sp-banner" aria-label="This week's Super Specific Goal"><p class="sp-bk">This week's Super Specific Goal</p><p class="sp-bt">${esc(spSsg())}</p></section>` : "");
 
 /* The daily updates, newest first, from the private store via /audit/sprint/updates (never in this repo). Each day
-   has its own page, /carousel/updates/<date>, listed in the sidebar under Sprint 1; the summary links to the newest. */
-const spUp = { days: undefined };
+   has its own page, /carousel/updates/<date>, listed in the sidebar under Sprint 1; the Sprint 1 homepage has a tab for each. */
+const spUp = { days: undefined, sprint: null, cards: {} };
 function spUpdatesLoad() {
   if (spUp.loading) return spUp.loading;
   return (spUp.loading = fetch("/audit/sprint/updates", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null), () => null)
-    .then((d) => (spUp.days = Array.isArray(d?.days) ? d.days : [])));
+    .then((d) => {
+      spUp.sprint = d?.sprint && typeof d.sprint === "object" ? d.sprint : null;
+      spUp.cards = d?.cards && typeof d.cards === "object" ? d.cards : {};
+      return (spUp.days = Array.isArray(d?.days) ? d.days : []);
+    }));
 }
 const spDate = (d, o = { weekday: "long", month: "short", day: "numeric" }) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", o);
 const spUpLabel = (d) => `${spDate(d, { month: "short", day: "numeric" })} updates`;
+/* The page's name for a day: a holiday with no updates is just its date, as its page's heading is. */
+const spUpName = (d) => (!(spUp.days || []).some((x) => x.date === d) && spDays().find((x) => x.date === d)?.holiday ? spDate(d, { month: "short", day: "numeric" }) : spUpLabel(d));
 const spUpPath = (d) => `/carousel/updates/${encodeURIComponent(d)}`;
-/* The summary's one line to the newest day's page. */
-function spDailyLink() {
-  const d = spUp.days?.[0];
-  return d ? `<p class="sp-dl"><a href="${esc(spUpPath(d.date))}">${esc(`${spDate(d.date)}: today's updates`)} <span aria-hidden="true">→</span></a></p>` : "";
-}
-/* /carousel/updates/<date>: the week's goal, then that day's lists ("Today", "Next"). No date: the newest. */
+/* /carousel/updates/<date>: the week's goal, then that day's sections. No date: the newest. A section with a
+   caption or pictures (sprint-updates.js) leads with them and folds its text under "Details"; one without reads as
+   the plain list it always was. */
+const spSprintLink = () => `<a class="sp-back" href="${esc(pathOf("remix"))}">Sprint 1</a>`;
 function updatesView(date) {
   if (spUp.days === undefined) return `<section class="wide sp"><p class="empty">Loading…</p></section>`;
   const d = spUp.days.find((x) => x.date === date) || (date ? null : spUp.days[0]);
-  if (!d) return `<section class="wide sp"><div class="sp-top"><h1>Updates</h1><p class="sub">There are no updates for that day.</p></div></section>`;
-  const group = (g) => `<div class="sp-dg">${g.title ? `<h2 class="sp-dt" data-toc>${esc(g.title)}</h2>` : ""}<ul>${g.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`;
-  return `<section class="wide sp sp-up"><div class="sp-top"><h1>${esc(spUpLabel(d.date))}</h1><p class="sub"><time datetime="${esc(d.date)}">${esc(spDate(d.date))}</time> · Sprint 1</p></div>
-    ${spBanner()}<article class="sp-day">${d.groups.map(group).join("")}</article></section>`;
+  if (!d) {
+    /* A sprint holiday has no updates by design: its page says it's a holiday, as its tab does. */
+    const hol = date && spDays().find((x) => x.date === date)?.holiday;
+    if (hol) return `<section class="wide sp sp-up"><div class="sp-top"><h1>${esc(spDate(date, { month: "short", day: "numeric" }))}</h1><p class="sub"><time datetime="${esc(date)}">${esc(spDate(date))}</time> · ${spSprintLink()}</p></div>${spBanner()}${spHoliday(hol)}</section>`;
+    return `<section class="wide sp"><div class="sp-top"><h1>Updates</h1><p class="sub">There are no updates for that day.</p></div></section>`;
+  }
+  return `<section class="wide sp sp-up"><div class="sp-top"><h1>${esc(spUpLabel(d.date))}</h1><p class="sub"><time datetime="${esc(d.date)}">${esc(spDate(d.date))}</time> · ${spSprintLink()}</p></div>
+    ${spBanner()}${spDayBody(d)}</section>`;
+}
+
+/* The Sprint 1 homepage (/carousel/sprint-1): this week's goal, then a tab for each day of the sprint, then the
+   sprint's summary and the carousels to send. The sprint's days come from the store (`sprint.days`); without
+   them, the days that have updates. */
+const spDays = () => {
+  const cal = Array.isArray(spUp.sprint?.days) ? spUp.sprint.days : [];
+  return cal.length ? cal : (spUp.days || []).map((d) => ({ date: d.date })).sort((a, b) => a.date.localeCompare(b.date));
+};
+const spToday = () => new Date().toLocaleDateString("en-CA");
+/* The open tab: a day's date, "sprint" (the summary) or "send". Unpicked, the newest day with updates; with none
+   read yet, "day" (its panel says it's loading). */
+function spTab() {
+  if (rx.sub) return rx.sub;
+  if (spUp.days === undefined) return "day";
+  return spUp.days[0]?.date || "send";
+}
+const spHoliday = (name) => `<div class="sp-hol"><p class="sp-ht">${esc(name)}</p><p class="sp-hs">Holiday</p></div>`;
+function spTabs(on) {
+  const today = spToday(), has = new Set((spUp.days || []).map((d) => d.date));
+  const tab = (k, inner, cls = "", label = "") => `<button type="button" role="tab" id="sp-t-${esc(k)}" class="sp-tab${cls}${on === k ? " on" : ""}" data-sp="sub" data-sub="${esc(k)}" aria-selected="${on === k}" aria-controls="sp-panel" tabindex="${on === k ? 0 : -1}"${label ? ` aria-label="${esc(label)}"` : ""}>${inner}</button>`;
+  const days = spDays().map((d) => {
+    const note = d.holiday || (has.has(d.date) ? "Updates" : d.date > today ? "" : "No update");
+    const cls = ` sp-wd${d.holiday ? " hol" : has.has(d.date) ? " has" : ""}`;
+    return tab(d.date, `<span class="sp-wn">${esc(spDate(d.date, { weekday: "short" }))}${d.date === today ? " · Today" : ""}</span><b>${esc(spDate(d.date, { month: "short", day: "numeric" }))}</b><small>${note ? esc(note) : "&nbsp;"}</small>`, cls, `${spDate(d.date)}${d.date === today ? ", today" : ""}${note ? `: ${note}` : ""}`);
+  }).join("");
+  return `<div class="sp-nav" role="tablist" aria-label="Sprint 1">${days ? `<div class="sp-week">${days}</div>` : ""}<div class="sp-views">${tab("sprint", "Summary")}${tab("send", "Carousels to send")}</div></div>`;
+}
+/* A day's panel: its updates as on its own page, a holiday, or one quiet line. */
+function spDayPanel(date) {
+  if (spUp.days === undefined) return `<p class="empty">Loading…</p>`;
+  const d = spUp.days.find((x) => x.date === date), cal = spDays().find((x) => x.date === date);
+  const head = `<div class="sp-dh"><h2 class="sp-dn">${esc(spDate(date))}</h2>${d ? `<a class="sp-open" href="${esc(spUpPath(date))}">Open as its own page <span aria-hidden="true">→</span></a>` : ""}</div>`;
+  if (d) return `${head}${spDayBody(d)}`;
+  if (cal?.holiday) return `${head}${spHoliday(cal.holiday)}`;
+  return `${head}<p class="sp-none">${date > spToday() ? "Nothing posted yet." : "No update was posted for this day."}</p>`;
+}
+/* Left and right arrows, Home and End move along the tabs, as a tab list does. */
+document.addEventListener("keydown", (e) => {
+  const t = e.target.closest?.('.sp-nav [role="tab"]');
+  if (!t || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  const all = $$('.sp-nav [role="tab"]'), i = all.indexOf(t);
+  const j = e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + all.length) % all.length;
+  e.preventDefault();
+  all[j].click();
+});
+/* After a tab is picked (by click, tap or key), the page redraws a beat later: once the new tab is drawn selected,
+   it gets the focus back (a redraw would otherwise drop it to the page) and is scrolled into the strip's view, so a
+   phone's narrow strip never hides the day just opened. */
+function spTabSettle(k) {
+  const settle = (n) => {
+    const el = $(`#sp-t-${CSS.escape(k)}`);
+    if (el?.getAttribute("aria-selected") !== "true") return n < 60 && requestAnimationFrame(() => settle(n + 1));
+    el.focus({ preventScroll: true });
+    const strip = el.closest(".sp-week");
+    if (strip) {
+      const a = el.offsetLeft - strip.offsetLeft, b = a + el.offsetWidth;
+      if (a < strip.scrollLeft) strip.scrollLeft = a - 3;
+      else if (b > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = b - strip.clientWidth + 3;
+    }
+  };
+  settle(0);
+}
+/* A day's cards (the store's `cards`, finished work only): the quick read, each card coloured by the part of the
+   week's goal it moves (reliable, quality, open to creators; the key says which is which), with one line on how.
+   Everything the day's entry says folds under them, as it was. A day without cards reads as its sections alone. */
+const SP_PART = { reliable: "Reliable", quality: "Quality", open: "Open to creators" };
+const SP_CARD_STATE = { live: "Live", done: "Done" };
+const spInitials = (name) => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+function spCard(c) {
+  const st = c.state ? `<p class="dc-st" data-s="${esc(c.state)}">${esc(SP_CARD_STATE[c.state] || c.state)}</p>` : "";
+  const pics = c.pics?.length
+    ? `<div class="dc-pics" data-n="${c.pics.length}">${c.pics.map((p) => `<figure>${spPic(p, " dc-im")}${p.cap ? `<figcaption>${esc(p.cap)}</figcaption>` : ""}</figure>`).join("")}</div>`
+    : "";
+  const people = c.people?.length
+    ? `<ul class="dc-people">${c.people.map((x) => `<li>${x.pic ? spPic({ ...x.pic, alt: x.pic.alt || x.name }, " dc-face") : `<span class="dc-ini" aria-hidden="true">${esc(spInitials(x.name))}</span>`}<b>${esc(x.name)}</b></li>`).join("")}</ul>`
+    : "";
+  const goal = c.goal ? `<p class="dc-g"><b>${esc(SP_PART[c.goal.part] || c.goal.part)}</b> ${esc(c.goal.line)}</p>` : "";
+  return `<article class="dc" data-part="${esc(c.goal?.part || "none")}">${st}<h3 class="dc-t">${esc(c.title)}</h3>${c.line ? `<p class="dc-l">${esc(c.line)}</p>` : ""}${pics}${people}${goal}</article>`;
+}
+const spKeyParts = () => `<p class="dc-key">${Object.entries(SP_PART).map(([k, l]) => `<span data-part="${k}">${esc(l)}</span>`).join("")}</p>`;
+function spDayBody(d) {
+  const cards = Array.isArray(spUp.cards?.[d.date]) ? spUp.cards[d.date] : [];
+  const day = `<article class="sp-day">${d.groups.map(spGroup).join("")}</article>`;
+  if (!cards.length) return day;
+  return `<div class="dc-stack">${spKeyParts()}${cards.map(spCard).join("")}</div>
+    <details class="dc-more"><summary>See the details</summary>${day}</details>`;
+}
+
+function spGroup(g) {
+  const list = `<ul>${g.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+  const rich = g.lede || g.blocks?.length;
+  const head = g.title ? `<h2 class="sp-dt" data-toc>${esc(g.title)}</h2>` : "";
+  if (!rich) return `<div class="sp-dg">${head}${list}</div>`;
+  return `<div class="sp-dg sp-rich" data-group>${head}${g.lede ? `<p class="sp-dc">${esc(g.lede)}</p>` : ""}${(g.blocks || []).map(spBlock).join("")}
+    <details class="sp-src sp-fold"><summary>Details</summary>${list}</details></div>`;
+}
+
+/* The section's pictures and charts. Every picture is one of the sprint's own, served behind the password. */
+const SP_STATE = { live: "Live", merged: "Merged, not live", building: "Being built", "not-started": "Not started" };
+/* Whether a swatch is dark enough to carry light text (relative luminance under 0.18). */
+function spDark(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18;
+}
+const spPic = (p, cls = "") => `<img class="sp-im${cls}" loading="lazy" decoding="async" src="${esc(src(p.src))}" alt="${esc(p.alt || p.cap || "")}" data-z>`;
+/* A row may name its state in its own words (its label, e.g. "In progress", "Next"); the pill keeps the state's colour. */
+const spState = (s, label) => (s ? `<span class="sp-st" data-s="${esc(s)}">${esc(label || SP_STATE[s] || s)}</span>` : "");
+function spBlock(b) {
+  if (b.kind === "goal") return `<ul class="sp-gl">${b.rows.map((r) => `<li>${spState(r.state, r.label)}<b>${esc(r.name)}</b>${r.note ? `<span>${esc(r.note)}</span>` : ""}</li>`).join("")}</ul>`;
+  if (b.kind === "pair") {
+    const side = (x, cls) => {
+      const bar = x.of ? `<div class="sp-b ${cls}" role="img" aria-label="${esc(`${x.label || ""} ${x.n} of ${x.of}`)}"><i style="--v:${Math.max(0.012, x.n / x.of).toFixed(4)}"></i><span>${esc(`${x.n} of ${x.of}`)}</span></div>` : "";
+      return `<div class="sp-ps">${x.label ? `<p class="sp-pl">${esc(x.label)}</p>` : ""}<div class="sp-pt">${x.pics.map((p) => spPic(p)).join("")}</div>${bar}${x.cap ? `<p class="sp-pc">${esc(x.cap)}</p>` : ""}</div>`;
+    };
+    return `<div class="sp-pr">${b.who ? `<h3 class="sp-pw">${esc(b.who)}</h3>` : ""}<div class="sp-pg">${side(b.left, "now")}${side(b.right, "was")}</div>${b.note ? `<p class="sp-pc">${esc(b.note)}</p>` : ""}</div>`;
+  }
+  if (b.kind === "strips") {
+    const cell = (c) => c.src ? `<li>${spPic(c)}</li>` : c.color ? `<li class="sp-sw${spDark(c.color) ? " dk" : ""}" style="--c:${esc(c.color)}" title="${esc(c.color)}"><span>${esc(c.color)}</span></li>` : `<li class="sp-ph"><span>Photo</span></li>`;
+    return `<div class="sp-strips">${b.rows.map((r) => `<div class="sp-sr">${r.label ? `<p class="sp-pl">${esc(r.label)}</p>` : ""}<ol class="sp-cells">${r.cells.map(cell).join("")}</ol></div>`).join("")}${b.note ? `<p class="sp-pc">${esc(b.note)}</p>` : ""}</div>`;
+  }
+  if (b.kind === "range") {
+    const row = (r) => {
+      const marks = r.marks.slice().sort((x, y) => x.v - y.v);
+      const tip = `${r.label}: range ${r.lo}–${r.hi}%; ${marks.map((m) => `${m.label} ${m.v}%`).join(", ")}`;
+      const dots = marks.map((m, i) => `<span class="sp-rm ${m.tone}${i % 2 ? " lo" : ""}" style="--x:${m.v}%"><i></i><em>${esc(`${m.label} ${m.v}%`)}</em></span>`).join("");
+      return `<div class="sp-rr"><p class="sp-pl">${esc(r.label)}</p><div class="sp-rt" role="img" aria-label="${esc(tip)}"><span class="sp-rb" style="--a:${r.lo}%;--b:${r.hi}%"><em>${esc(`${r.lo}–${r.hi}%`)}</em></span>${dots}</div></div>`;
+    };
+    return `<div class="sp-range">${b.rows.map(row).join("")}<p class="sp-rx" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></p>${b.note ? `<p class="sp-pc">${esc(b.note)}</p>` : ""}</div>`;
+  }
+  if (b.kind === "shots") return `<div class="sp-shots">${b.pics.map((p) => `<figure>${spPic(p)}<figcaption>${p.cap ? `<span>${esc(p.cap)}</span>` : ""}${p.state ? `<small>${esc(p.state)}</small>` : ""}</figcaption></figure>`).join("")}</div>`;
+  if (b.kind === "table") return `<div class="sp-tw"><table class="sp-t">${b.head?.some(Boolean) ? `<thead><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>` : ""}<tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
+  return "";
 }
 
 const spSource = (body) => `<details class="sp-src"><summary>Source</summary><p>${body}</p></details>`;
@@ -228,12 +373,13 @@ function sprintTop() {
   const missing = sp.doc === null ? `<p class="rx-down" role="status">Couldn't read the creators' profiles just now, so the training numbers are left out. Reload in a moment.</p>` : "";
   /* The rest of the sprint, folded shut: other platforms, the layout check, a carousel then and now, the speed fix. */
   const more = `${spElsewhere(rows)}${spLayout()}${spThenNow()}${spAlso()}`.replace(/ data-toc/g, "");
-  return `${spBanner()}${spDailyLink()}${spHeads(rows)}${missing}${spGoals()}${spCarousels(rows)}<details class="sp-src sp-more"><summary>More from the sprint</summary>${more}</details>`;
+  /* The goal and the days sit above the tabs now, so the summary starts with its numbers. */
+  return `${spHeads(rows)}${missing}${spGoals()}${spCarousels(rows)}<details class="sp-src sp-more"><summary>More from the sprint</summary>${more}</details>`;
 }
 function sprintAfter() {
   /* The profiles' numbers are only on the summary tab: the carousels tab isn't drawn again for them. */
   if (sp.doc === undefined) spLoad().then(() => state.tab === "remix" && rx.sub === "sprint" && draw(false, true));
-  if (spUp.days === undefined) spUpdatesLoad().then(() => state.tab === "remix" && rx.sub === "sprint" && draw(false, true));
+  if (spUp.days === undefined) spUpdatesLoad().then(() => state.tab === "remix" && rx.sub !== "send" && draw(false, true));
   qrFill();
 }
 /* The send set's records (rx.rules, rx.picks, each run's checks) come in after the first draw: the parts that read

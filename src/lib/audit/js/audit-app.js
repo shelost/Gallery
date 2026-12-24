@@ -1,6 +1,6 @@
 /* /carousel: loads the data, draws the sidebar and the picked page, keeps the outline on the right in step, and moves between pages.
    Each page has its own address: /carousel/studio, /carousel/create, /carousel/@<creator>[/<view>] (analysis, library or sandbox),
-   /carousel/sprint-1 (once /carousel/remix), /carousel/updates/<date> (Sprint 1's daily updates), /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
+   /carousel/sprint-1 (once /carousel/remix; the sprint's homepage, a tab a day), /carousel/updates/<date> (Sprint 1's daily updates), /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
    still work (audit-legacy.js). */
 const HANDLES = ["ranastudies_", "ashley.elle.co", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee", "trainwithcharan", "miahniycole", "akingforall"];
 const REELS = ["parth_jairam.exe"];
@@ -65,7 +65,7 @@ async function load() {
   const live = livePoll(true);
   namesFor(CREATORS);
   /* Sprint 1's daily updates name rows in the sidebar, and are the whole of their own page. */
-  spUpdatesLoad().then(() => painted && (state.tab === "updates" ? draw(false, true) : drawBar()));
+  spUpdatesLoad().then(() => painted && (state.tab === "updates" || (state.tab === "remix" && rx.sub !== "send") ? draw(false, true) : drawBar()));
   const [j, m, an, gens, clean, progress, , , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), fetch("/audit/progress", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null), loadJobEdits(), clLoad(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
   Object.assign(state, { john: j, manifest: m, gens, clean: clean || {}, collected: c.filter(Boolean) });
   if (progress) state.progress = progress;
@@ -130,7 +130,7 @@ function keepName(h) {
 
 const isCreator = (t) => CREATORS.includes(t);
 const avatarImg = (h) => (state.avatars[h] ? `<img class="av" src="${esc(src(`${h}/examples/avatar.png`))}" alt="">` : avTxt(nameOf(h), 22));
-const pageName = (t) => (t === "updates" ? (state.view !== "analysis" ? spUpLabel(state.view) : "Updates") : isCreator(t) ? nameOf(t) : PAGES.find(([id]) => id === t)?.[2] || nameOf(t));
+const pageName = (t) => (t === "updates" ? (state.view !== "analysis" ? spUpName(state.view) : "Updates") : isCreator(t) ? nameOf(t) : PAGES.find(([id]) => id === t)?.[2] || nameOf(t));
 
 /* The bar over the page: its name, and a creator's three pages. */
 function drawBar() {
