@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { allowed } from '$lib/server/audit.js';
 import { CREATOR, HTML, creatorLogin } from '$lib/server/audit-pages.js';
-import { PREVIEW_COOKIE, PREVIEW_COOKIE_OPTIONS, creatorSession, hasPage } from '$lib/server/creator-pages.js';
+import { PREVIEW_COOKIE, PREVIEW_COOKIE_OPTIONS, creatorSession, creatorView, hasPage } from '$lib/server/creator-pages.js';
 import { CREATOR_HOME, signIn } from '$lib/server/sign-in.js';
 
 /*
@@ -30,6 +30,8 @@ export async function GET({ cookies, params, url }) {
 			redirect(302, PAGES.has(path) ? here : CREATOR_HOME);
 		}
 		if (!PAGES.has(path)) redirect(302, CREATOR_HOME);
+		/* No preview to show (no creators, or the session secret isn't set): the team's own pages instead. */
+		if (!(await creatorView(cookies))) redirect(302, '/carousel/create');
 		return new Response(CREATOR, { headers: PAGE_HEADERS });
 	}
 	return new Response(creatorLogin(''), { status: 401, headers: PAGE_HEADERS });
