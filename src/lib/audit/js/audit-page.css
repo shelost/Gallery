@@ -10,15 +10,14 @@
   body[data-view="jobs"] main { padding: var(--s6) var(--s7) 140px; }
   /* No glow behind the composer: the slides bring the colour. */
   #view[data-view="jobs"]::before { display: none; }
-  /* With the glow gone the view needs no stacking context of its own, which would hold the status under the bar. */
-  #view[data-view="jobs"] { isolation: auto; }
 }
 
 /* The status, top right of the page, in the top bar's band: a small white pill that says the cloud is ready or
    writing. The bar keeps room for it so the chips of runs never slide under it. */
-#view[data-view="jobs"] .mj-top { position: fixed; top: 0; right: var(--s5); z-index: 35; height: 64px; display: flex; align-items: center; pointer-events: none; }
-#view[data-view="jobs"] .mj-top .mj-runner { pointer-events: auto; margin: 0; height: 28px; padding: 0 var(--s3) 0 10px; border-radius: var(--r-pill); background: var(--surface); box-shadow: var(--e1); font-size: var(--t-cap); font-weight: 500; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-body[data-view="jobs"] #bar { padding-right: 220px; }
+#bar-st { display: none; }
+body[data-view="jobs"] #bar { grid-template-columns: auto minmax(0, 1fr) auto; }
+body[data-view="jobs"] #bar-st { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; min-width: 0; max-width: 42vw; }
+#bar-st .mj-runner { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin: 0; height: 28px; padding: 0 var(--s3) 0 10px; border-radius: var(--r-pill); background: var(--surface); box-shadow: var(--e1); font-size: var(--t-cap); font-weight: 500; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 
 /* The prompt box: the page's one big thing, wide, white on the paper, a hairline and a soft shadow at rest; with
    the cursor in it the hairline darkens and it lifts a little more. The creator picker stays inside it. */
@@ -63,7 +62,7 @@ body[data-view="jobs"] #bar { padding-right: 220px; }
 #view[data-view="jobs"] .cf-pop .cf-x:disabled { color: var(--ink3); font-weight: 450; cursor: default; }
 @media (hover: hover) and (pointer: fine) { #view[data-view="jobs"] .cf-pop .cf-x:not(:disabled):hover { background: var(--wash-2); } }
 #view[data-view="jobs"] .cf-pop .cf-x:not(:disabled):active { transform: scale(var(--press)); }
-.cf-btn:focus-visible, #view[data-view="jobs"] .cf-s:focus-visible, #view[data-view="jobs"] .cf-x:focus-visible, .lv-b:focus-visible, .cf-ov input:focus-visible, .lv-grid > .mj-row .mj-s .sl[role=button]:focus-visible { outline: none; box-shadow: var(--focus); }
+.cf-btn:focus-visible, #view[data-view="jobs"] .cf-s:focus-visible, #view[data-view="jobs"] .cf-x:focus-visible, .lv-b:focus-visible, .cf-ov input:focus-visible { outline: none; box-shadow: var(--focus); }
 
 /* List / Grid (.lv-sw; .lv is taken by live slides): two icons in one soft track; the chosen one is a white chip. */
 .lv-sw { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: var(--wash-1); }
@@ -112,8 +111,8 @@ body[data-view="jobs"] #bar { padding-right: 220px; }
 
 /* ---------- A phone: the prompt box stays at the foot, the status in the top bar's corner ---------- */
 @media (max-width: 860px) {
-  #view[data-view="jobs"] .mj-top { height: 56px; right: max(var(--s3), env(safe-area-inset-right, 0px)); }
-  body[data-view="jobs"] #bar { padding-right: 150px; }
+  body[data-view="jobs"] #bar { grid-template-columns: auto minmax(0, 1fr) auto; }
+  body[data-view="jobs"] #bar-st { max-width: 52vw; }
   #view[data-view="jobs"] .mj-bar { padding: 12px 10px 10px 16px; background: var(--surface); }
   #view[data-view="jobs"] .mj-bar textarea { min-height: 30px; font-size: 17px; }
   #view[data-view="jobs"] .mj-go { width: 40px; height: 40px; }
@@ -137,3 +136,8 @@ body[data-view="jobs"] #bar { padding-right: 220px; }
   .cf-pop, .cf-pop.open { transform: none; }
   #view[data-view="jobs"] .mj-go:active, .cf-btn:active, .lv-b:active, #view[data-view="jobs"] .cf-pop .cf-x:active { transform: none; }
 }
+
+/* A grid cover fills a strip that clips, so its focus ring is drawn inside it. */
+.lv-grid > .mj-row .mj-s .sl[role=button]:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--surface); }
+/* Buttons, menus and fields take the interface's tracking, not the browser's. */
+#nav button, #bar button, main button, main select, main input, main textarea { letter-spacing: inherit; }

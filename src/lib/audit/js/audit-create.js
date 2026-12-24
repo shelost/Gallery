@@ -54,7 +54,7 @@ function cfBar(all, shown) {
     <span class="cf-sum">${shown.toLocaleString()} ${shown === 1 ? "carousel" : "carousels"}${on ? ` of ${all.length.toLocaleString()}` : ""}</span>
     <span class="sp"></span>
     <div class="cf-dd">
-      <button type="button" class="cf-btn${on ? " on" : ""}" id="cf-btn" aria-haspopup="true" aria-expanded="${cfOpen}" aria-controls="cf-pop">${CF_ICON}<span>Filters</span>${on ? `<b class="cf-c" aria-label="${on} on">${on}</b>` : ""}</button>
+      <button type="button" class="cf-btn${on ? " on" : ""}" id="cf-btn" aria-expanded="${cfOpen}" aria-controls="cf-pop">${CF_ICON}<span>Filters</span>${on ? `<b class="cf-c">${on}</b>` : ""}</button>
       <div class="cf-pop${cfOpen ? " open" : ""}" id="cf-pop" role="group" aria-label="Filters and view settings">
         ${sel("who", "Creator", cf.who, [["", "All creators"], ...who.map((h) => [h, nameOf(h), count((j) => j.handle === h)])])}
         ${sel("ver", "Engine version", cf.ver, [["", "All versions"], ...vers.map((v) => [v, `v${v}${clName(v) ? ` ${clName(v)}` : ""}`, count((j) => cfVer(j) === v)])])}
@@ -87,8 +87,19 @@ document.addEventListener("click", (e) => {
   if (cfOpen && !e.target.closest?.(".cf-dd")) cfToggle(false);
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && cfOpen && e.target.closest?.(".cf-dd") && !pickerOpen(e.target)) { e.preventDefault(); cfToggle(false, { focus: true }); }
+  if (e.key === "Escape" && cfOpen && !pickerOpen(e.target)) { e.preventDefault(); cfToggle(false, { focus: true }); }
 });
+/* Tabbing out of the panel closes it, so it never covers the feed behind the focus. */
+document.addEventListener("focusout", (e) => {
+  if (!cfOpen || !e.target.closest?.(".cf-pop") || !e.relatedTarget) return;
+  if (!e.relatedTarget.closest?.(".cf-dd")) cfToggle(false);
+});
+/* The list redraws on its own as carousels finish. A control in this row that had the focus is drawn anew, so the
+   focus goes back to its new copy instead of falling to the page. A click elsewhere forgets it. */
+let cfFocus = "";
+const cfKey = (el) => (el.id === "cf-btn" ? "#cf-btn" : el.id === "cf-ov" ? "#cf-ov" : el.dataset?.cf ? `#cf-pop [data-cf="${el.dataset.cf}"]` : el.matches?.("[data-cf-clear]") ? "#cf-pop [data-cf-clear]" : el.dataset?.lv ? `.lv-sw [data-lv="${el.dataset.lv}"]` : "");
+document.addEventListener("focusin", (e) => (cfFocus = e.target.closest?.("#cf") ? cfKey(e.target) : ""));
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#cf")) cfFocus = ""; }, true);
 /* ---------- List or grid ----------
    List: each carousel as a strip of its slides with what was asked beside it. Grid: each carousel as its cover, many
    to a row. Remembered on this device. Switching is one layout move (FLIP): the covers in view glide from where
@@ -151,6 +162,7 @@ function lvCovers() {
 }
 let lvWatch = 0;
 new MutationObserver(() => {
+  if (cfFocus && (!document.activeElement || document.activeElement === document.body)) $(cfFocus)?.focus({ preventScroll: true });
   if (lvGrid && !lvWatch) lvWatch = requestAnimationFrame(() => { lvWatch = 0; lvCovers(); });
 }).observe($("#view") || document.body, { childList: true, subtree: true });
 document.addEventListener("keydown", (e) => {
@@ -322,6 +334,13 @@ function runsTick() {
   if (!box) {
     $(".bar-l", bar).insertAdjacentHTML("afterend", `<div id="runs" role="group" aria-label="Being made"></div>`);
     box = $("#runs");
+  }
+  /* The cloud's status sits at the bar's right end, in its own column: the chips stop before it, and it moves
+     with nothing but the bar (not with the page, not over the sidebar sheet). */
+  if (state.tab !== "jobs") $("#bar-st")?.remove(); // a creator's own sandbox draws its own status line
+  else if (!$("#bar-st")) {
+    box.insertAdjacentHTML("afterend", `<div id="bar-st"><span class="mj-runner" id="mj-runner" role="status"></span></div>`);
+    $("#mj-runner").innerHTML = runnerLine();
   }
   const on = state.tab === "jobs";
   const list = on ? runList() : [];

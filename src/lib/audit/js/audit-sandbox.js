@@ -793,7 +793,6 @@ function jobsView() {
   }
   const pick = SANDBOX_CREATORS().includes(state.jobsFor) ? state.jobsFor : "jayhoovy";
   return `<section class="wide sbx jobs${cf.ov ? " ov-on" : ""}${lvGrid ? " lv-grid" : ""}">
-    <div class="mj-top"><span class="mj-runner" id="mj-runner" role="status">${runnerLine()}</span></div>
     <form class="mj-bar" id="mj-form" autocomplete="off">
       <div class="mj-grow"><textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should they post about?" aria-label="Prompt"></textarea></div>
       <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}${seriesPick(pick)}<span class="sp"></span><kbd>↵</kbd>

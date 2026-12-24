@@ -421,6 +421,7 @@ function draw(first, quiet) {
     drawn = html;
     const restore = quiet ? keepInputs() : null;
     v.innerHTML = html;
+    if (state.tab !== "jobs") $("#bar-st")?.remove(); // the Create page's status goes with it
     v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "remix", "updates", "fixes", "engine", "changelog", "quality", "studio"].includes(state.tab) ? state.tab : state.tab === "sprint1" ? "remix" : state.tab === "detext" ? "recycle" : "study";
     // The page's CSS keys off body[data-view], not body:has(#view[data-view]): a :has() over the whole page made
     // every element added anywhere (the editor adds hundreds as it measures words) restyle the page.
