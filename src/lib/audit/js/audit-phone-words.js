@@ -64,9 +64,11 @@ function phWordsFocus() {
     return;
   }
   ph.tapSel = 0;
+  ph.selOnly = true; // not typing: the keyboard layout stays put
   const f = document.activeElement;
   f.inputMode = "none";
   requestAnimationFrame(() => {
+    ph.selOnly = false;
     if (document.activeElement === f) f.blur();
     requestAnimationFrame(phSelSync);
   });
