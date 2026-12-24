@@ -2,7 +2,8 @@
  * Creators whose profile isn't built yet, read from the private store (audit/_creators.json) for /audit/creators.
  * No names, handles or pictures live in this repo; this only says which shapes may leave the store. The page lists
  * them under Creators, marked "Profile in progress", each with a page that says so, and no carousel can be asked
- * for them: the server refuses (audit.js `inProgress`) and the page leaves them out of every creator picker.
+ * for them from the site: the server refuses (audit.js `inProgress`) and the page leaves them out of every creator
+ * picker. (Operator scripts that write the queue directly, such as scripts/audit-queue.mjs, are outside this.)
  *
  *   { inProgress: [{ handle, name?, posts?, avatar? }] }
  *     handle: their Instagram handle; name: how the page names them; posts: how many of their posts are saved so

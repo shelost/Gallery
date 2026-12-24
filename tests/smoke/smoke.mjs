@@ -404,7 +404,8 @@ await step('in-progress', async () => {
 	await page.goto(`${base}/carousel/@${PENDING.handle}/sandbox`);
 	await page.waitForSelector('#view .pend', { timeout: 20000 }).catch(() => fail('in-progress', 'their sandbox address shows something else'));
 	const post = (path, body, type = 'application/json') => page.evaluate(([path, body, type]) => fetch(path, { method: 'POST', headers: { 'content-type': type }, body }).then(async (r) => ({ status: r.status, body: await r.text() })), [path, body, type]);
-	const queue = await post('/audit/queue', JSON.stringify({ handle: PENDING.handle, prompt: 'A made-up prompt' }));
+	// An empty prompt: refused as in-progress first, and harmless (400) if the guard were ever missing.
+	const queue = await post('/audit/queue', JSON.stringify({ handle: PENDING.handle, prompt: '' }));
 	if (queue.status !== 409 || !queue.body.includes('in-progress')) fail('in-progress', `asking for a carousel answered ${queue.status} ${queue.body}`);
 	const save = await post('/audit/carousel', JSON.stringify({ handle: PENDING.handle, id: 'fx-made-up', carousel: { slides: [{}] } }));
 	if (save.status !== 409) fail('in-progress', `saving a carousel answered ${save.status}`);
