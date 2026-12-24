@@ -14,7 +14,7 @@ categories:
   - essay
   - politics
   - history
-published: false
+published: true
 ---
 
 <script>

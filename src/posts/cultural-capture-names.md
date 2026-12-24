@@ -16,7 +16,7 @@ categories:
   - essay
   - culture
   - samhan
-published: false
+published: true
 ---
 
 <script>

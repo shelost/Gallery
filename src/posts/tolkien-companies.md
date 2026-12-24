@@ -14,7 +14,7 @@ wide: true
 categories:
   - essay
   - company
-published: false
+published: true
 ---
 
 <script>
