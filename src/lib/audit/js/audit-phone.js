@@ -32,9 +32,10 @@ function phChrome(el) {
     <header class="ph-top">
       <button type="button" class="ph-btn" data-ph="close" aria-label="Close">${phSvg("close")}</button>
       <span class="ph-hist"><button type="button" class="ph-btn" data-ph="undo" aria-label="Undo" disabled>${phSvg("undo")}</button><button type="button" class="ph-btn" data-ph="redo" aria-label="Redo" disabled>${phSvg("redo")}</button></span>
-      <button type="button" class="ph-main" data-ph="download"><span>Download</span></button>
+      <button type="button" class="ph-main cz-keep-focus" data-ph="download"><span>Download</span></button>
     </header>
-    <nav class="ph-tools" aria-label="Tools">${phTool("text", "Text")}${phTool("photo", "Photo")}${phTool("grid", "Grid")}</nav>`);
+    <nav class="ph-tools ph-ntools" aria-label="Tools">${phTool("text", "Text")}${phTool("photo", "Photo")}${phTool("grid", "Grid")}</nav>
+    ${phWordsChrome()}`);
 }
 
 /* ---------- Layout ---------- */
@@ -104,7 +105,7 @@ function phEnter(el) {
   ph.el = el;
   el.classList.add("ph");
   phChrome(el);
-  Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false });
+  Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false, tool: null, tapSel: 0 });
   phHist();
   phLay();
   phGridSync();
@@ -118,9 +119,10 @@ function phExit() {
   const el = ph.el;
   if (!el) return;
   ph.el = null;
-  el.classList.remove("ph", "ph-grid");
+  el.classList.remove("ph", "ph-grid", "ph-sel");
+  clearTimeout(ph.toastT);
   // Wider than a phone now (a phone turned on its side): its controls go, the editor's own come back.
-  for (const e of $$(".ph-safe, .ph-top, .ph-tools, .ph-still", el)) e.remove();
+  for (const e of $$(".ph-safe, .ph-top, .ph-tools, .ph-row, .ph-toast, .ph-still", el)) e.remove();
   // Closed with the X or a pull, not with Back: the entry Back would have used goes too.
   if (ph.pushed) {
     ph.pushed = false;
@@ -151,7 +153,11 @@ addEventListener("resize", () => { if (ph.el) { phLay(); phSettle(); } });
 const railBtn = (label) => $(`#cx .rail .rl-btn[aria-label="${label}"]`);
 function phAct(a) {
   if (a === "close") return closeCx();
-  if (a === "download") return phTyping() ? document.activeElement.blur() : phDownload();
+  if (a === "download") {
+    const done = phTyping() || performance.now() - (ph.doneAt || 0) < 1500;
+    ph.doneAt = 0;
+    return done ? document.activeElement?.blur?.() : phDownload();
+  }
   if (a === "undo") return phStep(ph.undo, ph.redo);
   if (a === "redo") return phStep(ph.redo, ph.undo);
   if (a === "text") {
@@ -160,6 +166,8 @@ function phAct(a) {
   }
   if (a === "photo") return railBtn("Change photo")?.click();
   if (a === "grid") return cxSetView(phGrid() ? "edit" : "grid");
+  if (a === "toastundo") return phToastUndo();
+  return phWordsAct(a);
 }
 /* The slides are drawn and zipped (audit-viewer.js cxDownload); the button breathes until they are. */
 function phDownload() {
@@ -190,6 +198,7 @@ function phGridSync() {
   if (!b) return;
   b.setAttribute("aria-pressed", String(phGrid()));
   ph.el.classList.toggle("ph-grid", phGrid());
+  phSelSync();
 }
 function phListen(el) {
   el.addEventListener("click", (e) => {
@@ -201,6 +210,11 @@ function phListen(el) {
       requestAnimationFrame(phGridSync);
       return;
     }
+    const pick = e.target.closest("[data-pick]");
+    if (pick) {
+      e.stopPropagation();
+      return phPick(pick.dataset.pick, pick.dataset.key);
+    }
     // A thumbnail's few pixels of breathing room are part of it (a finger needs 44).
     const item = e.target.closest(".strip__item");
     if (item && e.target === item) return $(".strip__thumb", item)?.click();
@@ -208,9 +222,19 @@ function phListen(el) {
     const t = e.target;
     if (t.id === "cx" || ["deck-stage", "cx-bg", "cx-ed", "deck", "deck-hold", "piece-stage", "sheet", "canvas"].some((c) => t.classList.contains(c))) e.stopPropagation();
   });
-  // Done mustn't take the focus from the words before it is pressed: the press is what ends the typing.
-  el.addEventListener("pointerdown", (e) => { if (e.target.closest('[data-ph="download"]') && phTyping()) e.preventDefault(); });
+  // Done mustn't take the focus from the words before it is pressed: the press is what ends the typing (and the
+  // editor leaves the typing alone for a press on .cz-keep-focus). Should the typing end first anyway, the press
+  // still only says Done, never Download.
+  el.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest('[data-ph="download"]')) return;
+    ph.doneAt = phTyping() ? performance.now() : 0;
+    if (ph.doneAt) e.preventDefault();
+  });
+  // The row's options and the words' tools never take the focus from the words being typed.
+  el.addEventListener("pointerdown", (e) => { if (e.target.closest(".ph-row, .ph-wtools") && phTyping()) e.preventDefault(); });
+  el.addEventListener("pointerdown", phWordsDown, true);
   el.addEventListener("focusin", () => {
+    phWordsFocus();
     if (phTyping() && !ph.join) phJoin(true);
     phTypingSync();
   });
@@ -223,6 +247,13 @@ function phListen(el) {
     if (ph.el && e.pointerType !== "mouse" && e.clientX < 24 && !e.target.closest(".ph-top, .ph-tools, .strip")) e.stopPropagation();
   }, true);
   new MutationObserver(() => requestAnimationFrame(phGridSync)).observe(el, { attributes: true, subtree: true, attributeFilter: ["aria-pressed"] });
+  // The editor's bar changes with what is selected (and with each font, colour or box chosen): the phone's follows.
+  let queued = false;
+  new MutationObserver((list) => {
+    if (queued || list.every((m) => m.target.closest?.(".ph-row, .ph-toast, .ph-top, .ph-tools"))) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; phSelSync(); });
+  }).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-label", "class"] });
 }
 
 /* ---------- Back steps out one layer at a time, and never loses an edit ----------
@@ -244,6 +275,14 @@ addEventListener("popstate", () => {
   const again = phPush;
   if ($(".library-open", ph.el)) {
     $('.photo-dock button[aria-label="Close photos"]', ph.el)?.click();
+    return again();
+  }
+  if (phTyping()) {
+    document.activeElement.blur();
+    return again();
+  }
+  if (phWordsOn()) {
+    phLetGo();
     return again();
   }
   if (phGrid()) {
@@ -295,7 +334,19 @@ function phStep(from, to) {
   to.push(cx.d);
   ph.last = 0;
   // The slide they're on stays the slide they're on.
-  const next = { ...d, selectedSlideIndex: Math.max(0, Math.min(cx.d.selectedSlideIndex ?? 0, d.slides.length - 1)) };
+  phRemount({ ...d, selectedSlideIndex: Math.max(0, Math.min(cx.d.selectedSlideIndex ?? 0, d.slides.length - 1)) });
+}
+/* A change the editor can't make itself (alignment): one step of its own, then the editor mounted on it. */
+function phEditStep(next) {
+  if (!cx.ed || !cx.box || !cx.opts) return;
+  ph.undo.push(cx.d);
+  if (ph.undo.length > 60) ph.undo.shift();
+  ph.redo.length = 0;
+  ph.last = 0;
+  phRemount(next);
+}
+/* The editor mounted again on a carousel, under a still copy of the slide so nothing blinks. */
+function phRemount(next) {
   const still = phStill();
   ph.restoring = true;
   try {
