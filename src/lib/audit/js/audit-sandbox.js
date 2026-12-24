@@ -125,6 +125,7 @@ async function draftOf(j) {
 const PIC_W = 540;
 const storedOf = new WeakMap(); // a placed cloud draft -> the draft as stored, whose hash names its pictures
 const picSaving = new Set();
+let picR = null; // the editor bundle this page loaded: a tab left open across an upload keeps saving under the old one
 const hex16 = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
 /* Where slide i's saved picture is: R2 through its worker with this creator's read token, or the store through /audit/files. */
 function picUrl(j, i) {
@@ -176,7 +177,7 @@ document.addEventListener("error", (e) => {
 }, true);
 /* Save a row's drawn slides as its pictures, when they are of its current draft and drawn by the editor's renderer. */
 async function savePics(j, draft, urls) {
-  const r = state.gens?.feed?.r;
+  const r = (picR ??= state.gens?.feed?.r ?? null);
   if (!r || !j?.carousel || !draft?.slides || urls.length !== draft.slides.length) return;
   if ((await DRAW()) === (await RENDER())) return; // drawn by the older copy: not the editor's slides
   const src = await hex16(JSON.stringify(storedOf.get(draft) ?? draft));
@@ -193,7 +194,9 @@ async function savePics(j, draft, urls) {
     shots.forEach((s, i) => form.set(`s${i}`, s.blob, `${i}.webp`));
     const res = await fetch("/audit/feed", { method: "POST", body: form });
     const out = res.ok ? await res.json() : null;
-    if (out?.v) j.feed = { v: out.v, n: shots.length, c: shots.map((s) => s.color), s: state.gens?.feed?.base ? "r2" : "blob" };
+    if (!out?.v) picSaving.delete(k); // refused (the draft moved on): the next draw tries again
+    // Edited meanwhile: these are of the draft before, and the row is drawn from the new one.
+    else if (drafts[jobKey(j)] === draft) j.feed = { v: out.v, n: shots.length, c: shots.map((s) => s.color), s: state.gens?.feed?.base ? "r2" : "blob" };
   } catch {
     picSaving.delete(k); // tried again the next time the row is drawn
   }

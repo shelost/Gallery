@@ -328,6 +328,13 @@ export async function saveFeedPictures(up) {
 	}));
 	const entry = { v, src: up.src, r: up.r, n: up.files.length, c: up.colors, s: r2 ? 'r2' : 'blob', at: new Date().toISOString() };
 	await updateStore(FEED_INDEX, (idx) => { idx[`${up.handle}/${up.id}`] = entry; });
+	/* An edit saved while these were being written found no entry to drop (saveCarousel): look again now it is in. */
+	const now = await currentDraft(up.handle, up.id);
+	const nowSrc = now?.slides ? await draftHash(now) : null;
+	if (nowSrc !== up.src) {
+		await updateStore(FEED_INDEX, (idx) => dropUnless(idx, `${up.handle}/${up.id}`, nowSrc ?? ''));
+		return { error: 'draft changed' };
+	}
 	return { ok: true, v };
 }
 
@@ -638,7 +645,7 @@ export async function saveCarousel(handle, id, carousel) {
 	}
 	await writeStore(`${dir}/carousel.json`, carousel);
 	/* The feed's saved pictures of the draft before go (unless they are of this one): it draws the new draft itself until it saves pictures of it. */
-	await forgetPictures(handle, id, carousel).catch(() => {});
+	await forgetPictures(handle, id, carousel).catch((e) => console.warn('feed pictures: could not drop', `${handle}/${id}`, String(e?.message ?? e)));
 	/* What the page now draws gets its own grade; a grade that fails to come back is asked again by the page. */
 	await gradeEdited(handle, id, carousel).catch(() => null);
 }

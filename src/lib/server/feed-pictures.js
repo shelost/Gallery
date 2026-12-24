@@ -17,11 +17,11 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 export const INDEX = '_feed/index.json';
-const HANDLE = /^[\w.]{1,40}$/;
+const HANDLE = /^\w[\w.]{0,39}$/;
 const ID = /^[\w-]{1,40}$/;
 const VERSION = /^[0-9a-f]{16}-[\w]{1,40}$/;
 /* The only keys a read link opens: one creator's feed pictures, nothing else of theirs. */
-export const PICTURE = /^([\w.]{1,40})\/gens\/[\w-]{1,40}\/feed\/[0-9a-f]{16}-\w{1,40}\/\d{1,2}\.webp$/;
+export const PICTURE = /^(\w[\w.]{0,39})\/gens\/[\w-]{1,40}\/feed\/[0-9a-f]{16}-\w{1,40}\/\d{1,2}\.webp$/;
 export const MAX_SLIDES = 30;
 export const MAX_BYTES = 400_000;
 

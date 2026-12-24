@@ -6,7 +6,7 @@
  * Anything else, or a token or signature that doesn't check out, is a 404, so the worker says nothing about what it
  * holds. The formats are src/lib/server/feed-pictures.js's (readToken, writeSig); its tests describe them.
  */
-const PICTURE = /^([\w.]{1,40})\/gens\/[\w-]{1,40}\/feed\/[0-9a-f]{16}-\w{1,40}\/\d{1,2}\.webp$/;
+const PICTURE = /^(\w[\w.]{0,39})\/gens\/[\w-]{1,40}\/feed\/[0-9a-f]{16}-\w{1,40}\/\d{1,2}\.webp$/;
 const SLOT = 12 * 36e5;
 const MAX_BYTES = 400_000;
 const NOPE = () => new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } });
@@ -59,7 +59,8 @@ export default {
 		if (request.method !== 'GET' && request.method !== 'HEAD') return NOPE();
 		if (!(await readOk(secret, key, url.searchParams.get('t'), now))) return NOPE();
 
-		/* A picture's address names its version, so it never changes: the edge keeps it, keyed without the token. */
+		/* A picture's address names its version, so it never changes. The Cache API keeps it (keyed without the token)
+		   only on a custom domain; on workers.dev every read goes to R2, which the free tier covers. */
 		const cacheKey = new Request(`${url.origin}/${key}`);
 		const headers = { 'content-type': 'image/webp', 'cache-control': 'private, max-age=31536000, immutable', 'x-robots-tag': 'noindex', 'cross-origin-resource-policy': 'cross-origin' };
 		const kept = await caches.default.match(cacheKey);
