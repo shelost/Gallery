@@ -32,7 +32,9 @@
 
 .fx-pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s3); margin: var(--s4) 0 0; }
 .fx-pic { margin: 0; min-width: 0; }
-.fx-pic img { display: block; width: 100%; height: auto; border-radius: var(--r-s); background: var(--tile); box-shadow: 0 0 0 1px var(--hair); cursor: zoom-in; }
+/* A wide strip (a row of crops) takes the whole row, so it stays readable. */
+.fx-pic.fx-wide { grid-column: 1 / -1; }
+.fx-pic img { display: block; width: 100%; height: auto; min-height: 48px; border-radius: var(--r-s); background: var(--tile); box-shadow: 0 0 0 1px var(--hair); cursor: zoom-in; }
 .fx-pic figcaption { display: grid; gap: 2px; margin-top: var(--s2); font-size: var(--t-small); line-height: 1.4; color: var(--ink2); }
 .fx-pic figcaption b { color: var(--ink); font-weight: 600; }
 .fx-pic.fx-before figcaption b { color: var(--bad); }

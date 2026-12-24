@@ -12,12 +12,14 @@ function fixesLoad() {
 const fxState = (i) => (i.status === "live" ? (i.checked ? "fixed" : "unchecked") : i.status);
 const FX_LABEL = { fixed: "Fixed, live", unchecked: "Live, not checked", built: "Built, not live", "not-fixed": "Not fixed" };
 const fxPill = (st) => `<span class="fx-st fx-${st}">${esc(FX_LABEL[st] || st)}</span>`;
+/* A part says only where it is: whether it was checked is said once, for the whole problem. */
+const FX_PART = { live: "Live", built: "Built, not live", "not-fixed": "Not fixed" };
 const FX_KIND = { before: "Before, problem marked", after: "After", theirs: "Their own slide", ref: "" };
 const fxWhen = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
 
 function fxPics(pics) {
   if (!pics.length) return "";
-  return `<div class="fx-pics" data-group>${pics.map((p) => `<figure class="fx-pic fx-${esc(p.kind)}"><img src="${esc(src(p.src))}" alt="${esc(p.cap || FX_KIND[p.kind] || "")}" data-z>
+  return `<div class="fx-pics" data-group>${pics.map((p) => `<figure class="fx-pic fx-${esc(p.kind)}${p.w && p.h && p.w > 2.2 * p.h ? " fx-wide" : ""}"><img src="${esc(src(p.src))}" alt="${esc(p.cap || FX_KIND[p.kind] || "")}"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ""} data-z>
     <figcaption>${FX_KIND[p.kind] ? `<b>${esc(FX_KIND[p.kind])}</b>` : ""}${p.cap ? `<span>${esc(p.cap)}</span>` : ""}</figcaption></figure>`).join("")}</div>`;
 }
 function fxTable(t) {
@@ -36,7 +38,7 @@ function fxItem(i, n) {
     <div class="fx-b">
       ${i.wrong ? `<h3>What was wrong</h3><p>${esc(i.wrong)}</p>` : ""}
       ${fxList("What changed", i.changed)}
-      ${i.parts.length ? `<h3>Where each part stands</h3><ul class="fx-parts">${i.parts.map((p) => `<li>${fxPill(fxState({ status: p.status, checked: p.status === "live" ? "y" : null }))}<span><b>${esc(p.name)}</b>${p.note ? ` ${esc(p.note)}` : ""}</span></li>`).join("")}</ul>` : ""}
+      ${i.parts.length ? `<h3>Where each part stands</h3><ul class="fx-parts">${i.parts.map((p) => `<li><span class="fx-st fx-${p.status === "live" ? "fixed" : esc(p.status)}">${esc(FX_PART[p.status] || p.status)}</span><span><b>${esc(p.name)}</b>${p.note ? ` ${esc(p.note)}` : ""}</span></li>`).join("")}</ul>` : ""}
       ${i.table ? `<h3>Measured</h3>${fxTable(i.table)}` : ""}
       ${fxList("Still differs", i.left)}
       ${i.why ? `<p class="fx-why"><b>${st === "built" ? "Not live because" : "Waiting on"}</b> ${esc(i.why)}</p>` : ""}

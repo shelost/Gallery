@@ -12,7 +12,7 @@
  *     wrong?, changed: [text] what was wrong; what changed
  *     checked?                how a live fix was checked (a live item says it, or the page says it isn't checked)
  *     parts: [{ name, status, note? }]   the pieces of one problem, each with its own status
- *     pics: [{ src, cap?, kind }]        kind: before (the problem marked) | after | theirs (the creator's own slide) | ref
+ *     pics: [{ src, cap?, kind, w?, h? }] w/h: the picture's size in px, so it holds its place before it loads; kind: before (the problem marked) | after | theirs (the creator's own slide) | ref
  *     table?: { head: [text], rows: [[text]] }   measured numbers
  *     left: [text]            what still differs
  *     links: [{ label, href }]           pull requests and branches on github.com
@@ -36,7 +36,9 @@ export const picPath = (x) => (typeof x === 'string' && PIC.test(x) && !x.includ
 
 function picOf(p) {
 	const src = picPath(p?.src);
-	return src ? { src, cap: str(p.cap, 200), kind: KINDS.includes(p.kind) ? p.kind : 'ref' } : null;
+	const px = (n) => (Number.isInteger(n) && n > 0 && n <= 10000 ? n : null);
+	const w = px(p?.w), h = px(p?.h);
+	return src ? { src, cap: str(p.cap, 200), kind: KINDS.includes(p.kind) ? p.kind : 'ref', ...(w && h ? { w, h } : {}) } : null;
 }
 function partOf(p) {
 	const name = str(p?.name, 80), st = status(p?.status);
