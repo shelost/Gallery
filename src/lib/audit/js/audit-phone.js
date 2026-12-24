@@ -34,8 +34,8 @@ function phChrome(el) {
       <span class="ph-hist"><button type="button" class="ph-btn" data-ph="undo" aria-label="Undo" disabled>${phSvg("undo")}</button><button type="button" class="ph-btn" data-ph="redo" aria-label="Redo" disabled>${phSvg("redo")}</button></span>
       <button type="button" class="ph-main cz-keep-focus" data-ph="download"><span>Download</span></button>
     </header>
-    <nav class="ph-tools ph-ntools" aria-label="Tools">${phTool("text", "Text")}${phTool("photo", "Photo")}${phTool("grid", "Grid")}</nav>
-    ${phWordsChrome()}${phPhotoChrome()}${phGridChrome()}`);
+    <nav class="ph-tools ph-ntools" aria-label="Tools">${phTool("ask", "Ask")}${phTool("text", "Text")}${phTool("photo", "Photo")}${phTool("grid", "Grid")}</nav>
+    ${phWordsChrome()}${phPhotoChrome()}${phGridChrome()}${phAskChrome()}`);
 }
 
 /* ---------- Layout ---------- */
@@ -106,7 +106,7 @@ function phEnter(el) {
   el.classList.add("ph");
   phHoldScale(true);
   phChrome(el);
-  Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false, tool: null, tapSel: 0, toastLen: null, letGoAt: 0, sheet: null });
+  Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false, tool: null, tapSel: 0, toastLen: null, letGoAt: 0, sheet: null, ask: null });
   phFilesReset();
   phHist();
   phLay();
@@ -122,7 +122,8 @@ function phExit() {
   const el = ph.el;
   if (!el) return;
   ph.el = null;
-  el.classList.remove("ph", "ph-grid", "ph-sel", "ph-photo");
+  el.classList.remove("ph", "ph-grid", "ph-sel", "ph-photo", "ph-ask", "ph-ask-kb", "ph-can-ask");
+  ph.ask = null;
   ph.photo = null;
   phPhotoDrop();
   phGridReset();
@@ -131,7 +132,7 @@ function phExit() {
   phHoldScale(false);
   clearTimeout(ph.toastT);
   // Wider than a phone now (a phone turned on its side): its controls go, the editor's own come back.
-  for (const e of $$(".ph-safe, .ph-top, .ph-tools, .ph-row, .ph-toast, .ph-sheet, .ph-still", el)) e.remove();
+  for (const e of $$(".ph-safe, .ph-top, .ph-tools, .ph-row, .ph-toast, .ph-sheet, .ph-still, .ph-asked, .ph-askbar", el)) e.remove();
   // Closed with the X or a pull, not with Back: the entry Back would have used goes too.
   if (ph.pushed) {
     ph.pushed = false;
@@ -171,7 +172,7 @@ addEventListener("resize", () => {
 
 /* ---------- The tools ---------- */
 const railBtn = (label) => $(`#cx .rail .rl-btn[aria-label="${label}"]`);
-function phAct(a) {
+function phAct(a, b) {
   if (a === "close") return closeCx();
   if (a === "download") {
     const done = phTyping() || performance.now() - (ph.doneAt || 0) < 1500;
@@ -187,6 +188,7 @@ function phAct(a) {
   if (a === "photo") return railBtn("Change photo")?.click();
   if (a === "grid") return cxSetView(phGrid() ? "edit" : "grid");
   if (a === "toastundo") return phToastUndo();
+  if (["ask", "aback", "atip", "aundo", "aretry"].includes(a)) return phAskAct(a, b);
   if (["gprev", "gnext", "gdup", "gdel", "gclose"].includes(a)) return phGridAct(a);
   if (["pback", "replace", "crop", "preset", "psmaller", "plarger"].includes(a)) return phPhotoAct(a);
   return phWordsAct(a);
@@ -212,6 +214,7 @@ function phGridSync() {
   ph.el.classList.toggle("ph-grid", phGrid());
   if (!phGrid()) phGridReset();
   phSelSync();
+  phAskSync();
 }
 function phListen(el) {
   el.addEventListener("click", (e) => {
@@ -219,7 +222,7 @@ function phListen(el) {
     const b = e.target.closest("[data-ph]");
     if (b) {
       e.stopPropagation();
-      phAct(b.dataset.ph);
+      phAct(b.dataset.ph, b);
       requestAnimationFrame(phGridSync);
       return;
     }
@@ -249,6 +252,7 @@ function phListen(el) {
   phTypingListen(el);
   phPhotoListen(el);
   phGridListen(el);
+  phAskListen(el);
   el.addEventListener("focusin", () => {
     phWordsFocus();
     if (phTyping() && !ph.join) phJoin(true);
@@ -266,9 +270,9 @@ function phListen(el) {
   // The editor's bar changes with what is selected (and with each font, colour or box chosen): the phone's follows.
   let queued = false;
   new MutationObserver((list) => {
-    if (!ph.el || queued || list.every((m) => m.target.closest?.(".ph-row, .ph-toast, .ph-top, .ph-tools"))) return;
+    if (!ph.el || queued || list.every((m) => m.target.closest?.(".ph-row, .ph-toast, .ph-top, .ph-tools, .ph-asked, .ph-askbar"))) return;
     queued = true;
-    requestAnimationFrame(() => { queued = false; phSelSync(); });
+    requestAnimationFrame(() => { queued = false; phSelSync(); phAskSync(); });
   }).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-label", "class"] });
 }
 
@@ -290,6 +294,10 @@ addEventListener("popstate", () => {
   ph.pushed = false;
   const again = phPush;
   if (phSheetClose()) return again(); // a sheet first
+  if (ph.ask) {
+    phAskOpen(false);
+    return again();
+  }
   if ($(".library-open", ph.el)) {
     $('.photo-dock button[aria-label="Close photos"]', ph.el)?.click();
     return again();
