@@ -8,6 +8,13 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const RENDER = () => (window.__auditRender ??= import("/audit/js/audit-render.js"));
+  /* Slides are drawn by the editor's own renderer (the bundle the editor runs), so the row, the open carousel and
+     Download match the editor to the pixel; the older copy draws only if the bundle can't load, and still places the
+     words the first time (settle). */
+  const DRAW = () => (window.__auditDraw ??= import("/audit/js/audit-editor.js").then(
+    (m) => (typeof m.renderSlide === "function" ? m : RENDER()),
+    () => { window.__auditDraw = null; return RENDER(); },
+  ));
   const EDITOR = () => (window.__auditEditor ??= Promise.all([
     import("/audit/js/audit-editor.js"),
     new Promise((ok) => {
@@ -86,7 +93,7 @@
         const onScreen = (x) => { if (!x.el) return true; const r = x.el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
         const at = queue.findIndex(onScreen);
         const [x] = queue.splice(at >= 0 ? at : queue.length - 1, 1);
-        try { x.ok(await (await RENDER()).renderSlide(x.width < 1080 ? small(x.d, x.i) : x.d, x.i, x.width)); } catch (e) { x.no(e); }
+        try { x.ok(await (await DRAW()).renderSlide(x.width < 1080 ? small(x.d, x.i) : x.d, x.i, x.width)); } catch (e) { x.no(e); }
       }
     } finally { pumping = false; }
   }
@@ -291,7 +298,7 @@
     try {
       const d = sx.id === id && sx.d ? sx.d : await draftOf(id);
       if (!d) throw new Error("no draft");
-      const lib = FFLATE(), files = {}, r = await RENDER();
+      const lib = FFLATE(), files = {}, r = await DRAW();
       for (let i = 0; i < d.slides.length; i++) {
         const b = await r.renderSlide(d, i, 1080);
         files[`slide-${String(i + 1).padStart(2, "0")}.png`] = new Uint8Array(await b.arrayBuffer());
@@ -363,6 +370,7 @@
   /* ---------- Start ---------- */
   draw();
   RENDER().catch(() => {});
+  DRAW().catch(() => {});
   (async function start(tries = 0) {
     try {
       st.data = await load();
