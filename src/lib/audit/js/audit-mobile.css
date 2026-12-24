@@ -94,8 +94,7 @@ button, .nv, .nav-mark, #views a, .cp-o, .mj-go, .ib, .sl { -webkit-user-select:
 
   /* Status: one quiet line at the top. The count repeats the sidebar's badge and the list itself. */
   #view[data-view="jobs"] .mj-under { margin: 2px auto 0; }
-  /* The prompt ideas sit under the prompt on a computer; here the prompt is at the bottom, so they'd be a screen away from it. */
-  #view[data-view="jobs"] .mj-under .idea { display: none; }
+  /* The prompt ideas ride just above the composer here (audit-ideas.css). */
   #view[data-view="jobs"] .mj-sum { display: none; }
 
   /* A carousel: its slides swipe sideways and stop on each one, the next one peeking in at the edge to say so.

@@ -530,8 +530,6 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .mj-go:active { transform: scale(.92); }
 .mj-go:disabled { opacity: .4; }
 .mj-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: 900px; margin: 14px auto 0; }
-.idea { border: 0; background: var(--soft); color: var(--ink2); font-size: 12.5px; padding: 6px 12px; border-radius: 999px; cursor: pointer; max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .15s, color .15s; }
-.idea:hover { background: #ececef; color: var(--ink); }
 .mj-runner { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink3); margin-left: 6px; }
 .mj-runner .dot { width: 7px; height: 7px; border-radius: 50%; background: #2fb55d; }
 .mj-runner .dot.off { background: #c9c9cf; }
@@ -635,8 +633,6 @@ details.more[open] > summary { margin-bottom: 20px; }
 .mj-bar { box-shadow: 0 12px 40px -14px rgba(40,30,140,.22), 0 0 0 1px rgba(22,22,26,.07); }
 .mj-bar:focus-within { box-shadow: 0 16px 50px -14px rgba(60,40,200,.32), 0 0 0 1px rgba(91,76,255,.45), 0 0 0 5px rgba(91,76,255,.08); }
 .mj-go:hover { filter: brightness(1.07); }
-.idea { transition: background .15s, color .15s, transform .15s var(--ease); }
-.idea:active { transform: scale(.97); }
 :focus-visible { outline: 2px solid rgba(91,76,255,.55); outline-offset: 2px; }
 .sl img { transition: transform .6s var(--ease), filter .3s, opacity .35s var(--ease); }
 @media (prefers-reduced-motion: reduce) { .sb-t, .sb-t:hover { transition: none; transform: none; } }
@@ -1028,12 +1024,10 @@ table.t td { border-bottom-color: rgba(22,22,26,.045); }
 #view[data-view="jobs"] .mj-go { background: var(--ink); box-shadow: 0 1px 0 rgba(255,255,255,.12) inset, 0 6px 16px -8px rgba(20,20,40,.55); }
 @media (hover: hover) and (pointer: fine) { #view[data-view="jobs"] .mj-go:not(:disabled):hover { background: #26262d; } }
 #view[data-view="jobs"] .mj-go:disabled { opacity: .3; box-shadow: none; }
-/* Under it: the sandbox's state in one small line, and prompt ideas as glass pills. */
+/* Under it: the sandbox's state in one small line, and the prompt ideas (audit-ideas.css). */
 #view[data-view="jobs"] .mj-under { margin-top: var(--s4); gap: var(--s2); }
 .mj-runner { font-size: var(--t-cap); color: var(--ink3); }
 .mj-sum { font-size: var(--t-cap); color: var(--ink3); }
-.idea { background: rgba(255,255,255,.7); box-shadow: var(--e1); color: var(--ink2); font-size: var(--t-small); padding: 7px 13px; }
-@media (hover: hover) and (pointer: fine) { .idea:hover { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--hair-2), 0 6px 16px -10px rgba(30,26,90,.25); } }
 
 /* The day: a small label in ink, with room above it so each day reads as a chapter. */
 #view[data-view="jobs"] .mj-day { margin: var(--s7) 0 var(--s4); font-size: var(--t-small); font-weight: 600; letter-spacing: -.005em; color: var(--ink2); }
@@ -1079,7 +1073,7 @@ table.t td { border-bottom-color: rgba(22,22,26,.045); }
 #modal .m-bg { background: rgba(14,14,20,.32); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn, .idea, #view[data-view="jobs"] .mj-s, #view[data-view="jobs"] .mj-bar, .mj-fail-b, .mj-fail-x { transition: none; }
+  .btn, #view[data-view="jobs"] .mj-s, #view[data-view="jobs"] .mj-bar, .mj-fail-b, .mj-fail-x { transition: none; }
   .btn:active, .mj-fail-b:active, .mj-fail-x:active { transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
