@@ -190,6 +190,7 @@ function drawBar() {
 const ICONS = {
   studio: `<path d="M3.5 16.5 12 8M10.5 4.5l.6-1.5.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6zM15 9.5l.45-1.05.45 1.05 1.05.45-1.05.45-.45 1.05-.45-1.05-1.05-.45z"/>`,
   create: `<path d="M10 3.5v13M3.5 10h13"/>`,
+  creators: `<circle cx="7.5" cy="7" r="2.75"/><path d="M2.75 16c.4-2.6 2.3-4.25 4.75-4.25s4.35 1.65 4.75 4.25M13 4.6a2.6 2.6 0 0 1 0 4.8M14.6 11.9c1.45.6 2.4 2.1 2.65 4.1"/>`,
   remix: `<rect x="3" y="3.5" width="7" height="13" rx="1.8"/><path d="m5.6 7.6 2.4 2.4-2.4 2.4M13 5.5h3.5v9H13"/>`,
   engine: `<rect x="5" y="5" width="10" height="10" rx="2"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5"/>`,
   changelog: `<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 1.5"/>`,
@@ -201,19 +202,41 @@ const ICONS = {
   devices: `<rect x="2.5" y="4" width="15" height="10" rx="1.6"/><path d="M7 17h6M10 14v3"/>`,
 };
 const icon = (k) => `<svg class="ni" viewBox="0 0 20 20" aria-hidden="true">${ICONS[k]}</svg>`;
+/* Which sidebar menus are open (by hand or because they hold the page), and which held the page last time. */
+const navGroups = { open: {}, here: {} };
 function drawNav() {
   const t = state.tab;
   const row = (tab, label, iconKey, extra = "") => `<a href="${esc(pathOf(tab))}" class="nv${tab === t ? " on" : ""}"${tab === t ? ` aria-current="page"` : ""} data-tab="${esc(tab)}">${icon(iconKey)}<span class="nl">${esc(label)}</span>${extra}</a>`;
   const creator = (h) => `<a href="${esc(pathOf(h))}" class="nv nc${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-h="${esc(h)}">${avatarImg(h, 20)}<span class="nl">${esc(nameOf(h))}</span><i class="dot"></i></a>`;
   /* A creator whose profile isn't built yet: their name, and under it that it's in progress. */
   const pending = (h) => `<a href="${esc(pathOf(h))}" class="nv nc np${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-pending="${esc(h)}">${avatarImg(h, 20)}<span class="nl"><span class="np-n">${esc(nameOf(h))}</span><span class="np-s">${PENDING_NOTE}</span></span></a>`;
-  /* Studio isn't listed: Create is the page for making carousels. /slides/internal/studio still opens it. */
-  /* Sprint 1's daily updates, one row a day, newest first, right under it. */
-  const day = (d) => { const on = t === "updates" && state.view === d.date; return `<a href="${esc(spUpPath(d.date))}" class="nv${on ? " on" : ""}"${on ? ` aria-current="page"` : ""} data-tab="updates">${icon("updates")}<span class="nl">${esc(spUpLabel(d.date))}</span></a>`; };
-  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 2", "remix")}${(spUp.days || []).map(day).join("")}${row("sprint1", "Sprint 1", "remix")}${row("fixes", "Fix report", "fixes")}
-    <p class="nh">Creators</p>${navCreators(CREATORS, pendingList()).map(([h, p]) => (p ? pending(h) : creator(h))).join("")}
-    <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("quality", "Quality", "quality")}
-    <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
+  /* Studio isn't listed: Create is the page for making carousels. Its address still opens it. */
+  /* The top section: Create (the main page, filled), then Creators and Sprints as menus that open in place, then
+     Engine and Changelog. A menu holding the page you are on opens by itself; otherwise it stays as you left it. */
+  const sprintTabs = ["remix", "sprint1", "updates"];
+  const inCreators = CREATORS.includes(t) || pendingList().includes(t);
+  const inSprints = sprintTabs.includes(t);
+  for (const [g, inside] of [["creators", inCreators], ["sprints", inSprints]]) {
+    if (inside && navGroups.here[g] !== true) navGroups.open[g] = true;
+    navGroups.here[g] = inside;
+  }
+  const group = (g, label, iconKey, href, rows) => {
+    const open = !!navGroups.open[g], here = g === "creators" ? inCreators : inSprints;
+    const chev = `<svg class="ng-c" viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 5 5 5-5 5"/></svg>`;
+    /* With an address, the name opens it and the arrow opens the menu; without one, the whole row is the toggle. */
+    const head = href
+      ? `<div class="ng-h${here ? " here" : ""}"><a href="${esc(href)}" class="nv ng-n" data-g="${g}">${icon(iconKey)}<span class="nl">${esc(label)}</span></a><button type="button" class="ng-t" data-g="${g}" aria-expanded="${open}" aria-controls="ng-${g}" aria-label="${open ? "Hide" : "Show"} ${esc(label.toLowerCase())}">${chev}</button></div>`
+      : `<div class="ng-h${here ? " here" : ""}"><button type="button" class="nv ng-n ng-t ng-whole" data-g="${g}" aria-expanded="${open}" aria-controls="ng-${g}">${icon(iconKey)}<span class="nl">${esc(label)}</span>${chev}</button></div>`;
+    return `<div class="ng${open ? " open" : ""}" data-g="${g}">${head}<div class="ng-b" id="ng-${g}" role="group" aria-label="${esc(label)}"${open ? "" : " inert"}><div class="ng-in">${rows}</div></div></div>`;
+  };
+  const sprintRow = (tab, label, on) => `<a href="${esc(pathOf(tab))}" class="nv ns${on ? " on" : ""}"${on ? ` aria-current="page"` : ""} data-tab="${esc(tab)}"><span class="nl">${esc(label)}</span></a>`;
+  const sprints = sprintRow("remix", "Sprint 2", t === "remix" || t === "updates") + sprintRow("sprint1", "Sprint 1", t === "sprint1");
+  const creators = navCreators(CREATORS, pendingList()).map(([h, p]) => (p ? pending(h) : creator(h))).join("");
+  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`).replace('class="nv', 'class="nv nv-main')}
+    ${group("creators", "Creators", "creators", "", creators)}
+    ${group("sprints", "Sprints", "remix", pathOf("remix"), sprints)}
+    ${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("fixes", "Fix report", "fixes")}
+    <p class="nh">More</p>${row("quality", "Quality", "quality")}${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
   const list = $("#nav-list");
   if (list.dataset.html !== html) {
     /* The highlight leaves the page with the old rows; put back, it restarts from where it was drawn, mid-glide
@@ -231,7 +254,13 @@ function drawNav() {
 /* The current item's soft highlight is one shape that glides from the row you were on to the row you are on, on
    transform alone. It is the same node across redraws, so the glide starts from where it is, even mid-way. */
 function navHighlight() {
-  const list = $("#nav-list"), on = $(".nv.on", list);
+  const list = $("#nav-list");
+  let on = $(".nv.on", list);
+  /* Create wears its own fill, so the shape steps aside; a page inside a closed menu is marked on the menu's name. */
+  if (on?.classList.contains("nv-main")) on = null;
+  /* The menu's name sits in its own positioned head, so the head is what's measured. */
+  const shut = on?.closest(".ng:not(.open)");
+  if (shut) on = $(".ng-h", shut);
   let hl = $("#nav-hl");
   if (!hl) { hl = document.createElement("i"); hl.id = "nav-hl"; hl.setAttribute("aria-hidden", "true"); list.prepend(hl); }
   if (!on) return list.classList.remove("hl");
@@ -242,6 +271,33 @@ function navHighlight() {
   hl.style.height = `${on.offsetHeight}px`;
   if (first) { getComputedStyle(hl).transform; hl.style.transition = ""; list.classList.add("hl"); }
 }
+
+/* A sidebar menu opens and closes in place (its height eases open on the shared layout timing); the highlight
+   follows the rows that move under it, frame by frame, while it does. */
+function navGroup(g, open) {
+  const box = $(`#nav-list .ng[data-g="${g}"]`);
+  if (!box) return;
+  navGroups.open[g] = open ?? !navGroups.open[g];
+  const on = navGroups.open[g];
+  box.classList.toggle("open", on);
+  $(".ng-b", box).inert = !on;
+  for (const b of $$(`.ng-t[data-g="${g}"]`, box)) {
+    b.setAttribute("aria-expanded", String(on));
+    if (!b.classList.contains("ng-whole")) b.setAttribute("aria-label", `${on ? "Hide" : "Show"} ${g}`);
+  }
+  const hl = $("#nav-hl"), end = performance.now() + (RM ? 0 : MOTION.layout * 1000 + 60);
+  if (hl) hl.style.transition = "none";
+  const follow = () => {
+    navHighlight();
+    if (performance.now() < end) return requestAnimationFrame(follow);
+    if (hl) { getComputedStyle(hl).transform; hl.style.transition = ""; }
+  };
+  follow();
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest?.("#nav-list .ng-t");
+  if (t) navGroup(t.dataset.g);
+});
 
 /* Open and close the sidebar. On a computer it slides away and the page follows it; the choice is remembered.
    On a phone it is a sheet over the page. Only transform and opacity move. */

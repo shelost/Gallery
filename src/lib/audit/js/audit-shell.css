@@ -38,6 +38,33 @@ html.nav-closed #shell { padding-left: 0; }
 #nav-list.hl .nv.on:active { background: var(--wash-1); }
 #nav-hl { position: absolute; z-index: 0; top: 0; left: var(--s3); right: var(--s3); height: 40px; border-radius: var(--r-s); background: var(--wash-2); pointer-events: none; opacity: 0; transition: transform var(--dur-2) var(--ease-out), height var(--dur-2) var(--ease-out), opacity var(--dur-1) ease; }
 #nav-list.hl #nav-hl { opacity: 1; }
+/* Create, the main page: the one filled row, in the accent, with a little room under it. It wears its own fill when
+   current, so the gliding highlight steps aside for it. */
+.nv.nv-main { margin-bottom: var(--s3); background: var(--acc); color: #fff; font-weight: 550; transition: background-color var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
+.nv.nv-main .ni, .nv.nv-main:not(.on) .ni { color: #fff; }
+@media (hover: hover) and (pointer: fine) { .nv.nv-main:hover, .nv.nv-main.on:hover { background: var(--acc-ink); color: #fff; } .nv.nv-main:hover .ni { color: #fff; } }
+.nv.nv-main:active, #nav-list.hl .nv.nv-main.on, #nav-list.hl .nv.nv-main.on:active { background: var(--acc-ink); }
+.nv.nv-main:active { transform: scale(var(--press)); }
+.nv.nv-main .nb { background: rgba(16,17,19,.24); color: #fff; }
+/* Creators and Sprints: menus that open in place. The name opens its page where there is one; the arrow (or, with
+   no page, the whole row) opens the menu. The rows ease open on the shared layout timing. */
+.ng-h { position: relative; display: flex; align-items: center; }
+.ng-n { flex: 1; min-width: 0; }
+button.nv { width: 100%; border: 0; background: none; font: inherit; font-size: var(--t-body); text-align: start; cursor: pointer; }
+.ng-t:not(.nv) { position: absolute; z-index: 2; right: 2px; top: 50%; translate: 0 -50%; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: var(--r-xs); background: none; color: var(--ink3); cursor: pointer; touch-action: manipulation; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .ng-t:not(.nv):hover { background: var(--wash-2); color: var(--ink); } }
+.ng-t:not(.nv):active { transform: scale(var(--press)); }
+.ng-t:focus-visible { outline: none; box-shadow: var(--focus); }
+.ng-c { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-2) var(--ease-out); }
+.ng-whole .ng-c { color: var(--ink3); }
+.ng.open .ng-c { transform: rotate(90deg); }
+.ng-h:has(.ng-t:not(.nv)) .ng-n { padding-right: 40px; }
+.ng-b { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-3) var(--ease-out); }
+.ng.open .ng-b { grid-template-rows: 1fr; }
+.ng-in { min-height: 0; overflow: hidden; opacity: 0; transition: opacity var(--dur-2) ease; }
+.ng.open .ng-in { opacity: 1; }
+/* A sprint row has no icon of its own: its name lines up under the menu's name. */
+.nv.ns { padding-left: 44px; }
 .nl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ni { width: 20px; height: 20px; padding: 1px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .nv:not(.on) .ni { color: var(--ink3); }
@@ -116,6 +143,8 @@ h2.rc-h::after { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ng-b, .ng-c, .nv.nv-main { transition: none; }
+  .nv.nv-main:active { transform: none; }
   html.nav-ready #nav { transition: none; }
   #nav-hl { transition: opacity var(--dur-1) ease; }
   .nc .dot { animation: none; }
