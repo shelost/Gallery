@@ -3,7 +3,7 @@ import { allowed, readStore } from '$lib/server/audit.js';
 import { publicDoc } from '$lib/server/sprint-updates.js';
 
 /*
- * Sprint 1's daily updates, newest first, for /carousel/updates/<date>. The text is kept in the private store
+ * Sprint 1's daily updates, newest first, for /slides/internal/updates/<date>. The text is kept in the private store
  * (audit/sprint-1/daily.json), never in this repo; sprint-updates.js says which shapes may leave it (each section's
  * title and items, and optionally a caption and its pictures and charts). A new day is a new entry in that file.
  * The same file names the sprint (its goal and days) for the Sprint 1 homepage, and holds each day's cards.

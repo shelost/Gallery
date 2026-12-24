@@ -1,4 +1,4 @@
-/* /carousel/fixes, the fix report (audit-fixes.js). The shared tokens only (audit-tokens.css). */
+/* /slides/internal/fixes, the fix report (audit-fixes.js). The shared tokens only (audit-tokens.css). */
 .fx { max-width: 1080px; }
 .fx .fx-top h1 { font-family: inherit; font-size: var(--t-h1); line-height: 1.15; font-weight: 700; letter-spacing: -.025em; }
 .fx .fx-top .sub { max-width: 68ch; margin-top: var(--s2); font-size: var(--t-body); }

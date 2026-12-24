@@ -1,6 +1,6 @@
 # Publish gate for a creator's Posts
 
-`validate.mjs` checks what the Posts tab (`/carousel/@<handle>/posts`) will show before anyone sees it. For every
+`validate.mjs` checks what the Posts tab (`/slides/internal/@<handle>/posts`) will show before anyone sees it. For every
 post in `<handle>/analysis.json` `posts` (less those hidden in `<handle>/trained/page.json`):
 
 | code | what it catches |

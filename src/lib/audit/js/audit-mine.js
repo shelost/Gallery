@@ -156,7 +156,7 @@
     if (!p || !out) return;
     const box = document.createElement("div");
     box.className = "me-preview";
-    box.innerHTML = `<label for="me-as">Preview as</label><select id="me-as">${p.choices.map((c) => `<option value="${esc(c.handle)}"${c.handle === st.data.creator.handle ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select><a href="/carousel/create">Team pages</a>`;
+    box.innerHTML = `<label for="me-as">Preview as</label><select id="me-as">${p.choices.map((c) => `<option value="${esc(c.handle)}"${c.handle === st.data.creator.handle ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select><a href="/slides/internal/create">Team pages</a>`;
     out.replaceWith(box);
     box.querySelector("select").addEventListener("change", (e) => {
       location.href = `/slides${view() === "whats-new" ? "/whats-new" : ""}?as=${encodeURIComponent(e.target.value)}`;

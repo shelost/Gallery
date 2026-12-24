@@ -7,10 +7,10 @@ import { CREATOR_HOME, signIn } from '$lib/server/sign-in.js';
 import { studioConfig } from '$lib/server/studio.js';
 
 /*
- * /carousel/studio: type a prompt, get a carousel. Signed in (the audit password), it is one page of the /carousel
+ * /slides/internal/studio: type a prompt, get a carousel. Signed in (the audit password), it is one page of the /slides/internal
  * app, with the sidebar. Without the password it is the Studio alone (STUDIO: no sidebar, none of the audit's
  * scripts or data), but only while CAROUSEL_PUBLIC is on; until then a visitor gets the password form, as on every
- * other /carousel page. ?signin shows the password form either way. A creator signed in to their own page goes there.
+ * other /slides/internal page. ?signin shows the password form either way. A creator signed in to their own page goes there.
  */
 export const prerender = false;
 
@@ -21,4 +21,4 @@ export async function GET({ cookies, url }) {
 	return new Response(login(env.AUDIT_PASSWORD ? '' : 'This page isn’t set up yet.'), { status: 401, headers: HTML });
 }
 
-export const POST = (event) => signIn(event, '/carousel/studio');
+export const POST = (event) => signIn(event, '/slides/internal/studio');

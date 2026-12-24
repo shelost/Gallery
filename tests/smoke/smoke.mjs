@@ -50,14 +50,14 @@ async function allLoaded(selector, n) {
 }
 
 await step('sign-in', async () => {
-	await page.goto(`${base}/carousel`);
+	await page.goto(`${base}/slides/internal`);
 	await page.fill('input[name=password]', password);
-	await Promise.all([page.waitForURL(/\/carousel/), page.click('button')]);
+	await Promise.all([page.waitForURL(/\/slides\/internal/), page.click('button')]);
 	await page.waitForSelector('#view', { timeout: 20000 });
 });
 
 await step('posts', async () => {
-	await page.goto(`${base}/carousel/@${HANDLE}/posts`);
+	await page.goto(`${base}/slides/internal/@${HANDLE}/posts`);
 	await page.waitForSelector('#tp-h', { timeout: 20000 });
 	const n = Object.keys(POSTS).length;
 	await allLoaded('#tp-g .tp-t img', n);
@@ -89,10 +89,10 @@ const ok = { passed: true, problems: [] };
 const failedVoice = { passed: false, version: 17, checks: { voice: { passed: false, problems: ['A made-up first problem', 'A made-up second problem'] }, coherence: ok, layout: ok, look: ok, photos: ok } };
 /* A PNG's width and height, from its IHDR. */
 const pngSize = (b) => ({ png: b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47, w: new DataView(b.buffer, b.byteOffset).getUint32(16), h: new DataView(b.buffer, b.byteOffset).getUint32(20) });
-/* This week's sprint (Sprint 2; called Sprint 1 until Dec 24): the old /carousel/remix lands on /carousel/sprint-2, whose summary draws before any carousel's
+/* This week's sprint (Sprint 2; called Sprint 1 until Dec 24): the old /slides/internal/remix lands on /slides/internal/sprint-2, whose summary draws before any carousel's
    record is in, and counts what's ready to send from the records once they are: the fixture's one passing remix. */
 await step('sprint', async () => {
-	await page.goto(`${base}/carousel/remix`);
+	await page.goto(`${base}/slides/internal/remix`);
 	// It opens on the carousels to send (Heewon, Dec 21); the summary is the second tab.
 	await page.waitForSelector('#view .sp-tab.on', { timeout: 20000 });
 	const tab = (await page.textContent('#view .sp-tab.on'))?.trim();
@@ -102,21 +102,21 @@ await step('sprint', async () => {
 	await page.click('#view .sp-tab[data-sub="sprint"]');
 	await page.waitForSelector('#view .sp-heads', { timeout: 20000 });
 	if (await page.$('#view .rx-g')) fail('sprint', 'the carousels show on the summary tab');
-	if (!page.url().endsWith('/carousel/sprint-2')) fail('sprint', `the Remix page's address became ${page.url()}`);
+	if (!page.url().endsWith('/slides/internal/sprint-2')) fail('sprint', `the Remix page's address became ${page.url()}`);
 	if ((await page.textContent('#view h1'))?.trim() !== 'Sprint 2') fail('sprint', 'the page is not titled Sprint 2');
 	await page.waitForFunction(() => /^We have 1 carousel to send$/.test(document.querySelector('#view [data-sp="send"] .sp-big')?.textContent || ''), null, { timeout: 20000 })
 		.catch(async () => fail('sprint', `the headline reads "${await page.textContent('#view [data-sp="send"] .sp-big').catch(() => '')}"`));
 	if (!(await page.$('#view .sp-ssg .sp-goal'))) fail('sprint', 'the Super Specific Goals are missing');
-	// /carousel/sprint-1 is last week's page now, and its first line points an old link at this week.
-	await page.goto(`${base}/carousel/sprint-1`);
+	// /slides/internal/sprint-1 is last week's page now, and its first line points an old link at this week.
+	await page.goto(`${base}/slides/internal/sprint-1`);
 	await page.waitForSelector('#view .s1-now a', { timeout: 20000 }).catch(() => fail('sprint', 'last week has no link to this week'));
 	if ((await page.textContent('#view h1'))?.trim() !== 'Sprint 1') fail('sprint', 'last week is not titled Sprint 1');
-	if ((await page.getAttribute('#view .s1-now a', 'href')) !== '/carousel/sprint-2') fail('sprint', "last week's link doesn't open Sprint 2");
+	if ((await page.getAttribute('#view .s1-now a', 'href')) !== '/slides/internal/sprint-2') fail('sprint', "last week's link doesn't open Sprint 2");
 });
 
 await step('remix', async () => {
 	await page.route(REEL_VIDS, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify([REEL]) }));
-	await page.goto(`${base}/carousel/remix`);
+	await page.goto(`${base}/slides/internal/remix`);
 	// The fixture's remix passed its checks, so it is the creator's first remix slot, suggested until picked.
 	const card = `#view .rx-sec .rx[data-job="${GEN}"]`;
 	await page.waitForSelector(card, { timeout: 20000 });
@@ -274,7 +274,7 @@ await step('remix', async () => {
 await step('remix-failed', async () => {
 	await page.route(QUALITY, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(failedVoice) }));
 	await page.route('**/audit/records', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ records: { [`${HANDLE}/${GEN}`]: failedVoice } }) }));
-	await page.goto(`${base}/carousel/remix`);
+	await page.goto(`${base}/slides/internal/remix`);
 	await page.waitForSelector('#view .rx-g', { timeout: 20000 });
 	const set = await page.$eval('#view .rx-g', (g) => ({
 		inSlot: !!g.querySelector('.rx-sec:not(.rx-reels) .rx'),
@@ -321,7 +321,7 @@ await step('remix-failed', async () => {
 /* On a phone: one slide to a screen, swiped through to the last. */
 await step('remix-phone', async () => {
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto(`${base}/carousel/remix`);
+	await page.goto(`${base}/slides/internal/remix`);
 	const card = `#view .rx[data-job="${GEN}"]`;
 	await page.waitForSelector(card, { timeout: 20000 });
 	// Under the sprint's summary, whose pictures can still move it as they load: kept on screen until it's drawn.
@@ -366,14 +366,14 @@ const boardDown = (edit) => page.route(GENS, async (route) => {
 });
 await step('remix-board-down', async () => {
 	await boardDown((s) => ({ ...s, cloud: { ok: false, from: 'saved', at: '2026-12-20T12:00:00Z' } }));
-	await page.goto(`${base}/carousel/remix`);
+	await page.goto(`${base}/slides/internal/remix`);
 	await page.waitForSelector(`#view .rx[data-job="${GEN}"]`, { timeout: 20000 });
 	if (!(await page.$('#view .rx-down'))) fail('remix-board-down', 'no line saying new runs are paused');
 	await page.unroute(GENS);
 });
 await step('remix-list-unknown', async () => {
 	await boardDown(() => ({ jobs: [], cloud: { ok: false, from: null } }));
-	await page.goto(`${base}/carousel/remix`);
+	await page.goto(`${base}/slides/internal/remix`);
 	await page.waitForFunction(() => /Couldn.t load the carousels/.test(document.querySelector('#view')?.textContent || ''), null, { timeout: 20000 });
 	if (/No carousels have been remade/.test(await page.textContent('#view'))) fail('remix-list-unknown', 'an unread list shown as empty');
 	await page.unroute(GENS);
@@ -386,7 +386,7 @@ await step('in-progress', async () => {
 	const theirs = [];
 	const seen = (r) => new URL(r.url()).pathname.startsWith(`/audit/files/${PENDING.handle}/`) && theirs.push(new URL(r.url()).pathname);
 	page.on('request', seen);
-	await page.goto(`${base}/carousel/create`);
+	await page.goto(`${base}/slides/internal/create`);
 	const row = `#nav [data-pending="${PENDING.handle}"]`;
 	await page.waitForSelector(row, { timeout: 20000 });
 	const text = await page.$eval(row, (a) => [a.querySelector('.np-n')?.textContent, a.querySelector('.np-s')?.textContent, a.querySelector('.av-txt')?.textContent].join(' / '));
@@ -396,7 +396,7 @@ await step('in-progress', async () => {
 	if (await page.$(`#cp-list .cp-o[data-h="${PENDING.handle}"]`)) fail('in-progress', "the creator picker offers them");
 	if (!(await page.$(`#cp-list .cp-o[data-h="${HANDLE}"]`))) fail('in-progress', 'the creator picker lost the fixture creator');
 	await page.click(row);
-	await page.waitForURL(new RegExp(`/carousel/@${PENDING.handle.replace('.', '\\.')}$`), { timeout: 10000 });
+	await page.waitForURL(new RegExp(`/slides/internal/@${PENDING.handle.replace('.', '\\.')}$`), { timeout: 10000 });
 	await page.waitForSelector('#view .pend', { timeout: 10000 });
 	const pg = await page.$eval('#view', (v) => ({ h1: v.querySelector('h1')?.textContent, tag: v.querySelector('.pend-tag')?.textContent, p: v.querySelector('.pend-p')?.textContent, imgs: v.querySelectorAll('img').length, form: !!v.querySelector('form'), views: !document.querySelector('#views')?.hidden }));
 	if (pg.h1 !== PENDING.name) fail('in-progress', `the page is titled ${pg.h1}`);
@@ -406,7 +406,7 @@ await step('in-progress', async () => {
 	if (pg.form) fail('in-progress', 'their page has a prompt');
 	if (pg.views) fail('in-progress', "their page shows a creator's tabs");
 	// Their other addresses land on the same page.
-	await page.goto(`${base}/carousel/@${PENDING.handle}/sandbox`);
+	await page.goto(`${base}/slides/internal/@${PENDING.handle}/sandbox`);
 	await page.waitForSelector('#view .pend', { timeout: 20000 }).catch(() => fail('in-progress', 'their sandbox address shows something else'));
 	const post = (path, body, type = 'application/json') => page.evaluate(([path, body, type]) => fetch(path, { method: 'POST', headers: { 'content-type': type }, body }).then(async (r) => ({ status: r.status, body: await r.text() })), [path, body, type]);
 	// An empty prompt: refused as in-progress first, and harmless (400) if the guard were ever missing.
@@ -425,7 +425,7 @@ await step('in-progress', async () => {
 	if (theirs.length) fail('in-progress', `asked the store for ${theirs.join(', ')}`);
 	// The sidebar on a phone: the row stands whole, its two lines inside it.
 	await page.setViewportSize({ width: 375, height: 812 });
-	await page.goto(`${base}/carousel/@${PENDING.handle}`);
+	await page.goto(`${base}/slides/internal/@${PENDING.handle}`);
 	await page.waitForSelector('#view .pend', { timeout: 20000 });
 	const fits = await page.$eval(row, (a) => { const r = a.getBoundingClientRect(); return [...a.querySelectorAll('.np-n, .np-s')].every((s) => { const b = s.getBoundingClientRect(); return b.height > 0 && b.top >= r.top && b.bottom <= r.bottom; }); });
 	if (!fits) fail('in-progress', "the phone sidebar row doesn't hold its two lines");
@@ -447,7 +447,7 @@ await step('poll-cadence', async () => {
 	const asks = [];
 	tab.on('request', (r) => new URL(r.url()).pathname === '/audit/queue' && r.method() === 'GET' && asks.push(r));
 	await tab.clock.install();
-	await tab.goto(`${base}/carousel`);
+	await tab.goto(`${base}/slides/internal`);
 	await tab.waitForSelector('#view', { timeout: 20000 });
 	await tab.waitForFunction(() => typeof state !== 'undefined' && state.queueIn, null, { timeout: 20000 });
 	const busy = await tab.evaluate(() => state.queue.some((q) => q.status === 'queued' || q.status === 'running'));

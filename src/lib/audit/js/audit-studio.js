@@ -1,7 +1,7 @@
-/* The Studio (/carousel/studio): type a prompt, and the carousel it makes appears in the feed below, slide by slide,
+/* The Studio (/slides/internal/studio): type a prompt, and the carousel it makes appears in the feed below, slide by slide,
    as on Midjourney. A slide opens the carousel full screen in the shared carousel editor (the ovid engine's action
    box, audit-editor.js, the same one Create uses), where its words can be changed; Download saves its slides.
-   It stands alone: studio.html loads it with no sidebar for visitors without the password, and the /carousel app
+   It stands alone: studio.html loads it with no sidebar for visitors without the password, and the /slides/internal app
    mounts it as one of its pages (CarouselStudio.mount) for people with it. It uses nothing of the app's, and the
    server answers it with this visitor's own carousels only (/audit/studio). */
 (() => {

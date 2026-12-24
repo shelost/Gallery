@@ -5,7 +5,7 @@ import { creatorSession, creatorsOn } from '$lib/server/creator-pages.js';
 import { CREATOR_HOME, signIn } from '$lib/server/sign-in.js';
 
 /*
- * The page moved to /carousel. An old /audit link carries its page in the #anchor, which never reaches the
+ * The page moved to /slides/internal (it was /carousel in between). An old /audit link carries its page in the #anchor, which never reaches the
  * server, so this answers with a page that reads it and goes on to the new address (see audit-legacy.js).
  * Signed-in visitors also get their cookie again for the whole site: it used to be kept for /audit only.
  * The data and the page's calls (/audit/files, /audit/js, /audit/queue, …) stay where they are.
@@ -28,14 +28,14 @@ export async function GET({ cookies }) {
 /* A password form left open on the old page still signs in (counted like the new form's while creator pages are on). */
 export async function POST(event) {
 	const { request, cookies } = event;
-	if (creatorsOn()) return signIn(event, '/carousel');
+	if (creatorsOn()) return signIn(event, '/slides/internal');
 	const token = tokenFor((await request.formData()).get('password'));
 	if (token) cookies.set(COOKIE, token, COOKIE_OPTIONS);
-	redirect(303, '/carousel');
+	redirect(303, '/slides/internal');
 }
 
 const page = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>Slides internal</title>
 <script>${legacy}
-location.replace(legacyPath(location.hash, () => true) || "/carousel");</script>
-</head><body><noscript><a href="/carousel">This page moved to /carousel.</a></noscript></body></html>`;
+location.replace(legacyPath(location.hash, () => true) || "/slides/internal");</script>
+</head><body><noscript><a href="/slides/internal">This page moved to /slides/internal.</a></noscript></body></html>`;

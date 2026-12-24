@@ -1,4 +1,4 @@
-// The public Studio (/carousel/studio) lets visitors with no password ask the cloud for carousels, and each one
+// The public Studio (/slides/internal/studio) lets visitors with no password ask the cloud for carousels, and each one
 // spends real model credit. These are the failures that would cost money or leak someone's carousels without
 // anyone noticing, one test each, written before studio-limits.js:
 //   1. Limits left unset admit visitors anyway (the release is held until the amounts are chosen).

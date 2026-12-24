@@ -10,12 +10,12 @@ import { isInProgress } from './creators.js';
 import { INDEX as FEED_INDEX, checkUpload, draftHash, dropUnless, pictureKey, readToken, withFeed, writeSig } from './feed-pictures.js';
 
 /*
- * The /carousel site (once /audit) is private: one shared password (AUDIT_PASSWORD, set in Vercel), kept as a
+ * The /slides/internal site (once /audit) is private: one shared password (AUDIT_PASSWORD, set in Vercel), kept as a
  * signed cookie. Its data never ships with the site: in production it is read from a private
  * Vercel Blob store (BLOB_READ_WRITE_TOKEN) under audit/; locally, from the gitignored audit-data/.
  */
 export const COOKIE = 'audit';
-/* The site lives at /carousel and its data at /audit/*, so the cookie covers both. (It used to be kept for /audit only.) */
+/* The site lives at /slides/internal and its data at /audit/*, so the cookie covers both. (It used to be kept for /audit only.) */
 export const COOKIE_OPTIONS = { path: '/', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 30 };
 const sign = (password) => createHmac('sha256', password).update('audit-v1').digest('hex');
 

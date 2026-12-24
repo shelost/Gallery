@@ -1,5 +1,5 @@
 /*
- * What keeps the public Studio (/carousel/studio) from spending without end, and each visitor inside their own
+ * What keeps the public Studio (/slides/internal/studio) from spending without end, and each visitor inside their own
  * carousels. Pure: the server (src/lib/server/studio.js) keeps one day's usage in the private store and changes it
  * only through these, inside one read-change-write (so two asks at once can't both take the last slot).
  *

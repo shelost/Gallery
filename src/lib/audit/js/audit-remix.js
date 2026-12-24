@@ -1,4 +1,4 @@
-/* /carousel/sprint-1 (once /carousel/remix), under Sprint 1's summary (audit-sprint.js): the send set. For each creator, five carousels to send them (Heewon, Dec 21): three remade
+/* /slides/internal/sprint-1 (once /slides/internal/remix), under Sprint 1's summary (audit-sprint.js): the send set. For each creator, five carousels to send them (Heewon, Dec 21): three remade
    from their own reels and two of their own (made from their profile in Create, not from a reel). Every one has to
    pass the engine's five checks (its quality.json: voice, coherence, layout, look, photos). Heewon picks each
    slot; until a slot is picked it shows the best carousel that passed, marked Suggested, and a slot nothing

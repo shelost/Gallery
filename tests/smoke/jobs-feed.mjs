@@ -62,7 +62,7 @@ await context.route('**/audit/files/_gens/state.json*', async (route) => {
 const page = await context.newPage();
 page.on('pageerror', (e) => failures.push(`page error: ${e.message}`));
 if (password) {
-	await page.goto(`${base}/carousel/create`);
+	await page.goto(`${base}/slides/internal/create`);
 	await page.fill('input[type=password]', password);
 	await Promise.all([page.waitForNavigation(), page.click('button')]);
 }
@@ -74,13 +74,13 @@ const tick = async () => {
 	await settle(1400);
 };
 const open = async () => {
-	await page.goto(`${base}/carousel/create`);
+	await page.goto(`${base}/slides/internal/create`);
 	await page.waitForFunction(() => typeof state !== 'undefined' && state.loaded && state.gens, null, { timeout: 60e3 });
 	await settle(1500);
 };
 
 // The fixture: the first creator's newest finished carousel with a draft.
-await page.goto(`${base}/carousel/create`);
+await page.goto(`${base}/slides/internal/create`);
 H ||= await page.evaluate(() => CREATORS[0]);
 /* The mock job's files are the fixture's; its live draft is the fixture cut to the slides written so far. */
 await context.route(`**/audit/files/${H}/gens/mock-feed-*/**`, async (route) => {
