@@ -66,9 +66,9 @@ function loadPickerPhotos(j) {
 }
 /*
  * The photo panel's pictures are the creator's originals, a megabyte or two each, and the panel asks for its first
- * nine at once even while closed. So the editor opens with none, and they are handed over once its slide is drawn
- * and the page has a quiet moment, or the moment the panel opens, whichever is first: the open never waits behind
- * them. (`cx.photos`: whether this carousel's editor has been given them.)
+ * nine at once even while closed, then nine more each time a slide turns (it ranks them by the slide's caption).
+ * So the editor gets none until the panel first opens: a look that never opens it downloads none of them.
+ * (`cx.photos`: whether this carousel's editor has been given them.)
  */
 function offerPhotos(j) {
   if (cx.j !== j || cx.photos || !cx.ed) return;
@@ -76,7 +76,7 @@ function offerPhotos(j) {
   cx.photoWatch?.disconnect();
   cx.ed.update({ photos: libraryPhotos(j.handle) });
 }
-function photosLater(el, j, shown) {
+function photosLater(el, j) {
   // The editor's own box carries .library-open while the panel is open; it is drawn a frame or two after mounting.
   const watch = (tries = 0) => {
     if (cx.j !== j || cx.photos) return;
@@ -86,8 +86,6 @@ function photosLater(el, j, shown) {
     cx.photoWatch.observe(box, { attributes: true, attributeFilter: ["class"] });
   };
   watch();
-  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 200));
-  shown.finally(() => idle(() => offerPhotos(j), { timeout: 2000 }));
 }
 function cxShell(html) {
   let el = $("#cx");
@@ -162,7 +160,8 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
            thread is kept on this device, one per carousel. */
         chat: { rewrite: (request) => cxRewrite(request, cx.d) },
       });
-      photosLater(el, j, viewerReveal(el, j));
+      viewerReveal(el, j);
+      photosLater(el, j);
       return;
     }
     /* Its draft didn't come (the editor's bundle did): say so on the dark, rather than a picture view with no pictures. */
