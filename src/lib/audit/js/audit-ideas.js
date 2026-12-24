@@ -74,7 +74,7 @@ function ideaSettle() {
   gsap.set(f.input, { clearProps: "opacity" });
 }
 
-const MOVE_EASE = "power3.inOut", SETTLE_EASE = "power3.out";
+/* The shared timings (MOTION, audit-ui.js): the copy travels on its own (io); the row's gap closing is a layout move. */
 function ideaPick(btn, byKeyboard) {
   const i = $("#mj-in");
   if (!i) return;
@@ -100,11 +100,11 @@ function ideaPick(btn, byKeyboard) {
   if (RM) {
     btn.classList.remove("taken");
     f.fade = gsap.timeline({ onComplete: ideaSettle })
-      .to(btn, { opacity: 0, duration: 0.15, ease: "none", onComplete: () => { btn.classList.add("taken"); gsap.set(btn, { clearProps: "opacity" }); } }, 0)
-      .fromTo(i, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 0);
+      .to(btn, { opacity: 0, duration: MOTION.quick, ease: "none", onComplete: () => { btn.classList.add("taken"); gsap.set(btn, { clearProps: "opacity" }); } }, 0)
+      .fromTo(i, { opacity: 0 }, { opacity: 1, duration: MOTION.base, ease: "none" }, 0);
     return;
   }
-  f.flip = Flip.from(before, { targets: rest, duration: 0.28, ease: SETTLE_EASE, absolute: false, simple: true, onEnter: pillBack });
+  f.flip = Flip.from(before, { targets: rest, duration: MOTION.layout, ease: MOTION.ease, absolute: false, simple: true, onEnter: pillBack });
 
   // The copy, where the pill was, with its fill on a layer of its own so only opacity and transform change.
   const cs = getComputedStyle(btn), padL = parseFloat(cs.paddingLeft), padT = parseFloat(cs.paddingTop);
@@ -128,7 +128,7 @@ function ideaPick(btn, byKeyboard) {
   gsap.set(i, { opacity: 0 });
   const p = { t: 0 };
   f.tween = gsap.to(p, {
-    t: 1, duration: 0.36, ease: MOVE_EASE,
+    t: 1, duration: MOTION.layout, ease: MOTION.io,
     onUpdate() {
       const k = p.t, to = target();
       gsap.set(ghost, { x: to.x * k, y: to.y * k, scale: 1 + (scale - 1) * k });
@@ -150,7 +150,7 @@ document.addEventListener("click", (e) => {
 
 /* A picked pill comes back once the box is emptied (or sent), or another idea is picked: it fades in where it
    was, and the others make room. */
-const pillBack = (els) => gsap.fromTo(els, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.24, ease: SETTLE_EASE, clearProps: "opacity,transform" });
+const pillBack = (els) => gsap.fromTo(els, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: MOTION.base, ease: MOTION.ease, clearProps: "opacity,transform" });
 function ideasReturn() {
   ideasState();
   const row = $(".ideas"), taken = row && $(".idea.taken", row);
@@ -159,7 +159,7 @@ function ideasReturn() {
   const pills = [...$$(".idea", row), $(".mj-runner")].filter(Boolean);
   const st = Flip.getState(pills);
   taken.classList.remove("taken");
-  if (RM) return gsap.fromTo(taken, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none", clearProps: "opacity" });
-  Flip.from(st, { targets: pills, duration: 0.28, ease: SETTLE_EASE, absolute: false, simple: true, onEnter: pillBack });
+  if (RM) return gsap.fromTo(taken, { opacity: 0 }, { opacity: 1, duration: MOTION.base, ease: "none", clearProps: "opacity" });
+  Flip.from(st, { targets: pills, duration: MOTION.layout, ease: MOTION.ease, absolute: false, simple: true, onEnter: pillBack });
 }
 document.addEventListener("input", (e) => e.target.id === "mj-in" && ideasReturn());
