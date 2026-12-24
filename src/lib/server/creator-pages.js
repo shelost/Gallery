@@ -401,7 +401,7 @@ function drawing(v, depth = 0) {
  * (cloud.place and the subjects' boxes, which the renderer places them by). Nothing else of the draft leaves the
  * server: no prompts, no engine, no checks, no source files.
  */
-const SLIDE_KEYS = ['slideIndex', 'mediaTransform', 'photoIsPlaceholder', 'photoIsBackdrop', 'selectedTextItemId'];
+const SLIDE_KEYS = ['slideIndex', 'mediaTransform', 'photoTransform', 'photoIsPlaceholder', 'photoIsBackdrop', 'selectedTextItemId'];
 export async function creatorDraft(handle, id) {
 	if (!(await ownsRun(handle, id))) return null;
 	const res = await file(`${handle}/gens/${id}/carousel.json`).catch(() => null);
