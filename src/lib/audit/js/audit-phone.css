@@ -52,7 +52,7 @@
   padding: 0 max(6px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px)); transition: opacity var(--dur-1) var(--ease-out);
 }
 #cx.ph .ph-hist { display: flex; gap: 4px; }
-#cx.ph :is(.ph-btn, .ph-main, .ph-tool) {
+#cx.ph :is(.ph-btn, .ph-main, .ph-tool, .ph-key, .ph-chip, .ph-dot, .ph-toast button) {
   -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; border: 0; background: none; color: var(--ph-ink); font: inherit; cursor: pointer;
   transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-press) var(--ease-out), background-color var(--dur-1) var(--ease-out);
 }
@@ -76,8 +76,44 @@
 #cx.ph :is(.ph-btn, .ph-tool):not(:disabled):active, #cx.ph .ph-main:active span { transform: scale(var(--press)); }
 #cx.ph :is(.ph-btn, .ph-main, .ph-tool):focus-visible { outline: none; box-shadow: var(--focus); }
 
+/* Words selected: their tools take the bar, and their options the row (each fades in where the other was). */
+#cx.ph .ph-wtools, #cx.ph .ph-row { opacity: 0; pointer-events: none; }
+#cx.ph.ph-sel .ph-ntools, #cx.ph.ph-sel .cz-anchor--bottom { opacity: 0; pointer-events: none; }
+#cx.ph.ph-sel .ph-wtools, #cx.ph.ph-sel .ph-row { opacity: 1; pointer-events: auto; }
+#cx.ph .ph-wtools .ph-tool { min-width: 44px; }
+#cx.ph .ph-wtools [data-ph="wback"] { flex: 0 0 48px; }
+#cx.ph .ph-wtools [data-ph="wback"] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#cx.ph .ph-row {
+  position: fixed; z-index: 6; left: 0; right: 0; top: var(--ph-row-y); height: 52px; display: flex; align-items: center; gap: var(--s2);
+  padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity; scrollbar-width: none; touch-action: pan-x; transition: opacity var(--dur-2) var(--ease-out);
+}
+#cx.ph .ph-row::-webkit-scrollbar { display: none; }
+#cx.ph .ph-row > * { flex: none; scroll-snap-align: start; }
+#cx.ph .ph-group { display: flex; gap: 2px; padding-right: var(--s2); margin-right: var(--s1); border-right: 1px solid var(--hair-2); }
+#cx.ph .ph-key { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: var(--r-s); color: var(--ink); }
+#cx.ph .ph-key svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#cx.ph .ph-key[aria-pressed="true"] { background: var(--wash-3); }
+#cx.ph .ph-chip { height: 44px; padding: 0 var(--s4); border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--ink); font-size: 17px; line-height: 1; white-space: nowrap; }
+#cx.ph .ph-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--ink); }
+#cx.ph .ph-chip:not([data-pick]) { font: 500 var(--t-body)/1 var(--sans); }
+#cx.ph .ph-dot { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 50%; }
+#cx.ph .ph-dot span { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--hair-2); }
+#cx.ph .ph-dot[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--ink); }
+#cx.ph :is(.ph-key, .ph-chip, .ph-dot):active { transform: scale(var(--press)); }
+#cx.ph :is(.ph-key, .ph-chip, .ph-dot):focus-visible { outline: none; box-shadow: var(--focus); }
+
+/* "Removed", with Undo: just over the row, for 6 seconds. */
+#cx.ph .ph-toast {
+  position: fixed; z-index: 9; left: 50%; top: calc(var(--ph-row-y) - 56px); translate: -50% 8px; display: flex; align-items: center; gap: var(--s2);
+  height: 44px; padding: 0 var(--s1) 0 var(--s4); border-radius: var(--r-pill); background: var(--ink); color: var(--bg); font: 500 var(--t-body)/1 var(--sans);
+  opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-out), translate var(--dur-2) var(--ease-out);
+}
+#cx.ph .ph-toast.on { opacity: 1; translate: -50% 0; pointer-events: auto; }
+#cx.ph .ph-toast button { height: 36px; padding: 0 var(--s3); border-radius: var(--r-pill); color: var(--bg); font: 600 var(--t-body)/1 var(--sans); }
+
 /* The photos come up as a sheet over the row and the tools, which wait under it. */
-#cx.ph:has(.library-open) :is(.ph-tools, .cz-anchor--bottom) { opacity: 0; pointer-events: none; }
+#cx.ph:has(.library-open) :is(.ph-tools, .ph-row, .cz-anchor--bottom) { opacity: 0 !important; pointer-events: none !important; }
 
 /* The grid sits between the bars. */
 #cx.ph .slide-grid { top: calc(var(--ph-bar-y) + 52px); bottom: calc(100% - var(--ph-tools-y)); height: auto; }
@@ -89,8 +125,9 @@
 #cx.ph .ph-still { position: fixed; z-index: 7; margin: 0; pointer-events: none; opacity: 1 !important; transform: none !important; }
 
 /* Closing: the bars step aside before the slide flies home. */
-#cx.ph.closing :is(.ph-top, .ph-tools) { opacity: 0 !important; transition: opacity var(--dur-1) var(--ease-out) !important; }
+#cx.ph.closing :is(.ph-top, .ph-tools, .ph-row, .ph-toast) { opacity: 0 !important; transition: opacity var(--dur-1) var(--ease-out) !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  #cx.ph :is(.ph-btn, .ph-tool):not(:disabled):active, #cx.ph .ph-main:active span { transform: none; }
+  #cx.ph :is(.ph-btn, .ph-tool):not(:disabled):active, #cx.ph .ph-main:active span, #cx.ph :is(.ph-key, .ph-chip, .ph-dot):active { transform: none; }
+  #cx.ph .ph-toast { translate: -50% 0; }
 }
