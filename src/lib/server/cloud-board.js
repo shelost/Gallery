@@ -17,26 +17,33 @@ export const GENS_TTL = 60e3;
 export const FAILED_TTL = 30e3;
 /* A job /jobs says finished this recently, which the shared /gens answer doesn't list yet, makes the next /gens ask reach the board. */
 export const JUST_FINISHED_MS = 10 * 60e3;
+/* How long asking for the list waits on /jobs before answering from what it has. */
+export const JOBS_WAIT_MS = 300;
 
 /**
  * `load()` once per `ttl` ms, however many ask. An answer `good` rejects (or a throw) is a failure: the last good
  * answer is served through `stale(kept, failed, keptAt)` if there is one, else the failed answer itself (null for a
- * throw), and that is kept for `failedTtl` ms. `clear()` makes the next ask load again.
+ * throw), and that is kept for `failedTtl` ms. `clear()` makes the next ask load again, and an answer already on its way
+ * when it was called is passed on but not kept (it may have left before what the clear was for).
  */
 export function sharedCache(load, { ttl, failedTtl = ttl, good = (v) => v != null, stale = (kept) => kept, now = () => Date.now() }) {
 	let served = null; // { value, at, ttl }: what is answered until at + ttl
 	let kept = null; // { value, at }: the last good answer
 	let pending = null;
+	let cleared = 0;
 	const ask = async () => {
+		const since = cleared;
 		const value = await load().catch(() => null);
 		const at = now();
+		let answer;
 		if (good(value)) {
 			kept = { value, at };
-			served = { value, at, ttl };
+			answer = { value, at, ttl };
 		} else {
-			served = { value: kept ? stale(kept.value, value, kept.at) : value, at, ttl: failedTtl };
+			answer = { value: kept ? stale(kept.value, value, kept.at) : value, at, ttl: failedTtl };
 		}
-		return served.value;
+		if (since === cleared) served = answer;
+		return answer.value;
 	};
 	return {
 		get() {
@@ -45,6 +52,7 @@ export function sharedCache(load, { ttl, failedTtl = ttl, good = (v) => v != nul
 		},
 		clear() {
 			served = null;
+			cleared++;
 		}
 	};
 }
@@ -94,9 +102,12 @@ export function cloudBoard({ ask, read, write, now = () => Date.now() }) {
 		stale: (kept, failed, at) => ({ jobs: kept.jobs, cloud: { ok: false, from: 'memory', at: new Date(at).toISOString() } }),
 		now
 	});
-	/* The list is asked of whichever instance answers, so it looks at /jobs (shared, JOBS_TTL) first. */
+	/*
+	 * The list is asked of whichever instance answers, so it looks at /jobs (shared, JOBS_TTL) first, but waits for it
+	 * only JOBS_WAIT_MS: a slow or down board never holds up the list's own copy.
+	 */
 	const gensNow = async () => {
-		await jobs.get().catch(() => null);
+		await Promise.race([jobs.get().catch(() => null), new Promise((ok) => setTimeout(ok, JOBS_WAIT_MS))]);
 		return gens.get();
 	};
 	return { jobs: jobs.get, gens: gensNow, jobsChanged: jobs.clear };

@@ -4,7 +4,7 @@
 // answer showing, not a blank page. The fake board below is made-up data only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FAILED_TTL, GENS_TTL, JOBS_TTL, cloudBoard } from '../src/lib/server/cloud-board.js';
+import { FAILED_TTL, GENS_TTL, JOBS_TTL, cloudBoard, sharedCache } from '../src/lib/server/cloud-board.js';
 import { _reset } from '../src/lib/server/cloud-gens.js';
 
 function fakeBoard() {
@@ -158,4 +158,34 @@ test('asking for the list checks /jobs first, so any instance sees a job that ju
 	const next = await cloud.gens();
 	assert.ok(next.jobs.some((j) => j.id === 'job-2'));
 	assert.equal(count(calls, '/gens'), 2);
+});
+
+// A finish seen while a list ask is already on its way must not be lost: that ask may have left before the job was done.
+test('a clear while an ask is on its way keeps that answer from being shared for the full TTL', async () => {
+	let loads = 0;
+	const cache = sharedCache(async () => (loads++, await new Promise((ok) => setTimeout(ok, 5)), { n: loads }), { ttl: GENS_TTL, now: () => 0 });
+	const first = cache.get();
+	cache.clear();
+	assert.equal((await first).n, 1, 'the ask on its way still answers its callers');
+	assert.equal((await cache.get()).n, 2, 'but the next ask loads again');
+	assert.equal((await cache.get()).n, 2, 'and that one is shared');
+});
+
+// The list is served from its copy without waiting on a slow /jobs.
+test('a fresh list does not wait long on a slow /jobs', async () => {
+	_reset();
+	let slow = false;
+	const ask = async (path) => {
+		if (path === '/jobs' && slow) await new Promise((ok) => setTimeout(ok, 3000));
+		if (path === '/jobs') return new Response(JSON.stringify({ items: [] }));
+		return new Response(JSON.stringify({ jobs: [{ id: 'gen-1', handle: 'made.up', status: 'done' }] }));
+	};
+	let t = Date.parse('2026-12-21T04:00:00Z');
+	const cloud = cloudBoard({ ask, read: async () => ({}), write: async () => {}, now: () => t });
+	await cloud.gens();
+	slow = true;
+	t += JOBS_TTL;
+	const started = Date.now();
+	await cloud.gens();
+	assert.ok(Date.now() - started < 1000, 'answered from the copy');
 });
