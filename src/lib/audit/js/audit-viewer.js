@@ -156,7 +156,9 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
       await landed;
       if (cx.j !== j) return;
       cx.d.selectedSlideIndex = cx.i;
-      cx.ed = box.mountActionBox($(".cx-ed", el), {
+      // Kept, so the phone's Undo (audit-phone.js) can mount the box again on an earlier carousel.
+      cx.box = box;
+      cx.ed = box.mountActionBox($(".cx-ed", el), cx.opts = {
         draft: cx.d,
         nodeId: `audit-${j.handle}-${j.id}`,
         photos: [], // offerPhotos
@@ -276,6 +278,9 @@ async function slotRect(el, j) {
    in the room the chat column (340px and the canvas's 8px margin, audit-viewer.css; gone at 960px and under)
    leaves. The copy flies straight there, so it lands where the slide will be and nothing moves after. */
 function slideWillBe(el, ratio) {
+  // A phone lays the slide out its own way (audit-phone.js).
+  const laid = typeof phoneSlideWillBe === "function" && phoneSlideWillBe(el, ratio);
+  if (laid) return laid;
   const W = el.clientWidth || innerWidth, H = el.clientHeight || innerHeight, hr = 1 / ratio;
   /* A phone (audit-mobile.css, 600px and under) draws the deck wider than the screen, centred, so the slide comes
      out at the screen's width less 16px a side; up to 860px the slide is centred in its room, top to bottom. */
@@ -457,6 +462,7 @@ function cxEdit(j, next, user) {
   cx.d = next;
   drafts[jobKey(j)] = next;
   if (user && !cx.dirty) cx.dirty = next.slides !== before.slides || next.aspectRatio !== before.aspectRatio;
+  if (typeof phoneEdited === "function") phoneEdited(before, next, user);
   if (cx.dirty) scheduleSave();
 }
 async function uploadPhoto(j, blob) {

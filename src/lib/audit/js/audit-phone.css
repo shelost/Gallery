@@ -1,0 +1,96 @@
+/* The carousel editor on a phone (audit-phone.js, numbers in audit-phone-layout.js). #cx.ph is only ever set
+   under 700px wide, so nothing here reaches a computer's view. Top to bottom: the top bar, the slide (the
+   editor's own, its deck sized and placed so the slide lands where the layout put it), the row (the editor's
+   own filmstrip, as thumbnails with + at the end), and the tool bar, on the editor view's paper, in the shared tokens. */
+#cx.ed.ph {
+  --ph-ink: var(--ink);
+  position: fixed; inset: auto; left: 0; top: 0; width: 100%; height: 100dvh;
+  overscroll-behavior: none; touch-action: none;
+}
+/* Reads the safe areas for the layout (audit-phone.js phSafe). */
+#cx.ed.ph { overflow: hidden; }
+#cx.ph .ph-safe { position: absolute; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+
+/* The computer's chrome steps aside: its top bar, the editor's bar over the slide, the arrows and the count. */
+#cx.ph :is(.cx-top, .cx-photo, .canvas-bar, .cz-nav, .cz-count, .strip__remove) { display: none !important; }
+/* The editor's bar stays mounted (its buttons are what Text and Photo press) but out of sight. */
+#cx.ph .deck .rail { position: fixed !important; left: -9999px !important; top: 0 !important; opacity: 0; pointer-events: none; }
+#cx.ph .create.is-carousel .chat { display: none; }
+#cx.ph .create.is-carousel .canvas { margin-left: 0; }
+
+/* ---------- The slide ---------- */
+#cx.ph .piece-stage > .deck-hold { display: block; position: absolute; left: var(--ph-deck-x); top: var(--ph-deck-y); width: var(--ph-deck-w); height: var(--ph-deck-h); }
+#cx.ph .piece-stage > .deck-hold > .deck { position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0 !important; --w: auto; }
+#cx.ph .deck-stage { align-items: flex-start; mask-image: none; -webkit-mask-image: none; touch-action: none; }
+/* The slides either side peek in, at 45%. */
+#cx.ph .cz-track__slot:not(.is-active) { opacity: .45; } /* the editor view dims them to .42; the phone shows a little more of them */
+#cx.ph.ph-grid .cz-track__slot { opacity: 0; }
+
+/* ---------- The row: the slides as thumbnails, + at the end, scrolled natively ---------- */
+#cx.ph .cz-anchor--bottom { position: fixed; left: 0; right: 0; top: var(--ph-row-y); height: 52px; width: auto; translate: none; transform: none; transition: opacity var(--dur-2) var(--ease-out); z-index: 6; }
+#cx.ph .cz-anchor--bottom .cz-glass--strip { width: 100%; height: 100%; padding: 0; background: none; box-shadow: none; }
+#cx.ph .deck-stage .cz-glass--strip.is-plain .strip {
+  width: 100%; max-width: none; height: 52px; margin: 0; padding: 0 12px; gap: 0; box-sizing: border-box;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 12px; touch-action: pan-x;
+}
+/* Each thumbnail is 46px tall, so the current one's ring fits in the row, with 4px of room either side: the finger's
+   target is the row's full 52 tall and 45 wide. */
+#cx.ph .strip__item { flex: none; display: flex; align-items: center; height: 52px; padding: 0 4px; scroll-snap-align: start; border-radius: var(--r-s); }
+#cx.ph .deck-stage .cz-glass--strip.is-plain .strip__thumb { width: var(--ph-th-w, 36.8px) !important; height: 46px !important; border-radius: var(--r-xs); cursor: pointer; }
+/* The current slide's ring is an outline: the editor's button reset takes every button's shadow away (!important). */
+#cx.ph .deck-stage .cz-glass--strip.is-plain .strip__thumb.is-active { outline: 1.5px solid var(--ink); outline-offset: 2px; }
+#cx.ph .deck-stage .cz-glass--strip.is-plain .strip__add {
+  flex: none; display: grid; place-items: center; width: 44px !important; height: 46px !important; margin-left: 4px; border-radius: var(--r-s);
+  color: var(--ink2); scroll-snap-align: end;
+}
+#cx.ph .strip__add .material-symbols-rounded { font-size: 22px !important; }
+#cx.ph.ph-grid .cz-anchor--bottom { opacity: 0; pointer-events: none; }
+
+/* ---------- The top bar: Close, Undo and Redo, Download ---------- */
+#cx.ph .ph-top {
+  position: absolute; z-index: 8; left: 0; right: 0; top: var(--ph-bar-y); height: 52px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: 0 max(6px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px)); transition: opacity var(--dur-1) var(--ease-out);
+}
+#cx.ph .ph-hist { display: flex; gap: 4px; }
+#cx.ph :is(.ph-btn, .ph-main, .ph-tool) {
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; border: 0; background: none; color: var(--ph-ink); font: inherit; cursor: pointer;
+  transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-press) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+#cx.ph .ph-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill); padding: 0; }
+#cx.ph .ph-btn:disabled { opacity: .32; cursor: default; }
+#cx.ph .ph-btn svg, #cx.ph .ph-tool svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#cx.ph .ph-top [data-ph="close"] { justify-self: start; }
+/* Download: a white pill, its target the bar's full 44. */
+#cx.ph .ph-main { justify-self: end; height: 44px; padding: 4px 4px; }
+#cx.ph .ph-main span { display: grid; place-items: center; height: 36px; padding: 0 16px; border-radius: var(--r-pill); background: var(--ink); color: var(--bg); font: 600 var(--t-body)/1 var(--sans); letter-spacing: -.01em; }
+#cx.ph .ph-main.busy span { animation: breathe 1.2s ease-out infinite; }
+
+/* ---------- The tool bar ---------- */
+#cx.ph .ph-tools {
+  position: absolute; z-index: 8; left: 0; right: 0; top: var(--ph-tools-y); height: 60px; display: flex; justify-content: space-around; align-items: stretch;
+  padding: 0 max(6px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px)); transition: opacity var(--dur-1) var(--ease-out);
+}
+#cx.ph .ph-tool { flex: 1 1 0; max-width: 96px; min-width: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0; border-radius: var(--r-m); color: var(--ph-ink); }
+#cx.ph .ph-tool span { font: 500 var(--t-small)/1 var(--sans); color: var(--ink); }
+#cx.ph .ph-tool[aria-pressed="true"] { background: var(--wash-3); }
+#cx.ph :is(.ph-btn, .ph-tool):not(:disabled):active, #cx.ph .ph-main:active span { transform: scale(var(--press)); }
+#cx.ph :is(.ph-btn, .ph-main, .ph-tool):focus-visible { outline: none; box-shadow: var(--focus); }
+
+/* The photos come up as a sheet over the row and the tools, which wait under it. */
+#cx.ph:has(.library-open) :is(.ph-tools, .cz-anchor--bottom) { opacity: 0; pointer-events: none; }
+
+/* The grid sits between the bars. */
+#cx.ph .slide-grid { top: calc(var(--ph-bar-y) + 52px); bottom: calc(100% - var(--ph-tools-y)); height: auto; }
+
+/* A failed save, said above the row. */
+#cx.ph .canvas-foot { left: 0; right: 0; bottom: auto; top: calc(var(--ph-row-y) - 30px); display: flex; justify-content: center; }
+
+/* Undo and Redo: the slide as it was, held still while the editor draws the other one under it. */
+#cx.ph .ph-still { position: fixed; z-index: 7; margin: 0; pointer-events: none; opacity: 1 !important; transform: none !important; }
+
+/* Closing: the bars step aside before the slide flies home. */
+#cx.ph.closing :is(.ph-top, .ph-tools) { opacity: 0 !important; transition: opacity var(--dur-1) var(--ease-out) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  #cx.ph :is(.ph-btn, .ph-tool):not(:disabled):active, #cx.ph .ph-main:active span { transform: none; }
+}

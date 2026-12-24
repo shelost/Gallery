@@ -193,3 +193,9 @@ button, .nv, .nav-mark, #views a, .cp-o, .mj-go, .ib, .sl { -webkit-user-select:
   .cp-pop { opacity: 0; transition: opacity .2s ease, visibility 0s .2s; }
   .cp.open .cp-pop { opacity: 1; transition: opacity .2s ease, visibility 0s; }
 }
+
+/* A phone: a long version name gives way, rather than push the jobs row past the screen (the phone then zooms the whole
+   page out). */
+@media (max-width: 699px) {
+  .mj-x > :is(.mj-ver, .mj-baked) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
