@@ -35,15 +35,18 @@ function postJob(key, body) {
 
 /* ---------- Layout-preserving redraws: whatever keeps its data-flip-id glides to its new place ---------- */
 const near = (el) => { const r = el.getBoundingClientRect(); return r.bottom > -200 && r.top < innerHeight + 200 && r.height > 0; };
+/* The shared layout timing (MOTION.layout); a change arriving mid-glide starts from where things are drawn. */
+let flipTl = null;
 function flipAround(change, { root = $("#view"), enter = true } = {}) {
   if (RM) return change();
   const before = $$("[data-flip-id]", root).filter(near);
   const st = Flip.getState(before);
+  flipTl?.kill();
   change();
   const after = $$("[data-flip-id]", root).filter(near);
-  Flip.from(st, {
-    targets: after, duration: 0.45, ease: "expo.out", absolute: false, simple: true, prune: true,
-    onEnter: enter ? (els) => gsap.fromTo(els, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out", stagger: 0.03, clearProps: "opacity,transform" }) : undefined,
+  flipTl = Flip.from(st, {
+    targets: after, duration: MOTION.layout, ease: MOTION.ease, absolute: false, simple: true, prune: true,
+    onEnter: enter ? (els) => gsap.fromTo(els, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: MOTION.layout, ease: MOTION.ease, stagger: { amount: Math.min(0.12, els.length * 0.03), ease: "power2.out" }, clearProps: "opacity,transform" }) : undefined,
   });
 }
 /* Text being typed survives a redraw: the prompt, and any feedback being written. */

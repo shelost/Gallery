@@ -792,14 +792,14 @@ function jobsView() {
     (groups.at(-1)?.[0] === day ? groups.at(-1)[1] : groups[groups.push([day, []]) - 1][1]).push(j);
   }
   const pick = SANDBOX_CREATORS().includes(state.jobsFor) ? state.jobsFor : "jayhoovy";
-  return `<section class="wide sbx jobs${cf.ov ? " ov-on" : ""}">
-    ${done.length ? cfBar(done, kept.length) : ""}
+  return `<section class="wide sbx jobs${cf.ov ? " ov-on" : ""}${lvGrid ? " lv-grid" : ""}">
     <form class="mj-bar" id="mj-form" autocomplete="off">
       <div class="mj-grow"><textarea id="mj-in" name="prompt" rows="1" maxlength="600" placeholder="What should they post about?" aria-label="Prompt"></textarea></div>
       <div class="mj-foot">${creatorPicker(pick, SANDBOX_CREATORS())}${seriesPick(pick)}<span class="sp"></span><kbd>↵</kbd>
       <button type="submit" class="mj-go" aria-label="Generate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </form>
-    <div class="mj-under">${ideasHtml(pick)}<span class="mj-runner" id="mj-runner">${runnerLine()}</span></div>
+    <div class="mj-under">${ideasHtml(pick)}</div>
+    ${done.length ? cfBar(done, kept.length) : ""}
     <div id="mj-pending" class="mj-live" role="region" aria-label="Being made">${pendingRows(null)}</div>
     ${done.length && !kept.length ? cfNone() : ""}
     ${groups.map(([day, js]) => `<h3 class="mj-day" data-toc data-toc-title="${esc(day)}" data-flip-id="${fid(`d-${day}`)}">${esc(day)}</h3>${js.map((j) => genRow(j, false, true)).join("")}`).join("")}

@@ -312,11 +312,12 @@ function navToggle(open) {
   const closing = open === undefined ? !root.classList.contains("nav-closed") : !open;
   /* The page and the page's name move with the sidebar (FLIP: drawn at the new place, then slid from the old).
      Where they stand is read with any slide still under way, so a second click mid-way reverses from there; the
-     name is measured on its own, since the sidebar's button comes and goes beside it. */
-  const v = $("#view"), bar = $(".bar-l"), who = $("#who");
-  const pageX = () => v.firstElementChild?.getBoundingClientRect().left ?? 0, whoX = () => who.getBoundingClientRect().left;
+     name is measured on its own, since the sidebar's button comes and goes beside it. The slide moves <main>, not
+     #view: #view carries the page's own entrance, which would cancel a slide on the same element mid-way. */
+  const v = $("main"), bar = $(".bar-l"), who = $("#who");
+  const pageX = () => $("#view").firstElementChild?.getBoundingClientRect().left ?? 0, whoX = () => who.getBoundingClientRect().left;
   const p0 = pageX(), w0 = whoX();
-  gsap.killTweensOf([v, bar], "x"); // only the slide: a page fading in or out at the same moment carries on
+  gsap.killTweensOf([v, bar], "x");
   gsap.set([v, bar], { x: 0 });
   root.classList.toggle("nav-closed", closing);
   try { localStorage.setItem("carousel:nav", closing ? "closed" : "open"); } catch {}
@@ -420,6 +421,7 @@ function draw(first, quiet) {
     drawn = html;
     const restore = quiet ? keepInputs() : null;
     v.innerHTML = html;
+    if (state.tab !== "jobs") $("#bar-st")?.remove(); // the Create page's status goes with it
     v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "remix", "updates", "fixes", "engine", "changelog", "quality", "studio"].includes(state.tab) ? state.tab : state.tab === "sprint1" ? "remix" : state.tab === "detext" ? "recycle" : "study";
     // The page's CSS keys off body[data-view], not body:has(#view[data-view]): a :has() over the whole page made
     // every element added anywhere (the editor adds hundreds as it measures words) restyle the page.

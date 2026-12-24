@@ -1,0 +1,143 @@
+/* ---------- The calm page: Create and the creator pages, on the shared style (audit-tokens.css) ----------
+   Loaded last, so it settles what the older layers left. On Create the prompt box is the one big thing: the status
+   sits at the top right, and every filter and view setting waits behind one Filters button, with List / Grid beside
+   it at the right end of the row over the feed. Plain date headings, carousels as picture rows with thin even gaps,
+   borders, shadows and badges cut back, one spacing scale. Sprint 1 and the updates pages have their own owner
+   (audit-sprint.css) and are left alone here; so are the idea pills (audit-ideas.css). */
+
+/* ---------- Create ---------- */
+@media (min-width: 861px) {
+  body[data-view="jobs"] main { padding: var(--s6) var(--s7) 140px; }
+  /* No glow behind the composer: the slides bring the colour. */
+  #view[data-view="jobs"]::before { display: none; }
+}
+
+/* The status, top right of the page, in the top bar's band: a small white pill that says the cloud is ready or
+   writing. The bar keeps room for it so the chips of runs never slide under it. */
+#bar-st { display: none; }
+body[data-view="jobs"] #bar { grid-template-columns: auto minmax(0, 1fr) auto; }
+body[data-view="jobs"] #bar-st { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; min-width: 0; max-width: 42vw; }
+#bar-st .mj-runner { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin: 0; height: 28px; padding: 0 var(--s3) 0 10px; border-radius: var(--r-pill); background: var(--surface); box-shadow: var(--e1); font-size: var(--t-cap); font-weight: 500; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+
+/* The prompt box: the page's one big thing, wide, white on the paper, a hairline and a soft shadow at rest; with
+   the cursor in it the hairline darkens and it lifts a little more. The creator picker stays inside it. */
+#view[data-view="jobs"] .mj-bar { max-width: 880px; margin-top: var(--s6); padding: 20px 18px 14px 24px; border-radius: var(--r-xl); background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 0 0 1px var(--hair-2), 0 10px 30px -20px rgba(16,17,19,.18); transition: box-shadow var(--dur-2) var(--ease-out); }
+#view[data-view="jobs"] .mj-bar:focus-within { box-shadow: 0 0 0 1px rgba(26,28,31,.26), 0 16px 40px -20px rgba(16,17,19,.26); }
+#view[data-view="jobs"] .mj-bar textarea { min-height: 58px; font-size: 19px; line-height: 1.45; letter-spacing: -.016em; }
+#view[data-view="jobs"] .mj-bar textarea::placeholder { color: var(--ink3); }
+/* Generate: ink, the one filled button on the page. Hover a shade lighter, press a small give, disabled quiet. */
+#view[data-view="jobs"] .mj-go { width: 38px; height: 38px; background: var(--ink); box-shadow: none; touch-action: manipulation; transition: background-color var(--dur-1) ease, opacity var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { #view[data-view="jobs"] .mj-go:not(:disabled):hover { background: #34373c; } }
+#view[data-view="jobs"] .mj-go:not(:disabled):active { transform: scale(var(--press)); }
+#view[data-view="jobs"] .mj-go:focus-visible { outline: none; box-shadow: var(--focus); }
+#view[data-view="jobs"] .mj-go:disabled { opacity: .28; cursor: default; }
+
+/* Over the feed, one quiet row: how many carousels, then Filters and List / Grid at its right end. */
+#view[data-view="jobs"] .cf { display: flex; align-items: center; gap: var(--s2); margin: var(--s7) 0 0; padding: 0; border: 0; }
+#view[data-view="jobs"] .cf .sp { flex: 1; }
+.cf-sum { font-size: var(--t-small); color: var(--ink3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cf-dd { position: relative; }
+.cf-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--s3) 0 10px; border: 0; border-radius: var(--r-pill); background: var(--wash-1); color: var(--ink2); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
+.cf-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+.cf-btn.on { color: var(--ink); }
+.cf-btn[aria-expanded="true"] { background: var(--wash-3); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .cf-btn:hover { background: var(--wash-2); color: var(--ink); } .cf-btn[aria-expanded="true"]:hover { background: var(--wash-3); } }
+.cf-btn:active { transform: scale(var(--press)); }
+/* How many filters are on, so a narrowed feed never looks like the whole of it. */
+.cf-c { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 2px; border-radius: var(--r-pill); background: var(--ink); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+
+/* The panel: grows out of the button's corner, stays open while filters are set one after another, closes on
+   Escape, on a click outside and on the button again. */
+.cf-pop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; width: 300px; display: grid; gap: var(--s3); padding: var(--s4); border-radius: var(--r-m); background: var(--surface); box-shadow: var(--e3); transform-origin: top right; opacity: 0; visibility: hidden; transform: translateY(-4px) scale(.98); transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), visibility 0s linear var(--dur-2); }
+.cf-pop.open { opacity: 1; visibility: visible; transform: none; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), visibility 0s; }
+.cf-f { display: grid; gap: 6px; }
+.cf-f > span { font-size: var(--t-cap); font-weight: 500; color: var(--ink3); }
+#view[data-view="jobs"] .cf-pop .cf-s { field-sizing: fixed; width: 100%; max-width: none; height: 36px; padding: 0 28px 0 var(--s3); border-radius: var(--r-s); background-color: var(--wash-1); background-position: right 10px center; color: var(--ink); font-size: 13px; font-weight: 450; touch-action: manipulation; transition: background-color var(--dur-1) ease; }
+#view[data-view="jobs"] .cf-pop .cf-s.on { background-color: var(--wash-2); font-weight: 550; }
+@media (hover: hover) and (pointer: fine) { #view[data-view="jobs"] .cf-pop .cf-s:hover { background-color: var(--wash-3); } }
+#view[data-view="jobs"] .cf-pop .cf-ov { margin: 0; padding: 2px 0; color: var(--ink); font-size: 13px; }
+.cf-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding-top: var(--s1); }
+#view[data-view="jobs"] .cf-pop .cf-n { margin: 0; font-size: var(--t-small); color: var(--ink3); }
+#view[data-view="jobs"] .cf-pop .cf-x { height: 30px; padding: 0 var(--s3); border-radius: var(--r-pill); background: none; color: var(--ink); font-size: 13px; font-weight: 550; text-decoration: none; transition: background-color var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
+#view[data-view="jobs"] .cf-pop .cf-x:disabled { color: var(--ink3); font-weight: 450; cursor: default; }
+@media (hover: hover) and (pointer: fine) { #view[data-view="jobs"] .cf-pop .cf-x:not(:disabled):hover { background: var(--wash-2); } }
+#view[data-view="jobs"] .cf-pop .cf-x:not(:disabled):active { transform: scale(var(--press)); }
+.cf-btn:focus-visible, #view[data-view="jobs"] .cf-s:focus-visible, #view[data-view="jobs"] .cf-x:focus-visible, .lv-b:focus-visible, .cf-ov input:focus-visible { outline: none; box-shadow: var(--focus); }
+
+/* List / Grid (.lv-sw; .lv is taken by live slides): two icons in one soft track; the chosen one is a white chip. */
+.lv-sw { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: var(--wash-1); }
+.lv-b { display: inline-grid; place-items: center; width: 34px; height: 28px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink3); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, box-shadow var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
+.lv-b svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+@media (hover: hover) and (pointer: fine) { .lv-b:not(.on):hover { color: var(--ink); } }
+.lv-b:active { transform: scale(var(--press)); }
+.lv-b.on { background: var(--surface); color: var(--ink); box-shadow: var(--e1); }
+.lv-b.on:focus-visible { box-shadow: var(--focus); }
+
+/* A day: a plain heading in ink, with room above it. */
+#view[data-view="jobs"] .mj-day { margin: var(--s7) 0 var(--s3); padding: 0; border: 0; font-size: var(--t-body); font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+
+/* A carousel in the list: its slides in a row with thin even gaps, no shadow, a small rounding at its ends. */
+#view[data-view="jobs"] .mj-row { margin: 0 0 var(--s5); }
+#view[data-view="jobs"] .mj-s { gap: 2px; border-radius: var(--r-s); box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { #view[data-view="jobs"] .mj-row:hover .mj-s { box-shadow: none; } }
+#view[data-view="jobs"] .mj-row.pend .mj-s { box-shadow: none; }
+#view[data-view="jobs"] .mj-s .sl { background: var(--soft); }
+/* Beside it, the words in ink and the facts as plain small text, not badges. */
+#view[data-view="jobs"] .mj-who .av { box-shadow: none; }
+.mj-ver, .mj-baked, #view[data-view="jobs"] .mj-ver, #view[data-view="jobs"] .mj-baked { padding: 0; border-radius: 0; background: none; box-shadow: none; font-family: var(--sans); font-size: var(--t-cap); font-weight: 500; letter-spacing: 0; color: var(--ink3); text-decoration: none; }
+.mj-ver span { color: var(--ink3); }
+@media (hover: hover) and (pointer: fine) { a.mj-ver:hover { color: var(--ink); } }
+#view[data-view="jobs"] .mj-row .ib { border-radius: var(--r-s); }
+#view[data-view="jobs"] .mj-row .ib:active { transform: scale(var(--press)); }
+#view[data-view="jobs"] .mj-row .ib:focus-visible { outline: none; box-shadow: var(--focus); opacity: 1; translate: 0 0; }
+
+/* ---------- Grid: each carousel as its cover, many to a row, the same thin gap both ways ----------
+   Only top margins above the feed and no row gap, so everything above the covers sits exactly where it does in
+   the list and the switch never moves under the pointer. */
+#view[data-view="jobs"] .sbx.jobs.lv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr)); column-gap: 3px; row-gap: 0; align-items: start; }
+#view[data-view="jobs"] .sbx.jobs.lv-grid > * { grid-column: 1 / -1; }
+#view[data-view="jobs"] .sbx.jobs.lv-grid > .mj-row[data-job] { grid-column: auto; display: block; margin: 0 0 3px; padding: 0; container-type: normal; }
+#view[data-view="jobs"] .lv-grid > .mj-row[data-job] .mj-m { display: none; }
+#view[data-view="jobs"] .lv-grid > .mj-row[data-job] .mj-s { display: block; overflow: hidden; border-radius: 0; scroll-snap-type: none; }
+#view[data-view="jobs"] .lv-grid > .mj-row[data-job] .mj-s .sl { display: none; }
+#view[data-view="jobs"] .lv-grid > .mj-row[data-job] .mj-s .sl:first-child { display: block; width: 100%; }
+/* While the covers travel (setLayout in audit-create.js), each strip lets them out of its clip, they ride above
+   their neighbours, and the rest of each strip waits. */
+#view[data-view="jobs"] .lv-moving > .mj-row[data-job] .mj-s { overflow: visible; }
+#view[data-view="jobs"] .lv-moving > .mj-row[data-job] .mj-s .sl:first-child { position: relative; z-index: 2; }
+#view[data-view="jobs"] .lv-moving > .mj-row[data-job] .mj-m, #view[data-view="jobs"] .lv-moving > .mj-row[data-job] .mj-s .sl:not(:first-child) { opacity: 0; }
+/* In Grid the prompt box and the line under it keep their width (a grid item with auto margins would shrink to fit). */
+@media (min-width: 861px) { #view[data-view="jobs"] .sbx.jobs.lv-grid > .mj-bar, #view[data-view="jobs"] .sbx.jobs.lv-grid > .mj-under { width: 100%; } }
+
+/* ---------- A phone: the prompt box stays at the foot, the status in the top bar's corner ---------- */
+@media (max-width: 860px) {
+  body[data-view="jobs"] #bar { grid-template-columns: auto minmax(0, 1fr) auto; }
+  body[data-view="jobs"] #bar-st { max-width: 52vw; }
+  #view[data-view="jobs"] .mj-bar { padding: 12px 10px 10px 16px; background: var(--surface); }
+  #view[data-view="jobs"] .mj-bar textarea { min-height: 30px; font-size: 17px; }
+  #view[data-view="jobs"] .mj-go { width: 40px; height: 40px; }
+  #view[data-view="jobs"]::after { background: linear-gradient(to bottom, transparent, var(--bg) 42%); }
+  #view[data-view="jobs"] .cf { margin-top: var(--s4); }
+  .cf-btn { height: 36px; font-size: 14px; }
+  .cf-pop { width: min(320px, calc(100vw - 32px)); }
+  #view[data-view="jobs"] .cf-pop .cf-s { height: 40px; font-size: 16px; }
+  .lv-b { width: 40px; height: 32px; }
+  #view[data-view="jobs"] .mj-day { margin: var(--s6) 0 var(--s3); }
+  #view[data-view="jobs"] .sbx.jobs.lv-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
+}
+
+/* ---------- The creator pages: the same paper, fewer frames ---------- */
+.sb-t { border: 0; background: var(--soft); box-shadow: none; }
+.wc { background: var(--paper-2); box-shadow: none; }
+.ltb-t { box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  #view[data-view="jobs"] .mj-bar, #view[data-view="jobs"] .mj-go, .cf-btn, .lv-b { transition-property: background-color, color, opacity, box-shadow; }
+  .cf-pop, .cf-pop.open { transform: none; }
+  #view[data-view="jobs"] .mj-go:active, .cf-btn:active, .lv-b:active, #view[data-view="jobs"] .cf-pop .cf-x:active { transform: none; }
+}
+
+/* A grid cover fills a strip that clips, so its focus ring is drawn inside it. */
+.lv-grid > .mj-row .mj-s .sl[role=button]:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--surface); }
+/* Buttons, menus and fields take the interface's tracking, not the browser's. */
+#nav button, #bar button, main button, main select, main input, main textarea { letter-spacing: inherit; }

@@ -33,7 +33,11 @@ const cfOn = () => !!(cf.who || cf.ver || cf.ser || cf.st);
 function cfMatch(j) {
   return (!cf.who || j.handle === cf.who) && (!cf.ver || cfVer(j) === cf.ver) && (!cf.ser || cfSer(j) === cf.ser) && (!cf.st || !cfStatus[cf.st] || cfStatus[cf.st](j));
 }
-/* The bar over the list: a quiet select per filter, each option with how many carousels it holds, then Overlay. */
+/* Over the list, one quiet row: how many carousels are shown, then Filters and List / Grid at its right end. Filters
+   opens one panel with a select per filter (each option with how many carousels it holds), Overlay, and Clear all.
+   The panel stays open across the redraw a filter causes (cfOpen), so several can be set in a row. */
+let cfOpen = false;
+const CF_ICON = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6h8M15 6h1.5M3.5 14h2M9 14h7.5"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg>`;
 function cfBar(all, shown) {
   const count = (pred) => all.filter(pred).length;
   const who = [...new Set(all.map((j) => j.handle))].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
@@ -44,17 +48,129 @@ function cfBar(all, shown) {
   const serLabel = (k) => { const j = all.find((x) => cfSer(x) === k); return cf.who ? cfSerName(j) : `${cfSerName(j)} · ${nameOf(j.handle)}`; };
   /* A status nobody's carousels have yet (no grades so far, say) isn't offered, unless it is the one picked. */
   const sts = CF_STATUS.filter(([v]) => !v || v === cf.st || count(cfStatus[v]));
-  const sel = (id, label, cur, opts) => `<select class="cf-s${cur ? " on" : ""}" data-cf="${id}" aria-label="${label}">${opts.map(([v, l, n]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(l)}${n != null ? ` (${n})` : ""}</option>`).join("")}</select>`;
+  const sel = (id, label, cur, opts) => `<label class="cf-f"><span>${label}</span><select class="cf-s${cur ? " on" : ""}" data-cf="${id}">${opts.map(([v, l, n]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(l)}${n != null ? ` (${n})` : ""}</option>`).join("")}</select></label>`;
+  const on = [cf.who, cf.ver, cf.ser, cf.st].filter(Boolean).length;
   return `<div class="cf" id="cf">
-    ${sel("who", "Creator", cf.who, [["", "All creators"], ...who.map((h) => [h, nameOf(h), count((j) => j.handle === h)])])}
-    ${sel("ver", "Engine version", cf.ver, [["", "All versions"], ...vers.map((v) => [v, `v${v}${clName(v) ? ` ${clName(v)}` : ""}`, count((j) => cfVer(j) === v)])])}
-    ${sers.size || cf.ser ? sel("ser", "Series", cf.ser, [["", "Any series"], ...[...sers].sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, serLabel(k), n])]) : ""}
-    ${sel("st", "Status", cf.st, sts.map(([v, l]) => [v, l, v ? count(cfStatus[v]) : null]))}
-    ${cfOn() ? `<span class="cf-n">${shown} of ${all.length}</span><button type="button" class="cf-x" data-cf-clear>Clear</button>` : ""}
+    <span class="cf-sum">${shown.toLocaleString()} ${shown === 1 ? "carousel" : "carousels"}${on ? ` of ${all.length.toLocaleString()}` : ""}</span>
     <span class="sp"></span>
-    <label class="switch cf-ov" title="Overlay on every carousel here and in the full-screen view"><input type="checkbox" id="cf-ov"${cf.ov ? " checked" : ""}>Overlay</label>
+    <div class="cf-dd">
+      <button type="button" class="cf-btn${on ? " on" : ""}" id="cf-btn" aria-expanded="${cfOpen}" aria-controls="cf-pop">${CF_ICON}<span>Filters</span>${on ? `<b class="cf-c">${on}</b>` : ""}</button>
+      <div class="cf-pop${cfOpen ? " open" : ""}" id="cf-pop" role="group" aria-label="Filters and view settings">
+        ${sel("who", "Creator", cf.who, [["", "All creators"], ...who.map((h) => [h, nameOf(h), count((j) => j.handle === h)])])}
+        ${sel("ver", "Engine version", cf.ver, [["", "All versions"], ...vers.map((v) => [v, `v${v}${clName(v) ? ` ${clName(v)}` : ""}`, count((j) => cfVer(j) === v)])])}
+        ${sers.size || cf.ser ? sel("ser", "Series", cf.ser, [["", "Any series"], ...[...sers].sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, serLabel(k), n])]) : ""}
+        ${sel("st", "Status", cf.st, sts.map(([v, l]) => [v, l, v ? count(cfStatus[v]) : null]))}
+        <label class="switch cf-ov" title="Overlay on every carousel here and in the full-screen view"><input type="checkbox" id="cf-ov"${cf.ov ? " checked" : ""}>Overlay</label>
+        <div class="cf-foot"><span class="cf-n">${shown.toLocaleString()} of ${all.length.toLocaleString()}</span><button type="button" class="cf-x" data-cf-clear${on ? "" : " disabled"}>Clear all</button></div>
+      </div>
+    </div>
+    <span class="lv-sw" role="group" aria-label="Layout">${LV.map(([id, label, path]) => `<button type="button" class="lv-b${(id === "grid") === lvGrid ? " on" : ""}" data-lv="${id}" aria-pressed="${(id === "grid") === lvGrid}" aria-label="${label}" title="${label}"><svg viewBox="0 0 20 20" aria-hidden="true">${path}</svg></button>`).join("")}</span>
   </div>`;
 }
+const pickerOpen = (el) => { try { return el.matches("select:open"); } catch { return false; } };
+function cfToggle(open, { focus = false } = {}) {
+  cfOpen = open;
+  const btn = $("#cf-btn"), pop = $("#cf-pop");
+  if (!btn || !pop) return;
+  btn.setAttribute("aria-expanded", String(open));
+  pop.classList.toggle("open", open);
+  if (open && focus) $("select, input", pop)?.focus({ preventScroll: true });
+  if (!open && focus) btn.focus({ preventScroll: true });
+}
+/* After a filter redraws the list, the panel is drawn open again; the control that was used keeps the focus. */
+function cfRefocus(sel) {
+  if (cfOpen) $(sel)?.focus({ preventScroll: true });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.("#cf-btn");
+  if (b) return cfToggle(!cfOpen, { focus: !cfOpen && e.detail === 0 });
+  if (cfOpen && !e.target.closest?.(".cf-dd")) cfToggle(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && cfOpen && !pickerOpen(e.target)) { e.preventDefault(); cfToggle(false, { focus: true }); }
+});
+/* Tabbing out of the panel closes it, so it never covers the feed behind the focus. */
+document.addEventListener("focusout", (e) => {
+  if (!cfOpen || !e.target.closest?.(".cf-dd") || !e.relatedTarget) return;
+  if (!e.relatedTarget.closest?.(".cf-dd")) cfToggle(false);
+});
+/* The list redraws on its own as carousels finish. A control in this row that had the focus is drawn anew, so the
+   focus goes back to its new copy instead of falling to the page. A click elsewhere forgets it. */
+let cfFocus = "";
+const cfKey = (el) => (el.id === "cf-btn" ? "#cf-btn" : el.id === "cf-ov" ? "#cf-ov" : el.dataset?.cf ? `#cf-pop [data-cf="${el.dataset.cf}"]` : el.matches?.("[data-cf-clear]") ? "#cf-pop [data-cf-clear]" : el.dataset?.lv ? `.lv-sw [data-lv="${el.dataset.lv}"]` : "");
+document.addEventListener("focusin", (e) => (cfFocus = e.target.closest?.("#cf") ? cfKey(e.target) : ""));
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#cf button, #cf select, #cf input, #cf label")) cfFocus = ""; }, true);
+/* ---------- List or grid ----------
+   List: each carousel as a strip of its slides with what was asked beside it. Grid: each carousel as its cover, many
+   to a row. Remembered on this device. Switching is one layout move (FLIP): the covers in view glide from where
+   they were to where they go, the rest of each strip and the words fade in once the covers have landed, and the
+   carousel at the top of the window stays there. A second click mid-way turns around from where things are. */
+const LV_KEY = "carousel:create-layout";
+const LV = [
+  ["list", "List", `<rect x="3" y="4" width="14" height="5" rx="1.5"/><rect x="3" y="11" width="14" height="5" rx="1.5"/>`],
+  ["grid", "Grid", `<rect x="3" y="3" width="5.5" height="6" rx="1.3"/><rect x="11.5" y="3" width="5.5" height="6" rx="1.3"/><rect x="3" y="11" width="5.5" height="6" rx="1.3"/><rect x="11.5" y="11" width="5.5" height="6" rx="1.3"/>`],
+];
+let lvGrid = (() => { try { return localStorage.getItem(LV_KEY) === "grid"; } catch { return false; } })();
+let lvTl = null;
+function setLayout(grid) {
+  const sec = $("#view .sbx.jobs");
+  if (grid === lvGrid || !sec) return;
+  lvGrid = grid;
+  try { localStorage.setItem(LV_KEY, grid ? "grid" : "list"); } catch {}
+  for (const b of $$("[data-lv]", sec)) { const on = (b.dataset.lv === "grid") === grid; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+  const rows = $$(":scope > .mj-row[data-job]", sec);
+  /* What stays still: the switch itself while it is on screen (it is under the pointer), else the first carousel. */
+  const sw = $(".lv-sw", sec), swr = sw?.getBoundingClientRect();
+  const anchor = swr && swr.bottom > 0 && swr.top < innerHeight ? sw : rows.find((r) => r.getBoundingClientRect().bottom > 96);
+  const covers = rows.filter(near).map((r) => $(".mj-s .sl", r)).filter(Boolean);
+  const state0 = RM ? null : Flip.getState([...covers, ...$$(".mj-day", sec).filter(near)]);
+  lvTl?.kill();
+  const top0 = anchor?.getBoundingClientRect().top;
+  sec.classList.toggle("lv-grid", grid);
+  lvCovers();
+  if (anchor) scrollBy(0, anchor.getBoundingClientRect().top - top0);
+  if (!state0) return;
+  /* While the covers travel, each strip lets them out of its clip and holds the rest of its slides back. */
+  sec.classList.add("lv-moving");
+  lvTl = Flip.from(state0, {
+    duration: MOTION.layout, ease: MOTION.ease, absolute: false, simple: true, prune: true,
+    onComplete: () => {
+      sec.classList.remove("lv-moving");
+      if (!grid) gsap.fromTo($$(":scope > .mj-row[data-job]", sec).filter(near).flatMap((r) => $$(".mj-m, .mj-s .sl:not(:first-child)", r)), { opacity: 0 }, { opacity: 1, duration: MOTION.base, ease: "power1.out", clearProps: "opacity" });
+    },
+    onInterrupt: () => sec.classList.remove("lv-moving"),
+  });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("#cf [data-lv]");
+  if (b) setLayout(b.dataset.lv === "grid");
+});
+/* In Grid a carousel is only its cover, so the cover is the control: it takes the focus and opens on Enter or Space,
+   as a click does. Rows that arrive later (a run finishing) get the same as they are added. */
+const COVER_ATTRS = ["tabindex", "role", "aria-label"];
+function lvCovers() {
+  const sec = $("#view .sbx.jobs");
+  if (!sec) return;
+  for (const r of $$(":scope > .mj-row[data-job]", sec)) {
+    const c = $(".mj-s .sl", r);
+    if (!c || c.hasAttribute("tabindex") === lvGrid) continue;
+    if (!lvGrid) { for (const a of COVER_ATTRS) c.removeAttribute(a); continue; }
+    c.tabIndex = 0;
+    c.setAttribute("role", "button");
+    c.setAttribute("aria-label", `Open: ${($(".mj-p", r)?.textContent || "carousel").trim().slice(0, 120)}`);
+  }
+}
+let lvWatch = 0;
+new MutationObserver(() => {
+  if (cfFocus && (!document.activeElement || document.activeElement === document.body)) $(cfFocus)?.focus({ preventScroll: true });
+  if (lvGrid && !lvWatch) lvWatch = requestAnimationFrame(() => { lvWatch = 0; lvCovers(); });
+}).observe($("#view") || document.body, { childList: true, subtree: true });
+document.addEventListener("keydown", (e) => {
+  if ((e.key !== "Enter" && e.key !== " ") || !e.target.matches?.(".lv-grid > .mj-row .mj-s .sl[role=button]")) return;
+  e.preventDefault();
+  e.target.click();
+});
+
 const cfNone = () => `<div class="cf-none"><p>No carousels match these filters.</p><button type="button" class="btn" data-cf-clear>Clear filters</button></div>`;
 document.addEventListener("change", (e) => {
   const s = e.target.closest?.("#cf [data-cf]");
@@ -63,7 +179,8 @@ document.addEventListener("change", (e) => {
     // A series belongs to one creator: picking someone else lets it go.
     if (s.dataset.cf === "who" && cf.ser && cf.who && !cf.ser.startsWith(`${cf.who}/`)) cf.ser = "";
     cfSave();
-    return jobsRedraw();
+    jobsRedraw();
+    return cfRefocus(`#cf-pop [data-cf="${s.dataset.cf}"]`);
   }
   if (e.target.id === "cf-ov") setOverlayAll(e.target.checked);
 });
@@ -72,6 +189,7 @@ document.addEventListener("click", (e) => {
   Object.assign(cf, { who: "", ver: "", ser: "", st: "" });
   cfSave();
   jobsRedraw();
+  cfRefocus("#cf-pop select");
 });
 
 /* A select's styled menu (audit-create.css) opens below it, or above when it doesn't fit below and does above, as
@@ -216,6 +334,13 @@ function runsTick() {
   if (!box) {
     $(".bar-l", bar).insertAdjacentHTML("afterend", `<div id="runs" role="group" aria-label="Being made"></div>`);
     box = $("#runs");
+  }
+  /* The cloud's status sits at the bar's right end, in its own column: the chips stop before it, and it moves
+     with nothing but the bar (not with the page, not over the sidebar sheet). */
+  if (state.tab !== "jobs") $("#bar-st")?.remove(); // a creator's own sandbox draws its own status line
+  else if (!$("#bar-st")) {
+    box.insertAdjacentHTML("afterend", `<div id="bar-st"><span class="mj-runner" id="mj-runner" role="status"></span></div>`);
+    $("#mj-runner").innerHTML = runnerLine();
   }
   const on = state.tab === "jobs";
   const list = on ? runList() : [];
