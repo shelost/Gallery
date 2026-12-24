@@ -113,6 +113,7 @@ function spUpdatesLoad() {
       spUp.cards = d?.cards && typeof d.cards === "object" ? d.cards : {};
       spUp.story = d?.story && typeof d.story === "object" ? d.story : {};
       spUp.training = d?.training && typeof d.training === "object" ? d.training : null;
+      spUp.sprint1 = d?.sprint1 && typeof d.sprint1 === "object" ? d.sprint1 : null;
       return (spUp.days = Array.isArray(d?.days) ? d.days : []);
     }));
 }
@@ -209,8 +210,8 @@ function spTabSettle(k) {
    table, pictures), a small line on where a number comes from, and a last line tying it to the goal. Everything the
    day's entry says folds under them, as it did. A day without cards reads as its sections alone; a day with cards
    and no entry (Dec 21's training count) reads as its cards alone. */
-const SP_PART = { reliable: "Reliable", quality: "Quality", open: "Open to creators" };
-const SP_CARD_STATE = { live: "Live", done: "Done" };
+const SP_PART = { reliable: "Reliable", quality: "Quality", open: "Open to creators", send: "Send to creators" };
+const SP_CARD_STATE = { live: "Live", done: "Done", decided: "Decided" };
 const spInitials = (name) => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 const spCards = (date) => (Array.isArray(spUp.cards?.[date]) ? spUp.cards[date] : []);
 const spTable = (t) => `<div class="dc-tw"><table class="dc-tb">${t.head?.some(Boolean) ? `<thead><tr>${t.head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>` : ""}<tbody>${t.rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -499,8 +500,7 @@ function sxTrainPaint(root = $("#view .sx-train")) {
 }
 
 /* A day's page: its claim, then each finished piece as a card with its pictures, then the longer text, folded. */
-function sxDay(date) {
-  const d = spStory(date);
+function sxDay(date, d = spStory(date)) {
   const items = d.items.map((c, i) => sxItem(c, `${date}-${i}`)).join("");
   const details = d.details?.length ? `<details class="dc-more sx-det"><summary>See the details</summary><article class="sp-day">${d.details.map((g) => `<div class="sp-dg"><h3 class="sp-dt">${esc(g.title)}</h3><ul>${g.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</article></details>` : "";
   return `<div class="sx-day"><header class="sx-dh"><p class="sx-dclaim">${esc(d.claim)}</p>${d.line ? `<p class="sx-dline">${esc(d.line)}</p>` : ""}</header><div class="sx-grid">${items}</div>${details}</div>`;
@@ -605,4 +605,49 @@ document.addEventListener("keydown", (e) => {
   sxGo(step.dataset.k, e.key === "ArrowLeft" ? "-1" : "+1");
   // On a dot, focus moves with the picture so the next arrow starts from it.
   if (e.target.classList.contains("sx-dot")) step.querySelectorAll(".sx-dot")[sx.frame[step.dataset.k] || 0]?.focus();
+});
+
+/* /carousel/sprint-1: last week's page (Dec 14 to 20). A line on top sends anyone on an old link to this week;
+   then last week's goal, who has been sent carousels, and each day told the same way as this week's. Its words are
+   in the private store (`sprint1`); until its days are in, the page says so. */
+const s1 = { day: null };
+/* Every sprint on one page: a switch at the top of each, this week first. */
+const SP_SPRINTS = [["remix", "Sprint 2", "This week"], ["sprint1", "Sprint 1", "Last week"]];
+const spSwitch = (on) => `<nav class="sx-seg s1-switch" aria-label="Sprints">${SP_SPRINTS.map(([t, l, s]) => `<a class="sx-sb" href="${esc(pathOf(t))}"${t === on ? ` aria-current="page"` : ""}>${esc(l)} <span class="s1-wd">${esc(s)}</span></a>`).join("")}</nav>`;
+function sprintOneView() {
+  const s = spUp.sprint1;
+  const head = `${spSwitch("sprint1")}<p class="s1-now">This is last week's sprint. <a href="${esc(pathOf("remix"))}">This week is Sprint 2 →</a></p><div class="rx-top sp-top"><h1>Sprint 1</h1><p class="sub">${esc(s?.span || "Dec 14 to Dec 20")}</p></div>`;
+  if (spUp.days === undefined) return `<section class="wide rx-page sp">${head}<p class="empty">Loading…</p></section>`;
+  if (!s) return `<section class="wide rx-page sp">${head}<p class="empty">Last week's page isn't written yet.</p></section>`;
+  const banner = `<section class="sp-banner" aria-label="Last week's goal"><p class="sp-bk">Last week's goal</p><p class="sp-bt">${esc(s.goal)}</p></section>`;
+  const sent = `<section class="sx-train s1-sent" aria-label="Sent so far"><p class="s1-big">${esc(s.claim)}</p>${s.sent.length ? `<ul class="s1-who">${s.sent.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}${s.line ? `<p class="s1-line">${esc(s.line)}</p>` : ""}</section>`;
+  const on = s.days.find((d) => d.date === s1.day) || s.days.at(-1);
+  const tabs = s.days.length > 1 ? `<div class="sx-seg s1-days" role="tablist" aria-label="Sprint 1's days">${s.days.map((d) => `<button type="button" role="tab" class="sx-sb" id="s1-t-${esc(d.date)}" data-s1="${esc(d.date)}" aria-selected="${d === on}" aria-controls="s1-panel" tabindex="${d === on ? 0 : -1}"><span class="s1-wd">${esc(spDate(d.date, { weekday: "short" }))}</span> ${esc(spDate(d.date, { month: "short", day: "numeric" }))}</button>`).join("")}</div>` : "";
+  const body = on ? `<div id="s1-panel" role="tabpanel"${tabs ? ` aria-labelledby="s1-t-${esc(on.date)}"` : ""}><p class="s1-date">${esc(spDate(on.date))}</p>${sxDay(on.date, on)}</div>` : `<p class="empty s1-empty">Last week's days are being written up. They'll show here when they're in.</p>`;
+  const foot = `<p class="s1-tech">The technical detail of each engine release is on the <a href="${esc(pathOf("changelog"))}">Changelog</a>.</p>`;
+  return `<section class="wide rx-page sp">${head}${banner}${sent}${tabs}${body}${foot}</section>`;
+}
+/* On a phone the day strip scrolls: keep the open day in sight. */
+function s1After() {
+  const b = document.querySelector('#view .s1-days [aria-selected="true"]'), strip = b?.parentElement;
+  if (b && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2;
+}
+const s1Pick = (date, focus) => {
+  s1.day = date;
+  draw(false, true);
+  if (focus) document.getElementById(`s1-t-${date}`)?.focus();
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.("[data-s1]");
+  if (b) s1Pick(b.dataset.s1);
+});
+/* The day tabs move with the arrow keys, like any tab list. */
+document.addEventListener("keydown", (e) => {
+  const b = e.target.closest?.("[data-s1]");
+  if (!b || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  const all = [...b.parentElement.querySelectorAll("[data-s1]")], i = all.indexOf(b);
+  const to = e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : i + (e.key === "ArrowLeft" ? -1 : 1);
+  if (to < 0 || to >= all.length) return;
+  e.preventDefault();
+  s1Pick(all[to].dataset.s1, true);
 });

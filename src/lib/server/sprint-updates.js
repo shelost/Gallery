@@ -113,6 +113,9 @@ export function daysOf(doc) {
 
 const CARD_STATES = ['live', 'done'];
 const GOAL_PARTS = ['reliable', 'quality', 'open'];
+/* A story item may also be a decision, and Sprint 1's goal was sending carousels to creators. */
+const ITEM_STATES = [...CARD_STATES, 'decided'];
+const ITEM_PARTS = [...GOAL_PARTS, 'send'];
 const CARD_SIZES = ['s', 'm', 'l', 'full'];
 function personOf(p) {
 	const name = str(p?.name, 40);
@@ -199,8 +202,8 @@ function slideOf(s) {
 function itemOf(c) {
 	const title = str(c?.title, 80);
 	if (!title) return null;
-	const part = GOAL_PARTS.includes(c.goal?.part) ? c.goal.part : null, why = str(c.goal?.line, 160);
-	const out = { title, line: str(c.line, 200), state: CARD_STATES.includes(c.state) ? c.state : null, goal: part && why ? { part, line: why } : null, size: c.size === 'l' ? 'l' : 'm' };
+	const part = ITEM_PARTS.includes(c.goal?.part) ? c.goal.part : null, why = str(c.goal?.line, 160);
+	const out = { title, line: str(c.line, 200), state: ITEM_STATES.includes(c.state) ? c.state : null, goal: part && why ? { part, line: why } : null, size: c.size === 'l' ? 'l' : 'm' };
 	const frames = list(c.frames, 6).map(frameOf).filter(Boolean);
 	if (frames.length) out.frames = frames;
 	const before = slideOf(c.slider?.before), after = slideOf(c.slider?.after);
@@ -255,5 +258,20 @@ export function publicDoc(doc) {
 	const cards = cardsOf(doc);
 	for (const date of Object.keys(story)) delete cards[date];
 	const days = daysOf(doc).map((d) => (story[d.date] ? { date: d.date, groups: [] } : d));
-	return { days, sprint: sprintOf(doc), cards, story, training: trainingOf(doc) };
+	return { days, sprint: sprintOf(doc), cards, story, training: trainingOf(doc), sprint1: sprintOneOf(doc) };
+}
+
+/** Last week's page (Sprint 1, Dec 14 to 20), from `sprint1`: its goal, the headline (who was sent carousels), and
+ * its days told as stories, oldest first. Its days may not be written yet: the goal and headline stand alone. */
+export function sprintOneOf(doc) {
+	const s = doc?.sprint1;
+	if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+	const goal = str(s.goal, 140), claim = str(s.claim, 140);
+	if (!goal || !claim) return null;
+	const days = list(s.days, 7)
+		.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d?.date))
+		.map((d) => { const day = storyDayOf(d); return day && { date: d.date, ...day }; })
+		.filter(Boolean)
+		.sort((a, b) => a.date.localeCompare(b.date));
+	return { goal, claim, line: str(s.line, 240), span: str(s.span, 40), sent: list(s.sent, 8).map((n) => str(n, 40)).filter(Boolean), days };
 }

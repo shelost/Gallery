@@ -678,7 +678,7 @@ const rxCreators = () => {
 function remixView() {
   const names = SP_CREATORS.map(spFirst), days = spDays();
   const span = days.length ? `${spDate(days[0].date, { month: "short", day: "numeric" })} to ${spDate(days.at(-1).date, { month: "short", day: "numeric" })} · ` : "";
-  const top = `<div class="rx-top sp-top"><h1>Sprint 2</h1><p class="sub">${esc(span)}${esc(names.slice(0, -1).join(", "))} and ${esc(names.at(-1))}.</p></div>`;
+  const top = `${spSwitch("remix")}<div class="rx-top sp-top"><h1>Sprint 2</h1><p class="sub">${esc(span)}${esc(names.slice(0, -1).join(", "))} and ${esc(names.at(-1))}.</p></div>`;
   const on = spTab();
   const body = on === "send" ? sendSetView() : on === "sprint" ? sprintTop() : spDayPanel(on);
   return `<section class="wide rx-page sp">${top}${spBanner()}${spTabs(on)}<div id="sp-panel" class="sp-panel${on === "send" || on === "sprint" ? "" : " sp-dayp"}" role="tabpanel" aria-labelledby="sp-t-${esc(on)}">${body}</div></section>`;
