@@ -15,6 +15,8 @@ import { cloudGens } from './cloud-gens.js';
 export const JOBS_TTL = 10e3;
 export const GENS_TTL = 60e3;
 export const FAILED_TTL = 30e3;
+/* A job /jobs says finished this recently, which the shared /gens answer doesn't list yet, makes the next /gens ask reach the board. */
+export const JUST_FINISHED_MS = 10 * 60e3;
 
 /**
  * `load()` once per `ttl` ms, however many ask. An answer `good` rejects (or a throw) is a failure: the last good
@@ -54,19 +56,48 @@ export function sharedCache(load, { ttl, failedTtl = ttl, good = (v) => v != nul
  * `read` and `write` are the data's store.
  */
 export function cloudBoard({ ask, read, write, now = () => Date.now() }) {
+	/*
+	 * A carousel that finishes shows as done in /jobs up to a minute before the shared /gens answer lists it, and its row
+	 * on Create waits for the list to become the finished carousel. So a job /jobs says just finished, which the last list
+	 * doesn't have, makes the next /gens ask reach the board: once per job (`refreshedFor`), so one the board never lists
+	 * can't turn every /jobs refresh into a /gens read.
+	 */
+	let listed = null;
+	const refreshedFor = new Set();
 	const jobs = sharedCache(
 		async () => {
 			const res = await ask('/jobs');
-			return res?.ok ? res.json() : null;
+			const value = res?.ok ? await res.json() : null;
+			if (listed && Array.isArray(value?.items)) {
+				const fresh = value.items.filter(
+					(i) => i?.status === 'done' && i.jobId && !listed.has(i.jobId) && !refreshedFor.has(i.jobId) && now() - (Date.parse(i.endedAt || i.at || '') || 0) < JUST_FINISHED_MS
+				);
+				if (fresh.length) {
+					if (refreshedFor.size > 500) refreshedFor.clear();
+					for (const i of fresh) refreshedFor.add(i.jobId);
+					gens.clear();
+				}
+			}
+			return value;
 		},
 		{ ttl: JOBS_TTL, failedTtl: FAILED_TTL, stale: (kept) => ({ ...kept, stale: true }), now }
 	);
-	const gens = sharedCache(() => cloudGens({ ask, read, write, now }), {
+	const listGens = async () => {
+		const got = await cloudGens({ ask, read, write, now });
+		if (Array.isArray(got?.jobs)) listed = new Set(got.jobs.map((j) => j?.id));
+		return got;
+	};
+	const gens = sharedCache(listGens, {
 		ttl: GENS_TTL,
 		good: (g) => g?.cloud?.ok === true,
 		/* The board's last list, held here, is at least as new as the copy kept beside the data. */
 		stale: (kept, failed, at) => ({ jobs: kept.jobs, cloud: { ok: false, from: 'memory', at: new Date(at).toISOString() } }),
 		now
 	});
-	return { jobs: jobs.get, gens: gens.get, jobsChanged: jobs.clear };
+	/* The list is asked of whichever instance answers, so it looks at /jobs (shared, JOBS_TTL) first. */
+	const gensNow = async () => {
+		await jobs.get().catch(() => null);
+		return gens.get();
+	};
+	return { jobs: jobs.get, gens: gensNow, jobsChanged: jobs.clear };
 }

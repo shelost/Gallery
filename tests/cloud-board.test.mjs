@@ -99,3 +99,63 @@ test('/gens is asked once a minute, and a 500 keeps the last list, saying the bo
 	await cloud.gens();
 	assert.equal(count(calls, '/gens'), 2);
 });
+
+// A carousel that finished is in /jobs as done before the shared /gens answer (asked once a minute) lists it, so
+// its row on Create could not become the finished carousel for up to a minute. A newly finished job the list
+// doesn't have makes the next /gens ask reach the board, once per job: one the board never lists (an id from the
+// old engine, say) must not turn every /jobs refresh into a /gens read, or the Durable Object budget runs out again.
+test('a job that just finished makes the next /gens ask reach the board, once per job', async () => {
+	_reset();
+	const { board, calls, clock, cloud } = fakeBoard();
+	await cloud.gens();
+	await cloud.jobs();
+	assert.equal(count(calls, '/gens'), 1);
+	board.items = [{ id: 'job-1', jobId: 'job-1', handle: 'made.up', status: 'done', endedAt: new Date(clock.now()).toISOString() }];
+	board.gens = [{ id: 'job-1', handle: 'made.up', status: 'done' }, ...board.gens];
+	clock.pass(JOBS_TTL);
+	await cloud.jobs();
+	const next = await cloud.gens();
+	assert.equal(count(calls, '/gens'), 2, 'the list is asked again, well inside its minute');
+	assert.ok(next.jobs.some((j) => j.id === 'job-1'));
+	clock.pass(JOBS_TTL);
+	await cloud.jobs();
+	await cloud.gens();
+	assert.equal(count(calls, '/gens'), 2, 'once it is listed, the minute holds again');
+});
+
+test('a finished job the list never has asks for the list again only once', async () => {
+	_reset();
+	const { board, calls, clock, cloud } = fakeBoard();
+	await cloud.gens();
+	board.items = [{ id: 'old-1', jobId: 'old-1', handle: 'made.up', status: 'done', endedAt: new Date(clock.now()).toISOString() }];
+	for (let i = 0; i < 4; i++) {
+		clock.pass(JOBS_TTL);
+		await cloud.jobs();
+		await cloud.gens();
+	}
+	assert.equal(count(calls, '/gens'), 2);
+});
+
+test('a job that finished long ago does not shorten the minute', async () => {
+	_reset();
+	const { board, calls, clock, cloud } = fakeBoard();
+	await cloud.gens();
+	board.items = [{ id: 'old-2', jobId: 'old-2', handle: 'made.up', status: 'done', endedAt: new Date(clock.now() - 60 * 60e3).toISOString() }];
+	clock.pass(JOBS_TTL);
+	await cloud.jobs();
+	await cloud.gens();
+	assert.equal(count(calls, '/gens'), 1);
+});
+
+// The page asks for the list from whichever server instance answers, not always the one that just read /jobs.
+test('asking for the list checks /jobs first, so any instance sees a job that just finished', async () => {
+	_reset();
+	const { board, calls, clock, cloud } = fakeBoard();
+	await cloud.gens();
+	board.items = [{ id: 'job-2', jobId: 'job-2', handle: 'made.up', status: 'done', endedAt: new Date(clock.now()).toISOString() }];
+	board.gens = [{ id: 'job-2', handle: 'made.up', status: 'done' }, ...board.gens];
+	clock.pass(JOBS_TTL);
+	const next = await cloud.gens();
+	assert.ok(next.jobs.some((j) => j.id === 'job-2'));
+	assert.equal(count(calls, '/gens'), 2);
+});
