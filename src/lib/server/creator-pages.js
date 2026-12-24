@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { env } from '$env/dynamic/private';
-import { addCloudJob, allGenJobs, cloudReady, file, freshJson, hasCloudProfile, readCloudQueue, readStore, readStoreStrict, updateStore, visitorOf } from './audit.js';
+import { addCloudJob, allowed, allGenJobs, cloudReady, file, freshJson, hasCloudProfile, readCloudQueue, readStore, readStoreStrict, updateStore, visitorOf } from './audit.js';
 
 /*
  * Creator pages: each creator signs in with a password of their own and sees one small page, their own carousels
@@ -630,6 +630,32 @@ export async function setCreatorLimit(handle, limit) {
 }
 
 /* ---------- For the main password only ---------- */
+
+/*
+ * The main password's preview of a creator's page (/slides?as=<handle>, remembered for the visit in PREVIEW_COOKIE):
+ * exactly what that creator sees, read-only (no new carousels start from a preview). A creator's own session always
+ * wins: a creator never previews anyone, and the preview cookie means nothing without the main password.
+ */
+export const PREVIEW_COOKIE = 'slides_preview';
+export const PREVIEW_COOKIE_OPTIONS = { path: '/', httpOnly: true, secure: true, sameSite: 'lax' };
+/** Whose page this request sees: a creator's own { handle, name, limit }, the main password's preview (with preview: true), or null. */
+export async function creatorView(cookies) {
+	const own = await creatorSession(cookies);
+	if (own) return own;
+	if (!allowed(cookies) || !secret()) return null;
+	const all = await access();
+	const asked = cookies.get(PREVIEW_COOKIE) ?? '';
+	const c = (HANDLE.test(asked) && Object.hasOwn(all, asked) && all[asked]) || Object.values(all).sort((a, b) => a.name.localeCompare(b.name))[0];
+	return c ? { handle: c.handle, name: c.name, limit: c.limit, preview: true } : null;
+}
+/** The creators the main password may preview: [{ handle, name }]. */
+export async function previewChoices() {
+	return Object.values(await access())
+		.map((c) => ({ handle: c.handle, name: c.name }))
+		.sort((a, b) => a.name.localeCompare(b.name));
+}
+/** Whether `handle` has a page (the preview's ?as= is kept only for one). */
+export const hasPage = async (handle) => HANDLE.test(handle ?? '') && Object.hasOwn(await access(), handle);
 
 /** Every creator with a page: { handle, name, limit, used }. */
 export async function creatorAccessList() {

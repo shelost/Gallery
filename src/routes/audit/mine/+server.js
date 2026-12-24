@@ -1,7 +1,10 @@
 import { json } from '@sveltejs/kit';
-import { creatorAsk, creatorSession, creatorState, sameOrigin } from '$lib/server/creator-pages.js';
+import { creatorAsk, creatorSession, creatorState, creatorView, previewChoices, sameOrigin } from '$lib/server/creator-pages.js';
 
-/* A creator's own page's data (creator-pages.js). Only a creator session reaches it; the main password has its own pages. */
+/*
+ * A creator's own page's data (creator-pages.js): for a creator session, or the main password's read-only preview of
+ * one creator's page (creatorView). Starting a carousel takes a creator's own session.
+ */
 const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' };
 const shut = () => new Response('Not found', { status: 404, headers: NO_STORE });
 
@@ -24,9 +27,11 @@ async function readUpTo(request, max) {
 
 /** { creator: { name, handle }, canCreate, limit, left, pending, carousels: [{ id, at }], changelog: [{ at, text }] }. */
 export async function GET({ cookies }) {
-	const session = await creatorSession(cookies);
-	if (!session) return shut();
-	return json(await creatorState(session), { headers: NO_STORE });
+	const view = await creatorView(cookies);
+	if (!view) return shut();
+	const state = await creatorState(view);
+	if (!view.preview) return json(state, { headers: NO_STORE });
+	return json({ ...state, canCreate: false, preview: { choices: await previewChoices() } }, { headers: NO_STORE });
 }
 
 /*
