@@ -11,14 +11,15 @@
 .fx-toc a:hover { background: var(--wash-1); }
 .fx-toc a:focus-visible { outline: none; box-shadow: var(--focus); }
 .fx-toc .fx-dot { margin-left: auto; }
-.fx-n { flex: none; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r-pill); background: var(--soft); color: var(--ink2); font-size: var(--t-micro); font-weight: 600; font-variant-numeric: tabular-nums; }
+.fx-n { flex: none; display: inline-grid; place-items: center; min-width: 24px; height: 20px; padding: 0 5px; border-radius: var(--r-pill); background: var(--soft); color: var(--ink2); font-size: var(--t-micro); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* A status: a dot and its words. Fixed is the only green; built-not-live is amber; not fixed is red. */
 .fx-st { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 3px 10px 3px 8px; border-radius: var(--r-pill); background: var(--soft); color: var(--ink); font-size: var(--t-cap); font-weight: 550; white-space: nowrap; }
 .fx-st::before, .fx-dot { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink3); flex: none; }
 .fx-dot { display: inline-block; }
 .fx-st.fx-fixed::before, .fx-dot.fx-fixed { background: var(--ok); }
-.fx-st.fx-unchecked::before, .fx-dot.fx-unchecked { background: color-mix(in srgb, var(--ok) 45%, var(--ink3)); }
+/* Live but not checked: an open ring, so it never reads as the solid green of a checked fix. */
+.fx-st.fx-unchecked::before, .fx-dot.fx-unchecked { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ok); }
 .fx-st.fx-built::before, .fx-dot.fx-built { background: var(--warn); }
 .fx-st.fx-not-fixed::before, .fx-dot.fx-not-fixed { background: var(--bad); }
 
