@@ -6,6 +6,8 @@
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { randomBytes, scrypt } from 'node:crypto';
+import { promisify } from 'node:util';
 import sharp from 'sharp';
 
 export const HANDLE = 'fixture.creator';
@@ -58,6 +60,14 @@ export async function makeFixtures(root = 'audit-data') {
 	const ok = { passed: true, problems: [] };
 	await put(`${HANDLE}/gens/${GEN}/quality.json`, { passed: true, version: 17, kind: 'remix', checks: { voice: ok, coherence: ok, layout: ok, look: ok, photos: ok } });
 	await put(`${HANDLE}/gens/${GEN}/source.json`, { transcript: 'Number one. A made-up line, long enough to run past the three lines the card shows of what was said, so the rest folds away. Number two. Another made-up line, just as long, about nothing at all, standing in for a reel that talks for a minute. Number three. A last made-up line to close it.', caption: 'A made-up caption.', plays: 12345 });
+	/* With CREATOR_PASSWORD set, the made-up creator gets a creator page with that password (creator-pages.js's
+	   scrypt$<salt>$<key>), for tests/smoke/addresses.mjs's creator checks against a server run with creator pages on. */
+	if (process.env.CREATOR_PASSWORD) {
+		const salt = randomBytes(16);
+		const key = await promisify(scrypt)(process.env.CREATOR_PASSWORD, salt, 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+		await put('_creator-pages/access.json', { [HANDLE]: { name: 'Fixture Creator', hash: `scrypt$${salt.toString('base64url')}$${key.toString('base64url')}`, limit: 0 } });
+		await put('_creator-pages/ended.json', {});
+	}
 	return files;
 }
 

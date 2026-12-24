@@ -1,4 +1,4 @@
-# The /carousel site's gates, on every PR and on main: the thumbnail and publish-gate tests, then the built site
+# The /slides/internal site's gates, on every PR and on main: the thumbnail and publish-gate tests, then the built site
 # loaded in headless Chrome against synthetic fixtures (tests/smoke). No real creator data and no secrets: the
 # site's password is made up for each run, and with no Blob token the site reads the fixtures from audit-data/.
 name: Carousel gates
@@ -37,17 +37,28 @@ jobs:
 
       - name: Fixtures, through the publish gate
         run: |
+          # A made-up creator password for the fixture creator, for the address check's creator-pages server.
+          CREATOR_PASSWORD="fixture.creator$(openssl rand -hex 8)"
+          echo "::add-mask::$CREATOR_PASSWORD"
+          echo "CREATOR_PASSWORD=$CREATOR_PASSWORD" >> "$GITHUB_ENV"
+          export CREATOR_PASSWORD
           node tests/smoke/fixtures.mjs
           node scripts/audit-gate/validate.mjs --local audit-data/files
 
-      - name: Smoke test (Posts and Remix in headless Chrome)
+      - name: Smoke test (Posts and Remix in headless Chrome, then the moved addresses)
         run: |
           AUDIT_PASSWORD="$(openssl rand -hex 16)"
           echo "::add-mask::$AUDIT_PASSWORD"
           export AUDIT_PASSWORD
           npx vite preview --port 4199 --strictPort > preview.log 2>&1 &
-          for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:4199/carousel && break; sleep 1; done
+          for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:4199/slides/internal && break; sleep 1; done
           SMOKE_URL=http://localhost:4199 node tests/smoke/smoke.mjs .smoke || { tail -50 preview.log; exit 1; }
+          # Old /carousel addresses land on /slides/internal, as the site runs in production (creator pages off)...
+          CREATOR_PASSWORD= SMOKE_URL=http://localhost:4199 node tests/smoke/addresses.mjs || { tail -50 preview.log; exit 1; }
+          # ...and with creator pages on: a creator's session never opens an internal page.
+          CAROUSEL_CREATORS=on CAROUSEL_SESSION_SECRET="$(openssl rand -hex 32)" npx vite preview --port 4198 --strictPort > preview-creators.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:4198/slides && break; sleep 1; done
+          SMOKE_URL=http://localhost:4198 CREATOR_PASSWORD="$CREATOR_PASSWORD" node tests/smoke/addresses.mjs || { tail -50 preview-creators.log; exit 1; }
 
       - name: Screenshots
         if: always()
