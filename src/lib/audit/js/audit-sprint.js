@@ -104,17 +104,20 @@ const spBanner = () => (spSsg() ? `<section class="sp-banner" aria-label="This w
 
 /* The daily updates, newest first, from the private store via /audit/sprint/updates (never in this repo). Each day
    has its own page, /carousel/updates/<date>, listed in the sidebar under Sprint 1; the Sprint 1 homepage has a tab for each. */
-const spUp = { days: undefined, sprint: null };
+const spUp = { days: undefined, sprint: null, cards: {} };
 function spUpdatesLoad() {
   if (spUp.loading) return spUp.loading;
   return (spUp.loading = fetch("/audit/sprint/updates", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null), () => null)
     .then((d) => {
       spUp.sprint = d?.sprint && typeof d.sprint === "object" ? d.sprint : null;
+      spUp.cards = d?.cards && typeof d.cards === "object" ? d.cards : {};
       return (spUp.days = Array.isArray(d?.days) ? d.days : []);
     }));
 }
 const spDate = (d, o = { weekday: "long", month: "short", day: "numeric" }) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", o);
 const spUpLabel = (d) => `${spDate(d, { month: "short", day: "numeric" })} updates`;
+/* The page's name for a day: a holiday with no updates is just its date, as its page's heading is. */
+const spUpName = (d) => (!(spUp.days || []).some((x) => x.date === d) && spDays().find((x) => x.date === d)?.holiday ? spDate(d, { month: "short", day: "numeric" }) : spUpLabel(d));
 const spUpPath = (d) => `/carousel/updates/${encodeURIComponent(d)}`;
 /* /carousel/updates/<date>: the week's goal, then that day's sections. No date: the newest. A section with a
    caption or pictures (sprint-updates.js) leads with them and folds its text under "Details"; one without reads as
@@ -130,7 +133,7 @@ function updatesView(date) {
     return `<section class="wide sp"><div class="sp-top"><h1>Updates</h1><p class="sub">There are no updates for that day.</p></div></section>`;
   }
   return `<section class="wide sp sp-up"><div class="sp-top"><h1>${esc(spUpLabel(d.date))}</h1><p class="sub"><time datetime="${esc(d.date)}">${esc(spDate(d.date))}</time> · ${spSprintLink()}</p></div>
-    ${spBanner()}<article class="sp-day">${d.groups.map(spGroup).join("")}</article></section>`;
+    ${spBanner()}${spDayBody(d)}</section>`;
 }
 
 /* The Sprint 1 homepage (/carousel/sprint-1): this week's goal, then a tab for each day of the sprint, then the
@@ -164,7 +167,7 @@ function spDayPanel(date) {
   if (spUp.days === undefined) return `<p class="empty">Loading…</p>`;
   const d = spUp.days.find((x) => x.date === date), cal = spDays().find((x) => x.date === date);
   const head = `<div class="sp-dh"><h2 class="sp-dn">${esc(spDate(date))}</h2>${d ? `<a class="sp-open" href="${esc(spUpPath(date))}">Open as its own page <span aria-hidden="true">→</span></a>` : ""}</div>`;
-  if (d) return `${head}<article class="sp-day">${d.groups.map(spGroup).join("")}</article>`;
+  if (d) return `${head}${spDayBody(d)}`;
   if (cal?.holiday) return `${head}${spHoliday(cal.holiday)}`;
   return `${head}<p class="sp-none">${date > spToday() ? "Nothing posted yet." : "No update was posted for this day."}</p>`;
 }
@@ -175,16 +178,51 @@ document.addEventListener("keydown", (e) => {
   const all = $$('.sp-nav [role="tab"]'), i = all.indexOf(t);
   const j = e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + all.length) % all.length;
   e.preventDefault();
-  const k = all[j].dataset.sub;
   all[j].click();
-  /* The page redraws a beat later; focus the new tab once it is drawn selected. */
-  const focus = (n) => {
-    const el = $(`#sp-t-${CSS.escape(k)}`);
-    if (el?.getAttribute("aria-selected") === "true") el.focus();
-    else if (n < 60) requestAnimationFrame(() => focus(n + 1));
-  };
-  focus(0);
 });
+/* After a tab is picked (by click, tap or key), the page redraws a beat later: once the new tab is drawn selected,
+   it gets the focus back (a redraw would otherwise drop it to the page) and is scrolled into the strip's view, so a
+   phone's narrow strip never hides the day just opened. */
+function spTabSettle(k) {
+  const settle = (n) => {
+    const el = $(`#sp-t-${CSS.escape(k)}`);
+    if (el?.getAttribute("aria-selected") !== "true") return n < 60 && requestAnimationFrame(() => settle(n + 1));
+    el.focus({ preventScroll: true });
+    const strip = el.closest(".sp-week");
+    if (strip) {
+      const a = el.offsetLeft - strip.offsetLeft, b = a + el.offsetWidth;
+      if (a < strip.scrollLeft) strip.scrollLeft = a - 3;
+      else if (b > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = b - strip.clientWidth + 3;
+    }
+  };
+  settle(0);
+}
+/* A day's cards (the store's `cards`, finished work only): the quick read, each card coloured by the part of the
+   week's goal it moves (reliable, quality, open to creators; the key says which is which), with one line on how.
+   Everything the day's entry says folds under them, as it was. A day without cards reads as its sections alone. */
+const SP_PART = { reliable: "Reliable", quality: "Quality", open: "Open to creators" };
+const SP_CARD_STATE = { live: "Live", done: "Done" };
+const spInitials = (name) => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+function spCard(c) {
+  const st = c.state ? `<p class="dc-st" data-s="${esc(c.state)}">${esc(SP_CARD_STATE[c.state] || c.state)}</p>` : "";
+  const pics = c.pics?.length
+    ? `<div class="dc-pics" data-n="${c.pics.length}">${c.pics.map((p) => `<figure>${spPic(p, " dc-im")}${p.cap ? `<figcaption>${esc(p.cap)}</figcaption>` : ""}</figure>`).join("")}</div>`
+    : "";
+  const people = c.people?.length
+    ? `<ul class="dc-people">${c.people.map((x) => `<li>${x.pic ? spPic({ ...x.pic, alt: x.pic.alt || x.name }, " dc-face") : `<span class="dc-ini" aria-hidden="true">${esc(spInitials(x.name))}</span>`}<b>${esc(x.name)}</b></li>`).join("")}</ul>`
+    : "";
+  const goal = c.goal ? `<p class="dc-g"><b>${esc(SP_PART[c.goal.part] || c.goal.part)}</b> ${esc(c.goal.line)}</p>` : "";
+  return `<article class="dc" data-part="${esc(c.goal?.part || "none")}">${st}<h3 class="dc-t">${esc(c.title)}</h3>${c.line ? `<p class="dc-l">${esc(c.line)}</p>` : ""}${pics}${people}${goal}</article>`;
+}
+const spKeyParts = () => `<p class="dc-key">${Object.entries(SP_PART).map(([k, l]) => `<span data-part="${k}">${esc(l)}</span>`).join("")}</p>`;
+function spDayBody(d) {
+  const cards = Array.isArray(spUp.cards?.[d.date]) ? spUp.cards[d.date] : [];
+  const day = `<article class="sp-day">${d.groups.map(spGroup).join("")}</article>`;
+  if (!cards.length) return day;
+  return `<div class="dc-stack">${spKeyParts()}${cards.map(spCard).join("")}</div>
+    <details class="dc-more"><summary>See the details</summary>${day}</details>`;
+}
+
 function spGroup(g) {
   const list = `<ul>${g.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
   const rich = g.lede || g.blocks?.length;
@@ -196,6 +234,11 @@ function spGroup(g) {
 
 /* The section's pictures and charts. Every picture is one of the sprint's own, served behind the password. */
 const SP_STATE = { live: "Live", merged: "Merged, not live", building: "Being built", "not-started": "Not started" };
+/* Whether a swatch is dark enough to carry light text (relative luminance under 0.18). */
+function spDark(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18;
+}
 const spPic = (p, cls = "") => `<img class="sp-im${cls}" loading="lazy" decoding="async" src="${esc(src(p.src))}" alt="${esc(p.alt || p.cap || "")}" data-z>`;
 /* A row may name its state in its own words (its label, e.g. "In progress", "Next"); the pill keeps the state's colour. */
 const spState = (s, label) => (s ? `<span class="sp-st" data-s="${esc(s)}">${esc(label || SP_STATE[s] || s)}</span>` : "");
@@ -209,7 +252,7 @@ function spBlock(b) {
     return `<div class="sp-pr">${b.who ? `<h3 class="sp-pw">${esc(b.who)}</h3>` : ""}<div class="sp-pg">${side(b.left, "now")}${side(b.right, "was")}</div>${b.note ? `<p class="sp-pc">${esc(b.note)}</p>` : ""}</div>`;
   }
   if (b.kind === "strips") {
-    const cell = (c) => c.src ? `<li>${spPic(c)}</li>` : c.color ? `<li class="sp-sw" style="--c:${esc(c.color)}" title="${esc(c.color)}"><span>${esc(c.color)}</span></li>` : `<li class="sp-ph"><span>Photo</span></li>`;
+    const cell = (c) => c.src ? `<li>${spPic(c)}</li>` : c.color ? `<li class="sp-sw${spDark(c.color) ? " dk" : ""}" style="--c:${esc(c.color)}" title="${esc(c.color)}"><span>${esc(c.color)}</span></li>` : `<li class="sp-ph"><span>Photo</span></li>`;
     return `<div class="sp-strips">${b.rows.map((r) => `<div class="sp-sr">${r.label ? `<p class="sp-pl">${esc(r.label)}</p>` : ""}<ol class="sp-cells">${r.cells.map(cell).join("")}</ol></div>`).join("")}${b.note ? `<p class="sp-pc">${esc(b.note)}</p>` : ""}</div>`;
   }
   if (b.kind === "range") {

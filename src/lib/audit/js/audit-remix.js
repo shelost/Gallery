@@ -689,6 +689,7 @@ document.addEventListener("click", (e) => {
   rx.sub = b.dataset.sub;
   draw(false, true);
   scrollTo({ top: 0 });
+  spTabSettle(b.dataset.sub);
 });
 function sendSetView() {
   const all = rxReels();
