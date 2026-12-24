@@ -1,0 +1,19 @@
+/* /slides/internal/creators (creatorsView in audit-app.js): every creator as a card. The shared tokens only. */
+.crs { max-width: 1080px; margin: 0 auto; padding: var(--s5) 0 var(--s8); }
+.crs-sum { margin: 0 0 var(--s5); font-size: var(--t-body); color: var(--ink2); }
+.crs-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--s3); }
+.crs-c { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: var(--s5) var(--s3) var(--s4); border-radius: var(--r-m); background: var(--surface); box-shadow: 0 0 0 1px var(--hair-2); color: var(--ink); text-decoration: none; text-align: center; touch-action: manipulation; transition: box-shadow var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
+.crs-c .av { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; margin-bottom: 6px; }
+.crs-c img.av { background: var(--soft); } /* a photo that has not loaded is a soft disc, not a hole */
+.crs-n { max-width: 100%; font-size: var(--t-body); font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crs-s { max-width: 100%; font-size: var(--t-cap); color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crs-c.np .crs-s { color: var(--ink2); }
+.crs-c.np .av { opacity: .7; }
+@media (hover: hover) and (pointer: fine) { .crs-c:hover { box-shadow: var(--e2); } }
+.crs-c:active { transform: scale(var(--press)); }
+.crs-c:focus-visible { outline: none; box-shadow: var(--focus); }
+@media (max-width: 860px) {
+  .crs { padding: var(--s3) 0 var(--s7); }
+  .crs-g { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+}
+@media (prefers-reduced-motion: reduce) { .crs-c { transition: none; } .crs-c:active { transform: none; } }
