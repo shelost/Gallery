@@ -1,0 +1,1043 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import type { ArcPoint, Character } from './types';
+	import { BEAT_BY_ID } from './beats';
+	import { STATUS, KIND_NAME } from './index';
+	import { fmtT, workSpan, fmtRelease, packLanes } from './layout';
+	import { easeInOut, type Prepared } from './atlas';
+	import { markSvg, texture } from './marks';
+
+	let {
+		P,
+		beat,
+		reduced = false,
+		onbeat,
+		onclose
+	}: {
+		P: Prepared;
+		beat: string | null;
+		reduced?: boolean;
+		onbeat: (id: string | null) => void;
+		onclose: () => void;
+	} = $props();
+
+	const un = $derived(P.un);
+	const toU = (t: number) => P.scale.toU(t);
+
+	let W = $state(900);
+	let d0 = $state(0);
+	let d1 = $state(1);
+	let raf = 0;
+
+	function zoomTo(a: number, b: number) {
+		const minW = 0.0015;
+		if (b - a < minW) {
+			const m = (a + b) / 2;
+			a = m - minW / 2;
+			b = m + minW / 2;
+		}
+		const w = Math.min(1, b - a);
+		a = Math.max(0, Math.min(1 - w, a));
+		b = a + w;
+		cancelAnimationFrame(raf);
+		if (reduced) {
+			d0 = a;
+			d1 = b;
+			return;
+		}
+		const s0 = d0,
+			s1 = d1,
+			t0 = performance.now();
+		const step = (now: number) => {
+			const k = easeInOut(Math.min(1, (now - t0) / 650));
+			d0 = s0 + (a - s0) * k;
+			d1 = s1 + (b - s1) * k;
+			if (k < 1) raf = requestAnimationFrame(step);
+		};
+		raf = requestAnimationFrame(step);
+	}
+	function zoomBy(f: number, at = (d0 + d1) / 2) {
+		const w = (d1 - d0) * f;
+		const r = (at - d0) / (d1 - d0);
+		zoomTo(at - r * w, at - r * w + w);
+	}
+	/** Shorten a label to fit a width, at roughly 6.3px a character. */
+	const fit = (s: string, px: number) => {
+		const n = Math.floor(px / 6.3);
+		return s.length <= n ? s : n < 4 ? '' : s.slice(0, n - 1).trimEnd() + '\u2026';
+	};
+	const X = (u: number) => ((u - d0) / (d1 - d0)) * W;
+	const Xt = (t: number) => X(toU(t));
+
+	// ---- rows ----
+	const TICK_H = 22;
+	const AGE_Y = 26;
+	const AGE_H = 28;
+	const sagaLanes = $derived(packLanes(un.sagas, (s) => toU(s.start), (s) => Math.max(toU(s.end), toU(s.start) + 0.01), 0.005));
+	const nS = $derived(Math.max(1, ...[...sagaLanes.values()].map((l) => l + 1)));
+	const SAGA_Y = $derived(AGE_Y + AGE_H + 10);
+	const workLanes = $derived(packLanes(un.works, (w) => toU(w.start), (w) => Math.max(toU(w.end), toU(w.start) + 0.012), 0.003));
+	const nW = $derived(Math.max(1, ...[...workLanes.values()].map((l) => l + 1)));
+	const WORK_Y = $derived(SAGA_Y + nS * 17 + 8);
+	const BEAT_Y = $derived(WORK_Y + nW * 22 + 10);
+	const CHART_Y = $derived(BEAT_Y + 40);
+	const CHART_H = 300;
+	const H = $derived(CHART_Y + CHART_H + 30);
+	const fy = (f: number) => CHART_Y + CHART_H / 2 - f * (CHART_H / 2 - 18);
+
+	// ---- ticks ----
+	const ticks = $derived.by(() => {
+		if (!un.fmt) return [];
+		const out: { x: number; label: string }[] = [];
+		let lastX = -1e9,
+			last = '';
+		for (const t of P.scale.knots) {
+			const x = Xt(t);
+			if (x < -20 || x > W + 20) continue;
+			const label = fmtT(un, t);
+			if (label === last || x - lastX < 96) continue;
+			out.push({ x, label });
+			lastX = x;
+			last = label;
+		}
+		return out;
+	});
+
+	// ---- characters ----
+	let follow = $state<string | null>(null);
+	function pathFor(c: Character) {
+		const pts = [...c.points].sort((a, b) => a.t - b.t).map((p) => [Xt(p.t), fy(p.f)]);
+		let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+		for (let i = 1; i < pts.length; i++) {
+			const [x0, y0] = pts[i - 1];
+			const [x1, y1] = pts[i];
+			const h = (x1 - x0) / 2;
+			d += `C${(x0 + h).toFixed(1)} ${y0.toFixed(1)} ${(x1 - h).toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+		}
+		return d;
+	}
+	const meets = $derived.by(() => {
+		const g: Record<string, { x: number; y: number }[]> = {};
+		for (const c of un.characters)
+			for (const p of c.points)
+				if (p.meet) (g[p.meet] ??= []).push({ x: Xt(p.t), y: fy(p.f) });
+		return Object.values(g)
+			.filter((v) => v.length > 1)
+			.map((v) => ({ x: v.reduce((s, p) => s + p.x, 0) / v.length, y0: Math.min(...v.map((p) => p.y)), y1: Math.max(...v.map((p) => p.y)) }));
+	});
+
+	// ---- tooltip ----
+	type Tip = { x: number; y: number; title: string; lines: string[]; status?: string };
+	let tip = $state<Tip | null>(null);
+	function tipPoint(c: Character, p: ArcPoint) {
+		tip = { x: Xt(p.t), y: fy(p.f) - 10, title: c.name, lines: [p.label, fmtT(un, p.t), 'The height of the line is this page\u2019s reading.'], status: 'reading' };
+	}
+
+	// ---- drag and wheel ----
+	let drag: { x: number; a: number; b: number } | null = null;
+	function down(e: PointerEvent) {
+		if ((e.target as Element).closest('[data-hit]')) return;
+		drag = { x: e.clientX, a: d0, b: d1 };
+		(e.currentTarget as Element).setPointerCapture(e.pointerId);
+	}
+	function move(e: PointerEvent) {
+		if (!drag) return;
+		const du = ((drag.x - e.clientX) / W) * (drag.b - drag.a);
+		const w = drag.b - drag.a;
+		const a = Math.max(0, Math.min(1 - w, drag.a + du));
+		cancelAnimationFrame(raf);
+		d0 = a;
+		d1 = a + w;
+	}
+	const up = () => (drag = null);
+	let svgEl: SVGSVGElement;
+	onMount(() => {
+		const wheel = (e: WheelEvent) => {
+			const r = svgEl.getBoundingClientRect();
+			const at = d0 + ((e.clientX - r.left) / W) * (d1 - d0);
+			if (e.ctrlKey || e.metaKey) {
+				e.preventDefault();
+				cancelAnimationFrame(raf);
+				const f = Math.exp(e.deltaY * 0.01);
+				const w = Math.min(1, Math.max(0.0015, (d1 - d0) * f));
+				const rr = (at - d0) / (d1 - d0);
+				const a = Math.max(0, Math.min(1 - w, at - rr * w));
+				d0 = a;
+				d1 = a + w;
+			} else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
+				e.preventDefault();
+				const dx = e.shiftKey ? e.deltaY : e.deltaX;
+				const w = d1 - d0;
+				const a = Math.max(0, Math.min(1 - w, d0 + (dx / W) * w));
+				d0 = a;
+				d1 = a + w;
+			}
+		};
+		svgEl.addEventListener('wheel', wheel, { passive: false });
+
+		// Open on the whole story, then glide in to where the characters live.
+		const us = un.characters.flatMap((c) => c.points.map((p) => toU(p.t)));
+		let timer = 0;
+		if (us.length) {
+			const a = Math.min(...us),
+				b = Math.max(...us);
+			const pad = Math.max(0.02, (b - a) * 0.06);
+			if (b - a < 0.85) timer = window.setTimeout(() => zoomTo(a - pad, b + pad), reduced ? 0 : 900);
+		}
+		return () => {
+			clearTimeout(timer);
+			svgEl.removeEventListener('wheel', wheel);
+		};
+	});
+	function key(e: KeyboardEvent) {
+		const w = d1 - d0;
+		if (e.key === '+' || e.key === '=') zoomBy(0.6);
+		else if (e.key === '-' || e.key === '_') zoomBy(1 / 0.6);
+		else if (e.key === 'ArrowRight') zoomTo(d0 + w * 0.25, d1 + w * 0.25);
+		else if (e.key === 'ArrowLeft') zoomTo(d0 - w * 0.25, d1 - w * 0.25);
+		else if (e.key === '0') zoomTo(0, 1);
+		else return;
+		e.preventDefault();
+	}
+
+	const zoomed = $derived(d1 - d0 < 0.999);
+	const where = $derived.by(() => {
+		const mid = P.scale.fromU((d0 + d1) / 2);
+		return un.ages.find((a) => mid >= a.start && mid <= a.end)?.name ?? '';
+	});
+
+	const emblem = $derived(markSvg(un.mark, un.palette.hue, 56));
+	const tex = $derived(texture(un.mark, un.palette.hue));
+	const ordered = $derived([...un.works].sort((a, b) => a.start - b.start || a.released - b.released));
+	const followed = $derived(un.characters.find((c) => c.id === follow) ?? null);
+	const clip = $derived(`arc-clip-${un.id}`);
+</script>
+
+<article class="uv" style="--hue:{un.palette.hue};--deep:{un.palette.deep};--glow:{un.palette.glow};--tex:{tex}">
+	<header class="uv-head">
+		<button class="back" onclick={onclose}>All universes</button>
+		<div class="uv-title">
+			<span class="emblem" aria-hidden="true">{@html emblem}</span>
+			<div>
+				<h2 tabindex="-1" id="uv-title">{un.name}</h2>
+				<p class="kicker">{un.kicker}</p>
+				<p class="nature">{un.nature}</p>
+			</div>
+		</div>
+	</header>
+
+	<div class="controls" role="toolbar" aria-label="Zoom">
+		<button onclick={() => zoomBy(0.5)}>Zoom in</button>
+		<button onclick={() => zoomBy(2)}>Zoom out</button>
+		<button onclick={() => zoomTo(0, 1)} disabled={!zoomed}>Whole story</button>
+		<span class="where" aria-live="polite">{zoomed ? `Looking at ${where}` : 'Click an age to zoom into it. Pinch or ctrl-scroll to zoom, drag to pan.'}</span>
+	</div>
+
+	<div class="chart-wrap" bind:clientWidth={W}>
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<svg
+			bind:this={svgEl}
+			width={W}
+			height={H}
+			class="chart"
+			class:dragging={!!drag}
+			tabindex="0"
+			role="application"
+			aria-label="{un.name} timeline. Plus and minus zoom, arrows pan, 0 resets."
+			onpointerdown={down}
+			onpointermove={move}
+			onpointerup={up}
+			onpointercancel={up}
+			onkeydown={key}
+		>
+			<defs>
+				<clipPath id={clip}><rect x="0" y="0" width={W} height={H} /></clipPath>
+				<pattern id="hatch-{un.id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+					<rect width="6" height="6" class="hatch-bg" />
+					<rect width="2.5" height="6" class="hatch-line" />
+				</pattern>
+			</defs>
+
+			<g clip-path="url(#{clip})">
+				{#each ticks as tk}
+					<line x1={tk.x} x2={tk.x} y1={TICK_H - 4} y2={H - 30} class="tickline" />
+					<text x={tk.x + 4} y={14} class="tick">{tk.label}</text>
+				{/each}
+
+				{#each un.ages as a}
+					{@const x0 = Xt(a.start)}
+					{@const x1 = Xt(a.end)}
+					<g
+						class="age"
+						data-hit
+						role="button"
+						tabindex="0"
+						aria-label="Zoom to {a.name}, {a.span}"
+						onclick={() => zoomTo(toU(a.start), toU(a.end))}
+						onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), zoomTo(toU(a.start), toU(a.end)))}
+						onpointerenter={() => (tip = { x: (x0 + x1) / 2, y: AGE_Y, title: a.name, lines: [a.span, ...(a.note ? [a.note] : [])], status: a.status })}
+						onpointerleave={() => (tip = null)}
+					>
+						<rect x={x0} y={AGE_Y} width={Math.max(1, x1 - x0 - 2)} height={AGE_H} rx="4" class="age-bg" />
+						{#if x1 - x0 > 60}
+							<text x={Math.max(x0, 0) + 8} y={AGE_Y + 18} class="age-label">{fit(a.name, Math.min(x1, W) - Math.max(x0, 0) - 14)}</text>
+						{/if}
+					</g>
+				{/each}
+
+				{#each un.sagas as s}
+					{@const x0 = Xt(s.start)}
+					{@const x1 = Math.max(Xt(s.end), x0 + 3)}
+					{@const y = SAGA_Y + (sagaLanes.get(s) ?? 0) * 17}
+					<g
+						class="saga"
+						data-hit
+						role="button"
+						tabindex="0"
+						aria-label="Zoom to {s.name}"
+						onclick={() => zoomTo(toU(s.start) - 0.01, toU(s.end) + 0.01)}
+						onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), zoomTo(toU(s.start) - 0.01, toU(s.end) + 0.01))}
+					>
+						<rect x={x0} y={y - 4} width={x1 - x0} height="16" fill="transparent" />
+						<line x1={x0} x2={x1} y1={y} y2={y} />
+						{#if x1 - x0 > 70}<text x={Math.max(x0, 0) + 2} y={y + 12}>{fit(s.name, Math.min(x1, W) - Math.max(x0, 0) - 4)}</text>{/if}
+					</g>
+				{/each}
+
+				{#each un.works as w}
+					{@const x0 = Xt(w.start)}
+					{@const x1 = Math.max(Xt(w.end), x0 + 6)}
+					{@const y = WORK_Y + (workLanes.get(w) ?? 0) * 22}
+					<g
+						class="work {w.status}"
+						data-hit
+						role="presentation"
+						onclick={() => zoomTo(toU(w.start) - 0.01, toU(w.end) + 0.01)}
+						onpointerenter={() =>
+							(tip = {
+								x: (x0 + x1) / 2,
+								y,
+								title: w.title,
+								lines: [`${KIND_NAME[w.kind]}, released ${fmtRelease(w)}`, workSpan(un, w), ...(w.note ? [w.note] : []), `Source: ${un.sources[w.src]?.label ?? w.src}`],
+								status: w.status
+							})}
+						onpointerleave={() => (tip = null)}
+					>
+						<rect x={x0} y={y} width={x1 - x0} height="17" rx="4" fill={w.status === 'adaptation' ? `url(#hatch-${un.id})` : undefined} />
+						{#if x1 - x0 > 50}
+							<text x={Math.max(x0, 0) + 6} y={y + 12.5}>{fit(w.title, Math.min(x1, W) - Math.max(x0, 0) - 10)}</text>
+						{/if}
+					</g>
+				{/each}
+
+				<line x1="0" x2={W} y1={BEAT_Y + 11} y2={BEAT_Y + 11} class="beatrule" />
+				{#each un.beats as t}
+					{@const x = Xt(t.t)}
+					{@const B = BEAT_BY_ID[t.beat]}
+					<g
+						class="beat"
+						class:hero={B.scope === 'hero'}
+						class:sel={beat === t.beat}
+						class:dim={beat && beat !== t.beat}
+						data-hit
+						role="button"
+						tabindex="0"
+						aria-label="{B.name}: {t.label}"
+						transform="translate({x} {BEAT_Y + 11})"
+						onclick={() => onbeat(beat === t.beat ? null : t.beat)}
+						onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onbeat(beat === t.beat ? null : t.beat))}
+						onpointerenter={() => (tip = { x, y: BEAT_Y, title: B.name, lines: [t.label, fmtT(un, t.t)], status: 'reading' })}
+						onpointerleave={() => (tip = null)}
+					>
+						<rect x="-10" y="-10" width="20" height="20" fill="transparent" />
+						{#if B.scope === 'world'}
+							<rect x="-4.5" y="-4.5" width="9" height="9" transform="rotate(45)" class="mk" />
+						{:else}
+							<circle r="4.5" class="mk" />
+						{/if}
+						{#if beat === t.beat}
+							<text y="-12" text-anchor="middle" class="beat-label">{B.name}</text>
+						{/if}
+					</g>
+				{/each}
+
+				<!-- the fortune chart -->
+				<line x1="0" x2={W} y1={fy(0)} y2={fy(0)} class="even" />
+				<text x="6" y={fy(1) - 2} class="axis">Height of fortune</text>
+				<text x="6" y={fy(0) - 6} class="axis">Even</text>
+				<text x="6" y={fy(-1) + 14} class="axis">Lowest ebb</text>
+
+				{#each meets as m}
+					<line x1={m.x} x2={m.x} y1={m.y0} y2={m.y1} class="meet" />
+				{/each}
+
+				{#each un.characters as c, ci}
+					<g class="char" class:dim={follow && follow !== c.id} class:on={follow === c.id} style="--c:var(--s{ci + 1})">
+						<path d={pathFor(c)} class="line" class:draw={!reduced} style="animation-delay:{0.8 + ci * 0.15}s" />
+						{#each c.points as p}
+							<g
+								class="pt"
+								class:turn={p.turn}
+								data-hit
+								role="button"
+								tabindex={follow && follow !== c.id ? -1 : 0}
+								aria-label="{c.name}: {p.label}"
+								transform="translate({Xt(p.t)} {fy(p.f)})"
+								onpointerenter={() => tipPoint(c, p)}
+								onpointerleave={() => (tip = null)}
+								onfocus={() => tipPoint(c, p)}
+								onblur={() => (tip = null)}
+								onclick={() => (follow = c.id)}
+								onkeydown={(e) => e.key === 'Enter' && (follow = follow === c.id ? null : c.id)}
+							>
+								<circle r="12" fill="transparent" />
+								<circle r={p.turn ? 5.5 : 3.5} class="dot" />
+							</g>
+						{/each}
+						{#if c.points.length}
+							{@const last = [...c.points].sort((a, b) => b.t - a.t)[0]}
+							{@const lx = Xt(last.t)}
+							{#if lx > 0 && lx < W - 10}
+								<text x={Math.min(lx + 9, W - 4)} y={fy(last.f) + 4} class="name" text-anchor={lx > W - 120 ? 'end' : 'start'} dx={lx > W - 120 ? -18 : 0}>{c.name.split(' ')[0]}</text>
+							{/if}
+						{/if}
+					</g>
+				{/each}
+			</g>
+		</svg>
+
+		{#if tip}
+			<div class="tip" style="left:{Math.min(Math.max(tip.x, 140), W - 140)}px;top:{tip.y}px" role="status">
+				<strong>{tip.title}</strong>
+				{#each tip.lines as l}<span>{l}</span>{/each}
+				{#if tip.status}<em class="badge {tip.status}">{STATUS[tip.status as keyof typeof STATUS].name}</em>{/if}
+			</div>
+		{/if}
+	</div>
+
+	<section class="people" aria-label="Characters">
+		<div class="legend" role="group" aria-label="Follow a character">
+			{#each un.characters as c, ci}
+				<button class="who" class:on={follow === c.id} aria-pressed={follow === c.id} style="--c:var(--s{ci + 1})" onclick={() => (follow = follow === c.id ? null : c.id)}>
+					<i></i>{c.name}
+				</button>
+			{/each}
+		</div>
+
+		{#if followed}
+			<div class="story">
+				<p class="blurb">{followed.blurb}</p>
+				<ol>
+					{#each [...followed.points].sort((a, b) => a.t - b.t) as p}
+						<li class:turn={p.turn}>
+							<button onclick={() => zoomTo(toU(p.t) - 0.03, toU(p.t) + 0.03)}>
+								<span class="when">{fmtT(un, p.t)}</span>
+								<span>{p.label}</span>
+							</button>
+						</li>
+					{/each}
+				</ol>
+				<p class="fine">Larger dots are turning points. Each point's height is this page's reading of how things stand for the character, not a fact from the text.</p>
+			</div>
+		{:else}
+			<p class="fine">Pick a character to follow their line. Dotted verticals mark moments where several lives cross.</p>
+		{/if}
+	</section>
+
+	{#if un.pictures?.length}
+		<section class="pictures" aria-label="Paintings">
+			<h3>In the Sistine Chapel</h3>
+			<div class="strip">
+				{#each un.pictures as pic}
+					<figure>
+						<button onclick={() => zoomTo(toU(pic.t) - 0.04, toU(pic.t) + 0.04)} aria-label="Zoom to {pic.title}">
+							<img src={pic.src} alt={pic.title} loading="lazy" />
+						</button>
+						<figcaption><strong>{pic.title}</strong><span>{pic.credit}. Public domain.</span></figcaption>
+					</figure>
+				{/each}
+			</div>
+		</section>
+	{/if}
+
+	<section class="fit">
+		<h3>Where it doesn't fit the shape</h3>
+		<p>{un.misfit}</p>
+		{#if P.alignment.breaks.length}
+			<p class="fine">
+				Out of the shared order here:
+				{P.alignment.breaks.map((b) => `${BEAT_BY_ID[b.beat].name.toLowerCase()} (${b.label})`).join('; ')}.
+			</p>
+		{/if}
+		{#if P.alignment.missing.length}
+			<p class="fine">Beats this universe doesn't have: {P.alignment.missing.map((m) => BEAT_BY_ID[m].name.toLowerCase()).join(', ')}.</p>
+		{/if}
+	</section>
+
+	<details class="table">
+		<summary>Every work, in story order</summary>
+		<div class="scroll">
+			<table>
+				<thead><tr><th>Work</th><th>Kind</th><th>{un.timeKind === 'order' ? 'Covers' : 'Set'}</th><th>Released</th><th>Status</th><th>Source</th></tr></thead>
+				<tbody>
+					{#each ordered as w}
+						<tr>
+							<td>{w.title}</td>
+							<td>{KIND_NAME[w.kind]}</td>
+							<td>{workSpan(un, w)}</td>
+							<td>{fmtRelease(w)}</td>
+							<td>{STATUS[w.status].name}</td>
+							<td>{un.sources[w.src]?.label ?? w.src}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	</details>
+
+	<section class="sources">
+		<h3>Sources</h3>
+		<ul>
+			{#each Object.values(un.sources) as s}
+				<li>{#if s.url}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>{:else}{s.label}{/if}</li>
+			{/each}
+		</ul>
+	</section>
+</article>
+
+<style>
+	.uv {
+		display: flex;
+		flex-direction: column;
+		gap: 18px;
+	}
+	.uv-head {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+	.back {
+		align-self: flex-start;
+		font: 500 13px/1 var(--ui);
+		color: var(--muted);
+		background: none;
+		border: 1px solid var(--rule);
+		border-radius: 99px;
+		padding: 8px 14px 8px 12px;
+		cursor: pointer;
+	}
+	.back::before {
+		content: '';
+		display: inline-block;
+		width: 6px;
+		height: 6px;
+		border-left: 1.5px solid currentColor;
+		border-bottom: 1.5px solid currentColor;
+		transform: rotate(45deg) translate(1px, -1px);
+		margin-right: 8px;
+	}
+	.back:hover {
+		color: var(--ink);
+		border-color: var(--ink-2);
+	}
+	.uv-title {
+		display: flex;
+		gap: 16px;
+		align-items: flex-start;
+	}
+	.emblem {
+		flex: none;
+		animation: spin-in 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	@keyframes spin-in {
+		from {
+			transform: rotate(-90deg) scale(0.6);
+			opacity: 0;
+		}
+	}
+	.uv-title h2 {
+		margin: 0;
+		font: 400 clamp(30px, 4vw, 44px) / 1.05 var(--display);
+		outline: none;
+	}
+	.kicker {
+		margin: 6px 0 0;
+		font: 400 16px/1.4 var(--display);
+		color: var(--ink-2);
+	}
+	.nature {
+		margin: 6px 0 0;
+		font: 400 13px/1.45 var(--ui);
+		color: var(--muted);
+		max-width: 62ch;
+	}
+	.controls {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		align-items: center;
+		position: sticky;
+		top: 0;
+		z-index: 5;
+		background: var(--bg);
+		padding: 8px 0;
+	}
+	.controls button {
+		font: 500 12.5px/1 var(--ui);
+		background: var(--panel);
+		color: var(--ink);
+		border: 1px solid var(--rule);
+		border-radius: 8px;
+		padding: 8px 12px;
+		cursor: pointer;
+	}
+	.controls button:active {
+		transform: scale(0.97);
+	}
+	.controls button:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.where {
+		font: 400 12.5px/1.3 var(--ui);
+		color: var(--muted);
+		margin-left: 6px;
+	}
+
+	.chart-wrap {
+		position: relative;
+	}
+	.chart {
+		display: block;
+		touch-action: pan-y;
+		cursor: grab;
+		user-select: none;
+		border-radius: 10px;
+	}
+	.chart.dragging {
+		cursor: grabbing;
+	}
+	.chart:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 4px;
+	}
+	.tick {
+		font: 500 10.5px var(--ui);
+		font-variant-numeric: tabular-nums;
+		fill: var(--muted);
+	}
+	.tickline {
+		stroke: var(--rule);
+		stroke-width: 1;
+	}
+	.age {
+		cursor: zoom-in;
+		outline: none;
+	}
+	.age-bg {
+		fill: var(--age-bg);
+	}
+	.age:hover .age-bg,
+	.age:focus-visible .age-bg {
+		fill: var(--age-hover);
+	}
+	.age:focus-visible .age-bg {
+		stroke: var(--focus);
+		stroke-width: 2;
+	}
+	.age-label {
+		font: 500 12px var(--ui);
+		fill: var(--age-ink);
+		pointer-events: none;
+	}
+	.saga {
+		cursor: zoom-in;
+		outline: none;
+	}
+	.saga:focus-visible line,
+	.saga:hover line {
+		stroke-width: 4;
+	}
+	.work {
+		cursor: zoom-in;
+	}
+	.saga line {
+		stroke: var(--hue);
+		stroke-width: 2;
+	}
+	.saga text {
+		font: 500 10.5px var(--ui);
+		fill: var(--muted);
+	}
+	.work rect {
+		fill: var(--work-bg);
+		stroke: var(--bg);
+		stroke-width: 1;
+	}
+	.work.legends rect {
+		fill: transparent;
+		stroke: var(--hue);
+		stroke-dasharray: 3 2;
+	}
+	.work.estimate rect {
+		fill: var(--work-soft);
+		stroke: var(--hue);
+		stroke-dasharray: 1 2;
+	}
+	.work text {
+		font: 500 11px var(--ui);
+		fill: var(--work-ink);
+		pointer-events: none;
+	}
+	.work.legends text,
+	.work.estimate text {
+		fill: var(--ink);
+	}
+	.work:hover rect {
+		stroke: var(--ink);
+	}
+	:global(.hatch-bg) {
+		fill: var(--work-bg);
+	}
+	:global(.hatch-line) {
+		fill: var(--work-soft);
+	}
+	.beatrule {
+		stroke: var(--rule);
+		stroke-dasharray: 2 4;
+	}
+	.beat {
+		cursor: pointer;
+		outline: none;
+	}
+	.beat .mk {
+		fill: var(--beat);
+		transition: opacity 0.2s;
+	}
+	.beat.hero .mk {
+		fill: var(--bg);
+		stroke: var(--beat);
+		stroke-width: 2;
+	}
+	.beat.dim .mk {
+		opacity: 0.25;
+	}
+	.beat.sel .mk {
+		filter: drop-shadow(0 0 6px var(--beat));
+	}
+	.beat:focus-visible .mk {
+		stroke: var(--focus);
+		stroke-width: 2.5;
+	}
+	.beat-label {
+		font: 500 11px var(--ui);
+		fill: var(--beat);
+	}
+	.even {
+		stroke: var(--rule);
+	}
+	.axis {
+		font: italic 400 11px var(--ui);
+		fill: var(--muted);
+	}
+	.meet {
+		stroke: var(--ink-2);
+		stroke-dasharray: 1 3;
+		stroke-linecap: round;
+		opacity: 0.6;
+	}
+	.char {
+		transition: opacity 0.3s;
+	}
+	.char.dim {
+		opacity: 0.14;
+	}
+	.char .line {
+		fill: none;
+		stroke: var(--c);
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+	.char.on .line {
+		stroke-width: 3;
+	}
+	.line.draw {
+		stroke-dasharray: 8000;
+		animation: draw 1.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+	}
+	@keyframes draw {
+		from {
+			stroke-dashoffset: 8000;
+		}
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+	.pt {
+		cursor: pointer;
+		outline: none;
+	}
+	.pt .dot {
+		fill: var(--c);
+		stroke: var(--bg);
+		stroke-width: 2;
+		transition: r 0.2s;
+	}
+	.pt.turn .dot {
+		fill: var(--bg);
+		stroke: var(--c);
+		stroke-width: 2.5;
+	}
+	.pt:hover .dot,
+	.pt:focus-visible .dot {
+		stroke: var(--ink);
+		stroke-width: 2.5;
+	}
+	.name {
+		font: 600 12px var(--ui);
+		fill: var(--ink);
+		paint-order: stroke;
+		stroke: var(--bg);
+		stroke-width: 4px;
+	}
+
+	.tip {
+		position: absolute;
+		transform: translate(-50%, calc(-100% - 10px));
+		z-index: 10;
+		width: max-content;
+		max-width: 280px;
+		background: var(--panel);
+		color: var(--ink);
+		border: 1px solid var(--rule);
+		border-radius: 10px;
+		padding: 10px 12px;
+		box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		font: 400 12.5px/1.4 var(--ui);
+		pointer-events: none;
+	}
+	.tip strong {
+		font: 400 16px/1.2 var(--display);
+	}
+	.tip span {
+		color: var(--ink-2);
+	}
+	.badge {
+		align-self: flex-start;
+		margin-top: 4px;
+		font: normal 500 10.5px/1 var(--ui);
+		padding: 3px 7px;
+		border-radius: 99px;
+		border: 1px solid var(--rule);
+		color: var(--muted);
+	}
+	.badge.reading {
+		color: var(--beat);
+		border-color: var(--beat);
+	}
+
+	.people {
+		display: grid;
+		gap: 12px;
+	}
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.who {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font: 500 13px/1 var(--ui);
+		color: var(--ink);
+		background: var(--panel);
+		border: 1px solid var(--rule);
+		border-radius: 99px;
+		padding: 8px 14px 8px 10px;
+		cursor: pointer;
+		transition: border-color 0.2s, background 0.2s;
+	}
+	.who i {
+		width: 14px;
+		height: 3px;
+		border-radius: 2px;
+		background: var(--c);
+	}
+	.who.on {
+		border-color: var(--c);
+		background: color-mix(in oklab, var(--c) 14%, var(--panel));
+	}
+	.who:active {
+		transform: scale(0.97);
+	}
+	.story {
+		animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+	}
+	.blurb {
+		font: 400 18px/1.4 var(--display);
+		margin: 4px 0 10px;
+		max-width: 60ch;
+	}
+	.story ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 2px;
+		max-width: 72ch;
+	}
+	.story li button {
+		all: unset;
+		display: grid;
+		grid-template-columns: 150px 1fr;
+		gap: 14px;
+		padding: 6px 8px;
+		border-radius: 6px;
+		cursor: pointer;
+		font: 400 14px/1.45 var(--ui);
+		color: var(--ink-2);
+	}
+	.story li button:hover,
+	.story li button:focus-visible {
+		background: var(--panel);
+		color: var(--ink);
+	}
+	.story li button:focus-visible {
+		outline: 2px solid var(--focus);
+	}
+	.story li.turn button {
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.when {
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+		font-weight: 400;
+	}
+	.fine {
+		font: 400 12.5px/1.5 var(--ui);
+		color: var(--muted);
+		max-width: 72ch;
+		margin: 0;
+	}
+
+	.uv h3 {
+		font: 400 20px/1.2 var(--display);
+		margin: 0 0 8px;
+	}
+	.fit p:not(.fine) {
+		font: 400 16px/1.55 var(--display);
+		max-width: 64ch;
+		margin: 0 0 8px;
+		color: var(--ink-2);
+	}
+	.pictures .strip {
+		display: flex;
+		gap: 14px;
+		overflow-x: auto;
+		padding-bottom: 8px;
+		scroll-snap-type: x mandatory;
+	}
+	.pictures figure {
+		margin: 0;
+		flex: none;
+		width: 190px;
+		scroll-snap-align: start;
+	}
+	.pictures figure button {
+		all: unset;
+		cursor: zoom-in;
+		display: block;
+		border-radius: 6px;
+		overflow: hidden;
+	}
+	.pictures figure button:focus-visible {
+		outline: 2px solid var(--focus);
+	}
+	.pictures img {
+		width: 190px;
+		height: 120px;
+		object-fit: cover;
+		display: block;
+		transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.pictures figure button:hover img {
+		transform: scale(1.04);
+	}
+	.pictures figcaption {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		margin-top: 6px;
+		font: 400 11.5px/1.35 var(--ui);
+		color: var(--muted);
+	}
+	.pictures figcaption strong {
+		font: 400 14px/1.2 var(--display);
+		color: var(--ink);
+	}
+	.table summary {
+		cursor: pointer;
+		font: 500 13.5px var(--ui);
+		color: var(--ink-2);
+	}
+	.scroll {
+		overflow-x: auto;
+		margin-top: 10px;
+	}
+	table {
+		border-collapse: collapse;
+		font: 400 12.5px/1.4 var(--ui);
+		min-width: 720px;
+	}
+	th,
+	td {
+		text-align: left;
+		padding: 6px 12px 6px 0;
+		border-bottom: 1px solid var(--rule);
+		vertical-align: top;
+	}
+	th {
+		color: var(--muted);
+		font-weight: 500;
+	}
+	.sources ul {
+		margin: 0;
+		padding-left: 18px;
+		font: 400 12.5px/1.6 var(--ui);
+		color: var(--muted);
+	}
+	.sources a {
+		color: var(--ink-2);
+	}
+
+	@media (max-width: 640px) {
+		.story li button {
+			grid-template-columns: 1fr;
+			gap: 0;
+		}
+		.uv-title .emblem {
+			display: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.emblem,
+		.story {
+			animation: none;
+		}
+		.line.draw {
+			animation: none;
+			stroke-dasharray: none;
+		}
+	}
+</style>
