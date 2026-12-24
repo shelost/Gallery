@@ -551,7 +551,8 @@ document.addEventListener("input", (e) => e.target.id === "mj-in" && grow(e.targ
 /* A wider or narrower composer wraps the words again, so its height is measured again. */
 addEventListener("resize", () => { const t = $("#mj-in"); if (t) grow(t); });
 document.addEventListener("keydown", (e) => {
-  if (e.target.id !== "mj-in" || e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+  // A held Enter repeats: only a fresh press sends (one that picked an idea pill moves here still held down).
+  if (e.target.id !== "mj-in" || e.key !== "Enter" || e.shiftKey || e.isComposing || e.repeat) return;
   e.preventDefault();
   $("#mj-form").requestSubmit();
 });
