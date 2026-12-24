@@ -552,6 +552,7 @@ const REFUSED = {
   "visitor-hourly": "That's the hourly limit for one visitor. Try again in a little while.",
   "queue-full": "The queue is full right now. Try again in a minute.",
   "no-profile": "This creator is still being studied. Carousels will be ready once that's done.",
+  "in-progress": "This creator's profile isn't built yet, so no carousels can be made for them.",
   offline: "The generator didn't answer. Try again in a minute.",
 };
 function refused(reason, h) {
@@ -563,6 +564,8 @@ function refused(reason, h) {
 }
 /* `series` is the one picked beside the prompt; without one the engine picks it from the prompt. */
 async function ask(h, prompt, series) {
+  /* A creator whose profile isn't built yet never gets a carousel; the server refuses it too. */
+  if (isPending(h)) return refused("in-progress", h), null;
   const r = await fetch("/audit/queue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: h, prompt, ...(series ? { series } : {}) }) }).then(
     async (x) => (x.ok ? x.json() : { refused: (await x.json().catch(() => ({}))).reason || "offline" }),
     () => ({ refused: "offline" }),
@@ -646,7 +649,7 @@ document.addEventListener("toggle", (e) => {
    top bar (audit-create.js), each request opening its live view, the carousel filling in slide by slide as
    Stanley writes it; then the newest finished carousels, each marked with whose it is. */
 const madeAt = (j) => (typeof j.createdAt === "number" ? j.createdAt : Date.parse(j.createdAt) || 0);
-const SANDBOX_CREATORS = () => CREATORS.filter((h) => !REELS.includes(h));
+const SANDBOX_CREATORS = () => CREATORS.filter((h) => !REELS.includes(h) && !isPending(h));
 function jobsView() {
   const done = (state.gens?.jobs || []).filter((j) => !j.status || j.status === "done");
   const kept = done.filter(cfMatch);

@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { addCloudJob, addToQueue, allowed, cloudReady, readCloudQueue, readQueue, readRunner, visitorOf } from '$lib/server/audit.js';
+import { addCloudJob, addToQueue, allowed, cloudReady, inProgress, readCloudQueue, readQueue, readRunner, visitorOf } from '$lib/server/audit.js';
 
 const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' };
 const DAY = 864e5;
@@ -30,12 +30,15 @@ export async function GET({ cookies }) {
 /*
  * Ask for a carousel: { handle, prompt, engine?, series? }. It goes to the cloud when that is set up, unless
  * `engine: 'mac'` asks for the Mac sandbox (its batches keep going through the Blob queue). A cloud
- * refusal comes back as 429 { reason }: 'daily-cap', 'visitor-busy', 'visitor-hourly', 'queue-full'.
+ * refusal comes back as 429 { reason }: 'daily-cap', 'visitor-busy', 'visitor-hourly', 'queue-full'; a creator
+ * whose profile isn't built yet as 409 { reason: 'in-progress' }.
  */
 export async function POST({ request, cookies, getClientAddress }) {
 	if (!allowed(cookies)) return new Response('Not found', { status: 404 });
 	const { handle, prompt, engine, series } = await request.json().catch(() => ({}));
 	if (typeof handle !== 'string' || !/^[\w.]{1,40}$/.test(handle)) return new Response('Bad handle', { status: 400 });
+	/* A creator whose profile isn't built yet gets no carousel, from the cloud or the Mac. */
+	if (await inProgress(handle)) return json({ reason: 'in-progress' }, { status: 409, headers: NO_STORE });
 	const text = typeof prompt === 'string' ? prompt.trim().slice(0, 600) : '';
 	if (!text) return new Response('Empty prompt', { status: 400 });
 	if (engine === 'mac' || !cloudReady()) return json(await addToQueue(handle, text), { headers: NO_STORE });

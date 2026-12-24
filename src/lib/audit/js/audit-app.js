@@ -48,13 +48,41 @@ if (ACCT_Q !== null) history.replaceState(null, "", location.pathname + location
 /* Names from creators' private data (accountsOf), remembered so the sidebar doesn't show a handle first on the next visit. */
 const NAMES_KEY = "carousel:names";
 const savedNames = () => { try { return JSON.parse(localStorage.getItem(NAMES_KEY)) || {}; } catch { return {}; } };
-const state = { ...route(), names: savedNames(), links: {}, acct: {}, series: {}, ser: {}, overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, jobEdits: {}, queue: [], avatars: { jayhoovy: true }, looks: {} };
+const state = { ...route(), names: savedNames(), inProgress: {}, links: {}, acct: {}, series: {}, ser: {}, overlay: true, libs: {}, deep: {}, studies: {}, layouts: {}, images: {}, imagesMd: {}, faces: {}, grades: {}, jobEdits: {}, queue: [], avatars: { jayhoovy: true }, looks: {} };
 if (ACCT_Q && /^[\w.]{1,40}$/.test(ACCT_Q) && state.tab) state.acct[state.tab] = ACCT_Q;
 
 /* Anyone the pipeline has reported on, or the manifest lists, joins the creators. */
 function addCreators(progress, manifest) {
   const more = [...(manifest?.accounts || []).map((a) => a.handle), ...Object.keys(progress || {})];
-  for (const h of more) if (typeof h === "string" && /^[\w.]{1,40}$/.test(h) && !CREATORS.includes(h)) CREATORS.push(h);
+  for (const h of more) if (typeof h === "string" && /^[\w.]{1,40}$/.test(h) && !CREATORS.includes(h) && !isPending(h)) CREATORS.push(h);
+}
+
+/* Creators whose profile isn't built yet (the private store's _creators.json, through /audit/creators): listed under
+   the creators, marked "Profile in progress", each with a page that says so. They are kept out of CREATORS, so
+   nothing of theirs is fetched, drawn or offered in a creator picker, and the server refuses to start a carousel for
+   them. A picture only when the store says one is saved; otherwise their initials. */
+const isPending = (h) => Object.hasOwn(state.inProgress, h);
+const pendingList = () => Object.keys(state.inProgress);
+function setPending(d) {
+  state.inProgress = {};
+  for (const c of d?.inProgress || []) {
+    state.inProgress[c.handle] = c;
+    if (c.name) state.names[c.handle] = c.name;
+    state.avatars[c.handle] = c.avatar === true;
+    const i = CREATORS.indexOf(c.handle);
+    if (i >= 0) CREATORS.splice(i, 1);
+  }
+}
+const PENDING_NOTE = "Profile in progress";
+function pendingView(h) {
+  const n = state.inProgress[h]?.posts;
+  const saved = Number.isInteger(n) && n > 0 ? ` ${n} of their posts ${n === 1 ? "is" : "are"} saved so far.` : "";
+  return `<section class="pend">
+    <div class="pend-av">${avatarImg(h, 72)}</div>
+    <h1>${esc(nameOf(h))}</h1>
+    <p class="pend-tag">${PENDING_NOTE}</p>
+    <p class="pend-p">Their style profile isn't built yet, so there's nothing to show here and no carousels can be made for them.${saved}</p>
+  </section>`;
 }
 
 async function load() {
@@ -66,9 +94,10 @@ async function load() {
   namesFor(CREATORS);
   /* Sprint 1's daily updates name rows in the sidebar, and are the whole of their own page. */
   spUpdatesLoad().then(() => painted && (state.tab === "updates" || (state.tab === "remix" && rx.sub !== "send") ? draw(false, true) : drawBar()));
-  const [j, m, an, gens, clean, progress, , , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), fetch("/audit/progress", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null), loadJobEdits(), clLoad(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
+  const [j, m, an, gens, clean, progress, pending, , , ...c] = await Promise.all([getJson("jayhoovy/data.json"), getJson("manifest.json"), getJson("jayhoovy/analysis.json"), getJson("_gens/state.json"), getJson("clean/index.json"), fetch("/audit/progress", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null), fetch("/audit/creators", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null), () => null), loadJobEdits(), clLoad(), ...HANDLES.map((h) => getJson(`${h}/collected.json`))]);
   Object.assign(state, { john: j, manifest: m, gens, clean: clean || {}, collected: c.filter(Boolean) });
   if (progress) state.progress = progress;
+  setPending(pending);
   addCreators(progress, m);
   namesFor(CREATORS);
   applyJobEdits();
@@ -129,13 +158,13 @@ function keepName(h) {
 }
 
 const isCreator = (t) => CREATORS.includes(t);
-const avatarImg = (h) => (state.avatars[h] ? `<img class="av" src="${esc(src(`${h}/examples/avatar.png`))}" alt="">` : avTxt(nameOf(h), 22));
+const avatarImg = (h, size = 22) => (state.avatars[h] ? `<img class="av" src="${esc(src(`${h}/examples/avatar.png`))}" alt="">` : avTxt(nameOf(h), size));
 const pageName = (t) => (t === "updates" ? (state.view !== "analysis" ? spUpName(state.view) : "Updates") : isCreator(t) ? nameOf(t) : PAGES.find(([id]) => id === t)?.[2] || nameOf(t));
 
 /* The bar over the page: its name, and a creator's three pages. */
 function drawBar() {
   const t = state.tab, creator = isCreator(t);
-  $("#who").innerHTML = thumbify(`${creator ? avatarImg(t) : ""}<span>${esc(pageName(t))}</span>`);
+  $("#who").innerHTML = thumbify(`${creator || isPending(t) ? avatarImg(t) : ""}<span>${esc(pageName(t))}</span>`);
   document.title = `${pageName(t)} · Carousel`;
   const views = $("#views");
   const pages = creator && (state.deep[t] || !state.loaded);
@@ -167,11 +196,13 @@ function drawNav() {
   const t = state.tab;
   const row = (tab, label, iconKey, extra = "") => `<a href="${esc(pathOf(tab))}" class="nv${tab === t ? " on" : ""}"${tab === t ? ` aria-current="page"` : ""} data-tab="${esc(tab)}">${icon(iconKey)}<span class="nl">${esc(label)}</span>${extra}</a>`;
   const creator = (h) => `<a href="${esc(pathOf(h))}" class="nv nc${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-h="${esc(h)}">${avatarImg(h)}<span class="nl">${esc(nameOf(h))}</span><i class="dot"></i></a>`;
+  /* A creator whose profile isn't built yet: their name, and under it that it's in progress. */
+  const pending = (h) => `<a href="${esc(pathOf(h))}" class="nv nc np${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-pending="${esc(h)}">${avatarImg(h)}<span class="nl"><span class="np-n">${esc(nameOf(h))}</span><span class="np-s">${PENDING_NOTE}</span></span></a>`;
   /* Studio isn't listed: Create is the page for making carousels. /carousel/studio still opens it. */
   /* Sprint 1's daily updates, one row a day, newest first, right under it. */
   const day = (d) => { const on = t === "updates" && state.view === d.date; return `<a href="${esc(spUpPath(d.date))}" class="nv${on ? " on" : ""}"${on ? ` aria-current="page"` : ""} data-tab="updates">${icon("updates")}<span class="nl">${esc(spUpLabel(d.date))}</span></a>`; };
   const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 1", "remix")}${(spUp.days || []).map(day).join("")}
-    <p class="nh">Creators</p>${CREATORS.map(creator).join("")}
+    <p class="nh">Creators</p>${CREATORS.map(creator).join("")}${pendingList().map(pending).join("")}
     <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("quality", "Quality", "quality")}
     <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
   const list = $("#nav-list");
@@ -247,6 +278,7 @@ addEventListener("hashchange", () => {
 
 function render() {
   const t = state.tab, accts = accounts();
+  if (isPending(t)) return pendingView(t);
   if (isCreator(t) && state.deep[t]) return creatorView(t, accts.find((x) => x.handle === t));
   if (t === "jobs") return jobsView();
   /* The Studio draws itself (audit-studio.js): this is only where it goes. */

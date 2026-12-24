@@ -54,6 +54,8 @@ button, .nv, .nav-mark, #views a, .cp-o, .mj-go, .ib, .sl { -webkit-user-select:
   .nav-foot { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
   .nv { height: 44px; font-size: 15px; }
   .nc { height: 44px; }
+  .nc.np { height: 52px; }
+  .np-s { font-size: 12.5px; }
   .nh { margin-top: 24px; }
   #nav-scrim { touch-action: none; }
   html.nav-open { overflow: hidden; }
