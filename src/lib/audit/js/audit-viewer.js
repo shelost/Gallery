@@ -102,7 +102,7 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
     document.documentElement.style.overflow = "hidden";
     const landed = viewerIn(el, cx.from, j);
     /* Without the action box's bundle (it lives in the private store, put there by scripts/audit-editor/build.mjs), a draft opens in the picture view. */
-    const [d, box, fonts] = await Promise.all([opts.deck || draftOf(j), opts.readOnly ? null : EDITOR().catch(() => null), creatorFonts(j.handle)]);
+    const [d, box, fonts, layout] = await Promise.all([opts.deck || draftOf(j), opts.readOnly ? null : EDITOR().catch(() => null), creatorFonts(j.handle), typeof layoutOf === "function" ? layoutOf(j) : null]);
     if (cx.j !== j) return;
     cx.d = d && structuredClone(d);
     if (cx.d?.slides) cx.i = Math.min(cx.i, cx.d.slides.length - 1);
@@ -125,6 +125,8 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
         onView: cxSetView,
         // New words come in the creator's own font (their studied look, else the face their posts use most).
         fonts,
+        // Where the face is on each photo (the run's layout.json, else the cloud carousel's own), so new words keep off it.
+        subjects: layout?.subjects?.length ? layout.subjects : cx.d.cloud?.subjects || [],
         /* Stanley beside the slide. Style asks (bigger, more padding, a white box) are read and done in the
            page, with no model; no `rewrite` is given, so a wording ask is answered that rewording comes once a
            model is picked and the engine is deployed. The thread is kept on this device, one per carousel. */
