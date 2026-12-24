@@ -91,7 +91,7 @@ document.addEventListener("keydown", (e) => {
 });
 /* Tabbing out of the panel closes it, so it never covers the feed behind the focus. */
 document.addEventListener("focusout", (e) => {
-  if (!cfOpen || !e.target.closest?.(".cf-pop") || !e.relatedTarget) return;
+  if (!cfOpen || !e.target.closest?.(".cf-dd") || !e.relatedTarget) return;
   if (!e.relatedTarget.closest?.(".cf-dd")) cfToggle(false);
 });
 /* The list redraws on its own as carousels finish. A control in this row that had the focus is drawn anew, so the
@@ -99,7 +99,7 @@ document.addEventListener("focusout", (e) => {
 let cfFocus = "";
 const cfKey = (el) => (el.id === "cf-btn" ? "#cf-btn" : el.id === "cf-ov" ? "#cf-ov" : el.dataset?.cf ? `#cf-pop [data-cf="${el.dataset.cf}"]` : el.matches?.("[data-cf-clear]") ? "#cf-pop [data-cf-clear]" : el.dataset?.lv ? `.lv-sw [data-lv="${el.dataset.lv}"]` : "");
 document.addEventListener("focusin", (e) => (cfFocus = e.target.closest?.("#cf") ? cfKey(e.target) : ""));
-document.addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#cf")) cfFocus = ""; }, true);
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#cf button, #cf select, #cf input, #cf label")) cfFocus = ""; }, true);
 /* ---------- List or grid ----------
    List: each carousel as a strip of its slides with what was asked beside it. Grid: each carousel as its cover, many
    to a row. Remembered on this device. Switching is one layout move (FLIP): the covers in view glide from where
