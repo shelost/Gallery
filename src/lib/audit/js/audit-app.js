@@ -198,9 +198,9 @@ const icon = (k) => `<svg class="ni" viewBox="0 0 20 20" aria-hidden="true">${IC
 function drawNav() {
   const t = state.tab;
   const row = (tab, label, iconKey, extra = "") => `<a href="${esc(pathOf(tab))}" class="nv${tab === t ? " on" : ""}"${tab === t ? ` aria-current="page"` : ""} data-tab="${esc(tab)}">${icon(iconKey)}<span class="nl">${esc(label)}</span>${extra}</a>`;
-  const creator = (h) => `<a href="${esc(pathOf(h))}" class="nv nc${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-h="${esc(h)}">${avatarImg(h)}<span class="nl">${esc(nameOf(h))}</span><i class="dot"></i></a>`;
+  const creator = (h) => `<a href="${esc(pathOf(h))}" class="nv nc${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-h="${esc(h)}">${avatarImg(h, 20)}<span class="nl">${esc(nameOf(h))}</span><i class="dot"></i></a>`;
   /* A creator whose profile isn't built yet: their name, and under it that it's in progress. */
-  const pending = (h) => `<a href="${esc(pathOf(h))}" class="nv nc np${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-pending="${esc(h)}">${avatarImg(h)}<span class="nl"><span class="np-n">${esc(nameOf(h))}</span><span class="np-s">${PENDING_NOTE}</span></span></a>`;
+  const pending = (h) => `<a href="${esc(pathOf(h))}" class="nv nc np${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-pending="${esc(h)}">${avatarImg(h, 20)}<span class="nl"><span class="np-n">${esc(nameOf(h))}</span><span class="np-s">${PENDING_NOTE}</span></span></a>`;
   /* Studio isn't listed: Create is the page for making carousels. /carousel/studio still opens it. */
   /* Sprint 1's daily updates, one row a day, newest first, right under it. */
   const day = (d) => { const on = t === "updates" && state.view === d.date; return `<a href="${esc(spUpPath(d.date))}" class="nv${on ? " on" : ""}"${on ? ` aria-current="page"` : ""} data-tab="updates">${icon("updates")}<span class="nl">${esc(spUpLabel(d.date))}</span></a>`; };
@@ -209,12 +209,38 @@ function drawNav() {
     <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("quality", "Quality", "quality")}
     <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
   const list = $("#nav-list");
-  if (list.dataset.html !== html) { list.innerHTML = thumbify(html); list.dataset.html = html; }
+  if (list.dataset.html !== html) {
+    /* The highlight leaves the page with the old rows; put back, it restarts from where it was drawn, mid-glide
+       or not, instead of from its last target. */
+    const hl = $("#nav-hl"), cs = hl && getComputedStyle(hl), at = cs && { t: cs.transform, h: cs.height };
+    list.innerHTML = thumbify(html);
+    list.dataset.html = html;
+    if (hl) {
+      list.prepend(hl);
+      if (at.t && at.t !== "none") { hl.style.transition = "none"; hl.style.transform = at.t; hl.style.height = at.h; getComputedStyle(hl).transform; hl.style.transition = ""; }
+    }
+  }
+  navHighlight();
+}
+/* The current item's soft highlight is one shape that glides from the row you were on to the row you are on, on
+   transform alone. It is the same node across redraws, so the glide starts from where it is, even mid-way. */
+function navHighlight() {
+  const list = $("#nav-list"), on = $(".nv.on", list);
+  let hl = $("#nav-hl");
+  if (!hl) { hl = document.createElement("i"); hl.id = "nav-hl"; hl.setAttribute("aria-hidden", "true"); list.prepend(hl); }
+  if (!on) return list.classList.remove("hl");
+  const first = !list.classList.contains("hl");
+  if (first) hl.style.transition = "none";
+  getComputedStyle(hl).transform; // the glide starts from where the shape is drawn now
+  hl.style.transform = `translateY(${on.offsetTop}px)`;
+  hl.style.height = `${on.offsetHeight}px`;
+  if (first) { getComputedStyle(hl).transform; hl.style.transition = ""; list.classList.add("hl"); }
 }
 
 /* Open and close the sidebar. On a computer it slides away and the page follows it; the choice is remembered.
    On a phone it is a sheet over the page. Only transform and opacity move. */
 const PHONE = matchMedia("(max-width: 860px)");
+PHONE.addEventListener("change", () => navHighlight());
 function navToggle(open) {
   const root = document.documentElement;
   if (PHONE.matches) {
@@ -222,11 +248,20 @@ function navToggle(open) {
     return;
   }
   const closing = open === undefined ? !root.classList.contains("nav-closed") : !open;
-  const v = $("#view"), before = v.firstElementChild?.getBoundingClientRect().left ?? 0;
+  /* The page and the page's name move with the sidebar (FLIP: drawn at the new place, then slid from the old).
+     Where they stand is read with any slide still under way, so a second click mid-way reverses from there; the
+     name is measured on its own, since the sidebar's button comes and goes beside it. */
+  const v = $("#view"), bar = $(".bar-l"), who = $("#who");
+  const pageX = () => v.firstElementChild?.getBoundingClientRect().left ?? 0, whoX = () => who.getBoundingClientRect().left;
+  const p0 = pageX(), w0 = whoX();
+  gsap.killTweensOf([v, bar], "x"); // only the slide: a page fading in or out at the same moment carries on
+  gsap.set([v, bar], { x: 0 });
   root.classList.toggle("nav-closed", closing);
   try { localStorage.setItem("carousel:nav", closing ? "closed" : "open"); } catch {}
-  const after = v.firstElementChild?.getBoundingClientRect().left ?? 0;
-  if (!RM && before !== after) gsap.fromTo(v, { x: before - after }, { x: 0, duration: 0.22, ease: "power2.out", clearProps: "transform" });
+  const p1 = pageX(), w1 = whoX();
+  const slide = (el, dx) => (!RM && dx ? gsap.fromTo(el, { x: dx }, { x: 0, duration: MOTION.layout, ease: MOTION.ease, clearProps: "transform" }) : gsap.set(el, { clearProps: "transform" }));
+  slide(v, p0 - p1);
+  slide(bar, w0 - w1);
   (closing ? $("#nav-btn") : $("#nav-x"))?.focus({ preventScroll: true });
 }
 document.addEventListener("click", (e) => {
@@ -336,7 +371,7 @@ function draw(first, quiet) {
     if (state.tab === "jobs") return jobsEnter(v);
     if (state.tab === "engine") return;
     /* One entrance for the page as a whole: moving between pages is frequent, so nothing inside it waits its turn. */
-    drawing = gsap.fromTo(v, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.24, ease: "expo.out", overwrite: true, clearProps: "transform" });
+    drawing = gsap.fromTo(v, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: MOTION.base, ease: MOTION.ease, overwrite: true, clearProps: "transform" });
   };
   drawBar();
   if (first || quiet) return swap();

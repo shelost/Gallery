@@ -3,6 +3,13 @@ gsap.registerPlugin(Flip, ScrollTrigger, ScrollToPlugin);
 const F = "/audit/files/";
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const T = (d) => (RM ? 0 : d);
+/* The shared motion timings (audit-tokens.css), in seconds, for gsap: a tween and a CSS transition of the same
+   kind run the same length. ease (gsap's quint ease-out, the curve of --ease-out): entering, leaving and layout moves; io: something travelling on its own. */
+const MOTION = (() => {
+  const cs = getComputedStyle(document.documentElement);
+  const s = (n, d) => { const v = parseFloat(cs.getPropertyValue(n)); return Number.isFinite(v) ? v : d; };
+  return { press: s("--dur-press", 0.12), quick: s("--dur-1", 0.14), base: s("--dur-2", 0.22), layout: s("--dur-3", 0.32), sheet: s("--dur-4", 0.36), ease: "power4.out", io: "power3.inOut" };
+})();
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
