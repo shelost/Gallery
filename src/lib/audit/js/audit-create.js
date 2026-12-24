@@ -53,8 +53,52 @@ function cfBar(all, shown) {
     ${cfOn() ? `<span class="cf-n">${shown} of ${all.length}</span><button type="button" class="cf-x" data-cf-clear>Clear</button>` : ""}
     <span class="sp"></span>
     <label class="switch cf-ov" title="Overlay on every carousel here and in the full-screen view"><input type="checkbox" id="cf-ov"${cf.ov ? " checked" : ""}>Overlay</label>
+    <span class="lv-sw" role="group" aria-label="Layout">${LV.map(([id, label, path]) => `<button type="button" class="lv-b${(id === "grid") === lvGrid ? " on" : ""}" data-lv="${id}" aria-pressed="${(id === "grid") === lvGrid}" aria-label="${label}" title="${label}"><svg viewBox="0 0 20 20" aria-hidden="true">${path}</svg></button>`).join("")}</span>
   </div>`;
 }
+/* ---------- List or grid ----------
+   List: each carousel as a strip of its slides with what was asked beside it. Grid: each carousel as its cover, many
+   to a row. Remembered on this device. Switching is one layout move (FLIP): the covers in view glide from where
+   they were to where they go, the rest of each strip and the words fade in once the covers have landed, and the
+   carousel at the top of the window stays there. A second click mid-way turns around from where things are. */
+const LV_KEY = "carousel:create-layout";
+const LV = [
+  ["list", "List", `<rect x="3" y="4" width="14" height="5" rx="1.5"/><rect x="3" y="11" width="14" height="5" rx="1.5"/>`],
+  ["grid", "Grid", `<rect x="3" y="3" width="5.5" height="6" rx="1.3"/><rect x="11.5" y="3" width="5.5" height="6" rx="1.3"/><rect x="3" y="11" width="5.5" height="6" rx="1.3"/><rect x="11.5" y="11" width="5.5" height="6" rx="1.3"/>`],
+];
+let lvGrid = (() => { try { return localStorage.getItem(LV_KEY) === "grid"; } catch { return false; } })();
+let lvTl = null;
+function setLayout(grid) {
+  const sec = $("#view .sbx.jobs");
+  if (grid === lvGrid || !sec) return;
+  lvGrid = grid;
+  try { localStorage.setItem(LV_KEY, grid ? "grid" : "list"); } catch {}
+  for (const b of $$("[data-lv]", sec)) { const on = (b.dataset.lv === "grid") === grid; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+  const rows = $$(":scope > .mj-row[data-job]", sec);
+  const anchor = rows.find((r) => r.getBoundingClientRect().bottom > 96);
+  const covers = rows.filter(near).map((r) => $(".mj-s .sl", r)).filter(Boolean);
+  const state0 = RM ? null : Flip.getState([...covers, ...$$(".mj-day", sec).filter(near)]);
+  lvTl?.kill();
+  const top0 = anchor?.getBoundingClientRect().top;
+  sec.classList.toggle("lv-grid", grid);
+  if (anchor) scrollBy(0, anchor.getBoundingClientRect().top - top0);
+  if (!state0) return;
+  /* While the covers travel, each strip lets them out of its clip and holds the rest of its slides back. */
+  sec.classList.add("lv-moving");
+  lvTl = Flip.from(state0, {
+    duration: MOTION.layout, ease: MOTION.ease, absolute: false, simple: true, prune: true,
+    onComplete: () => {
+      sec.classList.remove("lv-moving");
+      if (!grid) gsap.fromTo($$(":scope > .mj-row[data-job]", sec).filter(near).flatMap((r) => $$(".mj-m, .mj-s .sl:not(:first-child)", r)), { opacity: 0 }, { opacity: 1, duration: MOTION.base, ease: "power1.out", clearProps: "opacity" });
+    },
+    onInterrupt: () => sec.classList.remove("lv-moving"),
+  });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("#cf [data-lv]");
+  if (b) setLayout(b.dataset.lv === "grid");
+});
+
 const cfNone = () => `<div class="cf-none"><p>No carousels match these filters.</p><button type="button" class="btn" data-cf-clear>Clear filters</button></div>`;
 document.addEventListener("change", (e) => {
   const s = e.target.closest?.("#cf [data-cf]");
