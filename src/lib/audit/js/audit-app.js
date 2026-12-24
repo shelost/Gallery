@@ -9,7 +9,7 @@ const CREATORS = ["jayhoovy", ...HANDLES, ...REELS];
 const VIEWS = [["analysis", "Analysis"], ["posts", "Posts"], ["library", "Resources"], ["sandbox", "Sandbox"]];
 const STUDIES = [["fonts", "Fonts"], ["detext", "Recycle"], ["devices", "Device test"]];
 /* The pages that aren't a creator: their tab inside the page, their address, their name. */
-const PAGES = [["studio", "studio", "Studio"], ["jobs", "create", "Create"], ["remix", "sprint-2", "Sprint 2"], ["sprint1", "sprint-1", "Sprint 1"], ["fixes", "fixes", "Fix report"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["quality", "quality", "Quality"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
+const PAGES = [["studio", "studio", "Studio"], ["jobs", "create", "Create"], ["creators", "creators", "Creators"], ["remix", "sprint-2", "Sprint 2"], ["sprint1", "sprint-1", "Sprint 1"], ["fixes", "fixes", "Fix report"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["quality", "quality", "Quality"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
 const BASE = "/slides/internal";
 /* Old names for a page's address, kept so their links still land: /slides/internal/recycling, /slides/internal/jobs,
    /slides/internal/remix open /slides/internal/sprint-2 (this week; it was called Sprint 1 until Dec 24, and /slides/internal/sprint-1 is now
@@ -86,6 +86,18 @@ function pendingView(h) {
     <h1>${esc(nameOf(h))}</h1>
     <p class="pend-tag">${PENDING_NOTE}</p>
     <p class="pend-p">Their style profile isn't built yet, so there's nothing to show here and no carousels can be made for them.${saved}</p>
+  </section>`;
+}
+
+/* /slides/internal/creators: everyone, as cards, in the sidebar's order. Each card opens the creator's page; a
+   creator whose profile isn't built yet says so. Names and photos are the ones the page already has. */
+function creatorsView() {
+  const all = navCreators(CREATORS, pendingList());
+  const n = all.filter(([, p]) => p).length;
+  const card = ([h, p]) => `<a class="crs-c${p ? " np" : ""}" href="${esc(pathOf(h))}">${avatarImg(h, 64)}<span class="crs-n">${esc(nameOf(h))}</span><span class="crs-s">${p ? PENDING_NOTE : `@${esc(h)}`}</span></a>`;
+  return `<section class="crs">
+    <p class="crs-sum">${all.length} creators${n ? `, ${n} in progress` : ""}</p>
+    <div class="crs-g">${all.map(card).join("")}</div>
   </section>`;
 }
 
@@ -214,18 +226,18 @@ function drawNav() {
   /* The top section: Create (the main page, filled), then Creators and Sprints as menus that open in place, then
      Engine and Changelog. A menu holding the page you are on opens by itself; otherwise it stays as you left it. */
   const sprintTabs = ["remix", "sprint1", "updates"];
-  const inCreators = CREATORS.includes(t) || pendingList().includes(t);
+  const inCreators = t === "creators" || CREATORS.includes(t) || pendingList().includes(t);
   const inSprints = sprintTabs.includes(t);
   for (const [g, inside] of [["creators", inCreators], ["sprints", inSprints]]) {
     if (inside && navGroups.here[g] !== true) navGroups.open[g] = true;
     navGroups.here[g] = inside;
   }
   const group = (g, label, iconKey, href, rows) => {
-    const open = !!navGroups.open[g], here = g === "creators" ? inCreators : inSprints;
+    const open = !!navGroups.open[g], here = g === "creators" ? inCreators : inSprints, pageOn = g === "creators" && t === "creators";
     const chev = `<svg class="ng-c" viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 5 5 5-5 5"/></svg>`;
     /* With an address, the name opens it and the arrow opens the menu; without one, the whole row is the toggle. */
     const head = href
-      ? `<div class="ng-h${here ? " here" : ""}"><a href="${esc(href)}" class="nv ng-n" data-g="${g}">${icon(iconKey)}<span class="nl">${esc(label)}</span></a><button type="button" class="ng-t" data-g="${g}" aria-expanded="${open}" aria-controls="ng-${g}" aria-label="${open ? "Hide" : "Show"} ${esc(label.toLowerCase())}">${chev}</button></div>`
+      ? `<div class="ng-h${here ? " here" : ""}"><a href="${esc(href)}" class="nv ng-n${pageOn ? " on" : ""}"${pageOn ? ` aria-current="page"` : ""} data-g="${g}">${icon(iconKey)}<span class="nl">${esc(label)}</span></a><button type="button" class="ng-t" data-g="${g}" aria-expanded="${open}" aria-controls="ng-${g}" aria-label="${open ? "Hide" : "Show"} ${esc(label.toLowerCase())}">${chev}</button></div>`
       : `<div class="ng-h${here ? " here" : ""}"><button type="button" class="nv ng-n ng-t ng-whole" data-g="${g}" aria-expanded="${open}" aria-controls="ng-${g}">${icon(iconKey)}<span class="nl">${esc(label)}</span>${chev}</button></div>`;
     return `<div class="ng${open ? " open" : ""}" data-g="${g}">${head}<div class="ng-b" id="ng-${g}" role="group" aria-label="${esc(label)}"${open ? "" : " inert"}><div class="ng-in">${rows}</div></div></div>`;
   };
@@ -233,7 +245,7 @@ function drawNav() {
   const sprints = sprintRow("remix", "Sprint 2", t === "remix" || t === "updates") + sprintRow("sprint1", "Sprint 1", t === "sprint1");
   const creators = navCreators(CREATORS, pendingList()).map(([h, p]) => (p ? pending(h) : creator(h))).join("");
   const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`).replace('class="nv', 'class="nv nv-main')}
-    ${group("creators", "Creators", "creators", "", creators)}
+    ${group("creators", "Creators", "creators", pathOf("creators"), creators)}
     ${group("sprints", "Sprints", "remix", pathOf("remix"), sprints)}
     ${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("fixes", "Fix report", "fixes")}
     <p class="nh">More</p>${row("quality", "Quality", "quality")}${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;
@@ -261,6 +273,7 @@ function navHighlight() {
   /* The menu's name sits in its own positioned head, so the head is what's measured. */
   const shut = on?.closest(".ng:not(.open)");
   if (shut) on = $(".ng-h", shut);
+  else if (on?.classList.contains("ng-n")) on = on.closest(".ng-h");
   let hl = $("#nav-hl");
   if (!hl) { hl = document.createElement("i"); hl.id = "nav-hl"; hl.setAttribute("aria-hidden", "true"); list.prepend(hl); }
   if (!on) return list.classList.remove("hl");
@@ -387,6 +400,7 @@ function render() {
   if (t === "remix") return remixView();
   if (t === "sprint1") return sprintOneView();
   if (t === "fixes") return fixesView();
+  if (t === "creators") return creatorsView();
   if (t === "updates") return updatesView(state.view !== "analysis" ? state.view : null);
   if (t === "engine") return engineView();
   if (t === "changelog") return changelogView();
@@ -422,7 +436,7 @@ function draw(first, quiet) {
     const restore = quiet ? keepInputs() : null;
     v.innerHTML = html;
     if (state.tab !== "jobs") $("#bar-st")?.remove(); // the Create page's status goes with it
-    v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "remix", "updates", "fixes", "engine", "changelog", "quality", "studio"].includes(state.tab) ? state.tab : state.tab === "sprint1" ? "remix" : state.tab === "detext" ? "recycle" : "study";
+    v.dataset.view = isCreator(state.tab) ? state.view : ["jobs", "creators", "remix", "updates", "fixes", "engine", "changelog", "quality", "studio"].includes(state.tab) ? state.tab : state.tab === "sprint1" ? "remix" : state.tab === "detext" ? "recycle" : "study";
     // The page's CSS keys off body[data-view], not body:has(#view[data-view]): a :has() over the whole page made
     // every element added anywhere (the editor adds hundreds as it measures words) restyle the page.
     document.body.dataset.view = v.dataset.view;
