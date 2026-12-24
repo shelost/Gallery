@@ -2,12 +2,11 @@
    The slide alone in the middle with the slides beside it faint and the filmstrip under it, Stanley's chat on
    the left, edited in place by the ovid engine's carousel editor (audit-editor.css). The editor's action box is
    mounted whole; the rules here set it on the paper and hide what it has no use for (its panel, old tool row,
-   Schedule's button). Colours, radii, depth and timings are the page's shared tokens (audit.css :root), never
-   values of its own, so the shared style carries into the editor. The washes read the shared style's --wash-*
-   once it defines them; until then their fallbacks are the create page's own hover and pressed inks. */
+   Schedule's button). Colours, radii, depth and timings are the shared style's tokens (audit-tokens.css), never
+   values of its own; the only names defined here are aliases of them for this view. */
 :is(#cx, #sx).ed {
   display: none; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--ink);
-  --cx-paper: var(--soft); --cx-wash: var(--wash-1, rgba(22,22,26,.04)); --cx-wash-2: var(--wash-3, rgba(22,22,26,.08));
+  --cx-paper: var(--soft); --cx-wash: var(--wash-1); --cx-wash-2: var(--wash-3);
   /* The slide on the paper: a hairline and a soft, low shadow, the way Stanley lifts a card. */
   --cx-lift: 0 0 0 1px var(--hair), 0 1px 2px rgba(16,17,19,.05), 0 24px 56px -28px rgba(16,17,19,.32);
 }
@@ -20,7 +19,7 @@
 :is(#cx, #sx).ed .cx-ghost { position: absolute; object-fit: cover; border-radius: 8px; pointer-events: none; box-shadow: var(--cx-lift); will-change: transform; }
 
 /* The bar on top: whose it is and what it was asked for, then Edit / Grid, Download and close, all quiet ink. */
-.cx-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; font-size: 13px; pointer-events: none; transition: opacity .15s ease; }
+.cx-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; font-size: 13px; pointer-events: none; transition: opacity var(--dur-1) ease; }
 .cx-top > * { pointer-events: var(--cx-top-pe, auto); }
 /* While words are edited their text bar takes the top, so the bar steps aside until Done; the photo panel,
    with its own close, takes the right, so the actions step aside while it is open.
@@ -28,21 +27,21 @@
    restyled the whole view, and the editor adds hundreds as it measures words (about 600 per slide turned), which
    froze each turn for ~0.7 s. The bar's children read --cx-top-pe instead. */
 :is(#cx, #sx).ed:has(.tb) .cx-top, :is(#cx, #sx).ed:has(.library-open) .cx-top .cx-btn { opacity: 0; --cx-top-pe: none; }
-:is(#cx, #sx).ed .cx-top .cx-btn { transition: background-color .15s ease, color .15s ease, opacity .15s ease, transform .16s var(--e); }
+:is(#cx, #sx).ed .cx-top .cx-btn { transition: background-color var(--dur-1) ease, color var(--dur-1) ease, opacity var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
 .cx-who { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 .cx-who .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
 .cx-who b { font-weight: 600; letter-spacing: -.01em; }
 .cx-prompt { min-width: 0; max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink3); }
 .cx-top .sp { flex: 1; }
-.cx-btn { --e: cubic-bezier(.23, 1, .32, 1); flex: none; display: inline-grid; place-items: center; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink2); font: 500 12.5px/1 var(--sans); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, transform .16s var(--e); }
+.cx-btn { flex: none; display: inline-grid; place-items: center; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink2); font: 500 12.5px/1 var(--sans); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
 .cx-btn.txt { padding: 0 12px; }
 .cx-btn svg { width: 16px; height: 16px; }
-.cx-btn:active { transform: scale(.96); }
+.cx-btn:active { transform: scale(var(--press)); }
 .cx-btn:focus-visible, .cx-photo:focus-visible { outline: none; box-shadow: var(--focus); }
 .cx-btn.busy { color: var(--ink); animation: breathe 1.2s ease-out infinite; pointer-events: none; }
-@media (hover: hover) and (pointer: fine) { .cx-btn:hover { background: var(--cx-wash-2, rgba(22,22,26,.06)); color: var(--ink); } }
+@media (hover: hover) and (pointer: fine) { .cx-btn:hover { background: var(--cx-wash-2); color: var(--ink); } }
 /* Edit / Grid: Stanley's segmented control. Two quiet buttons in a faint well, the view you're in on a white chip. */
-.cx-views { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--cx-wash-2, rgba(22,22,26,.06)); }
+.cx-views { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--cx-wash-2); }
 .cx-views .cx-btn { height: 28px; padding: 0 12px; }
 .cx-views .cx-btn.on { background: #fff; color: var(--ink); box-shadow: 0 0 0 .5px var(--hair), 0 1px 2px rgba(16,17,19,.08); }
 @media (hover: hover) and (pointer: fine) { .cx-views .cx-btn:not(.on):hover { background: transparent; color: var(--ink); } }
@@ -51,7 +50,7 @@
 :is(#cx, #sx).ed .slide-grid .sg-tile { box-shadow: var(--cx-lift); }
 
 /* Photo, under the slide: opens the action box's photo panel for this slide. Away while words are edited. */
-.cx-photo { position: absolute; z-index: 4; left: 50%; top: calc(100% - 64px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: #fff; color: var(--ink2); font: 500 12.5px/1 var(--sans); cursor: pointer; transition: background-color .15s ease, color .15s ease, opacity .15s ease, scale .16s cubic-bezier(.23, 1, .32, 1); }
+.cx-photo { position: absolute; z-index: 4; left: 50%; top: calc(100% - 64px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: #fff; color: var(--ink2); font: 500 12.5px/1 var(--sans); cursor: pointer; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, opacity var(--dur-1) ease, scale var(--dur-press) var(--ease-out); }
 .cx-photo svg { width: 15px; height: 15px; }
 .cx-photo:active { scale: .96; }
 @media (hover: hover) and (pointer: fine) { .cx-photo:hover { color: var(--ink); } }
@@ -104,7 +103,7 @@
 :is(#cx, #sx).ed .slide-chat .sc-send {
   width: 34px; height: 34px; margin-left: auto; background: var(--ink); color: #fff;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 6px 16px -8px rgba(20,20,40,.55); -webkit-tap-highlight-color: transparent;
-  transition: transform .16s var(--ease-out), opacity .2s, background-color .2s;
+  transition: transform var(--dur-press) var(--ease-out), opacity var(--dur-2) ease, background-color var(--dur-2) ease;
 }
 :is(#cx, #sx).ed .slide-chat .sc-send .material-symbols-rounded { font-size: 18px; }
 :is(#cx, #sx).ed .slide-chat .sc-composer:not(:focus-within) .sc-send:not(:disabled) { opacity: .85; }
@@ -120,7 +119,7 @@
 
 /* The slides beside the open one stay in view, faint and a little smaller (the editor sets them back); a click
    on one, or on its thumbnail under the slide, turns to it. */
-:is(#cx, #sx).ed .cz-track__slot { transition: opacity .24s var(--ease-out), transform var(--cz-dur, .3s) var(--cz-ease, ease); }
+:is(#cx, #sx).ed .cz-track__slot { transition: opacity var(--dur-2) var(--ease-out), transform var(--cz-dur, .3s) var(--cz-ease, ease); }
 :is(#cx, #sx).ed .cz-track__slot:not(.is-active) { opacity: .42; }
 @media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .cz-track__slot:not(.is-active):hover { opacity: .7; } }
 /* A slide whose photo hasn't come yet is a quiet tile, not a white card with its words floating on it: the
