@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { COOKIE } from '$lib/server/audit.js';
-import { endCreatorSession } from '$lib/server/creator-pages.js';
+import { endCreatorSession, sameOrigin } from '$lib/server/creator-pages.js';
 
 /*
  * Log out: the sidebar's Log out posts here, and so does a creator's page. The signed cookies are cleared (the
@@ -12,7 +12,9 @@ export const prerender = false;
 
 const CLEAR = { httpOnly: true, secure: true, sameSite: 'lax' };
 
-export async function POST({ cookies }) {
+export async function POST({ cookies, request, url }) {
+	/* Only this site's own Log out: another site's form can't end a session (the browser sends the origin). */
+	if (!sameOrigin(request, url)) return new Response('Forbidden', { status: 403 });
 	cookies.delete(COOKIE, { ...CLEAR, path: '/' });
 	cookies.delete(COOKIE, { ...CLEAR, path: '/audit' });
 	await endCreatorSession(cookies);

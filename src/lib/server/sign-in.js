@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { COOKIE, COOKIE_OPTIONS, tokenFor } from './audit.js';
 import { HTML, login } from './audit-pages.js';
-import { clearCreator, creatorSignIn, noteWrong, passwordGate } from './creator-pages.js';
+import { creatorSignIn, endCreatorSession, noteWrong, passwordGate, rightTry } from './creator-pages.js';
 
 /*
  * The password form's answer, wherever it was shown. The main password signs in as today and lands on `landing`.
@@ -19,11 +19,12 @@ export async function signIn({ request, cookies, getClientAddress }, landing) {
 	const token = tokenFor(password);
 	if (token) {
 		cookies.set(COOKIE, token, COOKIE_OPTIONS);
-		clearCreator(cookies);
+		await Promise.all([endCreatorSession(cookies), rightTry(gate)]);
 		redirect(303, landing);
 	}
 	const creator = await creatorSignIn({ password, cookies, addr: gate.addr });
 	if (creator?.handle) {
+		await rightTry(gate);
 		cookies.delete(COOKIE, { ...CLEAR, path: '/' });
 		cookies.delete(COOKIE, { ...CLEAR, path: '/audit' });
 		redirect(303, '/carousel/create');

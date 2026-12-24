@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { env } from '$env/dynamic/private';
 import { addCloudJob, allGenJobs, cloudReady, file, freshJson, hasCloudProfile, readCloudQueue, readStore, updateStore, visitorOf } from './audit.js';
@@ -37,7 +37,10 @@ const DIR = '_creator-pages';
 const ENDED = `${DIR}/ended.json`;
 const SESSION_DAYS = 30;
 const COOKIE_OPTIONS = { path: '/', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * SESSION_DAYS };
-const HANDLE = /^[\w.]{1,40}$/;
+const HANDLE_RE = /^[\w.]{1,40}$/;
+/* A handle as a key: Instagram's characters, never one of an object's own built-in names (__proto__ and the like). */
+const BUILTIN = new Set(['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__']);
+const HANDLE = { test: (h) => typeof h === 'string' && HANDLE_RE.test(h) && !BUILTIN.has(h) };
 const RUN_ID = /^[\w-]{1,40}$/;
 
 const secret = () => {
@@ -53,7 +56,7 @@ let kept = null;
 async function loadKept() {
 	if (kept && Date.now() - kept.at < 15e3) return kept;
 	const [raw, ended] = await Promise.all([readStore(`${DIR}/access.json`).catch(() => ({})), readStore(ENDED).catch(() => ({}))]);
-	const value = {};
+	const value = Object.create(null);
 	for (const [h, c] of Object.entries(raw ?? {})) {
 		if (!HANDLE.test(h) || typeof c?.hash !== 'string' || !c.hash.startsWith('scrypt$')) continue;
 		value[h] = { handle: h, name: typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 80) : h, hash: c.hash, limit: limitOf(c) };
@@ -113,29 +116,61 @@ function waitFor(times, { n, ms }, now) {
 const readFails = () => readStore(FAILS).catch(() => ({}));
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** The form's gate: { addr } the address as the counts know it, and { wait } ms while it is held. */
+/**
+ * The form's gate: { addr } the address as the counts know it, { wait } ms while it is held, and { tried } the try it
+ * booked. Every try is written down before its password is checked, in one guarded write, so a burst sent at once
+ * counts as many tries as it holds: the sixth waits even when all six arrive together. A right password takes its
+ * try back (rightTry). A count that can't be written holds the try rather than letting it through.
+ */
 export async function passwordGate(address, now = Date.now()) {
 	const addr = visitorOf(`creator-signin:${address}`);
 	if (!creatorsOn()) return { addr, wait: 0 };
-	const wait = waitFor((await readFails()).address?.[addr], LIMITS.address, now);
+	let wait;
+	try {
+		wait = await updateStore(FAILS, (f) => {
+			f.address ??= {};
+			const recent = (f.address[addr] ?? []).filter((t) => now - t < LIMITS.address.ms);
+			const w = waitFor(recent, LIMITS.address, now);
+			if (w > 0) throw new Held(w);
+			f.address[addr] = [...recent, now].slice(-60);
+			for (const kind of Object.keys(LIMITS))
+				for (const [k, ts] of Object.entries(f[kind] ?? {})) if (!ts.some((t) => now - t < LIMITS[kind].ms)) delete f[kind][k];
+			return 0;
+		});
+	} catch (e) {
+		wait = e instanceof Held ? e.wait : 60e3;
+	}
 	if (wait > 0) await pause(400);
-	return { addr, wait };
+	return { addr, wait, tried: now };
+}
+class Held extends Error {
+	constructor(wait) {
+		super('held');
+		this.wait = wait;
+	}
 }
 
-/** Counts one wrong password: against the address, and against the creator it named, if any. */
+/** A right password: its try no longer counts against the address. */
+export async function rightTry(gate) {
+	if (!creatorsOn() || !gate?.tried) return;
+	await updateStore(FAILS, (f) => {
+		const ts = f.address?.[gate.addr];
+		const i = ts ? ts.lastIndexOf(gate.tried) : -1;
+		if (i >= 0) ts.splice(i, 1);
+	}).catch(() => {});
+}
+
+/** Counts one wrong password against the creator it named, if any (the address counted it at the gate). */
 export async function noteWrong(addr, password, now = Date.now()) {
 	if (!creatorsOn()) return;
 	const who = typeof password === 'string' ? namedBy(password, await access()) : null;
-	await updateStore(FAILS, (f) => {
-		for (const [kind, key] of [['address', addr], ['pair', who && `${who}|${addr}`], ['creator', who]]) {
-			if (!key) continue;
-			f[kind] ??= {};
-			f[kind][key] = [...(f[kind][key] ?? []).filter((t) => now - t < LIMITS[kind].ms), now].slice(-60);
-		}
-		/* Old entries go, so the file stays small. */
-		for (const kind of Object.keys(LIMITS))
-			for (const [k, ts] of Object.entries(f[kind] ?? {})) if (!ts.some((t) => now - t < LIMITS[kind].ms)) delete f[kind][k];
-	}).catch(() => {});
+	if (who)
+		await updateStore(FAILS, (f) => {
+			for (const [kind, key] of [['pair', `${who}|${addr}`], ['creator', who]]) {
+				f[kind] ??= {};
+				f[kind][key] = [...(f[kind][key] ?? []).filter((t) => now - t < LIMITS[kind].ms), now].slice(-60);
+			}
+		}).catch(() => {});
 	await pause(400);
 }
 
@@ -218,7 +253,7 @@ export function clearCreator(cookies) {
 /* ---------- What a creator may see ---------- */
 
 /* The page's scripts and styles a creator's page loads; every other file under /audit/js stays the main password's. */
-export const CREATOR_ASSETS = new Set(['audit-mine.js', 'audit-mine.css', 'audit-brand.css', 'audit-viewer.css', 'audit-studio.css', 'audit-render.js', 'fflate.min.js', 'audit-editor.js', 'audit-editor.css']);
+export const CREATOR_ASSETS = new Set(['audit-mine.js', 'audit-mine.css', 'audit-tokens.css', 'audit-brand.css', 'audit-viewer.css', 'audit-studio.css', 'audit-render.js', 'fflate.min.js', 'audit-editor.js', 'audit-editor.css']);
 
 /* Each creator's carousels, kept a minute per instance: every photo on their page asks. */
 const runsKept = new Map();
@@ -247,26 +282,48 @@ const ownsRun = async (handle, id) => RUN_ID.test(id) && (await creatorRuns(hand
 
 /*
  * The photos on their carousels. A draft's photos can sit in the run's own folder, in the creator's converted posts,
- * their library, or their portfolio's examples. Rather than open any of those folders, each photo a draft draws is
- * given its own signed address (/audit/mine/photo/<sig>/<path>), good only for the creator it was signed for, so a
- * creator reads exactly the photos on their own carousels and can't reach any other file by changing a path.
+ * their library, or their portfolio's examples. Rather than open any of those folders, each photo a draft draws gets
+ * its own sealed address (/audit/mine/photo/<token>.<ext>): the file's place, encrypted and bound to the creator it was
+ * made for. A creator reads exactly the photos on their own carousels, can't reach any other file by changing the
+ * address, and never sees where a photo is kept or what it was called.
  */
-const PHOTO_PATH = /^\/audit\/files\/((?:[\w.-]{1,160}\/){1,6}[\w.-]{1,160}\.(?:jpe?g|png|webp))(?:\?.*)?$/i;
-const photoSig = (handle, path) => createHmac('sha256', secret()).update(`creator-photo:${handle}:${path}`).digest('base64url').slice(0, 24);
+const PHOTO_PATH = /^\/audit\/files\/((?:[\w.-]{1,160}\/){1,6}[\w.-]{1,160}\.(jpe?g|png|webp))(?:\?.*)?$/i;
 /* Only the creator's own folders, never a hidden file or a profile screenshot. */
 const ownPhotoPath = (handle, path) =>
-	(path.startsWith(`${handle}/`) || path.startsWith(`_portfolio/${handle}/`)) && !path.split('/').some((p) => p.startsWith('.') || p === '..') && !/(^|\/)profile-grid/i.test(path);
+	PHOTO_PATH.test(`/audit/files/${path}`) &&
+	(path.startsWith(`${handle}/`) || path.startsWith(`_portfolio/${handle}/`)) &&
+	!path.split('/').some((p) => p.startsWith('.') || p === '..') &&
+	!/(^|\/)profile-grid/i.test(path);
+const photoKey = () => createHash('sha256').update(`creator-photo:${secret()}`).digest();
+function sealPhoto(handle, path) {
+	/* The same photo always gets the same address (so the browser keeps it), and only its creator's opens it. */
+	const iv = createHmac('sha256', photoKey()).update(`${handle}:${path}`).digest().subarray(0, 12);
+	const c = createCipheriv('aes-256-gcm', photoKey(), iv);
+	c.setAAD(Buffer.from(handle));
+	const body = Buffer.concat([c.update(path, 'utf8'), c.final()]);
+	return Buffer.concat([iv, c.getAuthTag(), body]).toString('base64url');
+}
 function signedPhoto(handle, uri) {
 	const m = typeof uri === 'string' ? PHOTO_PATH.exec(uri) : null;
 	if (!m || !ownPhotoPath(handle, m[1])) return null;
-	return `/audit/mine/photo/${photoSig(handle, m[1])}/${m[1]}`;
+	return `/audit/mine/photo/${sealPhoto(handle, m[1])}.${m[2].toLowerCase()}`;
 }
-/** Whether `sig` is the signature this creator's page was given for `path`. */
-export function creatorPhotoOk(session, sig, path) {
-	if (!session || typeof sig !== 'string' || typeof path !== 'string' || !ownPhotoPath(session.handle, path)) return false;
-	if (!PHOTO_PATH.test(`/audit/files/${path}`)) return false;
-	const a = Buffer.from(sig), b = Buffer.from(photoSig(session.handle, path));
-	return a.length === b.length && timingSafeEqual(a, b);
+/** The file a sealed photo address stands for, when it was made for this creator; null otherwise. */
+export function creatorPhotoPath(session, token) {
+	if (!session || typeof token !== 'string' || token.length > 800) return null;
+	const m = /^([\w-]{40,})\.(jpe?g|png|webp)$/i.exec(token);
+	if (!m) return null;
+	try {
+		const raw = Buffer.from(m[1], 'base64url');
+		if (raw.length < 29) return null;
+		const d = createDecipheriv('aes-256-gcm', photoKey(), raw.subarray(0, 12));
+		d.setAAD(Buffer.from(session.handle));
+		d.setAuthTag(raw.subarray(12, 28));
+		const path = Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8');
+		return ownPhotoPath(session.handle, path) ? path : null;
+	} catch {
+		return null;
+	}
 }
 
 /*
@@ -282,7 +339,7 @@ function drawing(v, depth = 0) {
 		const out = {};
 		for (const [k, x] of Object.entries(v)) {
 			const y = drawing(x, depth + 1);
-			if (y !== undefined && k.length <= 40) out[k] = y;
+			if (y !== undefined && k.length <= 40 && !BUILTIN.has(k)) out[k] = y;
 		}
 		return out;
 	}
@@ -301,11 +358,14 @@ export async function creatorDraft(handle, id) {
 	const d = res?.ok ? await res.json().catch(() => null) : null;
 	if (!Array.isArray(d?.slides)) return null;
 	const slides = d.slides.slice(0, 20).map((s) => {
+		/* Word boxes keep their ids (the renderer lays some out by them); only plain short ids pass. */
+		const items = (Array.isArray(s?.textItems) ? s.textItems : []).slice(0, 12);
+		const idOf = (v) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : null);
 		const out = {};
-		for (const k of SLIDE_KEYS) if (s?.[k] !== undefined) out[k] = drawing(s[k]) ?? null;
+		for (const k of SLIDE_KEYS) if (s?.[k] !== undefined) out[k] = k === 'selectedTextItemId' ? idOf(s[k]) : (drawing(s[k]) ?? null);
 		out.photoUri = signedPhoto(handle, s?.photoUri) ?? '';
-		out.textItems = (Array.isArray(s?.textItems) ? s.textItems : []).slice(0, 12).map((t) => ({
-			id: String(t?.id ?? '').slice(0, 40),
+		out.textItems = items.map((t, i) => ({
+			id: idOf(t?.id) ?? `t${i + 1}`,
 			text: String(t?.text ?? '').slice(0, 2000),
 			textStyle: drawing(t?.textStyle && typeof t.textStyle === 'object' ? t.textStyle : {}) ?? {},
 			transform: drawing(t?.transform ?? null) ?? null
@@ -349,8 +409,9 @@ export async function creatorChangelog() {
 
 /*
  * _creator-pages/runs/<handle>.json is the count: { runs: [{ id, at, state }] }, newest first.
- *   held    a slot booked while the cloud is being asked. Still held after HOLD_MS, it is matched to the board by its
- *           prompt (p, a short hash): found, it becomes that run; not found, nothing was made and it stops counting;
+ *   held    a slot booked while the cloud is being asked, or after an answer that never came. Still held after
+ *           HOLD_MS, it is matched to the board by its prompt (p, a short hash): found, it becomes that run; not
+ *           found (and the board answered), nothing was made and it stops counting;
  *   asked   the cloud took it; counts until it finishes;
  *   done    it finished and is on their page; counts for good;
  *   failed  the cloud gave up on it, or it never showed up: our fault, so it no longer counts.
@@ -369,6 +430,8 @@ const limitOf = (c) => (Number.isInteger(c?.limit) && c.limit >= 0 && c.limit <=
 /* Each run's state, brought up to date with the cloud's board and the carousels on their page. */
 async function settleRuns(handle, now = Date.now()) {
 	const [rec, board, made] = await Promise.all([readStore(runsFile(handle)).catch(() => ({})), readCloudQueue().catch(() => null), creatorRuns(handle)]);
+	/* Without a fresh board, a hold can't be told apart from a run the cloud took: it waits for the board. */
+	const boardUp = !!board && board.stale !== true && Array.isArray(board.items);
 	const mine = (board?.items ?? []).filter((i) => i?.handle === handle);
 	const live = new Map(mine.map((i) => [i.id, i.status]));
 	const shown = new Set(made.map((r) => r.id));
@@ -377,15 +440,17 @@ async function settleRuns(handle, now = Date.now()) {
 		const known = new Set(runs.map((r) => r.id));
 		return runs.map((r) => {
 			if (r.state === 'held') {
-				if (now - Date.parse(r.at) <= HOLD_MS) return r;
+				if (now - Date.parse(r.at) <= HOLD_MS || !boardUp) return r;
 				const found = r.p && mine.find((i) => !known.has(i.id) && typeof i.prompt === 'string' && promptKey(i.prompt) === r.p && Date.parse(i.at) >= Date.parse(r.at) - 60e3);
 				if (!found) return { ...r, state: 'failed' };
 				known.add(found.id);
 				return { ...r, id: found.id, state: 'asked' };
 			}
+			/* One given up on that finished after all counts again. */
+			if (r.state === 'failed' && !String(r.id).startsWith('held-') && (shown.has(r.id) || live.get(r.id) === 'done')) return { ...r, state: 'done' };
 			if (r.state !== 'asked') return r;
 			if (shown.has(r.id) || live.get(r.id) === 'done') return { ...r, state: 'done' };
-			if (live.get(r.id) === 'failed' || now - Date.parse(r.at) > LOST_MS) return { ...r, state: 'failed' };
+			if (live.get(r.id) === 'failed' || (boardUp && !live.has(r.id) && now - Date.parse(r.at) > LOST_MS)) return { ...r, state: 'failed' };
 			return r;
 		});
 	};
@@ -433,12 +498,19 @@ function inTurn(handle, work) {
 	turns.set(handle, t);
 	return run;
 }
+/* Thrown from inside a count's edit when they have none left, so nothing is written. */
+class UsedUp extends Error {}
+/* Counted runs are all kept; of the ones that stopped counting, the newest 200. */
+const trimRuns = (runs) => {
+	let failed = 0;
+	return runs.filter((r) => counts(r) || failed++ < 200);
+};
 async function persist(name, edit, tries = 4) {
 	for (let i = 0; ; i++) {
 		try {
 			return await updateStore(name, edit);
 		} catch (e) {
-			if (i + 1 >= tries) throw e;
+			if (e instanceof UsedUp || i + 1 >= tries) throw e;
 			await new Promise((r) => setTimeout(r, 200 * (i + 1) + Math.random() * 200));
 		}
 	}
@@ -463,22 +535,29 @@ async function ask(session, text) {
 	try {
 		booked = await persist(runsFile(handle), (f) => {
 			f.runs = Array.isArray(f.runs) ? f.runs : [];
-			if (f.runs.filter(counts).length >= session.limit) return false;
-			f.runs = [{ id: hold, at: new Date().toISOString(), state: 'held', p: promptKey(prompt) }, ...f.runs].slice(0, 2000);
+			if (f.runs.filter(counts).length >= session.limit) throw new UsedUp();
+			f.runs = trimRuns([{ id: hold, at: new Date().toISOString(), state: 'held', p: promptKey(prompt) }, ...f.runs]);
 			return true;
 		});
-	} catch {
-		return { status: 503, reason: 'busy' };
+	} catch (e) {
+		return e instanceof UsedUp ? { status: 429, reason: 'used-up' } : { status: 503, reason: 'busy' };
 	}
 	if (!booked) return { status: 429, reason: 'used-up' };
 	const got = await addCloudJob(handle, prompt, visitorOf(`creator:${handle}`)).catch(() => ({ reason: 'offline' }));
+	/*
+	 * 'offline' is an answer that never came (a timeout, a dropped connection, the cloud's own error): it may have
+	 * started the carousel anyway, so the hold stays and settles against the board once HOLD_MS has passed. Any
+	 * other refusal is the cloud saying no, and the slot comes back now.
+	 */
+	const unsure = !got.item && got.reason === 'offline';
 	const left = await persist(runsFile(handle), (f) => {
-		f.runs = (f.runs ?? []).flatMap((r) => (r.id !== hold ? [r] : got.item ? [{ ...r, id: got.item.id, state: 'asked' }] : []));
+		f.runs = (f.runs ?? []).flatMap((r) => (r.id !== hold ? [r] : got.item ? [{ ...r, id: got.item.id, state: 'asked' }] : unsure ? [r] : []));
 		return Math.max(0, session.limit - f.runs.filter(counts).length);
 	}, 8).catch(() => null);
 	if (got.item) return { id: got.item.id, left };
-	/* The cloud said no: nothing was made, so the slot is theirs again (or comes back when the hold runs out). */
-	return { status: got.reason === 'offline' ? 503 : 429, reason: ['queue-full', 'visitor-busy', 'visitor-hourly', 'daily-cap'].includes(got.reason) ? 'busy' : 'offline' };
+	if (['queue-full', 'visitor-busy', 'visitor-hourly', 'daily-cap'].includes(got.reason)) return { status: 429, reason: 'busy' };
+	if (['in-progress', 'no-profile'].includes(got.reason)) return { status: 503, reason: 'not-ready' };
+	return { status: 503, reason: 'offline' };
 }
 
 /* ---------- For the main password only ---------- */
@@ -492,7 +571,7 @@ async function usedOf(handle) {
 export async function setCreatorLimit(handle, limit) {
 	if (!HANDLE.test(handle ?? '') || !Number.isInteger(limit) || limit < 0 || limit > 1000) return false;
 	const ok = await updateStore(`${DIR}/access.json`, (a) => {
-		if (!a[handle]) return false;
+		if (!Object.hasOwn(a, handle) || typeof a[handle] !== 'object' || !a[handle]) return false;
 		a[handle].limit = limit;
 		return true;
 	});

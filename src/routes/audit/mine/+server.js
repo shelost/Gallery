@@ -5,6 +5,23 @@ import { creatorAsk, creatorSession, creatorState, sameOrigin } from '$lib/serve
 const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' };
 const shut = () => new Response('Not found', { status: 404, headers: NO_STORE });
 
+/* A request's body as text, or null once it passes `max` bytes (however it is sent: with a length or in chunks). */
+async function readUpTo(request, max) {
+	if (Number(request.headers.get('content-length') ?? 0) > max) return null;
+	if (!request.body) return '';
+	const reader = request.body.getReader();
+	const parts = [];
+	let size = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		/* Past the cap the rest is read and dropped (the platform caps a body's size), so the answer still arrives. */
+		size += value.byteLength;
+		if (size <= max) parts.push(value);
+	}
+	return size > max ? null : Buffer.concat(parts).toString('utf8');
+}
+
 /** { creator: { name, handle }, canCreate, limit, left, pending, carousels: [{ id, at }], changelog: [{ at, text }] }. */
 export async function GET({ cookies }) {
 	const session = await creatorSession(cookies);
@@ -20,8 +37,12 @@ export async function POST({ request, cookies, url }) {
 	const session = await creatorSession(cookies);
 	if (!session) return shut();
 	if (!sameOrigin(request, url)) return json({ reason: 'cross-site' }, { status: 403, headers: NO_STORE });
-	if (Number(request.headers.get('content-length') ?? 0) > 4000) return json({ reason: 'prompt' }, { status: 413, headers: NO_STORE });
-	const body = await request.json().catch(() => ({}));
+	const text = await readUpTo(request, 4000);
+	if (text === null) return json({ reason: 'prompt' }, { status: 413, headers: NO_STORE });
+	let body = {};
+	try {
+		body = JSON.parse(text);
+	} catch {}
 	const got = await creatorAsk(session, body?.prompt);
 	if (got.id) return json({ id: got.id, left: got.left }, { headers: NO_STORE });
 	return json({ reason: got.reason }, { status: got.status, headers: NO_STORE });

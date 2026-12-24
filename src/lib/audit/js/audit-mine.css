@@ -1,18 +1,18 @@
 /* A creator's own page (creator.html, audit-mine.js): a quiet sidebar with only who they are, their carousels and
-   what's new, and the page beside it. Its carousels wear the Studio's rows (audit-studio.css). On a phone the
+   what's new, and the page beside it. The site's shell look (audit-tokens.css): one paper for the sidebar and the
+   page, a soft wash on the current item. Its carousels wear the Studio's rows (audit-studio.css). On a phone the
    sidebar becomes a bar across the top. */
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 body {
-  --ink: #16161a; --ink2: #55555d; --ink3: #8d8d95; --line: #ececef; --soft: #f5f5f7; --paper-2: #fafafb;
-  --e: cubic-bezier(.23, 1, .32, 1);
-  margin: 0; background: #fff; color: var(--ink); font: 14px/1.45 Inter, system-ui, sans-serif; letter-spacing: -.006em;
+  --e: var(--ease-out);
+  margin: 0; background: var(--bg); color: var(--ink); font: var(--t-body)/1.45 var(--sans); letter-spacing: -.006em;
   -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01";
 }
 
 #me-nav {
   position: fixed; top: 0; bottom: 0; left: 0; width: 240px; display: flex; flex-direction: column;
   padding: 0 10px calc(14px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
-  box-sizing: border-box; background: var(--paper-2); box-shadow: inset -1px 0 0 rgba(22,22,26,.04);
+  box-sizing: border-box; background: var(--bg);
 }
 /* The Slides logo (audit-brand.css) in a 56px top row, its words in line with the links below. */
 .me-top { display: flex; align-items: center; height: 56px; padding-left: 8px; margin-bottom: 8px; }
@@ -24,16 +24,22 @@ body {
 .me-id small { color: var(--ink3); font-size: 12.5px; }
 .me-links { display: grid; gap: 2px; flex: 1; align-content: start; }
 .me-links a, .me-out button {
-  display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: none;
-  color: var(--ink2); font: 500 14px/1 Inter, system-ui, sans-serif; letter-spacing: -.006em; text-decoration: none; cursor: pointer;
-  transition: background-color .15s ease, color .15s ease, box-shadow .2s var(--e);
+  display: flex; align-items: center; gap: var(--s3); height: 40px; padding: 0 var(--s3); border: 0; border-radius: var(--r-s); background: none;
+  color: var(--ink2); font: 500 var(--t-body)/1 var(--sans); letter-spacing: -.006em; text-decoration: none; cursor: pointer;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
 }
-.me-links a.on { background: #fff; color: var(--ink); font-weight: 550; box-shadow: 0 1px 2px rgba(22,22,26,.06), 0 0 0 .5px rgba(22,22,26,.06); }
-.me-links svg, .me-out svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.me-links a.on { background: var(--wash-2); color: var(--ink); }
+.me-links svg, .me-out svg { width: 20px; height: 20px; padding: 1px; box-sizing: border-box; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.me-links a:not(.on) svg, .me-out svg { color: var(--ink3); }
 .me-out { margin: 0; }
 .me-out button { width: 100%; }
-@media (hover: hover) and (pointer: fine) { .me-links a:not(.on):hover, .me-out button:hover { background: rgba(22,22,26,.04); color: var(--ink); } }
-.me-links a:focus-visible, .me-out button:focus-visible { outline: 2px solid rgba(91,76,255,.5); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) {
+  .me-links a:not(.on):hover, .me-out button:hover { background: var(--wash-1); color: var(--ink); }
+  .me-links a:hover svg, .me-out button:hover svg { color: var(--ink); }
+}
+.me-links a:not(.on):active, .me-out button:active { background: var(--wash-3); }
+.me-links a:focus-visible, .me-out button:focus-visible { outline: none; box-shadow: var(--focus); }
 
 #me-main { padding: 40px max(28px, env(safe-area-inset-right, 0px)) 0 calc(240px + 40px); min-width: 0; }
 #me-view .st { padding-top: 0; }
@@ -54,8 +60,8 @@ body {
   #me-nav {
     position: sticky; z-index: 30; bottom: auto; width: auto; flex-direction: row; align-items: center; gap: 4px;
     padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
-    height: calc(56px + env(safe-area-inset-top, 0px)); background: rgba(255,255,255,.86);
-    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); box-shadow: inset 0 -1px 0 rgba(22,22,26,.05);
+    height: calc(56px + env(safe-area-inset-top, 0px)); background: var(--glass);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: inset 0 -1px 0 var(--hair);
   }
   .me-top { height: 56px; padding-left: 0; margin: 0 4px 0 0; }
   .me-who { flex: 1; padding: 0; gap: 9px; }
@@ -76,3 +82,6 @@ body {
 
 /* A new carousel that couldn't be made: one quiet line in its place. */
 #me-view .me-fail { margin: 6px 0 0; color: var(--ink2); font-size: 13px; line-height: 1.5; }
+
+/* When new carousels aren't open: one quiet line where the box would be. */
+#me-view .me-closed { max-width: 1120px; margin: 0 auto 28px; color: var(--ink2); font-size: 13px; }

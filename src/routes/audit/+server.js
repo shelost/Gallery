@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import legacy from '$lib/audit/js/audit-legacy.js?raw';
 import { COOKIE, COOKIE_OPTIONS, allowed, tokenFor } from '$lib/server/audit.js';
-import { creatorsOn } from '$lib/server/creator-pages.js';
+import { creatorSession, creatorsOn } from '$lib/server/creator-pages.js';
 import { signIn } from '$lib/server/sign-in.js';
 
 /*
@@ -14,7 +14,9 @@ export const prerender = false;
 
 const HEADERS = { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'no-store' };
 
-export function GET({ cookies }) {
+export async function GET({ cookies }) {
+	/* A creator has one page; the old address takes them there, not to this one. */
+	if (!allowed(cookies) && (await creatorSession(cookies))) redirect(302, '/carousel/create');
 	if (allowed(cookies) && cookies.get(COOKIE)) {
 		const token = cookies.get(COOKIE);
 		cookies.delete(COOKIE, { path: '/audit', secure: true, httpOnly: true, sameSite: 'lax' });

@@ -105,7 +105,7 @@
   /* One being made (a few minutes), or one that didn't work: that one never counts against their limit. */
   function pendingHtml(p) {
     if (p.failed) return `<article class="st-item failed" data-pending="${esc(p.id)}"><header class="st-h"><p class="st-p">New carousel</p><span class="st-s">Didn't work · not counted</span></header>
-      <p class="me-fail">This one couldn't be made. It doesn't count toward your ${esc(String(st.data.limit))}, so you can ask again.</p></article>`;
+      <p class="me-fail">This one couldn't be made, so it doesn't count toward your limit.</p></article>`;
     return `<article class="st-item pending" data-pending="${esc(p.id)}"><header class="st-h"><p class="st-p">New carousel</p><span class="st-s">Being made · a few minutes</span></header>
       <div class="st-rail" role="list">${Array.from({ length: SLIDES }, (_, k) => `<figure class="st-sl ph" role="listitem" data-i="${k}"><img alt=""></figure>`).join("")}</div></article>`;
   }
@@ -114,7 +114,7 @@
     const d = st.data, all = d.carousels, n = all.length;
     const box = d.canCreate ? `<form class="st-box" novalidate><label class="st-sr" for="st-q">Describe a carousel</label>
         <textarea id="st-q" rows="1" maxlength="280" placeholder="Describe your next carousel" autocomplete="off" enterkeyhint="send"></textarea>
-        <button class="st-go" type="submit" aria-label="Make carousel" title="Make carousel (Enter)">${ICON.up}</button></form><p class="st-meta" aria-live="polite"></p>` : "";
+        <button class="st-go" type="submit" aria-label="Make carousel" title="Make carousel (Enter)">${ICON.up}</button></form><p class="st-meta" aria-live="polite"></p>` : `<p class="me-closed">New carousels aren't open on your page right now.</p>`;
     const rows = all.slice(0, st.shown).map((c, i) => rowHtml(c, n - i)).join("");
     return `<div class="st"><h1 class="me-h">Your carousels</h1>
       <p class="me-sub">${n ? `${n} made for you so far` : "None yet"}</p>${box}
@@ -175,7 +175,7 @@
     "used-up": "You've used all your new carousels.",
     prompt: "Write a few words about the carousel you want (up to 280 characters).",
     busy: "We're making a lot of carousels right now. Try again in a few minutes. This didn't count.",
-    offline: "New carousels can't start right now. Try again later. This didn't count.",
+    offline: "That didn't go through. Try again in a few minutes.",
     "not-ready": "New carousels aren't ready for your page yet.",
     off: "New carousels aren't open on your page."
   };

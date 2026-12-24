@@ -16,7 +16,8 @@ const STUDIO_ASSETS = new Set(['audit-studio.js', 'audit-studio.css', 'audit-vie
  * carries an ETag, so an unchanged one answers 304 instead of coming down again.
  */
 export async function GET({ params, cookies, url, request }) {
-	const open = allowed(cookies) || (STUDIO_ASSETS.has(params.name) && studioConfig().open) || (CREATOR_ASSETS.has(params.name) && !!(await creatorSession(cookies)));
+	const main = allowed(cookies);
+	const open = main || (STUDIO_ASSETS.has(params.name) && studioConfig().open) || (CREATOR_ASSETS.has(params.name) && !!(await creatorSession(cookies)));
 	if (!open) return new Response('Not found', { status: 404 });
 	const type = TYPES[params.name.split('.').pop()];
 	if (EDITOR.test(params.name)) {
@@ -25,9 +26,12 @@ export async function GET({ params, cookies, url, request }) {
 		const headers = { 'content-type': type, 'cache-control': 'private, no-cache', ...(got.etag ? { etag: got.etag } : {}) };
 		return new Response(got.status === 304 ? null : got.body, { status: got.status, headers });
 	}
-	const body = ASSETS[params.name];
+	let body = ASSETS[params.name];
 	if (!body) return new Response('Not found', { status: 404 });
-	const etag = `"${assetTag(params.name)}"`;
+	/* Anyone without the main password gets a style sheet without its notes, which are written for the team. */
+	const bare = !main && type === TYPES.css;
+	if (bare) body = body.replace(/\/\*[\s\S]*?\*\//g, '');
+	const etag = `"${assetTag(params.name)}${bare ? '-b' : ''}"`;
 	const pinned = url.searchParams.get('v') === assetTag(params.name);
 	const headers = { 'content-type': type, etag, 'cache-control': pinned ? 'private, max-age=31536000, immutable' : 'private, no-cache' };
 	if (request.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers });
