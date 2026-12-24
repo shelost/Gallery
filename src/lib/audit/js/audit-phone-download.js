@@ -29,10 +29,10 @@ async function phZip(list) {
   return new Blob([(await FFLATE()).zipSync(files, { level: 0 })], { type: "application/zip" });
 }
 async function phMake() {
-  const d = cx.d, j = cx.j, gen = ph.gen;
+  const d = cx.d, j = cx.j, gen = ph.filesGen;
   if (!d?.slides?.length || !j || ph.making) return;
   const key = phKey(d), n = d.slides.length, list = [];
-  const live = () => ph.gen === gen && !!ph.el;
+  const live = () => ph.filesGen === gen && !!ph.el;
   const same = () => live() && phKey(cx.d) === key; // still the carousel they're of
   let made = null;
   try {
@@ -105,7 +105,7 @@ function phFilesCheck() {
 /* The editor closing (or the phone view leaving): the pictures and anything still being made go. */
 function phFilesReset() {
   clearTimeout(ph.filesT);
-  ph.gen = (ph.gen || 0) + 1;
+  ph.filesGen = (ph.filesGen || 0) + 1;
   ph.files = ph.making = null;
   ph.sharing = false;
 }
