@@ -103,6 +103,16 @@
 #cx.ph :is(.ph-key, .ph-chip, .ph-dot):active { transform: scale(var(--press)); }
 #cx.ph :is(.ph-key, .ph-chip, .ph-dot):focus-visible { outline: none; box-shadow: var(--focus); }
 
+/* The photo selected: its tools and its row; the slide says it's the photo that's selected. */
+#cx.ph .ph-ptools { opacity: 0; pointer-events: none; }
+#cx.ph.ph-photo .ph-ntools, #cx.ph.ph-photo .cz-anchor--bottom { opacity: 0; pointer-events: none; }
+#cx.ph.ph-photo .ph-ptools, #cx.ph.ph-photo .ph-row { opacity: 1; pointer-events: auto; }
+#cx.ph .ph-ptools [data-ph="pback"] { flex: 0 0 48px; }
+#cx.ph .ph-ptools [data-ph="pback"] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#cx.ph.ph-photo .cx-ed .cz-track__slot.is-active { outline: 2px solid var(--ink); outline-offset: 3px; }
+#cx.ph.ph-photo .cx-ed .cz-track__slot.is-active .face__photo { transition: none; }
+#cx.ph .ph-hint { font: 400 var(--t-small)/1.2 var(--sans); color: var(--ink2); padding-left: var(--s2); white-space: nowrap; }
+
 /* Typing: only Font, Color and Box stay, sitting on the keyboard with their options above them; the slide moves
    up, at the same size, so the words clear them; the top bar follows Safari if it scrolls to the field. */
 #cx.ph.ph-typing .ph-wtools :is([data-ph="wback"], [data-ph="edit"], [data-ph="delete"]) { display: none; }

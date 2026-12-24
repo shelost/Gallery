@@ -34,6 +34,7 @@ const phWordsOn = () => !!phRailBtn(".rl-font");
 function phSelSync() {
   if (!ph.el) return;
   const on = phWordsOn() && !phGrid();
+  if (on && ph.photo) phPhotoSelect(false); // words selected: the photo is let go
   if (!on && performance.now() - (ph.holdSel || 0) < 600) return; // the editor mounted again, the words about to be selected again
   if (on !== ph.el.classList.contains("ph-sel")) {
     ph.el.classList.toggle("ph-sel", on);
@@ -197,6 +198,7 @@ async function phHexColor(c) {
 function phRowDraw() {
   const row = ph.el && $(".ph-row", ph.el);
   if (!row) return;
+  if (ph.photo) return; // the photo's row (audit-phone-photo.js)
   if (!ph.el.classList.contains("ph-sel")) return void (row.innerHTML = row._html = "");
   const key = (k, label, extra = "") => `<button type="button" class="ph-key" data-ph="${k}" aria-label="${label}" ${extra}>${phSvg(k)}</button>`;
   let html = "";
