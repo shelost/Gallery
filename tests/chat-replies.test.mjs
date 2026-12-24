@@ -31,7 +31,7 @@ const draft = {
 const deck = draft.slides.map((s, slide) => ({ slide, items: s.textItems.map(({ id, text }) => ({ id, text })) }));
 const ask = (text, extra = {}) => cxRewrite({ deck, slide: 2, itemId: null, selection: null, ask: text, history: [], ...extra }, draft);
 
-const STYLE_ASKS = ['change the colour to blue', 'change the font to Inter', 'set the background to black', 'change the size to 120%', 'make the words bigger', 'change the box to white'];
+const STYLE_ASKS = ["change the colour to 'red'", 'change the colour to blue', 'change the font to Inter', 'set the background to black', 'change the size to 120%', 'make the words bigger', 'change the box to white'];
 const ASKS = [...STYLE_ASKS, 'Hello', 'hi there!', 'hey stanley', 'thanks', 'what can you do?', 'make it pop', 'make it a video', 'add some music', 'rearrange the text', 'pick a better photo', 'asdf', '', "change the top text to 'Start here'", 'make the bottom text say Keep going', "replace 'quit' with 'stop'"];
 
 test('no reply names the machinery behind it', async () => {
@@ -80,4 +80,8 @@ test('quoted words keep their apostrophes, and replace ignores case', async () =
 
 test('no reply suggests a top or bottom wording', async () => {
 	for (const text of ASKS) assert.doesNotMatch((await ask(text)).reply, /“[^”]*\b(top|bottom)\b[^”]*”/, text);
+});
+
+test('new words are taken as written, $ signs included', async () => {
+	assert.equal((await ask("replace 'quit' with '$& more'")).edits[0].text, 'Most people $& more one post too early.');
 });

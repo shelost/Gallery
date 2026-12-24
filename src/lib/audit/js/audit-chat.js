@@ -68,7 +68,7 @@ function cxRewrite(request, draft) {
     for (const slide of order) {
       const item = (request.deck || []).find((s) => s.slide === slide)?.items.find((it) => it.text.toLowerCase().includes(from.toLowerCase()));
       if (item) {
-        const text = item.text.replace(find, to);
+        const text = item.text.replace(find, () => to);
         return reply(`Slide ${slide + 1} now says “${text}”${/[.!?]$/.test(text) ? "" : "."}`, [{ slide, itemId: item.id, text }]);
       }
     }
@@ -77,7 +77,9 @@ function cxRewrite(request, draft) {
 
   /* change … to '…', make … say …: only with the new words in quotes, or after "say" with no style named. */
   if (/^(change|make|set|rewrite|reword|edit)\b|\bshould (say|read)\b/.test(text)) {
-    const words = cxNewWords(raw);
+    let words = cxNewWords(raw);
+    /* "change the colour to 'red'": one quoted style word is a look, not new words. */
+    if (CX_STYLE.test(text) && /^[a-z]+%?$/i.test(words) && CX_STYLE.test(words.toLowerCase())) words = "";
     if (!words) return reply(CX_STYLE.test(text) ? CX_CHAT.after : /\b(to|say|says|read|reads)\b/.test(text) ? CX_CHAT.what : CX_CHAT.cant);
     const item = cxPick(text, request, draft);
     if (item === undefined) return reply(CX_CHAT.which);
