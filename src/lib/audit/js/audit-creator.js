@@ -421,6 +421,8 @@ async function loadSpend() {
   if (el && !$(".dot.warn", el)) el.innerHTML = runnerLine();
 }
 function spendLine() {
+  /* Create shows no cost; a creator's Sandbox page still does. */
+  if (state.tab === "jobs") return "";
   if (!spendTimer) (spendTimer = setInterval(loadSpend, 60000)), loadSpend();
   const s = state.spend;
   if (!s?.mac && !s?.cloud) return "";
