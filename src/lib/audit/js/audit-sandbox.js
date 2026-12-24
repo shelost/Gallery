@@ -111,9 +111,107 @@ async function draftOf(j) {
   if (k in drafts) return drafts[k];
   if (!j.carousel) return (drafts[k] = null);
   const path = `${j.handle}/gens/${j.id}/carousel.json`;
-  const d = await placed((await getJson(path).catch(() => null)) ?? (await getJson(path).catch(() => null)));
+  const raw = (await getJson(path).catch(() => null)) ?? (await getJson(path).catch(() => null));
+  const d = await placed(raw);
   if (!d?.slides) return null;
+  if (raw && raw !== d) storedOf.set(d, raw);
   return (drafts[k] = d);
+}
+
+/* ---------- Saved slide pictures (src/lib/server/feed-pictures.js) ----------
+   A finished carousel's slides are kept as WebPs, 540 wide, drawn once by the editor's renderer; the list shows those
+   and draws nothing. A carousel without them (new, edited, or drawn by an older renderer) is drawn here as before,
+   and once its row has every slide, the drawn slides are saved for next time. */
+const PIC_W = 540;
+const storedOf = new WeakMap(); // a placed cloud draft -> the draft as stored, whose hash names its pictures
+const picSaving = new Set();
+let picR = null; // the editor bundle this page loaded: a tab left open across an upload keeps saving under the old one
+const hex16 = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+/* Where slide i's saved picture is: R2 through its worker with this creator's read token, or the store through /audit/files. */
+function picUrl(j, i) {
+  const f = j.feed, a = state.gens?.feed || {}, key = `${j.handle}/gens/${j.id}/feed/${f.v}/${i}.webp`;
+  if (f.s === "r2") return a.base && a.tokens?.[j.handle] ? `${a.base}/${key}?t=${a.tokens[j.handle]}` : null;
+  return F + key;
+}
+/* A slide's four corner colours (12 hex digits) as a soft stand-in while its picture comes (audit.css, .sl.pic). */
+function picBlur(c) {
+  if (!/^[0-9a-f]{12}$/.test(c || "")) return "";
+  const [a, b, d, e] = c.match(/.../g).map((x) => `#${x}`);
+  return `--ph:linear-gradient(to right,${a},${b}) top/100% 50% no-repeat,linear-gradient(to right,${d},${e}) bottom/100% 50% no-repeat`;
+}
+/* A carousel kept only as its draft, with no pictures yet: grey slides hold its row's shape until it is drawn. */
+const phSlides = (n) => Array.from({ length: n }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"><span class="n">${i + 1}</span></figure>`).join("");
+const picsOk = (j) => !!j.feed?.n && Array.from({ length: j.feed.n }, (_, i) => picUrl(j, i)).every(Boolean);
+const picSlides = (j) => Array.from({ length: j.feed.n }, (_, i) => `<figure class="sl lv pic" data-i="${i}" style="${picBlur(j.feed.c?.[i])}"><img alt="" decoding="async" data-pic="${esc(picUrl(j, i))}"><span class="n">${i + 1}</span></figure>`).join("");
+/* The pictures load three screens ahead of the scroll. */
+const picNear = new IntersectionObserver((es) => {
+  for (const e of es) {
+    if (!e.isIntersecting) continue;
+    picNear.unobserve(e.target);
+    for (const img of $$("img[data-pic]", e.target)) if (!img.getAttribute("src")) img.src = img.dataset.pic;
+  }
+}, { rootMargin: "300% 0px" });
+/* Pictures drawn by an older renderer (most uploads of the editor change no pixel, so they stay shown): a row that
+   stays on screen for 1.5 s is drawn again by the current one, and its new pictures saved. */
+const dwell = new Map();
+const picDwell = new IntersectionObserver((es) => {
+  for (const e of es) {
+    clearTimeout(dwell.get(e.target));
+    if (!e.isIntersecting) continue;
+    dwell.set(e.target, setTimeout(() => {
+      picDwell.unobserve(e.target);
+      const j = jobOf(e.target.dataset.h, e.target.dataset.job);
+      if (j?.feed?.old) draftOf(j).then((d) => d?.slides && e.target.isConnected && fillRail($(".rail", e.target), d, false));
+    }, 1500));
+  }
+}, { threshold: 0.6 });
+/* A picture that doesn't come: the row is drawn from its draft instead. */
+document.addEventListener("error", (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.dataset.pic) return;
+  const row = img.closest(".mj-row[data-job]"), j = row && jobOf(row.dataset.h, row.dataset.job);
+  delete img.dataset.pic;
+  if (!j?.carousel || row.dataset.picFailed) return;
+  row.dataset.picFailed = "1";
+  draftOf(j).then((d) => d?.slides && fillRail($(".rail", row), d, false));
+}, true);
+/* Save a row's drawn slides as its pictures, when they are of its current draft and drawn by the editor's renderer. */
+async function savePics(j, draft, urls) {
+  const r = (picR ??= state.gens?.feed?.r ?? null);
+  if (!r || !j?.carousel || !draft?.slides || urls.length !== draft.slides.length) return;
+  if ((await DRAW()) === (await RENDER())) return; // drawn by the older copy: not the editor's slides
+  const src = await hex16(JSON.stringify(storedOf.get(draft) ?? draft));
+  const v = `${src}-${r}`;
+  const k = `${jobKey(j)}|${v}`;
+  if (j.feed?.v === v || picSaving.has(k)) return;
+  picSaving.add(k);
+  try {
+    const shots = [];
+    for (const u of urls) shots.push(await webpOf(u));
+    if (shots.some((s) => s.blob.type !== "image/webp")) return; // a browser that can't write WebP
+    const form = new FormData();
+    for (const [name, val] of Object.entries({ handle: j.handle, id: j.id, src, r, colors: JSON.stringify(shots.map((s) => s.color)) })) form.set(name, val);
+    shots.forEach((s, i) => form.set(`s${i}`, s.blob, `${i}.webp`));
+    const res = await fetch("/audit/feed", { method: "POST", body: form });
+    const out = res.ok ? await res.json() : null;
+    if (!out?.v) picSaving.delete(k); // refused (the draft moved on): the next draw tries again
+    // Edited meanwhile: these are of the draft before, and the row is drawn from the new one.
+    else if (drafts[jobKey(j)] === draft) j.feed = { v: out.v, n: shots.length, c: shots.map((s) => s.color), s: state.gens?.feed?.base ? "r2" : "blob" };
+  } catch {
+    picSaving.delete(k); // tried again the next time the row is drawn
+  }
+}
+/* A drawn slide (a PNG at 540) as a WebP, and its four corner colours. */
+async function webpOf(url) {
+  const bmp = await createImageBitmap(await (await fetch(url)).blob());
+  const c = new OffscreenCanvas(bmp.width, bmp.height);
+  c.getContext("2d").drawImage(bmp, 0, 0);
+  const t = new OffscreenCanvas(2, 2), tc = t.getContext("2d");
+  tc.drawImage(bmp, 0, 0, 2, 2);
+  const px = tc.getImageData(0, 0, 2, 2).data;
+  const color = [0, 1, 2, 3].map((p) => [0, 1, 2].map((ch) => Math.round(px[p * 4 + ch] / 17).toString(16)).join("")).join("");
+  bmp.close?.();
+  return { blob: await c.convertToBlob({ type: "image/webp", quality: 0.82 }), color };
 }
 
 /* Fill a rail with a draft's slides; while it is still being written, grey slides stand for the rest. */
@@ -126,9 +224,12 @@ function fillRail(rail, draft, writing) {
     if (figs.length) slideAdded(rail.lastElementChild);
   }
   $$("figure", rail).slice(want).forEach((f) => f.remove());
+  const row = !writing && rail.closest(".mj-row[data-job]");
+  const urls = [];
   for (let i = 0; i < n; i++) {
     const fig = $$("figure", rail)[i];
-    slideUrl(draft, i, 540, fig).then((u) => {
+    urls.push(slideUrl(draft, i, PIC_W, fig));
+    urls[i].then((u) => {
       const img = $("img", fig);
       if (img.getAttribute("src") === u) return;
       img.onload = () => { if (fig.classList.contains("ph")) slideArrived(fig); fig.classList.remove("ph", "bad"); };
@@ -136,9 +237,11 @@ function fillRail(rail, draft, writing) {
       img.removeAttribute("srcset");
       img.removeAttribute("sizes");
       delete img.dataset.full;
+      delete img.dataset.pic;
       img.src = u;
     }, () => fig.classList.add("bad"));
   }
+  if (row) Promise.all(urls).then((us) => savePics(jobOf(row.dataset.h, row.dataset.job), draft, us), () => {});
 }
 
 /* ---------- Rows ---------- */
@@ -152,7 +255,7 @@ const SB_ICON = {
 const iconBtn = (act, icon, label) => `<button type="button" class="ib" data-act="${act}" aria-label="${label}" title="${label}">${SB_ICON[icon]}</button>`;
 function genRow(j, fresh, who) {
   const g = state.grades?.[gradeKey(j)];
-  const shots = j.slides.map((f, i) => `<figure class="sl lv" data-i="${i}"><img loading="lazy" decoding="async" src="${esc(src(`${j.handle}/gens/${j.id}/${f}`))}" alt=""><span class="n">${i + 1}</span></figure>`).join("");
+  const shots = picsOk(j) ? picSlides(j) : !j.slides.length && j.carousel ? phSlides(6) : j.slides.map((f, i) => `<figure class="sl lv" data-i="${i}"><img loading="lazy" decoding="async" src="${esc(src(`${j.handle}/gens/${j.id}/${f}`))}" alt=""><span class="n">${i + 1}</span></figure>`).join("");
   return `<article class="mj-row ${fresh ? "fresh" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-flip-id="${rowFid(j.handle, j.id)}">
     <div class="mj-s rail" data-act="open">${shots}</div>
     <aside class="mj-m">${who ? whoTag(j.handle) : ""}<p class="mj-p">${esc(cap1(j.prompt))}</p>${reelLink(j)}
@@ -528,12 +631,18 @@ const rowSeen = new IntersectionObserver((es) => {
     if (!e.isIntersecting) continue;
     rowSeen.unobserve(e.target);
     const j = jobOf(e.target.dataset.h, e.target.dataset.job);
-    if (j?.carousel) draftOf(j).then((d) => d?.slides && fillRail($(".rail", e.target), d, false));
+    // Saved pictures are shown as they are. Drawn by an older renderer, they are drawn again and saved anew, but only
+    // once the row has been looked at for a moment (picDwell): scrolling past draws nothing.
+    if (j?.carousel && !picsOk(j)) draftOf(j).then((d) => d?.slides && fillRail($(".rail", e.target), d, false));
+    else if (j?.feed?.old) picDwell.observe(e.target);
     if (j) loadReview(e.target, j);
   }
 }, { rootMargin: "400px" });
 function sandboxRowsAfter() {
-  for (const r of $$(".mj-row[data-job]")) rowSeen.observe(r);
+  for (const r of $$(".mj-row[data-job]")) {
+    rowSeen.observe(r);
+    if ($("img[data-pic]", r)) picNear.observe(r);
+  }
   for (const q of state.queue) if (inScope(q)) drawLive(q);
   const i = $("#mj-in");
   if (i) grow(i);

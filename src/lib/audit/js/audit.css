@@ -555,6 +555,9 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .mj-row .sl.lv img { opacity: 1; transition: opacity .35s var(--ease), transform .5s var(--ease); }
 .mj-row .sl.lv.ph img { opacity: 0; }
 .sl.lv.ph { background: linear-gradient(100deg, #f2f2f4 30%, #e7e5f3 50%, #f2f2f4 70%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
+/* A saved slide picture shows its four corner colours, blurred, until it arrives (audit-sandbox.js, picBlur). */
+.sl.pic[style*="--ph"]::before { content: ""; position: absolute; inset: -16px; background: var(--ph); filter: blur(12px); }
+.sl.pic > img { position: relative; z-index: 1; }
 .mj-row.pend .sl.lv:not(.ph) { box-shadow: 0 0 0 1px rgba(91,76,255,.0); animation: drawn .9s var(--ease); }
 @keyframes drawn { from { box-shadow: 0 0 0 1px rgba(91,76,255,.55), 0 0 24px -4px rgba(91,76,255,.45); } to { box-shadow: 0 0 0 1px rgba(91,76,255,0), 0 0 0 0 rgba(91,76,255,0); } }
 .mj-row .mj-m { gap: 8px; padding-top: 4px; }

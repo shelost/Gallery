@@ -463,6 +463,8 @@ function cxEdit(j, next, user) {
   drafts[jobKey(j)] = next;
   if (user && !cx.dirty) cx.dirty = next.slides !== before.slides || next.aspectRatio !== before.aspectRatio;
   if (typeof phoneEdited === "function") phoneEdited(before, next, user);
+  // Its saved pictures are of the draft before: the list draws it from the draft until pictures of this one are saved.
+  if (cx.dirty) delete j.feed;
   if (cx.dirty) scheduleSave();
 }
 async function uploadPhoto(j, blob) {

@@ -1,0 +1,14 @@
+# The Create feed's slide pictures: a private R2 bucket behind this worker (src/index.js). Not the carousel engine.
+# Deploy once Cloudflare is signed in (npx wrangler login), from this folder:
+#   npx wrangler r2 bucket create slides-feed-pictures
+#   npx wrangler deploy
+#   openssl rand -hex 32 | npx wrangler secret put FEED_SECRET   (the same value goes in Vercel as FEED_SECRET)
+# then set FEED_WORKER_URL in Vercel to the worker's address. The bucket has no public access and no custom domain.
+name = "slides-feed-pictures"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[[r2_buckets]]
+binding = "FEED"
+bucket_name = "slides-feed-pictures"
