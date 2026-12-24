@@ -15,7 +15,7 @@ import { addCloudJob, allowed, allGenJobs, cloudReady, file, freshJson, hasCloud
  *   _creator-pages/access.json     { "<handle>": { name, hash, limit } }: hash is scrypt$<salt>$<key>, the only
  *                                  form of a password the sign-in reads. limit: how many new (paid) carousels they
  *                                  may start from their page, DEFAULT_LIMIT unless set (0 stops them); Heewon
- *                                  changes it on /carousel/access.
+ *                                  changes it on /slides/internal/access.
  *   _creator-pages/changelog.json  { entries: [{ at: "YYYY-MM-DD", text }] }: the plain list of what's new.
  *   _creator-pages/fails.json      recent wrong passwords, by address and by creator (the slow-down).
  *   _creator-pages/ended.json      sessions logged out before they ran out.

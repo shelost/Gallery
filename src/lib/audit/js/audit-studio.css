@@ -1,5 +1,5 @@
 /* The Studio (audit-studio.js): one composer, then the visitor's carousels as rows of slides, newest first.
-   The app's own colours and type, so it reads as part of /carousel inside the app and out of it. The full-screen
+   The app's own colours and type, so it reads as part of /slides/internal inside the app and out of it. The full-screen
    view (#sx) wears the app's viewer (audit-viewer.css, whose rules cover #sx as well as #cx); only its frame is here. */
 .st {
   --ink: #16161a; --ink2: #55555d; --ink3: #8d8d95; --line: #ececef; --soft: #f5f5f7; --tile: #f2f2f4;

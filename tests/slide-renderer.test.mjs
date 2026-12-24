@@ -1,4 +1,4 @@
-/* Which renderer draws the slide pictures on /carousel/create and the Studio (DRAW in audit-sandbox.js and
+/* Which renderer draws the slide pictures on /slides/internal/create and the Studio (DRAW in audit-sandbox.js and
    audit-studio.js). The editor's bundle carries the renderer the editor draws and types with; audit-render.js is an
    older copy whose boxes stood up to ~60 px off the editor's (Dec 24: a slide opened with its first line's box 9 px
    short, then grew when clicked). Each way it could come back, all silent (a picture still shows, just not the

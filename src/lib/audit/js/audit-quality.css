@@ -1,4 +1,4 @@
-/* /carousel/quality (audit-quality.js): the report's numbers, its verdicts and its before-and-after points.
+/* /slides/internal/quality (audit-quality.js): the report's numbers, its verdicts and its before-and-after points.
    The points reuse the changelog's layout (.cl-r, .cl-ba, .cl-strip); this adds the rest. */
 .qr .cl-head .sub { max-width: 720px; }
 .qr-sum { max-width: 760px; margin: 28px 0 8px; display: grid; gap: 12px; }

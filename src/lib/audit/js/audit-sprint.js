@@ -1,4 +1,4 @@
-/* /carousel/sprint-1 (once /carousel/remix): the sprint's homepage. This week's goal, a tab for each day of the
+/* /slides/internal/sprint-1 (once /slides/internal/remix): the sprint's homepage. This week's goal, a tab for each day of the
    sprint (its updates, or a holiday), then the summary of what Sprint 1 changed for its five creators, before and
    after, and the send set (audit-remix.js), which stays as it was: Heewon still picks from it (Dec 21).
    Every number is read from stored data at runtime, or is an aggregate count with its source named here:
@@ -103,7 +103,7 @@ const spSsg = () => spUp.sprint?.goal || "";
 const spBanner = () => (spSsg() ? `<section class="sp-banner" aria-label="This week's goal"><p class="sp-bk">This week's goal</p><p class="sp-bt">${esc(spSsg())}</p></section>${state.tab === "remix" ? sxTraining() : ""}` : "");
 
 /* The daily updates, newest first, from the private store via /audit/sprint/updates (never in this repo). Each day
-   has its own page, /carousel/updates/<date>, listed in the sidebar under Sprint 1; the Sprint 1 homepage has a tab for each. */
+   has its own page, /slides/internal/updates/<date>, listed in the sidebar under Sprint 1; the Sprint 1 homepage has a tab for each. */
 const spUp = { days: undefined, sprint: null, cards: {}, story: {}, training: null };
 function spUpdatesLoad() {
   if (spUp.loading) return spUp.loading;
@@ -121,8 +121,8 @@ const spDate = (d, o = { weekday: "long", month: "short", day: "numeric" }) => n
 const spUpLabel = (d) => `${spDate(d, { month: "short", day: "numeric" })} updates`;
 /* The page's name for a day: a holiday with no updates is just its date, as its page's heading is. */
 const spUpName = (d) => (!(spUp.days || []).some((x) => x.date === d) && spDays().find((x) => x.date === d)?.holiday ? spDate(d, { month: "short", day: "numeric" }) : spUpLabel(d));
-const spUpPath = (d) => `/carousel/updates/${encodeURIComponent(d)}`;
-/* /carousel/updates/<date>: the week's goal, then that day's sections. No date: the newest. A section with a
+const spUpPath = (d) => `/slides/internal/updates/${encodeURIComponent(d)}`;
+/* /slides/internal/updates/<date>: the week's goal, then that day's sections. No date: the newest. A section with a
    caption or pictures (sprint-updates.js) leads with them and folds its text under "Details"; one without reads as
    the plain list it always was. */
 const spSprintLink = () => `<a class="sp-back" href="${esc(pathOf("remix"))}">Sprint 2</a>`;
@@ -142,7 +142,7 @@ function updatesView(date) {
     ${spBanner()}${spDayBody(d)}</section>`;
 }
 
-/* The Sprint 1 homepage (/carousel/sprint-1): this week's goal, then a tab for each day of the sprint, then the
+/* The Sprint 1 homepage (/slides/internal/sprint-1): this week's goal, then a tab for each day of the sprint, then the
    sprint's summary and the carousels to send. The sprint's days come from the store (`sprint.days`); without
    them, the days that have updates. */
 const spDays = () => {
@@ -607,7 +607,7 @@ document.addEventListener("keydown", (e) => {
   if (e.target.classList.contains("sx-dot")) step.querySelectorAll(".sx-dot")[sx.frame[step.dataset.k] || 0]?.focus();
 });
 
-/* /carousel/sprint-1: last week's page (Dec 14 to 20). A line on top sends anyone on an old link to this week;
+/* /slides/internal/sprint-1: last week's page (Dec 14 to 20). A line on top sends anyone on an old link to this week;
    then last week's goal, who has been sent carousels, and each day told the same way as this week's. Its words are
    in the private store (`sprint1`); until its days are in, the page says so. */
 const s1 = { day: null };

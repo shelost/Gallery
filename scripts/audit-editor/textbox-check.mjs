@@ -1,7 +1,7 @@
 /*
  * The text box check: every boxed caption must be the same box wherever a slide is shown. Run it against a dev
  * server that has the editor bundle (a `build.mjs --dev` build, or the live one), before an editor upload and
- * after any change to how /carousel/create draws slides:
+ * after any change to how /slides/internal/create draws slides:
  *
  *   node scripts/audit-editor/textbox-check.mjs [--url http://localhost:5173] [--per 3] [--slides list.json] [--out result.json]
  *
@@ -89,7 +89,7 @@ await context.addInitScript(PAGE_LIB);
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
-await page.goto(`${URL_}/carousel/create`);
+await page.goto(`${URL_}/slides/internal/create`);
 await page.waitForFunction(() => typeof state !== "undefined" && state.gens?.jobs?.length > 0, null, { timeout: 120000 });
 await page.waitForTimeout(3000);
 

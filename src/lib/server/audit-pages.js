@@ -3,7 +3,7 @@ import studio from '$lib/audit/studio.html?raw';
 import creator from '$lib/audit/creator.html?raw';
 import { pinAssets } from './audit-assets.js';
 
-/* The /carousel pages, with their scripts and styles pinned to their content hashes so the browser keeps them. */
+/* The /slides/internal pages, with their scripts and styles pinned to their content hashes so the browser keeps them. */
 export const APP = pinAssets(page);
 /* The Studio alone, for a visitor without the password: no sidebar, none of the audit's scripts. */
 export const STUDIO = pinAssets(studio);

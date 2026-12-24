@@ -34,7 +34,7 @@ const open = async () => {
 		const why = `${res.status()} ${(await res.text().catch(() => '')).slice(0, 80)}`;
 		refused[why] = (refused[why] ?? 0) + 1;
 	});
-	await p.goto(`${base}/carousel/create`, { waitUntil: 'domcontentloaded' });
+	await p.goto(`${base}/slides/internal/create`, { waitUntil: 'domcontentloaded' });
 	await p.waitForFunction(() => typeof state !== 'undefined' && state.gens?.jobs?.length && typeof savePics === 'function', null, { timeout: 120000 });
 	return p;
 };

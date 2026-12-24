@@ -6,7 +6,7 @@
 //       Gives <handle> a new password (their handle, then 14 random characters), which also ends every session
 //       signed in with their old one. Keeps their limit. Its line in the file is replaced.
 //   bun --env-file=… scripts/creator-access.mjs limit <handle> <n>   (new carousels they may start; 0 stops them.
-//       Unset, it is 50. /carousel/access changes it too.)
+//       Unset, it is 50. /slides/internal/access changes it too.)
 //   bun --env-file=… scripts/creator-access.mjs remove <handle>
 //   bun --env-file=… scripts/creator-access.mjs list        (handles, names and settings; never passwords)
 //

@@ -1,4 +1,4 @@
-// The /carousel page's own styles must not make the editor slow. Its text measurer appends a probe to <body> for every
+// The /slides/internal page's own styles must not make the editor slow. Its text measurer appends a probe to <body> for every
 // word it measures; with a selector that restyles a whole subtree whenever the last child (or a :has() match) changes,
 // each probe restyled all of the open editor, and typing took seconds a keystroke (Dec 24). The shape that did it:
 // a structural pseudo-class followed by a universal (`tr:last-child > *`).

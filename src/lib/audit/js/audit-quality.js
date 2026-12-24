@@ -1,4 +1,4 @@
-/* /carousel/quality: a before-and-after take on carousel quality, one feedback point at a time. For each point,
+/* /slides/internal/quality: a before-and-after take on carousel quality, one feedback point at a time. For each point,
    who asked and when, an early carousel that shows the problem beside a recent one (the same reel where there
    is one), a verdict and its evidence, and what is still open; above them, the quality gate's pass rates.
    Nothing of the report is in this repo: its words, the carousels it names and the numbers are one document in

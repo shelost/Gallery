@@ -8,7 +8,7 @@ import { CREATOR_HOME, signIn } from '$lib/server/sign-in.js';
  * The creators' address: /slides is a creator's own page (creator-pages.js), their carousels, and /slides/whats-new
  * what changed. Signed out it asks for a password. A creator's session sees only their own page, whatever the
  * address asks for. The main password sees the same page as a preview of one creator's, picked with ?as=<handle>
- * (remembered for the visit); the team's own pages stay at /carousel. Their data stays at /audit/mine/*.
+ * (remembered for the visit); the team's own pages stay at /slides/internal. Their data stays at /audit/mine/*.
  */
 export const prerender = false;
 
@@ -31,7 +31,7 @@ export async function GET({ cookies, params, url }) {
 		}
 		if (!PAGES.has(path)) redirect(302, CREATOR_HOME);
 		/* No preview to show (no creators, or the session secret isn't set): the team's own pages instead. */
-		if (!(await creatorView(cookies))) redirect(302, '/carousel/create');
+		if (!(await creatorView(cookies))) redirect(302, '/slides/internal/create');
 		return new Response(CREATOR, { headers: PAGE_HEADERS });
 	}
 	return new Response(creatorLogin(''), { status: 401, headers: PAGE_HEADERS });

@@ -1,4 +1,4 @@
-// The moments of one reel, for /carousel/remix: 5 to 10 stills from the reel's video, so its card can show the
+// The moments of one reel, for /slides/internal/remix: 5 to 10 stills from the reel's video, so its card can show the
 // reel as a row of frames above the carousel made from it.
 //
 //   node --env-file=.env.development.local scripts/audit-reel-moments.mjs --handle <h> --code <reel code> --video <file.mp4>

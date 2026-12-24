@@ -1,6 +1,6 @@
-/* /carousel: loads the data, draws the sidebar and the picked page, keeps the outline on the right in step, and moves between pages.
-   Each page has its own address: /carousel/studio, /carousel/create, /carousel/@<creator>[/<view>] (analysis, library or sandbox),
-   /carousel/sprint-1 (once /carousel/remix; the sprint's homepage, a tab a day), /carousel/updates/<date> (Sprint 1's daily updates), /carousel/fixes (the fix report), /carousel/engine, /carousel/changelog, /carousel/quality, /carousel/fonts, /carousel/recycle, /carousel/devices. Old /audit#… anchors
+/* /slides/internal: loads the data, draws the sidebar and the picked page, keeps the outline on the right in step, and moves between pages.
+   Each page has its own address: /slides/internal/studio, /slides/internal/create, /slides/internal/@<creator>[/<view>] (analysis, library or sandbox),
+   /slides/internal/sprint-1 (once /slides/internal/remix; the sprint's homepage, a tab a day), /slides/internal/updates/<date> (Sprint 1's daily updates), /slides/internal/fixes (the fix report), /slides/internal/engine, /slides/internal/changelog, /slides/internal/quality, /slides/internal/fonts, /slides/internal/recycle, /slides/internal/devices. Old /audit#… anchors
    still work (audit-legacy.js). */
 const HANDLES = ["ranastudies_", "ashley.elle.co", "bakingforbusiness", "sugar.sparrow", "abigailpeugh", "chasingdain", "elly.walton", "steven", "garyvee", "trainwithcharan", "miahniycole", "akingforall"];
 const REELS = ["parth_jairam.exe"];
@@ -10,9 +10,9 @@ const VIEWS = [["analysis", "Analysis"], ["posts", "Posts"], ["library", "Resour
 const STUDIES = [["fonts", "Fonts"], ["detext", "Recycle"], ["devices", "Device test"]];
 /* The pages that aren't a creator: their tab inside the page, their address, their name. */
 const PAGES = [["studio", "studio", "Studio"], ["jobs", "create", "Create"], ["remix", "sprint-2", "Sprint 2"], ["sprint1", "sprint-1", "Sprint 1"], ["fixes", "fixes", "Fix report"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["quality", "quality", "Quality"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
-const BASE = "/carousel";
-/* Old names for a page's address, kept so their links still land: /carousel/recycling, /carousel/jobs,
-   /carousel/remix open /carousel/sprint-2 (this week; it was called Sprint 1 until Dec 24, and /carousel/sprint-1 is now
+const BASE = "/slides/internal";
+/* Old names for a page's address, kept so their links still land: /slides/internal/recycling, /slides/internal/jobs,
+   /slides/internal/remix open /slides/internal/sprint-2 (this week; it was called Sprint 1 until Dec 24, and /slides/internal/sprint-1 is now
    last week's page). */
 const ALIAS = { recycling: "recycle", jobs: "create", detext: "recycle", remix: "sprint-2" };
 const pathOf = (tab, view = "analysis") => {
@@ -30,7 +30,7 @@ const route = () => {
   const p = PAGES.find(([, path]) => path === (ALIAS[a] || a));
   return { tab: p ? p[0] : "jobs", view: "analysis" };
 };
-/* Bring the address bar in line with the page: an old #anchor becomes its path, and /carousel and the aliases name their page. */
+/* Bring the address bar in line with the page: an old #anchor becomes its path, and /slides/internal and the aliases name their page. */
 function canonical() {
   const old = location.hash && legacyPath(location.hash, (h) => CREATORS.includes(h));
   if (old) return history.replaceState(null, "", old);
@@ -207,7 +207,7 @@ function drawNav() {
   const creator = (h) => `<a href="${esc(pathOf(h))}" class="nv nc${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-h="${esc(h)}">${avatarImg(h, 20)}<span class="nl">${esc(nameOf(h))}</span><i class="dot"></i></a>`;
   /* A creator whose profile isn't built yet: their name, and under it that it's in progress. */
   const pending = (h) => `<a href="${esc(pathOf(h))}" class="nv nc np${h === t ? " on" : ""}"${h === t ? ` aria-current="page"` : ""} data-pending="${esc(h)}">${avatarImg(h, 20)}<span class="nl"><span class="np-n">${esc(nameOf(h))}</span><span class="np-s">${PENDING_NOTE}</span></span></a>`;
-  /* Studio isn't listed: Create is the page for making carousels. /carousel/studio still opens it. */
+  /* Studio isn't listed: Create is the page for making carousels. /slides/internal/studio still opens it. */
   /* Sprint 1's daily updates, one row a day, newest first, right under it. */
   const day = (d) => { const on = t === "updates" && state.view === d.date; return `<a href="${esc(spUpPath(d.date))}" class="nv${on ? " on" : ""}"${on ? ` aria-current="page"` : ""} data-tab="updates">${icon("updates")}<span class="nl">${esc(spUpLabel(d.date))}</span></a>`; };
   const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 2", "remix")}${(spUp.days || []).map(day).join("")}${row("sprint1", "Sprint 1", "remix")}${row("fixes", "Fix report", "fixes")}
@@ -282,7 +282,7 @@ addEventListener("keydown", (e) => {
 // Transitions only once the first frame is drawn, so a remembered closed sidebar doesn't slide shut on load.
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add("nav-ready")));
 
-/* Moving between pages without reloading: links to /carousel/… go through history, and Back and Forward redraw. */
+/* Moving between pages without reloading: links to /slides/internal/… go through history, and Back and Forward redraw. */
 function go(href, replace) {
   const url = new URL(href, location.href);
   const same = url.pathname === location.pathname;

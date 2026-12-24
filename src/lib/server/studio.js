@@ -5,7 +5,7 @@ import { addCloudJob, cloudReady, hasCloudProfile, readCloudQueue, readStore, up
 import { admit, book, leftToday, limitsFrom, limitsSet, release, studioPath } from '../studio-limits.js';
 
 /*
- * The Studio (/carousel/studio): anyone types a prompt and gets a carousel, written by the cloud from one house
+ * The Studio (/slides/internal/studio): anyone types a prompt and gets a carousel, written by the cloud from one house
  * profile, never from a creator's. What it reads and keeps, all in the private store (audit-data/ locally):
  *
  *   _studio/visitors/<id>.json   one visitor's carousels: { jobs: [{ id, prompt, at, status? }] }
