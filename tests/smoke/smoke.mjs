@@ -8,7 +8,7 @@ import { mkdir } from 'node:fs/promises';
 import { readFile } from 'node:fs/promises';
 import { unzipSync } from 'fflate';
 import { chromium } from 'playwright-core';
-import { GEN, HANDLE, POSTS, REEL } from './fixtures.mjs';
+import { GEN, HANDLE, PENDING, POSTS, REEL } from './fixtures.mjs';
 
 const base = (process.env.SMOKE_URL || 'http://localhost:4199').replace(/\/$/, '');
 const password = process.env.AUDIT_PASSWORD;
@@ -372,6 +372,63 @@ await step('remix-list-unknown', async () => {
 	await page.waitForFunction(() => /Couldn.t load the carousels/.test(document.querySelector('#view')?.textContent || ''), null, { timeout: 20000 });
 	if (/No carousels have been remade/.test(await page.textContent('#view'))) fail('remix-list-unknown', 'an unread list shown as empty');
 	await page.unroute(GENS);
+});
+
+/* A creator whose profile isn't built yet: in the sidebar under Creators, marked "Profile in progress", with a page
+   that says so and nothing else of theirs; never in Create's creator picker; and the server refuses to start or keep
+   a carousel for them. Nothing of theirs is asked for from the store. */
+await step('in-progress', async () => {
+	const theirs = [];
+	const seen = (r) => new URL(r.url()).pathname.startsWith(`/audit/files/${PENDING.handle}/`) && theirs.push(new URL(r.url()).pathname);
+	page.on('request', seen);
+	await page.goto(`${base}/carousel/create`);
+	const row = `#nav [data-pending="${PENDING.handle}"]`;
+	await page.waitForSelector(row, { timeout: 20000 });
+	const text = await page.$eval(row, (a) => [a.querySelector('.np-n')?.textContent, a.querySelector('.np-s')?.textContent, a.querySelector('.av-txt')?.textContent].join(' / '));
+	if (text !== `${PENDING.name} / Profile in progress / PF`) fail('in-progress', `the sidebar row reads "${text}"`);
+	const under = await page.$eval(row, (a) => { let p = a.previousElementSibling; while (p && !p.matches('.nh')) p = p.previousElementSibling; return p?.textContent; });
+	if (under !== 'Creators') fail('in-progress', `the row sits under ${under}`);
+	if (await page.$(`#cp-list .cp-o[data-h="${PENDING.handle}"]`)) fail('in-progress', "the creator picker offers them");
+	if (!(await page.$(`#cp-list .cp-o[data-h="${HANDLE}"]`))) fail('in-progress', 'the creator picker lost the fixture creator');
+	await page.click(row);
+	await page.waitForURL(new RegExp(`/carousel/@${PENDING.handle.replace('.', '\\.')}$`), { timeout: 10000 });
+	await page.waitForSelector('#view .pend', { timeout: 10000 });
+	const pg = await page.$eval('#view', (v) => ({ h1: v.querySelector('h1')?.textContent, tag: v.querySelector('.pend-tag')?.textContent, p: v.querySelector('.pend-p')?.textContent, imgs: v.querySelectorAll('img').length, form: !!v.querySelector('form'), views: !document.querySelector('#views')?.hidden }));
+	if (pg.h1 !== PENDING.name) fail('in-progress', `the page is titled ${pg.h1}`);
+	if (pg.tag !== 'Profile in progress') fail('in-progress', `the page is marked ${pg.tag}`);
+	if (!pg.p?.includes(`${PENDING.posts} of their posts are saved so far`)) fail('in-progress', `the page reads "${pg.p}"`);
+	if (pg.imgs) fail('in-progress', `${pg.imgs} pictures on their page`);
+	if (pg.form) fail('in-progress', 'their page has a prompt');
+	if (pg.views) fail('in-progress', "their page shows a creator's tabs");
+	// Their other addresses land on the same page.
+	await page.goto(`${base}/carousel/@${PENDING.handle}/sandbox`);
+	await page.waitForSelector('#view .pend', { timeout: 20000 }).catch(() => fail('in-progress', 'their sandbox address shows something else'));
+	const post = (path, body, type = 'application/json') => page.evaluate(([path, body, type]) => fetch(path, { method: 'POST', headers: { 'content-type': type }, body }).then(async (r) => ({ status: r.status, body: await r.text() })), [path, body, type]);
+	const queue = await post('/audit/queue', JSON.stringify({ handle: PENDING.handle, prompt: 'A made-up prompt' }));
+	if (queue.status !== 409 || !queue.body.includes('in-progress')) fail('in-progress', `asking for a carousel answered ${queue.status} ${queue.body}`);
+	const save = await post('/audit/carousel', JSON.stringify({ handle: PENDING.handle, id: 'fx-made-up', carousel: { slides: [{}] } }));
+	if (save.status !== 409) fail('in-progress', `saving a carousel answered ${save.status}`);
+	const photo = await post(`/audit/photo?handle=${PENDING.handle}&id=fx-made-up`, 'x', 'image/jpeg');
+	if (photo.status !== 409) fail('in-progress', `keeping a photo answered ${photo.status}`);
+	const picks = await post('/audit/picks', JSON.stringify({ handle: PENDING.handle, kind: 'remix', keys: [] }));
+	if (picks.status !== 409) fail('in-progress', `picking for them answered ${picks.status}`);
+	// The client refuses before it asks, too.
+	const asked = await page.evaluate((h) => ask(h, 'A made-up prompt'), PENDING.handle);
+	if (asked) fail('in-progress', 'the page asked for a carousel for them');
+	page.off('request', seen);
+	if (theirs.length) fail('in-progress', `asked the store for ${theirs.join(', ')}`);
+	// The sidebar on a phone: the row stands whole, its two lines inside it.
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.goto(`${base}/carousel/@${PENDING.handle}`);
+	await page.waitForSelector('#view .pend', { timeout: 20000 });
+	const fits = await page.$eval(row, (a) => { const r = a.getBoundingClientRect(); return [...a.querySelectorAll('.np-n, .np-s')].every((s) => { const b = s.getBoundingClientRect(); return b.height > 0 && b.top >= r.top && b.bottom <= r.bottom; }); });
+	if (!fits) fail('in-progress', "the phone sidebar row doesn't hold its two lines");
+	await page.setViewportSize({ width: 1440, height: 1000 });
+	// Signed out, their list is not served.
+	const ctx = await browser.newContext();
+	const out = await ctx.request.get(`${base}/audit/creators`);
+	if (out.status() !== 404) fail('in-progress', `signed out, /audit/creators answered ${out.status()}`);
+	await ctx.close();
 });
 
 /* How often an open tab asks for the queue (Dec 21: every 2-5 s, each ask a read of the cloud's job board, spent
