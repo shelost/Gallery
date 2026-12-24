@@ -8,9 +8,11 @@
 :root {
   /* Ink and paper. */
   --ink: #1a1c1f; --ink2: #55585e; --ink3: #6c7077;
-  --bg: #fff; /* the page and the sidebar: one paper, no rule between */
-  --paper-2: #fafafb; /* a shade under the paper, for small wells (a note, a rating); never the sidebar */
-  --line: #ecedef; --soft: #f4f5f6; --tile: #f4f5f6;
+  /* The paper is the faintest iris (oklch .987 .006 295), the page and the sidebar alike, with no rule between.
+     Whatever must read as a surface on it (the composer, a menu, a card) is --surface, plain white. */
+  --bg: #fbfaff; --surface: #fff;
+  --paper-2: #f5f4fb; /* a shade under the paper, for small wells (a note, a rating); never the sidebar */
+  --line: #e9e8f0; --soft: #f2f1f8; --tile: #f2f1f8;
   --hair: rgba(26,28,31,.07); --hair-2: rgba(26,28,31,.13);
   /* Ink washes for states, in one ladder: hover, the current item, pressed. */
   --wash-1: rgba(26,28,31,.04); --wash-2: rgba(26,28,31,.055); --wash-3: rgba(26,28,31,.08);
@@ -18,7 +20,7 @@
      pressed fill; --acc-2 the lighter step, decoration only; --acc-soft a tint behind accent text. */
   --acc: #5a4ee0; --acc-2: #8479ff; --acc-ink: #4b3fe0; --acc-soft: rgba(132,121,255,.12); --acc-ring: rgba(132,121,255,.45);
   --ok: #17803a; --bad: #c4352b; --warn: #a2580f;
-  --glass: rgba(255,255,255,.82); --glass-blur: saturate(180%) blur(20px);
+  --glass: rgba(251,250,255,.82); --glass-blur: saturate(180%) blur(20px);
 
   /* Depth: resting, lifted, floating. Kept for menus and sheets; the page itself is flat. */
   --e1: 0 1px 1px rgba(16,17,19,.03), 0 0 0 1px var(--hair);
@@ -32,6 +34,9 @@
   /* Type: Stanley's sans for the interface; a serif only for a page's name. */
   --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  /* Tracking for the site's own interface text (the sidebar, the top bar and the page), set on those three roots
+     in audit-shell.css. Never on body, slides, the editor's canvas or Download: they keep each creator's real type. */
+  --track: -0.014em;
   --t-micro: 10.5px; --t-cap: 11.5px; --t-small: 12.5px; --t-body: 14px; --t-lede: 16px; --t-h3: 15px; --t-h2: 20px; --t-h1: 32px; --t-display: 40px;
 
   /* Space: one scale, on a 4px step. Nothing between two steps. */
