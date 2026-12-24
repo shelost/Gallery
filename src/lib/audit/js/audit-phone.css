@@ -222,10 +222,8 @@
 #cx.ph.ph-ask-kb .ph-askbar { position: fixed; bottom: calc(100% - var(--ph-ask-bar-y) - 60px); background: var(--cx-paper, var(--soft)); }
 #cx.ph.ph-ask-kb .ph-asked { top: var(--ph-ask-row-y); background: var(--cx-paper, var(--soft)); box-shadow: 0 -1px 0 var(--hair); }
 #cx.ph.ph-ask-kb .ph-top { background: var(--cx-paper, var(--soft)); box-shadow: 0 1px 0 var(--hair); }
-#cx.ph.ph-ask .piece-stage > .deck-hold {
-  scale: var(--ph-ask-s, 1); translate: 0 var(--ph-ask-y, 0px); transform-origin: var(--ph-ask-ox, 50%) var(--ph-ask-oy, 0px);
-  transition: translate var(--dur-3) var(--ease-out), scale var(--dur-3) var(--ease-out);
-}
+#cx.ph .piece-stage > .deck-hold { scale: var(--ph-ask-s, 1); transform-origin: var(--ph-ask-ox, 50%) var(--ph-ask-oy, 0px); transition: translate var(--dur-3) var(--ease-out), scale var(--dur-3) var(--ease-out); }
+#cx.ph.ph-ask .piece-stage > .deck-hold { translate: 0 var(--ph-ask-y, 0px); }
 @media (prefers-reduced-motion: reduce) {
-  #cx.ph.ph-ask .piece-stage > .deck-hold { transition: none; }
+  #cx.ph .piece-stage > .deck-hold { transition: none; }
 }

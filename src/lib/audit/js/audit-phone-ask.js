@@ -27,6 +27,8 @@ const phChatLines = () => {
   const c = phChat();
   return c ? $$(".sc-thread > .sc-line:not(.is-intro)", c) : [];
 };
+/* The chat's answer to the last ask made here: the newest of Stanley's lines that weren't there when Ask opened. */
+const phAskLast = () => ph.ask && [...phChatLines()].reverse().find((l) => l.classList.contains("is-stanley") && !ph.ask.seen.has(l));
 /* Ask is offered where there's a chat to ask; and not in the grid, where no slide is open to change. */
 function phAskSync() {
   if (!ph.el) return;
@@ -42,8 +44,7 @@ function phAskOpen(on) {
   const field = $(".ph-askfield", el);
   if (on) {
     if (!phChat() || phGrid()) return;
-    ph.ask = { from: phChatLines().length, sent: false };
-    if (ph.photo) phPhotoSelect(false);
+    ph.ask = { seen: new WeakSet(phChatLines()) };
     el.classList.add("ph-ask");
     phAskDraw();
     // Focus from the tap itself, so the keyboard comes up (iPhone only opens it for a focus a tap made).
@@ -70,8 +71,7 @@ function phAskDraw() {
     send.setAttribute("aria-label", busy ? "Stop" : "Send");
   }
   send.disabled = !busy && !field.value.trim();
-  const lines = phChatLines().slice(a.from);
-  const last = [...lines].reverse().find((l) => l.classList.contains("is-stanley"));
+  const last = phAskLast();
   let html;
   if (last) {
     const said = $(":scope > p", last)?.textContent.trim() || "";
@@ -103,13 +103,15 @@ async function phAskSend() {
   if (!text || !box) return;
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, text);
   box.dispatchEvent(new Event("input", { bubbles: true }));
+  field.value = ""; // cleared now, so nothing typed while the chat takes it is lost
+  phAskGrow(field);
   await phFrames(1);
   const send = $(".sc-send:not(.is-stop)", chat);
-  if (!send || send.disabled) return;
-  send.click();
-  field.value = "";
-  phAskGrow(field);
-  ph.ask && (ph.ask.sent = true);
+  if (send && !send.disabled) send.click();
+  else if (!field.value) {
+    field.value = text; // the chat didn't take it: the words stay
+    phAskGrow(field);
+  }
   phAskDraw();
 }
 function phAskAct(a, b) {
@@ -118,13 +120,13 @@ function phAskAct(a, b) {
   if (a === "aback") return phAskOpen(false);
   if (!chat) return;
   if (a === "atip") return $$(".sc-suggestion", chat)[Number(b?.dataset.i)]?.click();
-  const last = [...phChatLines().slice(ph.ask?.from ?? 0)].reverse().find((l) => l.classList.contains("is-stanley"));
+  const last = phAskLast();
   if (a === "aundo") return $(".sc-undo", last)?.click();
   if (a === "aretry") {
     $(".sc-retry", last)?.click(); // the chat puts the ask back in its box
-    requestAnimationFrame(() => {
-      const box = $(".sc-field textarea", chat), field = $(".ph-askfield", ph.el);
-      if (box && field) {
+    phFrames(2).then(() => {
+      const box = $(".sc-field textarea", chat), field = ph.el && $(".ph-askfield", ph.el);
+      if (box?.value && field) {
         field.value = box.value;
         phAskGrow(field);
         field.focus({ preventScroll: true });
@@ -166,14 +168,18 @@ function phAskLay() {
   const k = phoneLayoutKeyboard({ vw: el.clientWidth, vh: el.clientHeight, top: phSafe(el).top + seen.top, hr, kb: el.clientHeight - rowY - PHL.row }).slide;
   const hold = $(".piece-stage > .deck-hold", el);
   if (!hold) return;
-  // Its top middle, in the hold's own box: read once, while nothing is scaled (again after a new layout).
-  if (ph.ask.o?.laid !== ph.laid) {
-    if ((parseFloat(el.style.getPropertyValue("--ph-ask-s")) || 1) !== 1) return phAskUnscale(), requestAnimationFrame(phAskLay);
-    const h = hold.getBoundingClientRect();
-    ph.ask.o = { laid: ph.laid, x: t.x + t.w / 2 - h.left, y: t.y - h.top };
-  }
-  el.style.setProperty("--ph-ask-ox", `${ph.ask.o.x}px`);
-  el.style.setProperty("--ph-ask-oy", `${ph.ask.o.y}px`);
+  // Its top middle, in the hold's own box, read with the hold's transform off for a moment (no transition runs:
+  // its styles end exactly as they were).
+  const st = hold.style;
+  st.transition = "none";
+  st.scale = "1";
+  st.translate = "0 0";
+  const h = hold.getBoundingClientRect();
+  st.scale = st.translate = "";
+  void hold.offsetWidth;
+  st.transition = "";
+  el.style.setProperty("--ph-ask-ox", `${t.x + t.w / 2 - h.left}px`);
+  el.style.setProperty("--ph-ask-oy", `${t.y - h.top}px`);
   el.style.setProperty("--ph-ask-s", String(Math.min(1, k.w / t.w)));
   set("--ph-ask-y", k.y - t.y);
 }
@@ -200,7 +206,7 @@ function phAskListen(el) {
     if (!e.target.classList?.contains("ph-askfield")) return;
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
-      phAskSend();
+      if (!$(".sc-send.is-stop", phChat() || el)) phAskSend(); // while Stanley answers, Enter doesn't stop him (Stop does)
     }
     if (e.key === "Escape") {
       e.stopPropagation(); // the page's own Escape would close the carousel
@@ -214,7 +220,7 @@ function phAskListen(el) {
   // The chat answering (or its box changing): the row follows.
   let queued = false;
   new MutationObserver((list) => {
-    if (!ph.el || queued || !list.some((m) => m.target.closest?.('[data-component="slide-chat"]'))) return;
+    if (!ph.el || queued || !list.some((m) => (m.target.nodeType === 3 ? m.target.parentElement : m.target)?.closest?.('[data-component="slide-chat"]'))) return;
     queued = true;
     requestAnimationFrame(() => { queued = false; phAskSync(); });
   }).observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "disabled", "placeholder"] });

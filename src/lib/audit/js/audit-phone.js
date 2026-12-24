@@ -80,6 +80,7 @@ async function phSettle(wait = 1000) {
   const live = () => ph.el === el && ph.gen === gen;
   while (live() && performance.now() - t0 < wait) {
     const slot = cx.ed && phSlot();
+    if (ph.el?.classList.contains("ph-ask-kb")) return phAskLay(); // the slide is shrunk for Ask: measured once it's back
     if (slot?.getBoundingClientRect().width > 40) {
       phLay();
       // The deck answers a new size a frame or two later (it measures itself): look again until it holds still.
@@ -123,6 +124,7 @@ function phExit() {
   if (!el) return;
   ph.el = null;
   el.classList.remove("ph", "ph-grid", "ph-sel", "ph-photo", "ph-ask", "ph-ask-kb", "ph-can-ask");
+  for (const k of ["--ph-ask-grow", "--ph-ask-s", "--ph-ask-y"]) el.style.setProperty(k, "");
   ph.ask = null;
   ph.photo = null;
   phPhotoDrop();
@@ -254,6 +256,7 @@ function phListen(el) {
   phGridListen(el);
   phAskListen(el);
   el.addEventListener("focusin", () => {
+    if (ph.ask && phTyping()) phAskOpen(false); // typing on the slide: Ask makes way
     phWordsFocus();
     if (phTyping() && !ph.join) phJoin(true);
     phTypingSync();
