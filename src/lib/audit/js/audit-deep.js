@@ -157,7 +157,11 @@ async function livePoll(first) {
   const prev = state.progress || {}, prevQ = state.queue;
   if (next) state.progress = next;
   if (q) Object.assign(state, { queue: q.items || [], runner: q.runner || null, mac: q.mac || null, cloud: q.cloud || null, queueIn: true });
-  if (first) return liveNext();
+  /* The first answer can come after the first paint: Create's rows for what is being made come in with it. */
+  if (first) {
+    if (painted && state.tab === "jobs") sandboxPending();
+    return liveNext();
+  }
   liveBadge();
   if (state.tab === "jobs") return jobsPoll(prevQ);
   if (state.tab === "engine") return egLive();
@@ -198,7 +202,8 @@ async function refreshHandle(h) {
    The loop starts with the page's first poll (load, in audit-app.js). */
 const LIVE = { busy: 15e3, idle: 60e3, failed: 120e3, quiet: 10 * 60e3 };
 let liveTimer = 0, liveAt = 0, liveAskedAt = 0, liveFailed = false, liveIn = null;
-const liveBusy = () => state.queue.some((q) => q.status === "queued" || q.status === "running");
+/* A finished request whose row on Create still waits for its carousel to reach the list (audit-feed.js) counts too. */
+const liveBusy = () => state.queue.some((q) => q.status === "queued" || q.status === "running" || (state.tab === "jobs" && feedHolding(q, inList)));
 /* Whether the loop is asleep: nothing to watch, and nothing asked for lately. */
 const liveQuiet = () => !liveFailed && !liveBusy() && Date.now() - liveAskedAt > LIVE.quiet;
 function liveNext() {

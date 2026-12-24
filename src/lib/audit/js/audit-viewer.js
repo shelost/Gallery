@@ -17,7 +17,7 @@ const EDITOR = () => (window.__auditEditor ??= Promise.all([
     document.head.append(l);
   }),
 ]).then(([m]) => m, (e) => { window.__auditEditor = null; throw e; }));
-const cx = { j: null, d: null, i: 0, ed: null, side: null, dirty: false }; // side: the picture view's notes
+const cx = { j: null, d: null, i: 0, ed: null, side: null, dirty: false, subjects: [] }; // side: the picture view's notes
 /* The creator's own fonts, for new words and the top of the font menu: their look's (profile.json, read from their
    posts), else the face their posts were measured in most, as "Family weight" (the editor finds its nearest weight).
    Nothing for a creator not studied yet: new words then take the style of the words beside them. */
@@ -45,21 +45,24 @@ function cxSetView(v) {
  * converted and original lists: they still carry half-cleaned copies of the creator's own slides, their
  * old words faint on them.
  */
+const checkedPhotos = (h) => (Array.isArray(state.engineLibs?.[h]) ? state.engineLibs[h] : []).filter((p) => p?.src && !/\.p\.jpg$/i.test(p.src));
 function libraryPhotos(h) {
-  const checked = Array.isArray(state.engineLibs?.[h]) ? state.engineLibs[h] : [];
   const uploads = (state.libs?.[h]?.photos || []).filter((p) => p.origin === "upload");
   return [
     ...uploads.map((p) => ({ key: p.src, name: p.name || "", url: src(p.src) })),
-    ...checked.filter((p) => p?.src && !/\.p\.jpg$/i.test(p.src)).map((p) => ({ key: p.src, name: "", url: src(p.src) })),
+    /* `tags`: the words of the library's own description of the photo, so a "better photo" can be one that fits the slide's words. */
+    ...checkedPhotos(h).map((p) => ({ key: p.src, name: "", url: src(p.src), tags: String(p.description || "").toLowerCase().match(/[a-z]{3,}/g) || [] })),
   ];
 }
+/* Where the face is on each checked library photo, so words keep off it on a photo swapped in, not only on the run's own. */
+const librarySubjects = (h) => checkedPhotos(h).filter((p) => Array.isArray(p.subject)).map((p) => ({ url: src(p.src), subject: p.subject, aspect: p.aspect }));
 /* Loads what the picker offers for a creator (`libraryPhotos`), then hands it to the open editor. */
 function loadPickerPhotos(j) {
   state.engineLibs ??= {};
   const asks = [];
   if (!state.libs?.[j.handle]) asks.push(getJson(`${j.handle}/library/library.json`).then((l) => { if (l) state.libs[j.handle] = l; }, () => {}));
   if (!(j.handle in state.engineLibs)) asks.push(getJson(`${j.handle}/library.json`).then((l) => { state.engineLibs[j.handle] = Array.isArray(l) ? l : []; }, () => {}));
-  if (asks.length) Promise.all(asks).then(() => { if (cx.j === j) cx.ed?.update({ photos: libraryPhotos(j.handle) }); });
+  if (asks.length) Promise.all(asks).then(() => { if (cx.j === j) cx.ed?.update({ photos: libraryPhotos(j.handle), subjects: [...cx.subjects, ...librarySubjects(j.handle)] }); });
 }
 function cxShell(html) {
   let el = $("#cx");
@@ -126,11 +129,13 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
         // New words come in the creator's own font (their studied look, else the face their posts use most).
         fonts,
         // Where the face is on each photo (the run's layout.json, else the cloud carousel's own), so new words keep off it.
-        subjects: layout?.subjects?.length ? layout.subjects : cx.d.cloud?.subjects || [],
-        /* Stanley beside the slide. Style asks (bigger, more padding, a white box) are read and done in the
-           page, with no model; no `rewrite` is given, so a wording ask is answered that rewording comes once a
-           model is picked and the engine is deployed. The thread is kept on this device, one per carousel. */
-        chat: {},
+        subjects: [...(cx.subjects = layout?.subjects?.length ? layout.subjects : cx.d.cloud?.subjects || []), ...librarySubjects(j.handle)],
+        /* Stanley beside the slide. Style asks (bigger, more padding, a white box) are read and done by the
+           editor; the rest come to `cxRewrite` (audit-chat.js), which answers hello, help and exact rewordings in
+           the page and says what works for anything else. Nothing is sent anywhere. Only this page (behind the
+           site password) gives the editor a chat: the Studio and creators' own pages mount it without one. The
+           thread is kept on this device, one per carousel. */
+        chat: { rewrite: (request) => cxRewrite(request, cx.d) },
       });
       viewerReveal(el, j);
       return;
@@ -393,7 +398,7 @@ document.addEventListener("click", (e) => {
     if (a === "zip") return downloadZip(j, act);
     if (a === "again") {
       act.disabled = true;
-      return ask(j.handle, j.prompt, j.series).then((r) => { act.disabled = false; if (r) { closeCx(); if (typeof runShow === "function") runShow(r.id); } }); // its chip in the top bar opens on its live view
+      return ask(j.handle, j.prompt, j.series).then((r) => { act.disabled = false; if (r) { closeCx(); if (typeof runGo === "function") requestAnimationFrame(() => runGo(r.id)); } }); // the page goes to its new row at the top of the list
     }
   }
   const va = t.closest("#cx [data-cxa]");

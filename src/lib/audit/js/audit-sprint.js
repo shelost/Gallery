@@ -516,7 +516,7 @@ function sxItem(c, k) {
   return `<article class="sx-it${c.size === "l" ? " sx-wide" : ""}${vis ? "" : " sx-novis"}">${vis ? `<div class="sx-vis">${vis}</div>` : ""}<div class="sx-txt">${tags ? `<p class="dc-tags">${tags}</p>` : ""}<h3 class="sx-t">${esc(c.title)}</h3>${c.line ? `<p class="sx-l">${esc(c.line)}</p>` : ""}${pts}${c.table ? spTable(c.table) : ""}${c.note ? `<p class="dc-n">${esc(c.note)}</p>` : ""}${goal}</div></article>`;
 }
 /* A big picture is shown whole: it opts out of the 240px thumbnails (thumbify), and still opens in the lightbox. */
-const sxImg = (p, alt) => `<img class="sp-im" loading="lazy" decoding="async" src="${esc(src(p.src))}" alt="${esc(alt ?? p.alt ?? p.cap ?? "")}" data-z data-nothumb>`;
+const sxImg = (p, alt) => `<img class="sp-im" loading="lazy" decoding="async" src="${esc(src(p.src))}" alt="${esc(alt ?? p.alt ?? p.cap ?? "")}" data-z data-nothumb="1">`;
 /* A picture with its outline and numbered pins, in percent of the picture. */
 function sxPic(f, alt) {
   const box = f.box ? `<span class="sx-box" style="--x:${f.box.x}%;--y:${f.box.y}%;--w:${f.box.w}%;--h:${f.box.h}%" aria-hidden="true"></span>` : "";

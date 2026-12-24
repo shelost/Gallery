@@ -279,7 +279,10 @@
 .dc-tb th, .dc-tb td { padding: 6px 12px 6px 0; text-align: left; border-bottom: 1px solid var(--dc-edge); }
 .dc-tb thead th { font-weight: 500; font-size: var(--t-cap); color: var(--sp-ann); }
 .dc-tb tbody th { font-weight: 600; }
-.dc-tb tbody tr:last-child > * { border-bottom: 0; }
+/* The cells by name, never `> *`: a structural pseudo-class over a universal makes every change to which element is
+   last among its siblings restyle that element's whole subtree, anywhere on the page. With the editor open, its text
+   measurer adds a probe to <body> for each word, so each probe restyled all of the editor: ~8 ms a word, seconds a keystroke. */
+.dc-tb tbody tr:last-child > :is(th, td) { border-bottom: 0; }
 
 .dc-pics { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; }
 .dc-pics[data-n="2"] { --n: 2; }
@@ -399,8 +402,8 @@
 
 /* Pictures: big, with an outline on the part that matters and numbered pins. */
 .sx-vis { min-width: 0; }
-.sx-pic { position: relative; width: 100%; line-height: 0; }
-.sx-pic .sp-im { aspect-ratio: auto; width: 100%; height: auto; object-fit: contain; border-radius: var(--r-xs); background: var(--bg); box-shadow: 0 1px 2px rgba(20,20,40,.06), 0 0 0 1px var(--hair-2); }
+.sx-pic { position: relative; width: fit-content; max-width: 100%; margin-inline: auto; line-height: 0; }
+.sx-pic .sp-im { aspect-ratio: auto; width: auto; max-width: 100%; max-height: 440px; height: auto; object-fit: contain; border-radius: var(--r-xs); background: var(--bg); box-shadow: 0 1px 2px rgba(20,20,40,.06), 0 0 0 1px var(--hair-2); }
 .sx-box { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); border-radius: 10px; box-shadow: 0 0 0 2px var(--acc), 0 0 0 6px color-mix(in srgb, var(--acc) 22%, transparent); pointer-events: none; }
 .sx-pin { position: absolute; left: var(--x); top: var(--y); display: grid; place-items: center; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--ink); color: #fff; font-size: var(--t-cap); font-weight: 650; line-height: 1; box-shadow: 0 0 0 2px #fff; pointer-events: none; transition: background-color var(--dur-1) ease, transform var(--dur-2) var(--ease); }
 .sx-pin.on { background: var(--acc); transform: scale(1.15); }

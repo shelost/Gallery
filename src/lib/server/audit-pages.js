@@ -11,7 +11,7 @@ export const HTML = { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag'
 
 /* The password form. It posts to the page it was shown on, so signing in lands there. */
 export const login = (error) => `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><title>Carousel</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><title>Slides</title>
 <style>
   html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #fff; color: #111; font: 14px/1.5 -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; }
@@ -23,4 +23,4 @@ export const login = (error) => `<!doctype html>
   button { border: 0; background: #111; color: #fff; font-weight: 500; cursor: pointer; }
   p { margin: 0; color: #c4352b; font-size: 13px; }
 </style></head>
-<body><form method="post"><h1>Carousel</h1><input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required><button>Open</button>${error ? `<p>${error}</p>` : ''}</form></body></html>`;
+<body><form method="post"><h1>Slides</h1><input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required><button>Open</button>${error ? `<p>${error}</p>` : ''}</form></body></html>`;
