@@ -3,15 +3,21 @@
    page's one accent, each labelled at its end, and still (the page redraws as its records come in, so nothing
    grows in); a table under the first for the exact counts. The then-and-now
    carousels reuse the changelog's strips (.cl-ba, .cl-strip). */
-.sp .sp-top .sub { max-width: 62ch; }
+/* The sprint's pages read as a plain document: no extra gap above the title (a .wide section's 72px), the title
+   in the body's sans at the h1 size, one quiet date line under it, and the page as wide as the sprint homepage. */
+#view > .wide.sp { margin-top: 0; }
+#view > .wide.sp-up { max-width: 1480px; margin-left: auto; margin-right: auto; }
+.sp .sp-top h1 { font-family: inherit; font-size: var(--t-h1); line-height: 1.15; font-weight: 700; letter-spacing: -.025em; }
+.sp .sp-top .sub { max-width: 62ch; margin-top: 6px; font-size: var(--t-body); }
 /* Small annotative text on these pages (state lines, axes, table heads, the "Not started" pill): --ink3 is 3.3:1 on
    paper, too faint at these sizes, so it is mixed one step toward --ink2, which clears 4.5:1 on paper and on --soft. */
 .sp { --sp-ann: color-mix(in srgb, var(--ink2) 60%, var(--ink3)); }
 
-/* This week's Super Specific Goal: the page's first and largest thing, one sentence on the accent's faint tint. */
-.sp-banner { margin: 32px 0 0; max-width: 880px; padding: clamp(22px, 4vw, 36px) clamp(20px, 4vw, 40px); border-radius: var(--r-xl); background: var(--acc-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 14%, transparent); }
-.sp-bk { margin: 0 0 10px; font-size: var(--t-small); font-weight: 600; color: var(--acc-ink); }
-.sp-bt { margin: 0; font-size: clamp(30px, 4.6vw, 48px); line-height: 1.06; font-weight: 700; letter-spacing: -.035em; color: var(--ink); text-wrap: balance; }
+/* This week's Super Specific Goal: the page's first and largest thing, one sentence in a plain grey block with a
+   hairline edge, set apart by its size and place, not by colour. */
+.sp-banner { margin: 24px 0 0; padding: clamp(18px, 3vw, 28px) clamp(18px, 3vw, 32px); border-radius: var(--r-s); background: var(--soft); box-shadow: inset 0 0 0 1px var(--hair-2); }
+.sp-bk { margin: 0 0 6px; font-size: var(--t-small); font-weight: 500; color: var(--ink2); }
+.sp-bt { margin: 0; max-width: 28ch; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.12; font-weight: 700; letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
 
 /* The summary's line to the newest day's updates. */
 .sp-dl { margin: 18px 0 0; font-size: var(--t-lede); }
@@ -218,7 +224,8 @@
 
 /* A day's panel: the day's name and a way to its own page, then its sections, as on that page. */
 .sp-panel { margin: 40px 0 0; }
-.sp-dayp { max-width: 880px; }
+.sp-dayp { max-width: none; }
+.sp-dayp .sp-day, .sp-dayp > .sp-hol, .sp-dayp > .sp-none { max-width: 880px; }
 .sp-dh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; padding: 0 0 14px; border-bottom: 1px solid var(--line); }
 .sp-dn { margin: 0; font-size: var(--t-h1); font-weight: 650; letter-spacing: -.03em; color: var(--ink); }
 .sp-open, .sp-back { color: var(--acc-ink); font-weight: 600; text-decoration: none; border-radius: var(--r-xs); }
@@ -241,57 +248,75 @@
   .sp-dn { font-size: var(--t-h2); }
 }
 
-/* A day's cards (audit-sprint.js spCard): the day in a few bold cards to read on a phone, then everything else
-   folded under "See the details". Each card is one solid colour that says which part of the week's goal it moves
-   (the key above them): reliable in ink, quality in the accent's ink, open to creators on a pale tint of it. A big
-   headline, one plain line, a picture only where one shows the change, and a last line on how it moves the goal. */
-.dc-stack { display: grid; gap: 14px; max-width: 640px; margin: 32px 0 0; }
-.sp-dayp .dc-stack { margin-top: 28px; }
-.dc-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 4px; font-size: var(--t-lede); color: var(--ink2); }
-.dc-key span { display: inline-flex; align-items: center; gap: 8px; }
-.dc-key span::before { content: ""; width: 12px; height: 12px; border-radius: 4px; background: var(--dc-bg); box-shadow: inset 0 0 0 1px var(--hair-2); }
-.dc, .dc-key span { --dc-bg: var(--soft); --dc-fg: var(--ink); --dc-dim: var(--ink2); --dc-hair: var(--hair-2); --dc-chip: rgba(22,22,26,.07); --dc-live: var(--ok); }
-.dc[data-part="reliable"], .dc-key [data-part="reliable"] { --dc-bg: var(--ink); --dc-fg: #fff; --dc-dim: rgba(255,255,255,.82); --dc-hair: rgba(255,255,255,.2); --dc-chip: rgba(255,255,255,.13); --dc-live: #6ee7a0; }
-.dc[data-part="quality"], .dc-key [data-part="quality"] { --dc-bg: var(--acc-ink); --dc-fg: #fff; --dc-dim: rgba(255,255,255,.86); --dc-hair: rgba(255,255,255,.24); --dc-chip: rgba(255,255,255,.16); --dc-live: #8ff0b6; }
-.dc[data-part="open"], .dc-key [data-part="open"] { --dc-bg: #d6d0ff; --dc-dim: #45454d; --dc-hair: rgba(75,63,224,.24); --dc-chip: rgba(75,63,224,.12); }
-.dc { padding: clamp(22px, 5.5vw, 32px); border-radius: var(--r-xl); background: var(--dc-bg); color: var(--dc-fg); }
-.dc-st { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 16px; padding: 5px 12px 5px 10px; border-radius: 999px; background: var(--dc-chip); font-size: var(--t-body); font-weight: 650; line-height: 1.2; }
-.dc-st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .55; }
-.dc-st[data-s="live"]::before { background: var(--dc-live); opacity: 1; }
-.dc-t { margin: 0; font-size: clamp(30px, 8.4vw, 44px); line-height: 1.02; font-weight: 800; letter-spacing: -.04em; text-wrap: balance; }
-.dc-l { margin: 12px 0 0; max-width: 34ch; font-size: 18px; line-height: 1.4; color: var(--dc-dim); text-wrap: pretty; }
-.dc-g { margin: 24px 0 0; padding: 16px 0 0; border-top: 1px solid var(--dc-hair); font-size: var(--t-lede); line-height: 1.45; color: var(--dc-fg); text-wrap: pretty; }
-.dc-g b { margin-right: .3em; font-weight: 750; }
+/* A day's cards (audit-sprint.js spCard, spBento), read like a plain document page: a bento grid of light grey
+   blocks, each with a hairline edge and a small radius, no colour fills. Quiet grey tags (Live or Done, and the part
+   of the week's goal it moves), a headline sized like a document heading, a line, a few points or a small table,
+   pictures, a small line on where a number comes from, and the goal line at the block's foot. On a wide screen the
+   cards fill each row in sixths (--s6, set by spPack so every row reaches the right edge); on a middling one in
+   halves (--s2); on a phone they are one column. Ink on grey: --ink 16:1, --ink2 7:1, --sp-ann 4.6:1 on --soft. */
+.sp { --dc-bg: var(--soft); --dc-edge: var(--hair-2); --dc-tag: color-mix(in srgb, var(--ink) 7%, transparent); }
+.dc-wrap { container-type: inline-size; margin: 24px 0 0; }
+.sp-dayp .dc-wrap { margin-top: 20px; }
+.dc-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.dc { grid-column: span var(--s6, 6); display: flex; flex-direction: column; min-width: 0; padding: 18px 20px 16px; border-radius: var(--r-s); background: var(--dc-bg); box-shadow: inset 0 0 0 1px var(--dc-edge); color: var(--ink); }
+.dc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.dc-tag { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--r-xs); background: var(--dc-tag); font-size: var(--t-small); font-weight: 500; line-height: 1; color: var(--ink2); white-space: nowrap; }
+.dc-tag[data-s]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink3); flex: none; }
+.dc-tag[data-s="live"]::before { background: var(--ok); }
+.dc-t { margin: 0; font-size: var(--t-h2); line-height: 1.25; font-weight: 650; letter-spacing: -.015em; color: var(--ink); text-wrap: balance; }
+.dc-l { margin: 6px 0 0; max-width: 62ch; font-size: var(--t-body); line-height: 1.5; color: var(--ink); text-wrap: pretty; }
+.dc-pts { display: grid; gap: 4px; margin: 10px 0 0; padding: 0 0 0 18px; max-width: 70ch; font-size: var(--t-body); line-height: 1.5; color: var(--ink); }
+.dc-pts li::marker { color: var(--ink3); }
+.dc-n { margin: 10px 0 0; max-width: 72ch; font-size: var(--t-cap); line-height: 1.45; color: var(--sp-ann); }
+.dc-g { margin: auto 0 0; padding: 12px 0 0; border-top: 1px solid var(--dc-edge); font-size: var(--t-body); line-height: 1.45; color: var(--ink); text-wrap: pretty; }
+/* The goal line sits at the block's foot, so a row's blocks end on one line; at least 14px above it. */
+.dc > :has(+ .dc-g) { margin-bottom: 14px; }
+.dc-g span { margin-right: .35em; font-weight: 600; color: var(--ink2); }
 
-.dc-pics { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 12px; margin: 22px 0 0; }
+/* A card's table: a document's small table, hairlines between rows, numbers in step. */
+.dc-tw { margin: 12px 0 0; overflow-x: auto; }
+.dc-tb { width: 100%; max-width: 640px; border-collapse: collapse; font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+.dc-tb th, .dc-tb td { padding: 6px 12px 6px 0; text-align: left; border-bottom: 1px solid var(--dc-edge); }
+.dc-tb thead th { font-weight: 500; font-size: var(--t-cap); color: var(--sp-ann); }
+.dc-tb tbody th { font-weight: 600; }
+.dc-tb tbody tr:last-child > * { border-bottom: 0; }
+
+.dc-pics { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; }
 .dc-pics[data-n="2"] { --n: 2; }
 .dc-pics[data-n="3"] { --n: 3; }
 .dc-pics[data-n="1"] { max-width: 220px; }
 .dc-pics figure { margin: 0; min-width: 0; }
-.dc-pics .dc-im { aspect-ratio: auto; height: auto; object-fit: contain; border-radius: var(--r-m); background: rgba(255,255,255,.08); }
-.dc-pics figcaption { margin: 8px 0 0; font-size: 15px; font-weight: 600; color: var(--dc-dim); }
+.dc-pics .dc-im { aspect-ratio: auto; width: 100%; height: auto; max-height: 260px; object-fit: contain; object-position: left top; border-radius: var(--r-xs); background: none; }
+.dc-pics figcaption { margin: 6px 0 0; font-size: var(--t-small); color: var(--ink2); }
 
-.dc-people { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 440px; margin: 22px 0 0; padding: 0; list-style: none; }
-.dc-people li { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; min-width: 0; }
-.dc-people .dc-face, .dc-ini { width: 100%; aspect-ratio: 4 / 5; border-radius: var(--r-m); }
-.dc-ini { display: grid; place-items: center; background: var(--dc-chip); font-size: clamp(20px, 6vw, 28px); font-weight: 750; letter-spacing: -.02em; color: var(--dc-fg); }
-.dc-people b { font-size: 15px; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+.dc-people { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 360px; margin: 12px 0 0; padding: 0; list-style: none; }
+.dc-people li { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; min-width: 0; }
+.dc-people .dc-face, .dc-ini { width: 100%; aspect-ratio: 4 / 5; border-radius: var(--r-xs); }
+.dc-ini { display: grid; place-items: center; background: var(--dc-tag); font-size: var(--t-lede); font-weight: 600; color: var(--ink2); }
+.dc-people b { font-size: var(--t-small); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 
-/* The rest of the day, folded shut under one plain button. */
-.dc-more { max-width: 880px; margin: 22px 0 0; }
-.dc-more > summary { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; border-radius: 999px; background: var(--soft); color: var(--ink); font-size: var(--t-lede); font-weight: 600; cursor: pointer; list-style: none; transition: background-color var(--dur-1) ease; }
-.dc-more > summary::-webkit-details-marker { display: none; }
-.dc-more > summary::after { content: ""; width: 7px; height: 7px; margin-top: -3px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform var(--dur-2) var(--ease); }
-.dc-more[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
-.dc-more > summary:hover { background: color-mix(in srgb, var(--ink) 8%, var(--soft)); }
-.dc-more > summary:focus-visible { outline: none; box-shadow: var(--focus); }
-.dc-more > .sp-day { margin: 28px 0 0; }
-@media (prefers-reduced-motion: reduce) { .dc-more > summary, .dc-more > summary::after { transition: none; } }
-@media (max-width: 640px) {
-  .dc-stack { gap: 12px; }
-  .dc-pics[data-n="2"], .dc-pics[data-n="3"] { --n: 1; }
-  .dc-people { gap: 8px; }
-  .dc-people b { font-size: var(--t-body); }
+/* Folds: a card's "More", and the day's whole entry under "See the details", each a document's toggle. */
+.dc-x, .dc-more { color: var(--ink); }
+.dc-x { margin: 10px 0 0; font-size: var(--t-body); }
+.dc-more { margin: 20px 0 0; }
+.dc-x > summary, .dc-more > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 8px 0 4px; margin-left: -4px; border-radius: var(--r-xs); color: var(--ink2); font-weight: 500; cursor: pointer; list-style: none; transition: background-color var(--dur-1) ease; }
+.dc-more > summary { font-size: var(--t-lede); }
+.dc-x > summary::-webkit-details-marker, .dc-more > summary::-webkit-details-marker { display: none; }
+.dc-x > summary::before, .dc-more > summary::before { content: ""; width: 0; height: 0; border-block: 4.5px solid transparent; border-inline-start: 7px solid currentColor; transition: transform var(--dur-2) var(--ease); }
+.dc-x[open] > summary::before, .dc-more[open] > summary::before { transform: rotate(90deg); }
+.dc-x > summary:hover, .dc-more > summary:hover { background: var(--dc-tag); color: var(--ink); }
+.dc-x > summary:focus-visible, .dc-more > summary:focus-visible { outline: none; box-shadow: var(--focus); }
+.dc-more > .sp-day { margin: 16px 0 0; max-width: 880px; }
+@media (prefers-reduced-motion: reduce) { .dc-x > summary, .dc-more > summary, .dc-x > summary::before, .dc-more > summary::before { transition: none; } }
+
+@container (max-width: 859px) {
+  .dc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dc { grid-column: span var(--s2, 2); }
+}
+@container (max-width: 559px) {
+  .dc-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .dc { grid-column: auto; padding: 16px 16px 14px; }
+  .dc-pics[data-n="3"] { --n: 2; }
 }
 
 /* Small labels the review found too faint: the then-and-now labels under "More from the sprint" (--ink3, 3.3:1),
