@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { allowed, inProgress, saveFeedPictures } from '$lib/server/audit.js';
+import { allowed, saveFeedPictures } from '$lib/server/audit.js';
 
 const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' };
 
@@ -13,7 +13,8 @@ export async function POST({ request, cookies }) {
 	const form = await request.formData().catch(() => null);
 	if (!form) return new Response('Bad form', { status: 400 });
 	const handle = String(form.get('handle') ?? '');
-	if (await inProgress(handle)) return json({ error: 'in-progress' }, { status: 409, headers: NO_STORE });
+	/* A creator whose profile is still being built has carousels in the feed too: their pictures are kept like any
+	   other's (saveFeedPictures keeps them only if they are of the draft as stored). */
 	let colors = null;
 	try { colors = JSON.parse(String(form.get('colors') ?? 'null')); } catch {}
 	const files = [];
