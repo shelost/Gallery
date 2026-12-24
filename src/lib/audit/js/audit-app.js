@@ -130,7 +130,7 @@ function keepName(h) {
 
 const isCreator = (t) => CREATORS.includes(t);
 const avatarImg = (h) => (state.avatars[h] ? `<img class="av" src="${esc(src(`${h}/examples/avatar.png`))}" alt="">` : avTxt(nameOf(h), 22));
-const pageName = (t) => (t === "updates" ? (state.view !== "analysis" ? spUpLabel(state.view) : "Updates") : isCreator(t) ? nameOf(t) : PAGES.find(([id]) => id === t)?.[2] || nameOf(t));
+const pageName = (t) => (t === "updates" ? (state.view !== "analysis" ? spUpName(state.view) : "Updates") : isCreator(t) ? nameOf(t) : PAGES.find(([id]) => id === t)?.[2] || nameOf(t));
 
 /* The bar over the page: its name, and a creator's three pages. */
 function drawBar() {
