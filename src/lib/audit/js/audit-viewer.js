@@ -53,10 +53,9 @@ function cxChip(animate) {
     animate = false;
   }
   if (!animate) chip.style.transition = "none";
-  views.classList.add("has-chip");
-  const x = on.getBoundingClientRect().left - views.getBoundingClientRect().left - 2;
+  views.classList.add("has-chip"); // makes the well the buttons' offset parent, so offsetLeft ignores a press's scale
   chip.style.width = `${on.offsetWidth}px`;
-  chip.style.transform = `translateX(${x}px)`;
+  chip.style.transform = `translateX(${on.offsetLeft - 2}px)`;
   if (!animate) { void chip.offsetWidth; chip.style.transition = ""; }
 }
 /*
@@ -385,38 +384,46 @@ addEventListener("resize", () => { const el = $("#cx.ed.on"); if (el) { placePho
 
 /* ---------- The filmstrip, reordered: the thumbnails between where one was picked up and where it was dropped
    close the gap by sliding one place (FLIP, by transform), and the dropped one settles in where it landed. The
-   editor redraws its row by position, so the slide is measured from the slots, not the thumbnails' identity.
-   Interrupted by another drop, each slide starts from where it is on screen. Reduced motion: no slide. */
+   editor redraws its row by position, a moment later and slot by slot (each thumbnail is a picture it draws), so
+   each slot moves only once its new picture is in: until then it still shows the old one, which must not move.
+   A slot whose picture doesn't come within 0.6 s just stays put. Interrupted by another drop, each slot starts
+   from where it is on screen. Reduced motion: no slide. */
 const stripDrag = { from: -1 };
+const stripItems = (strip) => [...strip.querySelectorAll(":scope > .strip__item")];
+const thumbSrc = (item) => $(".strip__thumb img", item)?.getAttribute("src") || "";
 document.addEventListener("dragstart", (e) => {
   const item = e.target.closest?.("#cx.ed .strip__item");
-  stripDrag.from = item ? [...item.parentElement.querySelectorAll(":scope > .strip__item")].indexOf(item) : -1;
+  stripDrag.from = item ? stripItems(item.parentElement).indexOf(item) : -1;
 }, true);
+document.addEventListener("dragend", () => (stripDrag.from = -1), true);
 // Capture: the editor's own drop handler stops the event before it would bubble to the document.
 document.addEventListener("drop", (e) => {
   const item = e.target.closest?.("#cx.ed .strip__item"), from = stripDrag.from;
   stripDrag.from = -1;
   if (!item || from < 0 || RM) return;
-  const items = [...item.parentElement.querySelectorAll(":scope > .strip__item")], to = items.indexOf(item);
+  const strip = item.parentElement, items = stripItems(strip), to = items.indexOf(item);
   if (to < 0 || to === from) return;
-  const step = items.length > 1 ? items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left : 0;
-  // After the editor has drawn the new order (its state settles before the next frame).
-  requestAnimationFrame(() => {
-    const now = [...item.parentElement.querySelectorAll(":scope > .strip__item")];
-    const lo = Math.min(from, to), hi = Math.max(from, to), dir = from < to ? 1 : -1;
-    for (let i = lo; i <= hi; i++) {
-      const el = now[i];
-      if (!el) continue;
+  const step = items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left;
+  const lo = Math.min(from, to), hi = Math.max(from, to), dir = from < to ? 1 : -1;
+  const pending = new Map();
+  for (let i = lo; i <= hi; i++) pending.set(i, thumbSrc(items[i]));
+  const until = performance.now() + 600;
+  const watch = () => {
+    const now = stripItems(strip);
+    for (const [i, old] of pending) {
+      const el = now[i], img = el && $(".strip__thumb img", el);
+      if (!img || img.getAttribute("src") === old || !img.complete || !img.naturalWidth) continue;
+      pending.delete(i);
       const was = el.getAnimations().find((a) => a.id === "strip-flip");
       const x0 = was ? new DOMMatrix(getComputedStyle(el).transform).m41 : 0;
       was?.cancel();
-      if (i === to) {
-        el.animate([{ transform: `translateX(${x0}px) scale(.94)`, opacity: 0.7 }, { transform: "none", opacity: 1 }], { id: "strip-flip", duration: MOTION.base * 1000, easing: "cubic-bezier(.23, 1, .32, 1)" });
-      } else {
-        el.animate([{ transform: `translateX(${x0 + dir * step}px)` }, { transform: "none" }], { id: "strip-flip", duration: MOTION.layout * 1000, easing: "cubic-bezier(.23, 1, .32, 1)" });
-      }
+      const ease = "cubic-bezier(.23, 1, .32, 1)";
+      if (i === to) el.animate([{ transform: `translateX(${x0}px) scale(.94)`, opacity: 0.7 }, { transform: "none", opacity: 1 }], { id: "strip-flip", duration: MOTION.base * 1000, easing: ease });
+      else el.animate([{ transform: `translateX(${x0 + dir * step}px)` }, { transform: "none" }], { id: "strip-flip", duration: MOTION.layout * 1000, easing: ease });
     }
-  });
+    if (pending.size && performance.now() < until && strip.isConnected) requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
 }, true);
 
 const cxCount = () => cx.j.slides.length;
