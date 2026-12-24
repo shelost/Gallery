@@ -7,6 +7,13 @@ const TYPES = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=ut
 
 /* The action box's bundle is Stan's code, so it comes from the private store, not from this repo. */
 const EDITOR = /^audit-editor\.(js|css)$/;
+/*
+ * A file's notes taken out: every block comment in a style sheet; in a script only the blocks at its very top and those
+ * that start a line, which in these bundles are notes, never code. Line comments are left: they can't be told apart
+ * from a "//" inside a string without parsing.
+ */
+const stripNotes = (text, css) => (css ? text.replace(/\/\*[\s\S]*?\*\//g, '') : text.replace(/^\s*\/\*[\s\S]*?\*\/[ \t]*\n?/gm, ''));
+
 /* What the Studio alone loads (studio.html): served without the password only while the Studio is open to everyone. */
 const STUDIO_ASSETS = new Set(['audit-studio.js', 'audit-studio.css', 'audit-viewer.css', 'audit-render.js', 'fflate.min.js', 'audit-editor.js', 'audit-editor.css']);
 
@@ -23,8 +30,11 @@ export async function GET({ params, cookies, url, request }) {
 	if (EDITOR.test(params.name)) {
 		const got = await editorBundle(params.name, request.headers.get('if-none-match'));
 		if (!got) return new Response('Not found', { status: 404 });
-		const headers = { 'content-type': type, 'cache-control': 'private, no-cache', ...(got.etag ? { etag: got.etag } : {}) };
-		return new Response(got.status === 304 ? null : got.body, { status: got.status, headers });
+		const headers = { 'content-type': type, 'cache-control': 'private, no-cache', ...(got.etag ? { etag: main ? got.etag : got.etag.replace(/"?$/, '-b"') } : {}) };
+		if (main || got.status === 304) return new Response(got.status === 304 ? null : got.body, { status: got.status, headers });
+		/* Anyone else gets it without its build notes (its header and other block comments, which say where it came from). */
+		const text = await new Response(got.body).text();
+		return new Response(stripNotes(text, type === TYPES.css), { status: got.status, headers });
 	}
 	let body = ASSETS[params.name];
 	if (!body) return new Response('Not found', { status: 404 });

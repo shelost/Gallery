@@ -55,13 +55,24 @@ export const creatorsOn = () => env.CAROUSEL_CREATORS === 'on' && !!secret();
 let kept = null;
 async function loadKept() {
 	if (kept && Date.now() - kept.at < 15e3) return kept;
-	const [raw, ended] = await Promise.all([readStore(`${DIR}/access.json`).catch(() => ({})), readStore(ENDED).catch(() => ({}))]);
+	const [raw, ended] = await Promise.all([readStore(`${DIR}/access.json`).catch(() => ({})), readStore(ENDED).catch(() => null)]);
+	/* The Studio's house profile takes visitors' carousels, so it never has a creator page (they'd show on it). */
+	const house = env.CAROUSEL_HOUSE_HANDLE ?? '';
 	const value = Object.create(null);
 	for (const [h, c] of Object.entries(raw ?? {})) {
-		if (!HANDLE.test(h) || typeof c?.hash !== 'string' || !c.hash.startsWith('scrypt$')) continue;
+		if (!HANDLE.test(h) || h === house || typeof c?.hash !== 'string' || !c.hash.startsWith('scrypt$')) continue;
 		value[h] = { handle: h, name: typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 80) : h, hash: c.hash, limit: limitOf(c) };
 	}
-	kept = { at: Date.now(), value, ended: new Set(Object.keys(ended ?? {})) };
+	/*
+	 * The sessions ended early: each by its id, and `@<handle>` for "every session of theirs begun before then". When
+	 * the list can't be read, no session is trusted until it can (a logged-out cookie must not come back).
+	 */
+	const ids = new Set(), after = Object.create(null);
+	for (const [k, v] of Object.entries(ended ?? {})) {
+		if (k.startsWith('@')) after[k.slice(1)] = Number(v) || 0;
+		else ids.add(k);
+	}
+	kept = { at: ended ? Date.now() : 0, value, ended: ids, after, unknown: !ended };
 	return kept;
 }
 const access = async () => (await loadKept()).value;
@@ -104,8 +115,10 @@ function namedBy(password, all) {
  *     can't sign in as them for the rest of the hour;
  *   - per creator, from every address together: past 30 in an hour, each try at their password waits 3 seconds
  *     first. Slowed, never refused, so nobody can lock a creator out by typing their handle.
- * Kept in the store so every instance counts the same; a store that can't be read lets the attempt through rather
- * than locking everyone out. Each wrong password also waits a moment before it answers.
+ * Kept in the store so every instance counts the same. When the count can't be written (the store is down, or a
+ * flood keeps the file busy), the try is counted in this instance's memory instead, so a flood slows itself but
+ * never locks the team out. An IPv6 address counts by its /64, the block one connection is given. Each wrong
+ * password also takes the same time to answer, whoever it names.
  */
 const LIMITS = { address: { n: 5, ms: 15 * 60e3 }, pair: { n: 10, ms: 60 * 60e3 }, creator: { n: 30, ms: 60 * 60e3 } };
 const FAILS = `${DIR}/fails.json`;
@@ -123,7 +136,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
  * try back (rightTry). A count that can't be written holds the try rather than letting it through.
  */
 export async function passwordGate(address, now = Date.now()) {
-	const addr = visitorOf(`creator-signin:${address}`);
+	const addr = visitorOf(`creator-signin:${addressKey(address)}`);
 	if (!creatorsOn()) return { addr, wait: 0 };
 	let wait;
 	try {
@@ -135,13 +148,38 @@ export async function passwordGate(address, now = Date.now()) {
 			f.address[addr] = [...recent, now].slice(-60);
 			for (const kind of Object.keys(LIMITS))
 				for (const [k, ts] of Object.entries(f[kind] ?? {})) if (!ts.some((t) => now - t < LIMITS[kind].ms)) delete f[kind][k];
+			/* Never more than MAX_KEYS addresses: the quietest go first. */
+			const keys = Object.keys(f.address);
+			if (keys.length > MAX_KEYS)
+				for (const k of keys.sort((a, b) => Math.max(...f.address[a]) - Math.max(...f.address[b])).slice(0, keys.length - MAX_KEYS)) delete f.address[k];
 			return 0;
 		});
 	} catch (e) {
-		wait = e instanceof Held ? e.wait : 60e3;
+		wait = e instanceof Held ? e.wait : countHere(addr, now);
 	}
 	if (wait > 0) await pause(400);
 	return { addr, wait, tried: now };
+}
+const MAX_KEYS = 2000;
+/* The address as the counts know it: IPv4 whole, IPv6 by its first four groups (its /64). */
+function addressKey(address) {
+	const a = String(address ?? '').replace(/^::ffff:(?=\d+\.)/i, '');
+	if (!a.includes(':')) return a;
+	const [head, tail = ''] = a.split('::');
+	const h = head ? head.split(':') : [];
+	const t = tail ? tail.split(':') : [];
+	const full = [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t];
+	return `${full.slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+/* The fallback count, this instance only: the same limit, kept in memory. */
+const here = new Map();
+function countHere(addr, now) {
+	const recent = (here.get(addr) ?? []).filter((t) => now - t < LIMITS.address.ms);
+	const w = waitFor(recent, LIMITS.address, now);
+	if (!w) recent.push(now);
+	here.set(addr, recent);
+	if (here.size > MAX_KEYS) here.delete(here.keys().next().value);
+	return w;
 }
 class Held extends Error {
 	constructor(wait) {
@@ -153,6 +191,8 @@ class Held extends Error {
 /** A right password: its try no longer counts against the address. */
 export async function rightTry(gate) {
 	if (!creatorsOn() || !gate?.tried) return;
+	const mine = here.get(gate.addr);
+	if (mine?.includes(gate.tried)) mine.splice(mine.lastIndexOf(gate.tried), 1);
 	await updateStore(FAILS, (f) => {
 		const ts = f.address?.[gate.addr];
 		const i = ts ? ts.lastIndexOf(gate.tried) : -1;
@@ -188,17 +228,18 @@ function sessionToken(c, now) {
 export async function creatorSession(cookies, now = Date.now()) {
 	const s = verified(cookies, now);
 	if (!s) return null;
-	const { value, ended } = await loadKept();
+	const { value, ended, after, unknown } = await loadKept();
 	const c = value[s.h];
-	if (!c || versionOf(c.hash) !== s.v || ended.has(s.s)) return null;
+	if (unknown || !c || versionOf(c.hash) !== s.v || ended.has(s.s) || s.exp - SESSION_DAYS * 864e5 < (after[s.h] ?? 0)) return null;
 	return { handle: c.handle, name: c.name, limit: c.limit };
 }
 
 /* The cookie's contents when its signature and expiry hold: { h, v, s, exp }; null otherwise. */
 function verified(cookies, now) {
 	if (!creatorsOn()) return null;
-	const raw = cookies.get(CREATOR_COOKIE) ?? '';
-	const [payload, sig] = raw.split('.');
+	const parts = (cookies.get(CREATOR_COOKIE) ?? '').split('.');
+	if (parts.length !== 2) return null;
+	const [payload, sig] = parts;
 	if (!payload || !sig || payload.length > 400) return null;
 	const a = Buffer.from(sig), b = Buffer.from(sign(payload));
 	if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
@@ -229,6 +270,8 @@ export async function creatorSignIn({ password, cookies, addr, now = Date.now() 
 	}
 	const ok = await matches(password, who ? all[who].hash : DUMMY).catch(() => false);
 	if (!ok || !who) return null;
+	/* A creator already signed in here (another one, or a stale session) is ended first. */
+	await endCreatorSession(cookies, now);
 	cookies.set(CREATOR_COOKIE, sessionToken(all[who], now), COOKIE_OPTIONS);
 	return { handle: who };
 }
@@ -237,10 +280,15 @@ export async function creatorSignIn({ password, cookies, addr, now = Date.now() 
 export async function endCreatorSession(cookies, now = Date.now()) {
 	const s = verified(cookies, now);
 	if (s)
-		await updateStore(ENDED, (e) => {
-			for (const [k, exp] of Object.entries(e)) if (!(exp > now)) delete e[k];
-			e[s.s] = s.exp;
-		}).catch(() => {});
+		await persist(ENDED, (e) => {
+			for (const [k, v] of Object.entries(e)) if (!k.startsWith('@') && !((v?.exp ?? v) > now)) delete e[k];
+			/* A creator who has logged out many times this month: one line ends all their older sessions instead. */
+			const theirs = Object.entries(e).filter(([k, v]) => v?.h === s.h);
+			if (theirs.length >= 20) {
+				for (const [k] of theirs) delete e[k];
+				e[`@${s.h}`] = now;
+			} else e[s.s] = { exp: s.exp, h: s.h };
+		}).catch((err) => console.error('creator log out not written', err?.message));
 	kept = null;
 	clearCreator(cookies);
 }

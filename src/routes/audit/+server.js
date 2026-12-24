@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import legacy from '$lib/audit/js/audit-legacy.js?raw';
 import { COOKIE, COOKIE_OPTIONS, allowed, tokenFor } from '$lib/server/audit.js';
 import { creatorSession, creatorsOn } from '$lib/server/creator-pages.js';
-import { signIn } from '$lib/server/sign-in.js';
+import { CREATOR_HOME, signIn } from '$lib/server/sign-in.js';
 
 /*
  * The page moved to /carousel. An old /audit link carries its page in the #anchor, which never reaches the
@@ -16,7 +16,7 @@ const HEADERS = { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'n
 
 export async function GET({ cookies }) {
 	/* A creator has one page; the old address takes them there, not to this one. */
-	if (!allowed(cookies) && (await creatorSession(cookies))) redirect(302, '/carousel/create');
+	if (!allowed(cookies) && (await creatorSession(cookies))) redirect(302, CREATOR_HOME);
 	if (allowed(cookies) && cookies.get(COOKIE)) {
 		const token = cookies.get(COOKIE);
 		cookies.delete(COOKIE, { path: '/audit', secure: true, httpOnly: true, sameSite: 'lax' });

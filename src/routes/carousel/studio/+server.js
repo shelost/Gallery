@@ -3,7 +3,7 @@ import { env } from '$env/dynamic/private';
 import { allowed } from '$lib/server/audit.js';
 import { APP, HTML, STUDIO, login } from '$lib/server/audit-pages.js';
 import { creatorSession } from '$lib/server/creator-pages.js';
-import { signIn } from '$lib/server/sign-in.js';
+import { CREATOR_HOME, signIn } from '$lib/server/sign-in.js';
 import { studioConfig } from '$lib/server/studio.js';
 
 /*
@@ -16,7 +16,7 @@ export const prerender = false;
 
 export async function GET({ cookies, url }) {
 	if (allowed(cookies)) return new Response(APP, { headers: HTML });
-	if (await creatorSession(cookies)) redirect(302, '/carousel/create');
+	if (await creatorSession(cookies)) redirect(302, CREATOR_HOME);
 	if (studioConfig().open && !url.searchParams.has('signin')) return new Response(STUDIO, { headers: { ...HTML, 'x-frame-options': 'DENY' } });
 	return new Response(login(env.AUDIT_PASSWORD ? '' : 'This page isn’t set up yet.'), { status: 401, headers: HTML });
 }
