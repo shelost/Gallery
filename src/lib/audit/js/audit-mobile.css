@@ -176,6 +176,9 @@ button, .nv, .nav-mark, #views a, .cp-o, .mj-go, .ib, .sl { -webkit-user-select:
      its spare width clipped) for the slide to come out at the screen's width less 16px a side. */
   #cx.ed .deck { --w: calc((100vw - 32px) / .8 + 8px); width: var(--w); margin-left: calc((100vw - var(--w)) / 2); }
   #cx.ed .deck button.cz-nav { display: none; } /* outside the slide's edges is off the screen; a swipe turns it */
+  /* The filmstrip is centred on the slide, but the deck is drawn wider than the screen: it keeps to the screen, 8px
+     in from each edge, and scrolls inside that. */
+  #cx.ed .deck .cz-glass--strip .strip { max-width: calc(100vw - 16px); }
   .cx-prompt { display: none; }
   /* The photos come up from the bottom edge, as a sheet, and the slide moves to the top to stay in sight. */
   #cx.ed .photo-dock { top: auto; left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: auto; height: 50dvh; transform: translateY(24px); }

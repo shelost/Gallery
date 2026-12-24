@@ -1,19 +1,25 @@
-/* The full-screen view of a carousel with a draft (audit-viewer.js): dark and immersive, the slide alone in
-   the middle with the slides beside it dim and the filmstrip under it, Stanley's chat on the left, edited in
-   place by the ovid engine's carousel editor (audit-editor.css). The editor's action box is mounted whole; the
-   rules here set it on the dark sheet and hide what it has no use for (its panel, old tool row, Schedule's button). */
-:is(#cx, #sx).ed { display: none; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: #f2f2f5; }
+/* The full-screen view of a carousel with a draft (audit-viewer.js): calm and light, as Stanley's own app is.
+   The slide alone in the middle with the slides beside it faint and the filmstrip under it, Stanley's chat on
+   the left, edited in place by the ovid engine's carousel editor (audit-editor.css). The editor's action box is
+   mounted whole; the rules here set it on the paper and hide what it has no use for (its panel, old tool row,
+   Schedule's button). Colours, radii, depth and timings are the shared style's tokens (audit-tokens.css), never
+   values of its own; the only names defined here are aliases of them for this view. */
+:is(#cx, #sx).ed {
+  display: none; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--ink);
+  --cx-paper: var(--soft); --cx-wash: var(--wash-1); --cx-wash-2: var(--wash-3);
+  /* The slide on the paper: a hairline and a soft, low shadow, the way Stanley lifts a card. */
+  --cx-lift: 0 0 0 1px var(--hair), 0 1px 2px rgba(16,17,19,.05), 0 24px 56px -28px rgba(16,17,19,.32);
+}
 :is(#cx, #sx).ed.on { display: block; }
-/* A modal over the page, not a page of its own: dark glass that lets the feed show through, blurred, so the
-   slide floats over where it came from (as Midjourney's viewer does). Clicking it, or Escape, closes. */
-:is(#cx, #sx).ed .cx-bg { position: absolute; inset: 0; background: rgba(10,10,16,.7); backdrop-filter: blur(20px) saturate(160%) brightness(.82); -webkit-backdrop-filter: blur(20px) saturate(160%) brightness(.82); }
-@media (prefers-reduced-transparency: reduce) { :is(#cx, #sx).ed .cx-bg { background: rgba(12,12,18,.9); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+/* A modal over the page, not a page of its own: one even sheet of paper, opaque, so nothing of the feed shows
+   through it in patches and the words on it read the same everywhere. Clicking it, or Escape, closes. */
+:is(#cx, #sx).ed .cx-bg { position: absolute; inset: 0; background: var(--cx-paper); }
 :is(#cx, #sx).ed .cx-ed { position: absolute; inset: 0; } /* the editor keeps room above the slide (for its text bar) and below it */
-:is(#cx, #sx).ed .cx-fail { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; color: rgba(255,255,255,.72); font-size: 14px; text-align: center; }
-:is(#cx, #sx).ed .cx-ghost { position: absolute; object-fit: cover; border-radius: 8px; pointer-events: none; box-shadow: 0 40px 100px -30px rgba(0,0,0,.7); will-change: transform; }
+:is(#cx, #sx).ed .cx-fail { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; color: var(--ink2); font-size: 14px; text-align: center; }
+:is(#cx, #sx).ed .cx-ghost { position: absolute; object-fit: cover; border-radius: 8px; pointer-events: none; box-shadow: var(--cx-lift); will-change: transform; }
 
-/* The bar on top: whose it is and what it was asked for, then Overlay, Download and close, all quiet. */
-.cx-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; font-size: 13px; pointer-events: none; transition: opacity .15s ease; }
+/* The bar on top: whose it is and what it was asked for, then Edit / Grid, Download and close, all quiet ink. */
+.cx-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; font-size: 13px; pointer-events: none; transition: opacity var(--dur-1) ease; }
 .cx-top > * { pointer-events: var(--cx-top-pe, auto); }
 /* While words are edited their text bar takes the top, so the bar steps aside until Done; the photo panel,
    with its own close, takes the right, so the actions step aside while it is open.
@@ -21,35 +27,38 @@
    restyled the whole view, and the editor adds hundreds as it measures words (about 600 per slide turned), which
    froze each turn for ~0.7 s. The bar's children read --cx-top-pe instead. */
 :is(#cx, #sx).ed:has(.tb) .cx-top, :is(#cx, #sx).ed:has(.library-open) .cx-top .cx-btn { opacity: 0; --cx-top-pe: none; }
-:is(#cx, #sx).ed .cx-top .cx-btn { transition: background-color .15s ease, color .15s ease, opacity .15s ease, transform .16s var(--e); }
+:is(#cx, #sx).ed .cx-top .cx-btn { transition: background-color var(--dur-1) ease, color var(--dur-1) ease, opacity var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
 .cx-who { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 .cx-who .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
 .cx-who b { font-weight: 600; letter-spacing: -.01em; }
-.cx-prompt { min-width: 0; max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(242,242,245,.55); }
+.cx-prompt { min-width: 0; max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink3); }
 .cx-top .sp { flex: 1; }
-.cx-btn { --e: cubic-bezier(.23, 1, .32, 1); flex: none; display: inline-grid; place-items: center; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: rgba(242,242,245,.7); font: 500 12.5px/1 Inter, system-ui, sans-serif; cursor: pointer; transition: background-color .15s ease, color .15s ease, transform .16s var(--e); }
+.cx-btn { flex: none; display: inline-grid; place-items: center; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink2); font: 500 12.5px/1 var(--sans); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
 .cx-btn.txt { padding: 0 12px; }
 .cx-btn svg { width: 16px; height: 16px; }
-.cx-btn:active { transform: scale(.96); }
-.cx-btn:focus-visible, .cx-photo:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(146,136,255,.7); }
-.cx-btn.busy { color: #fff; animation: breathe 1.2s ease-out infinite; pointer-events: none; }
-@media (hover: hover) and (pointer: fine) { .cx-btn:hover { background: rgba(255,255,255,.09); color: #fff; } }
-/* Edit / Grid: two quiet buttons in one capsule, the view you're in lit. */
-.cx-views { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.06); }
+.cx-btn:active { transform: scale(var(--press)); }
+.cx-btn:focus-visible, .cx-photo:focus-visible { outline: none; box-shadow: var(--focus); }
+.cx-btn.busy { color: var(--ink); animation: breathe 1.2s ease-out infinite; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { .cx-btn:hover { background: var(--cx-wash-2); color: var(--ink); } }
+/* Edit / Grid: Stanley's segmented control. Two quiet buttons in a faint well, the view you're in on a white chip. */
+.cx-views { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--cx-wash-2); }
 .cx-views .cx-btn { height: 28px; padding: 0 12px; }
-.cx-views .cx-btn.on { background: rgba(255,255,255,.16); color: #fff; }
-:is(#cx, #sx).ed .slide-grid { --sg-ring: #f2f2f5; color: #f2f2f5; }
+.cx-views .cx-btn.on { background: #fff; color: var(--ink); box-shadow: 0 0 0 .5px var(--hair), 0 1px 2px rgba(16,17,19,.08); }
+@media (hover: hover) and (pointer: fine) { .cx-views .cx-btn:not(.on):hover { background: transparent; color: var(--ink); } }
+:is(#cx, #sx).ed .slide-grid { --sg-ring: var(--ink); color: var(--ink2); }
+/* Every slide on one screen, lifted off the paper as the open one is, not dropped in a dark shadow. */
+:is(#cx, #sx).ed .slide-grid .sg-tile { box-shadow: var(--cx-lift); }
 
 /* Photo, under the slide: opens the action box's photo panel for this slide. Away while words are edited. */
-.cx-photo { position: absolute; z-index: 4; left: 50%; top: calc(100% - 64px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: rgba(255,255,255,.07); color: rgba(242,242,245,.72); font: 500 12.5px/1 Inter, system-ui, sans-serif; cursor: pointer; transition: background-color .15s ease, color .15s ease, opacity .15s ease, scale .16s cubic-bezier(.23, 1, .32, 1); }
+.cx-photo { position: absolute; z-index: 4; left: 50%; top: calc(100% - 64px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: #fff; color: var(--ink2); font: 500 12.5px/1 var(--sans); cursor: pointer; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, opacity var(--dur-1) ease, scale var(--dur-press) var(--ease-out); }
 .cx-photo svg { width: 15px; height: 15px; }
 .cx-photo:active { scale: .96; }
-@media (hover: hover) and (pointer: fine) { .cx-photo:hover { background: rgba(255,255,255,.12); color: #fff; } }
+@media (hover: hover) and (pointer: fine) { .cx-photo:hover { color: var(--ink); } }
 .cx-photo:not(.placed), :is(#cx, #sx).ed:has(.tb, .library-open) .cx-photo { opacity: 0; pointer-events: none; }
 
-/* The action box's shell on the dark: its panel goes clear, its old tool row and Schedule's button go. */
+/* The action box's shell on the paper: its panel goes clear, its old tool row and Schedule's button go. */
 :is(#cx, #sx).ed .ovid-action-box, :is(#cx, #sx).ed .assembly, :is(#cx, #sx).ed .create, :is(#cx, #sx).ed .canvas, :is(#cx, #sx).ed .sheet, :is(#cx, #sx).ed .piece-stage, :is(#cx, #sx).ed .deck, :is(#cx, #sx).ed .deck-stage { background: transparent; box-shadow: none; }
-:is(#cx, #sx).ed .ovid-action-box { position: absolute; inset: 0; overflow: hidden; scrollbar-gutter: auto; color-scheme: dark; } /* Ovid's app root is fixed to the window; here it fills the view, and never scrolls (its kept scrollbar gutter, 5px, moved the slide off where the opening flight lands). */
+:is(#cx, #sx).ed .ovid-action-box { position: absolute; inset: 0; overflow: hidden; scrollbar-gutter: auto; color-scheme: light; } /* Ovid's app root is fixed to the window; here it fills the view, and never scrolls (its kept scrollbar gutter, 5px, moved the slide off where the opening flight lands). */
 :is(#cx, #sx).ed .ovid-action-box [data-component="assembly"].assembly { padding: 0; margin: 0; }
 :is(#cx, #sx).ed .canvas-bar, :is(#cx, #sx).ed .canvas-foot .go { display: none; }
 :is(#cx, #sx).ed .canvas-foot { position: absolute; left: 18px; bottom: 16px; padding: 0; pointer-events: none; }
@@ -57,41 +66,84 @@
 /* Photo under the slide gave way to the filmstrip there; the editor's bar has Change photo while nothing is selected. */
 :is(#cx, #sx).ed .cx-photo { display: none; }
 
-/* Stanley's chat on the left, as in Claude Design: it starts under the top bar, and the slide has the rest. */
+/* Stanley's chat on the left, as in Claude Design: it starts under the top bar, and the slide has the rest. Its
+   words sit on the same paper as everything else, in ink; what you said is a white bubble lifted off it. */
 :is(#cx, #sx).ed .create.is-carousel .chat {
   flex: 0 0 340px; max-width: 340px; min-width: 0; height: 100%; box-sizing: border-box; padding: 64px 0 18px 18px;
-  --asm-ink: #f2f2f5; --asm-muted: rgba(242,242,245,.62); --asm-faint: rgba(242,242,245,.42); --asm-line: rgba(255,255,255,.1);
-  --asm-hover: rgba(255,255,255,.07); --asm-card: #26262c;
+  --asm-ink: var(--ink); --asm-muted: var(--ink2); --asm-faint: var(--ink3); --asm-line: var(--hair);
+  --asm-hover: var(--cx-wash); --asm-card: #fff; --asm-accent: var(--acc);
 }
 :is(#cx, #sx).ed .create.is-carousel .canvas { margin-left: 8px; }
-:is(#cx, #sx).ed .slide-chat { --sc-user: rgba(255,255,255,.1); }
-:is(#cx, #sx).ed .slide-chat .sc-send { color: #141418; }
+:is(#cx, #sx).ed .slide-chat { --sc-user: #fff; }
+:is(#cx, #sx).ed .slide-chat .sc-bubble { box-shadow: 0 0 0 1px var(--hair), 0 1px 2px rgba(16,17,19,.04); }
+:is(#cx, #sx).ed .slide-chat .sc-line p { font-weight: 450; }
+:is(#cx, #sx).ed .slide-chat .sc-line.is-intro p { color: var(--ink2); }
+/* Try: small white pills with a hairline, as the create page's suggestions are; a press answers. */
+:is(#cx, #sx).ed .slide-chat .sc-suggestion { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--hair); font-weight: 500; letter-spacing: -.01em; -webkit-tap-highlight-color: transparent; transition: box-shadow var(--dur-1) ease, background-color var(--dur-1) ease, transform var(--dur-1) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .slide-chat .sc-suggestion:hover { background: #fff; box-shadow: 0 0 0 1px var(--hair-2), 0 1px 2px rgba(16,17,19,.06); } }
+/* The dock sits on the column's bottom edge, so the composer's bottom and the filmstrip's are one line. */
+:is(#cx, #sx).ed .slide-chat .sc-dock { padding-bottom: 0; padding-right: 14px; } /* room on the right for the composer's shadow, which the column clips */
+
+/* Ask Stanley: the create page's own prompt box (#view[data-view="jobs"] .mj-bar in audit.css), the same white
+   glass, radius, depth, type and round ink send button, only as wide as the chat. The words take the box's
+   width and the send button sits under them at the right, as the create page's does. */
+:is(#cx, #sx).ed .slide-chat .sc-composer {
+  display: block; min-height: 0; padding: 14px 14px 12px 18px; border-radius: var(--r-xl);
+  background: rgba(255,255,255,.8); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--e2); transition: box-shadow var(--dur-3) var(--ease-out);
+}
+:is(#cx, #sx).ed .slide-chat .sc-composer:focus-within { box-shadow: 0 2px 6px rgba(20,20,40,.04), 0 18px 44px -18px rgba(20,20,40,.24), 0 0 0 1px var(--hair-2); }
+:is(#cx, #sx).ed .slide-chat .sc-context { height: 20px; margin-bottom: 4px; }
+:is(#cx, #sx).ed .slide-chat .sc-field { flex-wrap: wrap; align-items: center; gap: 0; }
+:is(#cx, #sx).ed .slide-chat .sc-field textarea {
+  flex: 1 0 100%; min-height: 30px; padding: 2px 0 10px; color: var(--ink);
+  font-size: 17px; font-weight: 400; line-height: 1.45; letter-spacing: -.012em;
+}
+:is(#cx, #sx).ed .slide-chat .sc-field textarea::placeholder { color: #9e9ea7; }
+:is(#cx, #sx).ed .slide-chat .sc-send {
+  width: 34px; height: 34px; margin-left: auto; background: var(--ink); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 6px 16px -8px rgba(20,20,40,.55); -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-press) var(--ease-out), opacity var(--dur-2) ease, background-color var(--dur-2) ease;
+}
+:is(#cx, #sx).ed .slide-chat .sc-send .material-symbols-rounded { font-size: 18px; }
+:is(#cx, #sx).ed .slide-chat .sc-composer:not(:focus-within) .sc-send:not(:disabled) { opacity: .85; }
+:is(#cx, #sx).ed .slide-chat .sc-send:disabled { opacity: .3; box-shadow: none; }
+:is(#cx, #sx).ed .slide-chat .sc-send:active:not(:disabled) { transform: scale(.92); }
+@media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .slide-chat .sc-send:hover:not(:disabled) { background: #26262d; } }
+@media (prefers-reduced-transparency: reduce) { :is(#cx, #sx).ed .slide-chat .sc-composer { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; } }
 /* A narrow window keeps the slide whole: the chat steps aside where Assembly would stack it over the slide. */
 @media (max-width: 960px) {
   :is(#cx, #sx).ed .create.is-carousel .chat { display: none; }
   :is(#cx, #sx).ed .create.is-carousel .canvas { margin-left: 0; }
 }
 
-/* The slides beside the open one stay in view, dim and a little smaller (the editor sets them back); a click on
-   one, or on its thumbnail under the slide, turns to it. */
-:is(#cx, #sx).ed .cz-track__slot { transition: opacity .24s cubic-bezier(.23, 1, .32, 1), transform var(--cz-dur, .3s) var(--cz-ease, ease); }
-:is(#cx, #sx).ed .cz-track__slot:not(.is-active) { opacity: .36; }
-@media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .cz-track__slot:not(.is-active):hover { opacity: .6; } }
+/* The slides beside the open one stay in view, faint and a little smaller (the editor sets them back); a click
+   on one, or on its thumbnail under the slide, turns to it. */
+:is(#cx, #sx).ed .cz-track__slot { transition: opacity var(--dur-2) var(--ease-out), transform var(--cz-dur, .3s) var(--cz-ease, ease); }
+:is(#cx, #sx).ed .cz-track__slot:not(.is-active) { opacity: .42; }
+@media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .cz-track__slot:not(.is-active):hover { opacity: .7; } }
+/* A slide whose photo hasn't come yet is a quiet tile, not a white card with its words floating on it: the
+   words wait for the photo (a second and a half at most, so a photo that never comes never hides them). */
+:is(#cx, #sx).ed .face:has(> .face__photo):not(:has(> .face__photo.is-in)) { background: var(--tile); }
+/* Only before any photo is in: a photo swap keeps the old photo in while the new one loads, and keeps its words. */
+:is(#cx, #sx).ed .face:has(> .face__photo:not(.face__photo--backdrop)):not(:has(> .face__photo.is-in)) > .face__layers { animation: cx-words-wait 1.5s step-end; }
+@keyframes cx-words-wait { from { opacity: 0; } }
 /* The dark between and around the slides still closes the view: the track lets clicks through, the slides take them. */
 :is(#cx, #sx).ed .cz-track { pointer-events: none; }
 :is(#cx, #sx).ed .cz-track__slot { pointer-events: auto; }
 :is(#cx, #sx).ed .cz.is-peek .cz-track__slot { border-radius: 8px; }
-:is(#cx, #sx).ed .cz.is-peek .cz-track__slot.is-active { box-shadow: 0 2px 8px rgba(0,0,0,.25), 0 50px 120px -30px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.08); }
+:is(#cx, #sx).ed .cz.is-peek .cz-track__slot.is-active { box-shadow: var(--cx-lift); }
 
-/* The filmstrip under the slide, on the dark: the open slide ringed in white, the rest a little dim. */
-:is(#cx, #sx).ed .deck-stage .cz-glass--strip.is-plain .strip__thumb { background: rgba(255,255,255,.08); opacity: .6; transition: opacity .15s ease, box-shadow .15s ease; }
-:is(#cx, #sx).ed .deck-stage .cz-glass--strip.is-plain .strip__thumb.is-active { opacity: 1; box-shadow: 0 0 0 2px #f2f2f5; }
-@media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .deck-stage .cz-glass--strip.is-plain .strip__thumb:hover { opacity: .9; } }
-:is(#cx, #sx).ed .deck-stage .cz-glass--strip.is-plain .strip__add { color: rgba(242,242,245,.72); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+/* The filmstrip under the slide: the open slide ringed in ink (a gap of paper, then the ring), the rest a little
+   faint; its bottom edge is the composer's. */
+:is(#cx, #sx).ed .deck-stage .cz-glass--strip.is-plain .strip__thumb { background: var(--tile); opacity: .62; box-shadow: 0 0 0 .5px var(--hair-2); transition: opacity var(--dur-1) ease, box-shadow var(--dur-1) ease, transform var(--dur-1) var(--ease-out); }
+:is(#cx, #sx).ed .deck-stage .cz-glass--strip.is-plain .strip__thumb.is-active { opacity: 1; box-shadow: 0 0 0 2px var(--cx-paper), 0 0 0 3.5px var(--ink); }
+@media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .deck-stage .cz-glass--strip.is-plain .strip__thumb:hover { opacity: 1; } }
+:is(#cx, #sx).ed .deck-stage .cz-glass--strip.is-plain .strip__add { color: var(--ink3); box-shadow: inset 0 0 0 1px var(--hair-2); }
 
-/* The arrows: quiet glass over the dim slides at the edges. */
-:is(#cx, #sx).ed .deck button.cz-nav { opacity: 1; width: 40px; height: 40px; background: rgba(28,28,34,.72); color: rgba(242,242,245,.86); box-shadow: 0 0 0 1px rgba(255,255,255,.08); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-@media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .deck button.cz-nav:hover { background: rgba(44,44,52,.9); color: #fff; } }
+/* The arrows: small white buttons over the faint slides at the edges. */
+:is(#cx, #sx).ed .deck button.cz-nav { opacity: 1; width: 40px; height: 40px; background: #fff; color: var(--ink); box-shadow: var(--e2); }
+@media (hover: hover) and (pointer: fine) { :is(#cx, #sx).ed .deck button.cz-nav:hover { background: #fff; color: var(--ink); box-shadow: var(--e3); } }
 
 /* Opening: the editor's own slide is held clear while the flown copy stands in for it, then fades in over it. */
 :is(#cx, #sx).ed.cx-hold .cz-track__slot.is-active { opacity: 0; }
@@ -101,5 +153,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   :is(#cx, #sx).ed .cz-track__slot { transition: opacity .2s ease; }
-  .cx-btn:active, .cx-photo:active { transform: none; scale: 1; }
+  .cx-btn:active, .cx-photo:active, :is(#cx, #sx).ed .slide-chat :is(.sc-send, .sc-suggestion):active { transform: none; scale: 1; }
+  :is(#cx, #sx).ed .slide-chat .sc-composer { transition: none; }
 }
