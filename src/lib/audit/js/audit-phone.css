@@ -103,6 +103,16 @@
 #cx.ph :is(.ph-key, .ph-chip, .ph-dot):active { transform: scale(var(--press)); }
 #cx.ph :is(.ph-key, .ph-chip, .ph-dot):focus-visible { outline: none; box-shadow: var(--focus); }
 
+/* Typing: only Font, Color and Box stay, sitting on the keyboard with their options above them; the slide moves
+   up, at the same size, so the words clear them; the top bar follows Safari if it scrolls to the field. */
+#cx.ph.ph-typing .ph-wtools :is([data-ph="wback"], [data-ph="edit"], [data-ph="delete"]) { display: none; }
+#cx.ph.ph-typing .ph-wtools { justify-content: center; gap: var(--s3); }
+#cx.ph.ph-kb .ph-wtools { top: var(--ph-kb-tools-y); background: var(--cx-paper, var(--soft)); }
+#cx.ph.ph-kb .ph-row { top: var(--ph-kb-row-y); background: var(--cx-paper, var(--soft)); box-shadow: 0 -1px 0 var(--hair); }
+#cx.ph .piece-stage > .deck-hold { translate: 0 calc(-1 * var(--ph-kb-shift, 0px)); transition: translate var(--dur-3) var(--ease-out); }
+#cx.ph .ph-top { translate: 0 var(--ph-seen-top, 0px); }
+#cx.ph.ph-kb .ph-top { background: var(--cx-paper, var(--soft)); box-shadow: 0 1px 0 var(--hair); }
+
 /* "Removed", with Undo: just over the row, for 6 seconds. */
 #cx.ph .ph-toast {
   position: fixed; z-index: 9; left: 50%; top: calc(var(--ph-row-y) - 56px); translate: -50% 8px; display: flex; align-items: center; gap: var(--s2);
@@ -130,4 +140,5 @@
 @media (prefers-reduced-motion: reduce) {
   #cx.ph :is(.ph-btn, .ph-tool):not(:disabled):active, #cx.ph .ph-main:active span, #cx.ph :is(.ph-key, .ph-chip, .ph-dot):active { transform: none; }
   #cx.ph .ph-toast { translate: -50% 0; }
+  #cx.ph .piece-stage > .deck-hold { transition: none; }
 }

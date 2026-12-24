@@ -104,11 +104,13 @@ function phEnter(el) {
   if (ph.el === el) return;
   ph.el = el;
   el.classList.add("ph");
+  phHoldScale(true);
   phChrome(el);
   Object.assign(ph, { undo: [], redo: [], last: 0, laid: "", join: false, joined: false, tool: null, tapSel: 0, toastLen: null, letGoAt: 0 });
   phHist();
   phLay();
   phGridSync();
+  phTypingSync(); // back to a phone's width with words still being typed
   phSettle(12000);
   if (!ph.pushed) {
     phPush();
@@ -120,6 +122,8 @@ function phExit() {
   if (!el) return;
   ph.el = null;
   el.classList.remove("ph", "ph-grid", "ph-sel");
+  phKbReset(el);
+  phHoldScale(false);
   clearTimeout(ph.toastT);
   // Wider than a phone now (a phone turned on its side): its controls go, the editor's own come back.
   for (const e of $$(".ph-safe, .ph-top, .ph-tools, .ph-row, .ph-toast, .ph-still", el)) e.remove();
@@ -147,7 +151,18 @@ new MutationObserver(() => {
   }
 }).observe(document.body, { childList: true });
 PH_Q.addEventListener("change", phWatch);
-addEventListener("resize", () => { if (ph.el) { phLay(); phSettle(); } });
+addEventListener("resize", () => {
+  if (!ph.el) return;
+  // Typing: the slide keeps its size and only the keyboard moved, unless the phone turned (a new width), which
+  // ends the typing and lays it all out again.
+  if (ph.kb && ph.el.clientWidth === ph.kb.w) return phKbLay();
+  if (ph.kb) {
+    if (phTyping()) document.activeElement.blur();
+    phKbReset(ph.el);
+  }
+  phLay();
+  phSettle();
+});
 
 /* ---------- The tools ---------- */
 const railBtn = (label) => $(`#cx .rail .rl-btn[aria-label="${label}"]`);
@@ -190,6 +205,8 @@ function phTypingSync() {
   if (!b) return;
   const typing = phTyping();
   $("span", b).textContent = typing ? "Done" : "Download";
+  if (typing && !ph.selOnly) phKbStart();
+  else if (!typing) phKbEnd();
 }
 const phGrid = () => !!$('#cx .cx-views [data-cxa="grid"].on');
 /* Grid is lit while the grid is up; the editor leaves it by itself when a slide is picked there. */
@@ -233,6 +250,7 @@ function phListen(el) {
   // The row's options and the words' tools never take the focus from the words being typed.
   el.addEventListener("pointerdown", (e) => { if (e.target.closest(".ph-row, .ph-wtools") && phTyping()) e.preventDefault(); });
   el.addEventListener("pointerdown", phWordsDown, true);
+  phTypingListen(el);
   el.addEventListener("focusin", () => {
     phWordsFocus();
     if (phTyping() && !ph.join) phJoin(true);
