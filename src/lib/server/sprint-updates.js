@@ -22,9 +22,13 @@
  * And the day cards, the quick read on top of a day (finished work only), kept beside the days rather than in them,
  * so adding them never changes a day's own entry and the older readers (which read only `days` and `sprint`) are
  * untouched:
- *   cards { 'YYYY-MM-DD': [{ title, line?, state?, goal?, pics?, people? }] }
+ *   cards { 'YYYY-MM-DD': [{ title, line?, state?, goal?, pics?, people?, points?, table?, note?, more?, size? }] }
  *     state: live | done; goal { part, line }: which part of the week's goal the card moves (reliable | quality |
  *     open) and one line on how; pics: up to three of the sprint's pictures; people: { name, pic? }, up to six.
+ *     The details under the headline: points, up to five short lines (what changed, an example, a number); table,
+ *     shaped as a section's table is; note, one small line (where a number comes from, and when it was counted);
+ *     more, up to eight longer lines folded shut. size: s | m | l | full, a hint for the bento grid, which
+ *     otherwise sizes a card by what it holds.
  */
 const str = (x, max) => (typeof x === 'string' && x.trim() ? x.trim().slice(0, max) : null);
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
@@ -109,6 +113,7 @@ export function daysOf(doc) {
 
 const CARD_STATES = ['live', 'done'];
 const GOAL_PARTS = ['reliable', 'quality', 'open'];
+const CARD_SIZES = ['s', 'm', 'l', 'full'];
 function personOf(p) {
 	const name = str(p?.name, 40);
 	if (!name) return null;
@@ -123,6 +128,15 @@ function cardOf(c) {
 	const p = pics(c.pics, 3), people = list(c.people, 6).map(personOf).filter(Boolean);
 	if (p.length) out.pics = p;
 	if (people.length) out.people = people;
+	const points = list(c.points, 12).map((x) => str(x, 160)).filter(Boolean).slice(0, 5);
+	const more = list(c.more, 8).map((x) => str(x, 300)).filter(Boolean);
+	const table = c.table && typeof c.table === 'object' ? BLOCKS.table(c.table) : null;
+	const note = str(c.note, 200);
+	if (points.length) out.points = points;
+	if (table) out.table = table;
+	if (note) out.note = note;
+	if (more.length) out.more = more;
+	if (CARD_SIZES.includes(c.size)) out.size = c.size;
 	return out;
 }
 

@@ -96,11 +96,11 @@ function spGoals() {
   </section>`;
 }
 
-/* This week's Super Specific Goal, the page's first thing: one large sentence on the accent's tint. Its words are
-   kept with the daily updates in the private store (the file's `sprint.goal`), so the homepage and every day's page
-   say the same thing. */
+/* This week's Super Specific Goal, the page's first thing: one large sentence in a plain grey block, standing out by
+   its size and place, not its colour. Its words are kept with the daily updates in the private store (the file's
+   `sprint.goal`), so the homepage and every day's page say the same thing. */
 const spSsg = () => spUp.sprint?.goal || "";
-const spBanner = () => (spSsg() ? `<section class="sp-banner" aria-label="This week's Super Specific Goal"><p class="sp-bk">This week's Super Specific Goal</p><p class="sp-bt">${esc(spSsg())}</p></section>` : "");
+const spBanner = () => (spSsg() ? `<section class="sp-banner" aria-label="This week's goal"><p class="sp-bk">This week's goal</p><p class="sp-bt">${esc(spSsg())}</p></section>` : "");
 
 /* The daily updates, newest first, from the private store via /audit/sprint/updates (never in this repo). Each day
    has its own page, /carousel/updates/<date>, listed in the sidebar under Sprint 1; the Sprint 1 homepage has a tab for each. */
@@ -126,6 +126,9 @@ const spSprintLink = () => `<a class="sp-back" href="${esc(pathOf("remix"))}">Sp
 function updatesView(date) {
   if (spUp.days === undefined) return `<section class="wide sp"><p class="empty">Loading…</p></section>`;
   const d = spUp.days.find((x) => x.date === date) || (date ? null : spUp.days[0]);
+  /* A day with cards and no entry of its own (Dec 21's training count) is its cards. */
+  if (!d && date && spCards(date).length) return `<section class="wide sp sp-up"><div class="sp-top"><h1>${esc(spUpLabel(date))}</h1><p class="sub"><time datetime="${esc(date)}">${esc(spDate(date))}</time> · ${spSprintLink()}</p></div>
+    ${spBanner()}${spDayBody(null, date)}</section>`;
   if (!d) {
     /* A sprint holiday has no updates by design: its page says it's a holiday, as its tab does. */
     const hol = date && spDays().find((x) => x.date === date)?.holiday;
@@ -153,7 +156,7 @@ function spTab() {
 }
 const spHoliday = (name) => `<div class="sp-hol"><p class="sp-ht">${esc(name)}</p><p class="sp-hs">Holiday</p></div>`;
 function spTabs(on) {
-  const today = spToday(), has = new Set((spUp.days || []).map((d) => d.date));
+  const today = spToday(), has = new Set([...(spUp.days || []).map((d) => d.date), ...Object.keys(spUp.cards || {}).filter((k) => spCards(k).length)]);
   const tab = (k, inner, cls = "", label = "") => `<button type="button" role="tab" id="sp-t-${esc(k)}" class="sp-tab${cls}${on === k ? " on" : ""}" data-sp="sub" data-sub="${esc(k)}" aria-selected="${on === k}" aria-controls="sp-panel" tabindex="${on === k ? 0 : -1}"${label ? ` aria-label="${esc(label)}"` : ""}>${inner}</button>`;
   const days = spDays().map((d) => {
     const note = d.holiday || (has.has(d.date) ? "Updates" : d.date > today ? "" : "No update");
@@ -166,8 +169,9 @@ function spTabs(on) {
 function spDayPanel(date) {
   if (spUp.days === undefined) return `<p class="empty">Loading…</p>`;
   const d = spUp.days.find((x) => x.date === date), cal = spDays().find((x) => x.date === date);
-  const head = `<div class="sp-dh"><h2 class="sp-dn">${esc(spDate(date))}</h2>${d ? `<a class="sp-open" href="${esc(spUpPath(date))}">Open as its own page <span aria-hidden="true">→</span></a>` : ""}</div>`;
-  if (d) return `${head}${spDayBody(d)}`;
+  const cards = spCards(date).length;
+  const head = `<div class="sp-dh"><h2 class="sp-dn">${esc(spDate(date))}</h2>${d || cards ? `<a class="sp-open" href="${esc(spUpPath(date))}">Open as its own page <span aria-hidden="true">→</span></a>` : ""}</div>`;
+  if (d || cards) return `${head}${spDayBody(d, date)}`;
   if (cal?.holiday) return `${head}${spHoliday(cal.holiday)}`;
   return `${head}<p class="sp-none">${date > spToday() ? "Nothing posted yet." : "No update was posted for this day."}</p>`;
 }
@@ -197,30 +201,70 @@ function spTabSettle(k) {
   };
   settle(0);
 }
-/* A day's cards (the store's `cards`, finished work only): the quick read, each card coloured by the part of the
-   week's goal it moves (reliable, quality, open to creators; the key says which is which), with one line on how.
-   Everything the day's entry says folds under them, as it was. A day without cards reads as its sections alone. */
+/* A day's cards (the store's `cards`, finished work only), laid out like a plain document page: a bento grid of
+   light grey blocks with a hairline edge, each with quiet grey tags (Live or Done, and the part of the week's goal
+   it moves), a short headline sized like a document heading, the detail under it (a line, a few points, a small
+   table, pictures), a small line on where a number comes from, and a last line tying it to the goal. Everything the
+   day's entry says folds under them, as it did. A day without cards reads as its sections alone; a day with cards
+   and no entry (Dec 21's training count) reads as its cards alone. */
 const SP_PART = { reliable: "Reliable", quality: "Quality", open: "Open to creators" };
 const SP_CARD_STATE = { live: "Live", done: "Done" };
 const spInitials = (name) => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
-function spCard(c) {
-  const st = c.state ? `<p class="dc-st" data-s="${esc(c.state)}">${esc(SP_CARD_STATE[c.state] || c.state)}</p>` : "";
+const spCards = (date) => (Array.isArray(spUp.cards?.[date]) ? spUp.cards[date] : []);
+const spTable = (t) => `<div class="dc-tw"><table class="dc-tb">${t.head?.some(Boolean) ? `<thead><tr>${t.head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>` : ""}<tbody>${t.rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
+function spCard(c, span) {
+  const tags = [c.state ? `<span class="dc-tag" data-s="${esc(c.state)}">${esc(SP_CARD_STATE[c.state] || c.state)}</span>` : "", c.goal ? `<span class="dc-tag">${esc(SP_PART[c.goal.part] || c.goal.part)}</span>` : ""].join("");
   const pics = c.pics?.length
     ? `<div class="dc-pics" data-n="${c.pics.length}">${c.pics.map((p) => `<figure>${spPic(p, " dc-im")}${p.cap ? `<figcaption>${esc(p.cap)}</figcaption>` : ""}</figure>`).join("")}</div>`
     : "";
   const people = c.people?.length
     ? `<ul class="dc-people">${c.people.map((x) => `<li>${x.pic ? spPic({ ...x.pic, alt: x.pic.alt || x.name }, " dc-face") : `<span class="dc-ini" aria-hidden="true">${esc(spInitials(x.name))}</span>`}<b>${esc(x.name)}</b></li>`).join("")}</ul>`
     : "";
-  const goal = c.goal ? `<p class="dc-g"><b>${esc(SP_PART[c.goal.part] || c.goal.part)}</b> ${esc(c.goal.line)}</p>` : "";
-  return `<article class="dc" data-part="${esc(c.goal?.part || "none")}">${st}<h3 class="dc-t">${esc(c.title)}</h3>${c.line ? `<p class="dc-l">${esc(c.line)}</p>` : ""}${pics}${people}${goal}</article>`;
+  const points = c.points?.length ? `<ul class="dc-pts">${c.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  const more = c.more?.length ? `<details class="dc-x"><summary>More</summary><ul class="dc-pts">${c.more.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : "";
+  const goal = c.goal ? `<p class="dc-g"><span>Goal</span> ${esc(c.goal.line)}</p>` : "";
+  return `<article class="dc" style="--s6:${span[0]};--s2:${span[1]}">${tags ? `<p class="dc-tags">${tags}</p>` : ""}<h3 class="dc-t">${esc(c.title)}</h3>${c.line ? `<p class="dc-l">${esc(c.line)}</p>` : ""}${points}${c.table ? spTable(c.table) : ""}${pics}${people}${c.note ? `<p class="dc-n">${esc(c.note)}</p>` : ""}${more}${goal}</article>`;
 }
-const spKeyParts = () => `<p class="dc-key">${Object.entries(SP_PART).map(([k, l]) => `<span data-part="${k}">${esc(l)}</span>`).join("")}</p>`;
-function spDayBody(d) {
-  const cards = Array.isArray(spUp.cards?.[d.date]) ? spUp.cards[d.date] : [];
-  const day = `<article class="sp-day">${d.groups.map(spGroup).join("")}</article>`;
+/* The bento's sizes. Each card asks for a width by what it holds (or its size hint), in sixths of the row on a wide
+   page and halves on a middling one (the grid's own width decides, not the window's). Cards keep their order and
+   fill rows left to right; a row that can't take the next card is closed by widening its fullest card, so every
+   row reaches the page's right edge. A narrow grid (a phone) is one column and ignores all of it. */
+const SP_SIZE = { s: [2, 1], m: [3, 1], l: [4, 2], full: [6, 2] };
+function spWant(c) {
+  if (c.size) return SP_SIZE[c.size];
+  const wideTable = (c.table?.head?.length || c.table?.rows?.[0]?.length || 0) >= 4;
+  if (wideTable || (c.pics?.length || 0) >= 2 || (c.table && c.people?.length)) return SP_SIZE.l;
+  if (c.table || c.pics?.length || c.people?.length) return SP_SIZE.m;
+  return SP_SIZE.s;
+}
+function spPack(wants, cols) {
+  const out = wants.slice(), weight = (i) => wants[i] * 100 - i;
+  let row = [], used = 0;
+  const close = () => {
+    if (!row.length) return;
+    const fullest = row.slice().sort((a, b) => weight(b) - weight(a))[0];
+    out[fullest] += cols - used;
+    row = []; used = 0;
+  };
+  wants.forEach((w, i) => {
+    const n = Math.min(w, cols);
+    if (used + n > cols) close();
+    out[i] = n; row.push(i); used += n;
+    if (used === cols) close();
+  });
+  close();
+  return out;
+}
+function spBento(cards) {
+  const want = cards.map(spWant);
+  const s6 = spPack(want.map((w) => w[0]), 6), s2 = spPack(want.map((w) => w[1]), 2);
+  return `<div class="dc-wrap"><div class="dc-grid">${cards.map((c, i) => spCard(c, [s6[i], s2[i]])).join("")}</div></div>`;
+}
+function spDayBody(d, date = d?.date) {
+  const cards = spCards(date);
+  const day = d ? `<article class="sp-day">${d.groups.map(spGroup).join("")}</article>` : "";
   if (!cards.length) return day;
-  return `<div class="dc-stack">${spKeyParts()}${cards.map(spCard).join("")}</div>
-    <details class="dc-more"><summary>See the details</summary>${day}</details>`;
+  return `${spBento(cards)}${day ? `<details class="dc-more"><summary>See the details</summary>${day}</details>` : ""}`;
 }
 
 function spGroup(g) {
