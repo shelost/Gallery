@@ -1,32 +1,5 @@
-/* ---------- The system: every page, the viewer and the sidebar draw from these ----------
-   Paper and ink, one iris accent, hairlines that catch light, three steps of depth, one type ramp and one
-   set of motion curves. Feature files (engine, shell, picker, viewer, mobile) use these names, not values. */
-:root {
-  /* Ink and paper. Grey is for annotation; anything worth reading is ink. */
-  --ink: #16161a; --ink2: #55555d; --ink3: #8d8d95; --line: #ececef; --soft: #f5f5f7; --bg: #fff; --tile: #f6f6f8;
-  --paper-2: #fafafb; /* the sidebar, the canvas behind a map: a shade under the paper */
-  --acc: #5b4cff; --acc-2: #7b6dff; --acc-ink: #4b3fe0; --acc-soft: rgba(91,76,255,.08); --acc-ring: rgba(91,76,255,.42);
-  --ok: #17803a; --bad: #c4352b; --warn: #a2580f;
-  --hair: rgba(22,22,26,.07); --hair-2: rgba(22,22,26,.13);
-  --glass: rgba(255,255,255,.78); --glass-blur: saturate(180%) blur(20px);
-  /* Depth: resting on the paper, lifted, floating. Each is a soft drop plus a hairline, never a border. */
-  --e1: 0 1px 1px rgba(20,20,40,.03), 0 0 0 1px var(--hair);
-  --e2: 0 1px 2px rgba(20,20,40,.04), 0 12px 32px -16px rgba(30,26,90,.20), 0 0 0 1px var(--hair);
-  --e3: 0 2px 6px rgba(20,20,40,.04), 0 28px 64px -24px rgba(30,26,90,.32), 0 0 0 1px var(--hair);
-  --focus: 0 0 0 1px var(--acc-ring), 0 0 0 5px rgba(91,76,255,.08);
-  /* Radius: controls, cards, panels, the composer. */
-  --r: 10px; --r-xs: 6px; --r-s: 10px; --r-m: 14px; --r-l: 20px; --r-xl: 24px;
-  /* Type: one sans for the interface, one serif for a page's name. */
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
-  --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
-  --t-micro: 10.5px; --t-cap: 11.5px; --t-small: 12.5px; --t-body: 14px; --t-lede: 16px; --t-h3: 15px; --t-h2: 20px; --t-h1: 32px; --t-display: 40px;
-  /* Space, on a 4px step. */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
-  /* Motion: short, eased out, interruptible. Entering eases out; moving on screen eases in and out. */
-  --ease: cubic-bezier(.22, 1, .36, 1); --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-io: cubic-bezier(.77, 0, .175, 1);
-  --dur-1: .14s; --dur-2: .22s; --dur-3: .32s;
-  --w: 1000px;
-}
+/* ---------- The base: reset, the page column, and the pieces every page shares ---------- */
+/* The tokens themselves live in audit-tokens.css, loaded first. */
 * { box-sizing: border-box; }
 html { scroll-padding-top: 24px; }
 body { margin: 0; background: var(--bg); color: var(--ink); letter-spacing: -.006em; font: var(--t-body)/1.45 var(--sans); -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }

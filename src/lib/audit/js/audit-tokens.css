@@ -1,0 +1,54 @@
+/* ---------- The shared style: one place for every page, the editor, the feed and the sidebar ----------
+   Colours, type, the spacing scale, radii, depth and the motion timings live here and nowhere else. Feature files
+   use these names, never values; a new value is added here first. JS reads the timings through MOTION
+   (audit-ui.js), so a gsap tween and a CSS transition of the same kind agree.
+
+   Light only. Stanley's type (Inter) and its one accent (iris); grey is for annotation, anything worth reading is
+   ink. The sidebar and the page are one paper. */
+:root {
+  /* Ink and paper. */
+  --ink: #1a1c1f; --ink2: #55585e; --ink3: #74787f;
+  --bg: #fff; /* the page and the sidebar: one paper, no rule between */
+  --paper-2: #fafafb; /* a shade under the paper, for small wells (a note, a rating); never the sidebar */
+  --line: #ecedef; --soft: #f4f5f6; --tile: #f4f5f6;
+  --hair: rgba(26,28,31,.07); --hair-2: rgba(26,28,31,.13);
+  /* Ink washes for states, in one ladder: hover, the current item, pressed. */
+  --wash-1: rgba(26,28,31,.04); --wash-2: rgba(26,28,31,.055); --wash-3: rgba(26,28,31,.08);
+  /* The one accent: Stanley's iris. --acc fills and links (5.8:1 on paper); --acc-2 is the lighter step for
+     decoration only; --acc-soft a tint behind accent text. */
+  --acc: #5a4ee0; --acc-2: #8479ff; --acc-ink: #5a4ee0; --acc-soft: rgba(132,121,255,.12); --acc-ring: rgba(132,121,255,.45);
+  --ok: #17803a; --bad: #c4352b; --warn: #a2580f;
+  --glass: rgba(255,255,255,.82); --glass-blur: saturate(180%) blur(20px);
+
+  /* Depth: resting, lifted, floating. Kept for menus and sheets; the page itself is flat. */
+  --e1: 0 1px 1px rgba(16,17,19,.03), 0 0 0 1px var(--hair);
+  --e2: 0 1px 2px rgba(16,17,19,.04), 0 12px 32px -16px rgba(16,17,19,.18), 0 0 0 1px var(--hair);
+  --e3: 0 2px 6px rgba(16,17,19,.04), 0 28px 64px -24px rgba(16,17,19,.28), 0 0 0 1px var(--hair);
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--acc-ring);
+
+  /* Radius: a chip, a control, a card, a panel, the composer; pills are round. */
+  --r: 10px; --r-xs: 6px; --r-s: 10px; --r-m: 14px; --r-l: 20px; --r-xl: 24px; --r-pill: 999px;
+
+  /* Type: Stanley's sans for the interface; a serif only for a page's name. */
+  --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --t-micro: 10.5px; --t-cap: 11.5px; --t-small: 12.5px; --t-body: 14px; --t-lede: 16px; --t-h3: 15px; --t-h2: 20px; --t-h1: 32px; --t-display: 40px;
+
+  /* Space: one scale, on a 4px step. Nothing between two steps. */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
+
+  /* Motion: one set of timings. Entering, leaving and layout moves ease out (fast start, so it answers the
+     hand); --ease-io is for something travelling on screen on its own; --ease-drawer for sheets.
+       --dur-press  a press answering (scale .97)
+       --dur-1      hover and colour
+       --dur-2      menus, pills, the sidebar's highlight, a page swapping
+       --dur-3      layout moves (FLIP): list ⇄ grid, filtering, the sidebar opening
+       --dur-4      sheets on a phone
+     Every transition names its properties; reduced motion keeps colour and opacity, drops movement. */
+  --ease: cubic-bezier(.22, 1, .36, 1); --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-io: cubic-bezier(.77, 0, .175, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --dur-press: .12s; --dur-1: .14s; --dur-2: .22s; --dur-3: .32s; --dur-4: .36s;
+  --press: .97;
+
+  --w: 1000px;
+}

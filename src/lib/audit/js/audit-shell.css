@@ -1,56 +1,74 @@
 /* The frame around every page: a sidebar on the left (as in Midjourney) and a slim bar over the page.
    The sidebar slides away and comes back on transform alone; on a phone it is a sheet over the page. */
-:root { --nav-w: 248px; --nav-ease: cubic-bezier(.23, 1, .32, 1); --nav-dur: 220ms; }
+/* Sidebar timings: the shared ones (audit-tokens.css). On a computer the sidebar moves as a layout change; on a phone
+   it is a sheet. */
+:root { --nav-w: 248px; --nav-ease: var(--ease-out); --nav-dur: var(--dur-3); }
 
-#nav { position: fixed; top: 0; bottom: 0; left: 0; z-index: 34; width: var(--nav-w); display: flex; flex-direction: column; transform: translateX(0); }
+/* One paper: the sidebar is the page's own background, with no rule or shade between them. */
+#nav { position: fixed; top: 0; bottom: 0; left: 0; z-index: 34; width: var(--nav-w); display: flex; flex-direction: column; background: var(--bg); transform: translateX(0); }
 html.nav-ready #nav { transition: transform var(--nav-dur) var(--nav-ease), box-shadow var(--nav-dur) var(--nav-ease); }
 html.nav-closed #nav { transform: translateX(-100%); }
 #shell { padding-left: var(--nav-w); min-width: 0; }
 html.nav-closed #shell { padding-left: 0; }
 
-.nav-top { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 10px 0 18px; flex: none; }
-.nav-mark { font-size: 15px; font-weight: 650; letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
-.nav-ib { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 9px; background: none; color: var(--ink2); cursor: pointer; transition: background .15s, color .15s, transform .12s; }
-.nav-ib:hover { background: rgba(22,22,26,.06); color: var(--ink); }
-.nav-ib:active { transform: scale(.94); }
-.nav-ib:focus-visible, .nv:focus-visible { outline: 2px solid rgba(91,76,255,.5); outline-offset: 1px; }
-.nav-ib svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.nav-top { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 var(--s3) 0 22px; flex: none; }
+.nav-mark { font-size: 15px; font-weight: 650; letter-spacing: -.02em; color: var(--ink); text-decoration: none; border-radius: var(--r-xs); }
+/* An icon button: a soft wash on hover, a small press, a ring for the keyboard. */
+.nav-ib { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--r-s); background: none; color: var(--ink3); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .nav-ib:hover { background: var(--wash-1); color: var(--ink); } }
+.nav-ib:active { background: var(--wash-3); transform: scale(var(--press)); }
+.nav-ib:focus-visible, .nv:focus-visible, .nav-mark:focus-visible { outline: none; box-shadow: var(--focus); }
+.nav-ib svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 
-#nav-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 10px 24px; scrollbar-width: thin; }
-.nh { margin: 22px 10px 6px; font-size: 11.5px; font-weight: 550; color: var(--ink3); }
-.nv { position: relative; display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--ink2); text-decoration: none; transition: background .15s, color .15s; }
-@media (hover: hover) and (pointer: fine) { .nv:hover { background: rgba(22,22,26,.035); color: var(--ink); } }
-.nv.on { background: rgba(22,22,26,.05); color: var(--ink); font-weight: 550; }
-.nv:active { background: rgba(22,22,26,.07); }
+/* The list: roomy rows, one thin icon size, and the groups told apart by space, not headings or lines. */
+#nav-list { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s1) var(--s3) var(--s5); scrollbar-width: none; }
+#nav-list::-webkit-scrollbar { display: none; }
+/* The group names stay for screen readers; on screen a gap says where a group starts. */
+.nh { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nh + .nv { margin-top: var(--s5); }
+.nv { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--s3); height: 40px; padding: 0 var(--s3); border-radius: var(--r-s); font-size: var(--t-body); font-weight: 500; color: var(--ink2); text-decoration: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background-color var(--dur-1) ease, color var(--dur-1) ease; }
+@media (hover: hover) and (pointer: fine) { .nv:not(.on):hover { background: var(--wash-1); color: var(--ink); } }
+.nv:not(.on):active { background: var(--wash-3); }
+/* The one place you are: a soft rounded wash, drawn by #nav-hl so it glides from the last place you were. Until
+   the glide is set up (and with reduced motion) the row draws its own. */
+.nv.on { color: var(--ink); background: var(--wash-2); }
+#nav-list.hl .nv.on { background: none; }
+#nav-hl { position: absolute; z-index: 0; top: 0; left: var(--s3); right: var(--s3); height: 40px; border-radius: var(--r-s); background: var(--wash-2); pointer-events: none; opacity: 0; transition: transform var(--dur-2) var(--ease-out), height var(--dur-2) var(--ease-out), opacity var(--dur-1) ease; }
+#nav-list.hl #nav-hl { opacity: 1; }
 .nl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ni { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.nc { height: 34px; }
-.nc .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; font-size: 8.5px !important; }
-.nc .dot { display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none; animation: breathe 1.6s ease-out infinite; }
+.ni { width: 20px; height: 20px; padding: 1px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.nv:not(.on) .ni { color: var(--ink3); }
+@media (hover: hover) and (pointer: fine) { .nv:hover .ni { color: var(--ink); } }
+.nc .av { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex: none; font-size: 8px !important; }
+.nc .dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); flex: none; animation: breathe 1.6s ease-out infinite; }
 .nc.live .dot { display: block; }
 /* A creator whose profile isn't built yet: their name, and under it that it's in progress. */
-.nc.np { height: 44px; }
-.np .nl { display: flex; flex-direction: column; line-height: 1.2; }
+.nc.np { height: 48px; }
+.np .nl { display: flex; flex-direction: column; gap: 1px; line-height: 1.25; }
 .np-n, .np-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.np-s { font-size: 11.5px; font-weight: 450; color: var(--ink3); }
-/* Create's count: carousels being made or waiting. */
-.nb { display: none; min-width: 20px; padding: 2px 6px; border-radius: 999px; background: var(--acc); color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.np-s { font-size: var(--t-cap); font-weight: 450; color: var(--ink3); }
+/* Create's count: carousels being made or waiting. Quiet, in the accent's tint. */
+.nb { display: none; min-width: 20px; padding: 1px 7px; border-radius: var(--r-pill); background: var(--acc-soft); color: var(--acc); font-size: var(--t-cap); font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .nb.on { display: inline-block; }
 /* Log out, at the foot of the sidebar: one quiet row, under the list however long it grows. */
-.nav-foot { flex: none; margin: 0; padding: 6px 10px 14px; }
-.nav-foot .nv { width: 100%; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
+.nav-foot { flex: none; margin: 0; padding: var(--s2) var(--s3) var(--s4); }
+.nav-foot .nv { width: 100%; border: 0; background: none; font: inherit; font-size: var(--t-body); font-weight: 500; text-align: left; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .nav-foot .nv:hover { background: var(--wash-1); } }
+.nav-foot .nv:active { background: var(--wash-3); }
 
 /* The bar over the page: the sidebar's button when it is away, the page's name, and a creator's three pages. */
-#bar { position: sticky; top: 0; z-index: 30; height: 56px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 22px 0 18px; background: rgba(255,255,255,.8); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
+#bar { position: sticky; top: 0; z-index: 30; height: 64px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s4); padding: 0 var(--s5) 0 var(--s5); background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
 .bar-l { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-#nav-btn { display: none; margin-left: -6px; }
+#nav-btn { display: none; margin-left: calc(-1 * var(--s2)); }
 html.nav-closed #nav-btn { display: inline-grid; }
 #who { display: inline-flex; align-items: center; gap: 9px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
 #who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #who .av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; font-size: 9px !important; }
 #views { justify-self: center; display: inline-flex; border: 0; background: rgba(0,0,0,.05); border-radius: 999px; padding: 3px; position: relative; overflow: visible; }
 #views[hidden] { display: none; }
-#views a { position: relative; z-index: 1; padding: 6px 18px; border-radius: 999px; font-size: 13px; font-weight: 550; color: var(--ink2); text-decoration: none; transition: color .2s; }
+#views a { position: relative; z-index: 1; padding: 6px 18px; border-radius: var(--r-pill); font-size: 13px; font-weight: 550; color: var(--ink2); text-decoration: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: color var(--dur-1) ease; }
+@media (hover: hover) and (pointer: fine) { #views a:not(.on):hover { color: var(--ink); } }
+#views a:focus-visible { outline: none; box-shadow: var(--focus); }
 #views a.on { color: var(--ink); }
 #views .seg-bg { background: #fff; border-radius: 999px; top: 3px; bottom: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.1), 0 0 0 .5px rgba(0,0,0,.04); }
 
@@ -59,18 +77,20 @@ html.nav-closed #nav-btn { display: inline-grid; }
 /* A phone: the sidebar is a sheet that slides over the page, with a veil behind it. */
 @media (max-width: 860px) {
   #shell, html.nav-closed #shell { padding-left: 0; }
-  #nav, html.nav-closed #nav { width: min(300px, 84vw); transform: translateX(-102%); border-right: 0; border-radius: 0 18px 18px 0; background: #fff; }
-  html.nav-open #nav { transform: translateX(0); box-shadow: 0 30px 80px -20px rgba(20,20,40,.35); }
+  #nav, html.nav-closed #nav { --nav-dur: var(--dur-4); --nav-ease: var(--ease-drawer); width: min(300px, 84vw); transform: translateX(-102%); border-right: 0; border-radius: 0 var(--r-l) var(--r-l) 0; background: var(--bg); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  html.nav-open #nav { transform: translateX(0); box-shadow: var(--e3); }
   #nav-x svg { display: none; }
   #nav-x::before { content: "×"; font-size: 22px; line-height: 1; }
   #nav-scrim { display: block; position: fixed; inset: 0; z-index: 33; background: rgba(15,15,20,.32); opacity: 0; pointer-events: none; }
-  html.nav-ready #nav-scrim { transition: opacity var(--nav-dur) var(--nav-ease); }
+  html.nav-ready #nav-scrim { transition: opacity var(--dur-4) var(--ease-drawer); }
   html.nav-open #nav-scrim { opacity: 1; pointer-events: auto; }
   #nav-btn, html.nav-closed #nav-btn { display: inline-grid; }
-  #bar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 0 10px; }
+  #bar { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); padding: 0 var(--s3); }
   #bar:has(#views:not([hidden])) #who > span { display: none; }
   #views a { padding: 6px 10px; }
-  .nv { height: 40px; }
+  .nv, #nav-hl { height: 44px; }
+  .nc.np { height: 50px; }
+  #bar { height: 56px; }
 }
 
 /* Recycle: the original and the cleaned copy side by side, every creator, as wide as the window allows. */
@@ -95,23 +115,13 @@ h2.rc-h::after { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.nav-ready #nav, html.nav-ready #nav-scrim { transition: none; }
+  html.nav-ready #nav { transition: none; }
+  #nav-hl { transition: opacity var(--dur-1) ease; }
   .nc .dot { animation: none; }
 }
 
-/* ---------- Finish (tokens in audit.css) ----------
-   The sidebar is a shade under the paper with no rule; the page in view is a white chip lifted on a hairline,
-   so the one place you are is the one bright thing in it. The bar over the page is glass. */
-@media (min-width: 861px) {
-  #nav { background: var(--paper-2); box-shadow: inset -1px 0 0 rgba(22,22,26,.04); }
-  .nv.on { background: #fff; box-shadow: var(--e1); }
-  @media (hover: hover) and (pointer: fine) { .nv:not(.on):hover { background: rgba(22,22,26,.04); } }
-}
-.nav-mark { font-family: var(--serif); font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
-.nh { font-size: var(--t-cap); font-weight: 500; color: var(--ink3); }
-.nv { transition: background var(--dur-1) ease, color var(--dur-1) ease, box-shadow var(--dur-2) var(--ease-out); }
-.nb { background: var(--acc); box-shadow: 0 2px 8px -3px rgba(91,76,255,.6); }
+/* ---------- Finish ---------- */
 #bar { background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
-#views { background: rgba(22,22,26,.045); }
-#views .seg-bg { box-shadow: var(--e1), 0 2px 6px -2px rgba(20,20,40,.10); }
-@media (prefers-reduced-transparency: reduce) { #bar { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; } }
+#views { background: var(--wash-1); }
+#views .seg-bg { box-shadow: var(--e1), 0 2px 6px -2px rgba(16,17,19,.08); }
+@media (prefers-reduced-transparency: reduce) { #bar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; } }
