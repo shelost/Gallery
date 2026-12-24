@@ -258,8 +258,9 @@ function navHighlight() {
   let on = $(".nv.on", list);
   /* Create wears its own fill, so the shape steps aside; a page inside a closed menu is marked on the menu's name. */
   if (on?.classList.contains("nv-main")) on = null;
+  /* The menu's name sits in its own positioned head, so the head is what's measured. */
   const shut = on?.closest(".ng:not(.open)");
-  if (shut) on = $(".ng-n", shut);
+  if (shut) on = $(".ng-h", shut);
   let hl = $("#nav-hl");
   if (!hl) { hl = document.createElement("i"); hl.id = "nav-hl"; hl.setAttribute("aria-hidden", "true"); list.prepend(hl); }
   if (!on) return list.classList.remove("hl");

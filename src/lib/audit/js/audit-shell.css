@@ -41,17 +41,17 @@ html.nav-closed #shell { padding-left: 0; }
 /* Create, the main page: the one filled row, in the accent, with a little room under it. It wears its own fill when
    current, so the gliding highlight steps aside for it. */
 .nv.nv-main { margin-bottom: var(--s3); background: var(--acc); color: #fff; font-weight: 550; transition: background-color var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
-.nv.nv-main .ni { color: #fff; }
+.nv.nv-main .ni, .nv.nv-main:not(.on) .ni { color: #fff; }
 @media (hover: hover) and (pointer: fine) { .nv.nv-main:hover, .nv.nv-main.on:hover { background: var(--acc-ink); color: #fff; } .nv.nv-main:hover .ni { color: #fff; } }
 .nv.nv-main:active, #nav-list.hl .nv.nv-main.on, #nav-list.hl .nv.nv-main.on:active { background: var(--acc-ink); }
 .nv.nv-main:active { transform: scale(var(--press)); }
-.nv.nv-main .nb { background: rgba(255,255,255,.22); color: #fff; }
+.nv.nv-main .nb { background: rgba(16,17,19,.24); color: #fff; }
 /* Creators and Sprints: menus that open in place. The name opens its page where there is one; the arrow (or, with
    no page, the whole row) opens the menu. The rows ease open on the shared layout timing. */
 .ng-h { position: relative; display: flex; align-items: center; }
 .ng-n { flex: 1; min-width: 0; }
 button.nv { width: 100%; border: 0; background: none; font: inherit; font-size: var(--t-body); text-align: start; cursor: pointer; }
-.ng-t:not(.nv) { position: absolute; z-index: 2; right: 4px; top: 4px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: var(--r-xs); background: none; color: var(--ink3); cursor: pointer; touch-action: manipulation; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
+.ng-t:not(.nv) { position: absolute; z-index: 2; right: 2px; top: 50%; translate: 0 -50%; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: var(--r-xs); background: none; color: var(--ink3); cursor: pointer; touch-action: manipulation; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .ng-t:not(.nv):hover { background: var(--wash-2); color: var(--ink); } }
 .ng-t:not(.nv):active { transform: scale(var(--press)); }
 .ng-t:focus-visible { outline: none; box-shadow: var(--focus); }
