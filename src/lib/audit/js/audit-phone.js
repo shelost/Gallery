@@ -35,7 +35,7 @@ function phChrome(el) {
       <button type="button" class="ph-main cz-keep-focus" data-ph="download"><span>Download</span></button>
     </header>
     <nav class="ph-tools ph-ntools" aria-label="Tools">${phTool("text", "Text")}${phTool("photo", "Photo")}${phTool("grid", "Grid")}</nav>
-    ${phWordsChrome()}`);
+    ${phWordsChrome()}${phPhotoChrome()}`);
 }
 
 /* ---------- Layout ---------- */
@@ -121,7 +121,8 @@ function phExit() {
   const el = ph.el;
   if (!el) return;
   ph.el = null;
-  el.classList.remove("ph", "ph-grid", "ph-sel");
+  el.classList.remove("ph", "ph-grid", "ph-sel", "ph-photo");
+  ph.photo = null;
   phKbReset(el);
   phHoldScale(false);
   clearTimeout(ph.toastT);
@@ -182,6 +183,7 @@ function phAct(a) {
   if (a === "photo") return railBtn("Change photo")?.click();
   if (a === "grid") return cxSetView(phGrid() ? "edit" : "grid");
   if (a === "toastundo") return phToastUndo();
+  if (["pback", "replace", "crop", "preset", "psmaller", "plarger"].includes(a)) return phPhotoAct(a);
   return phWordsAct(a);
 }
 /* The slides are drawn and zipped (audit-viewer.js cxDownload); the button breathes until they are. */
@@ -251,6 +253,7 @@ function phListen(el) {
   el.addEventListener("pointerdown", (e) => { if (e.target.closest(".ph-row, .ph-wtools") && phTyping()) e.preventDefault(); });
   el.addEventListener("pointerdown", phWordsDown, true);
   phTypingListen(el);
+  phPhotoListen(el);
   el.addEventListener("focusin", () => {
     phWordsFocus();
     if (phTyping() && !ph.join) phJoin(true);
@@ -297,6 +300,10 @@ addEventListener("popstate", () => {
   }
   if (phTyping()) {
     document.activeElement.blur();
+    return again();
+  }
+  if (ph.photo) {
+    phPhotoSelect(false);
     return again();
   }
   // Back lets go of the words, unless it just tried and they stayed selected: then it goes on to the next layer.
