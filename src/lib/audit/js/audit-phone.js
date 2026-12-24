@@ -110,6 +110,7 @@ function phEnter(el) {
   phHist();
   phLay();
   phGridSync();
+  phTypingSync(); // back to a phone's width with words still being typed
   phSettle(12000);
   if (!ph.pushed) {
     phPush();
@@ -120,8 +121,8 @@ function phExit() {
   const el = ph.el;
   if (!el) return;
   ph.el = null;
-  el.classList.remove("ph", "ph-grid", "ph-sel", "ph-typing", "ph-kb");
-  ph.kb = null;
+  el.classList.remove("ph", "ph-grid", "ph-sel");
+  phKbReset(el);
   phHoldScale(false);
   clearTimeout(ph.toastT);
   // Wider than a phone now (a phone turned on its side): its controls go, the editor's own come back.
@@ -152,7 +153,13 @@ new MutationObserver(() => {
 PH_Q.addEventListener("change", phWatch);
 addEventListener("resize", () => {
   if (!ph.el) return;
-  if (ph.kb) return phKbLay(); // typing: the slide keeps its size, the keyboard moved
+  // Typing: the slide keeps its size and only the keyboard moved, unless the phone turned (a new width), which
+  // ends the typing and lays it all out again.
+  if (ph.kb && ph.el.clientWidth === ph.kb.w) return phKbLay();
+  if (ph.kb) {
+    if (phTyping()) document.activeElement.blur();
+    phKbReset(ph.el);
+  }
   phLay();
   phSettle();
 });

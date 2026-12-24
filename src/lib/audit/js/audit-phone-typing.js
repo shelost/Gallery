@@ -20,17 +20,20 @@ const phTypedBox = () => ph.el && ($(".cz-edit__box", ph.el) || document.activeE
 function phKbStart() {
   if (!ph.el || ph.kb) return;
   // The height before the keyboard: the page's, which Android shrinks once the keyboard is up.
-  ph.kb = { base: ph.el.clientHeight, shift: 0, composing: false };
+  ph.kb = { base: ph.el.clientHeight, w: ph.el.clientWidth, shift: 0, composing: false };
   ph.el.classList.add("ph-typing");
   phKbLay();
+}
+/* Back to no keyboard: also when the phone editor closes or the screen widens mid-typing (#cx is reused). */
+function phKbReset(el) {
+  ph.kb = null;
+  el.classList.remove("ph-typing", "ph-kb");
+  for (const k of ["--ph-kb-shift", "--ph-seen-top"]) el.style.setProperty(k, "0px");
 }
 function phKbEnd() {
   if (!ph.el || !ph.kb) return;
   const kbBase = ph.kb.base;
-  ph.kb = null;
-  ph.el.classList.remove("ph-typing", "ph-kb");
-  ph.el.style.setProperty("--ph-kb-shift", "0px");
-  ph.el.style.setProperty("--ph-seen-top", "0px");
+  phKbReset(ph.el);
   // Android shrinks the page for the keyboard, which is still on its way down: the resize that follows lays the
   // page out again, at its full height, instead of laying it out small for a moment now.
   if (ph.el.clientHeight < kbBase - PH_KB_MIN) return;
@@ -63,8 +66,13 @@ function phKbShift(floor) {
   // which may be part way through moving.
   const hold = $(".piece-stage > .deck-hold", ph.el);
   const moved = -(parseFloat(String(getComputedStyle(hold).translate).split(" ")[1]) || 0);
-  const bottom = box.getBoundingClientRect().bottom + moved;
-  const shift = Math.max(0, Math.ceil(bottom - floor));
+  const r = box.getBoundingClientRect();
+  const bottom = r.bottom + moved;
+  // Never so far that the start of the words goes under the top bar: a box too tall for the room keeps its top
+  // in view (where the typing starts) and runs under the keyboard's bar instead.
+  const barBottom = $(".ph-top", ph.el)?.getBoundingClientRect().bottom ?? 0;
+  const room = Math.max(0, r.top + moved - barBottom - PHL.gapTop);
+  const shift = Math.min(room, Math.max(0, Math.ceil(bottom - floor)));
   if (Math.abs(shift - kb.shift) < 2) return;
   kb.shift = shift;
   ph.el.style.setProperty("--ph-kb-shift", `${shift}px`);
@@ -75,7 +83,10 @@ const phViewport = () => document.querySelector('meta[name="viewport"]');
 function phHoldScale(on) {
   const m = phViewport();
   if (!m) return;
+  // For the whole time the editor is open: Safari decides on zoom as the field takes focus, too early to set it
+  // then. Safari still lets a pinch zoom (it ignores maximum-scale for that); the editor's slide takes no pinch.
   if (on && ph.viewport == null) {
+    if (/maximum-scale|user-scalable/.test(m.content)) return;
     ph.viewport = m.content;
     m.content = `${m.content}, maximum-scale=1`;
   } else if (!on && ph.viewport != null) {
