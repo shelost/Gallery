@@ -11,7 +11,10 @@ html.nav-closed #nav { transform: translateX(-100%); }
 #shell { padding-left: var(--nav-w); min-width: 0; }
 html.nav-closed #shell { padding-left: 0; }
 
-.nav-top { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 var(--s3) 0 22px; flex: none; }
+/* The logo's visible letters stand as far from the top as from the left (24px, measured on the artwork, not the
+   image's frame) and line up with the icons of the rows below; the close button stays level with them. */
+.nav-top { display: flex; align-items: center; justify-content: space-between; height: 76px; padding: 13px var(--s3) 0 24px; flex: none; }
+.nav-top .brand-mark { margin-left: -10px; }
 .nav-mark { font-size: 15px; font-weight: 650; letter-spacing: -.02em; color: var(--ink); text-decoration: none; border-radius: var(--r-xs); }
 /* An icon button: a soft wash on hover, a small press, a ring for the keyboard. */
 .nav-ib { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--r-s); background: none; color: var(--ink3); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: background-color var(--dur-1) ease, color var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
