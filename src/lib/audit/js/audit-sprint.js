@@ -114,14 +114,54 @@ function spDailyLink() {
   const d = spUp.days?.[0];
   return d ? `<p class="sp-dl"><a href="${esc(spUpPath(d.date))}">${esc(`${spDate(d.date)}: today's updates`)} <span aria-hidden="true">→</span></a></p>` : "";
 }
-/* /carousel/updates/<date>: the week's goal, then that day's lists ("Today", "Next"). No date: the newest. */
+/* /carousel/updates/<date>: the week's goal, then that day's sections. No date: the newest. A section with a
+   caption or pictures (sprint-updates.js) leads with them and folds its text under "Details"; one without reads as
+   the plain list it always was. */
 function updatesView(date) {
   if (spUp.days === undefined) return `<section class="wide sp"><p class="empty">Loading…</p></section>`;
   const d = spUp.days.find((x) => x.date === date) || (date ? null : spUp.days[0]);
   if (!d) return `<section class="wide sp"><div class="sp-top"><h1>Updates</h1><p class="sub">There are no updates for that day.</p></div></section>`;
-  const group = (g) => `<div class="sp-dg">${g.title ? `<h2 class="sp-dt" data-toc>${esc(g.title)}</h2>` : ""}<ul>${g.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`;
   return `<section class="wide sp sp-up"><div class="sp-top"><h1>${esc(spUpLabel(d.date))}</h1><p class="sub"><time datetime="${esc(d.date)}">${esc(spDate(d.date))}</time> · Sprint 1</p></div>
-    ${spBanner()}<article class="sp-day">${d.groups.map(group).join("")}</article></section>`;
+    ${spBanner()}<article class="sp-day">${d.groups.map(spGroup).join("")}</article></section>`;
+}
+function spGroup(g) {
+  const list = `<ul>${g.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+  const rich = g.lede || g.blocks?.length;
+  const head = g.title ? `<h2 class="sp-dt" data-toc>${esc(g.title)}</h2>` : "";
+  if (!rich) return `<div class="sp-dg">${head}${list}</div>`;
+  return `<div class="sp-dg sp-rich" data-group>${head}${g.lede ? `<p class="sp-dc">${esc(g.lede)}</p>` : ""}${(g.blocks || []).map(spBlock).join("")}
+    <details class="sp-src sp-fold"><summary>Details</summary>${list}</details></div>`;
+}
+
+/* The section's pictures and charts. Every picture is one of the sprint's own, served behind the password. */
+const SP_STATE = { live: "Live", merged: "Merged, not live", building: "Being built", "not-started": "Not started" };
+const spPic = (p, cls = "") => `<img class="sp-im${cls}" loading="lazy" decoding="async" src="${esc(src(p.src))}" alt="${esc(p.alt || p.cap || "")}" data-z>`;
+const spState = (s) => (s ? `<span class="sp-st" data-s="${esc(s)}">${esc(SP_STATE[s] || s)}</span>` : "");
+function spBlock(b) {
+  if (b.kind === "goal") return `<ul class="sp-gl">${b.rows.map((r) => `<li>${spState(r.state)}<b>${esc(r.name)}</b>${r.note ? `<span>${esc(r.note)}</span>` : ""}</li>`).join("")}</ul>`;
+  if (b.kind === "pair") {
+    const side = (x, cls) => {
+      const bar = x.of ? `<div class="sp-b ${cls}" role="img" aria-label="${esc(`${x.label || ""} ${x.n} of ${x.of}`)}"><i style="--v:${Math.max(0.012, x.n / x.of).toFixed(4)}"></i><span>${esc(`${x.n} of ${x.of}`)}</span></div>` : "";
+      return `<div class="sp-ps">${x.label ? `<p class="sp-pl">${esc(x.label)}</p>` : ""}<div class="sp-pt">${x.pics.map((p) => spPic(p)).join("")}</div>${bar}${x.cap ? `<p class="sp-pc">${esc(x.cap)}</p>` : ""}</div>`;
+    };
+    return `<div class="sp-pr">${b.who ? `<h3 class="sp-pw">${esc(b.who)}</h3>` : ""}<div class="sp-pg">${side(b.left, "now")}${side(b.right, "was")}</div>${b.note ? `<p class="sp-pc">${esc(b.note)}</p>` : ""}</div>`;
+  }
+  if (b.kind === "strips") {
+    const cell = (c) => c.src ? `<li>${spPic(c)}</li>` : c.color ? `<li class="sp-sw" style="--c:${esc(c.color)}" title="${esc(c.color)}"><span>${esc(c.color)}</span></li>` : `<li class="sp-ph"><span>Photo</span></li>`;
+    return `<div class="sp-strips">${b.rows.map((r) => `<div class="sp-sr">${r.label ? `<p class="sp-pl">${esc(r.label)}</p>` : ""}<ol class="sp-cells">${r.cells.map(cell).join("")}</ol></div>`).join("")}${b.note ? `<p class="sp-pc">${esc(b.note)}</p>` : ""}</div>`;
+  }
+  if (b.kind === "range") {
+    const row = (r) => {
+      const marks = r.marks.slice().sort((x, y) => x.v - y.v);
+      const tip = `${r.label}: range ${r.lo}–${r.hi}%; ${marks.map((m) => `${m.label} ${m.v}%`).join(", ")}`;
+      const dots = marks.map((m, i) => `<span class="sp-rm ${m.tone}${i % 2 ? " lo" : ""}" style="--x:${m.v}%"><i></i><em>${esc(`${m.label} ${m.v}%`)}</em></span>`).join("");
+      return `<div class="sp-rr"><p class="sp-pl">${esc(r.label)}</p><div class="sp-rt" role="img" aria-label="${esc(tip)}"><span class="sp-rb" style="--a:${r.lo}%;--b:${r.hi}%"><em>${esc(`${r.lo}–${r.hi}%`)}</em></span>${dots}</div></div>`;
+    };
+    return `<div class="sp-range">${b.rows.map(row).join("")}<p class="sp-rx" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></p>${b.note ? `<p class="sp-pc">${esc(b.note)}</p>` : ""}</div>`;
+  }
+  if (b.kind === "shots") return `<div class="sp-shots">${b.pics.map((p) => `<figure>${spPic(p)}<figcaption>${p.cap ? `<span>${esc(p.cap)}</span>` : ""}${p.state ? `<small>${esc(p.state)}</small>` : ""}</figcaption></figure>`).join("")}</div>`;
+  if (b.kind === "table") return `<div class="sp-tw"><table class="sp-t">${b.head?.some(Boolean) ? `<thead><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>` : ""}<tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
+  return "";
 }
 
 const spSource = (body) => `<details class="sp-src"><summary>Source</summary><p>${body}</p></details>`;

@@ -115,3 +115,82 @@
 .sp-tab.on { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px rgba(20,20,40,.08); }
 .sp-tab:focus-visible { outline: none; box-shadow: var(--focus); }
 @media (prefers-reduced-motion: reduce) { .sp-tab { transition: none; } }
+
+/* A day's sections with pictures (sprint-updates.js): pictures first, a one-line caption over them, the longer
+   text folded under "Details". Slides keep their own 4:5; every picture opens in the lightbox. */
+.sp-rich .sp-dc { margin: 6px 0 0; max-width: 64ch; font-size: var(--t-body); line-height: 1.5; color: var(--ink2); }
+.sp-dg.sp-rich + .sp-dg, .sp-dg + .sp-dg.sp-rich { margin-top: 48px; }
+.sp-fold { margin-top: 16px; }
+.sp-fold summary { font-size: var(--t-small); color: var(--ink2); }
+.sp-fold ul { margin-top: 10px; font-size: var(--t-body); }
+.sp-im { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r-xs); background: var(--tile); cursor: zoom-in; }
+.sp-pl { margin: 0 0 8px; font-size: var(--t-small); font-weight: 600; color: var(--ink); }
+.sp-pc { margin: 8px 0 0; max-width: 64ch; font-size: var(--t-cap); line-height: 1.45; color: var(--ink2); }
+
+/* The goal: one line each, its state first. */
+.sp-gl { display: grid; gap: 0; margin: 16px 0 0; padding: 0; list-style: none; }
+.sp-day .sp-gl { padding: 0; font-size: var(--t-body); }
+.sp-gl li { display: grid; grid-template-columns: 120px 196px minmax(0, 1fr); align-items: baseline; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.sp-gl li:last-child { border-bottom: 1px solid var(--line); }
+.sp-gl b { font-weight: 600; }
+.sp-gl li > span:last-child:not(.sp-st) { color: var(--ink2); line-height: 1.45; }
+.sp-st { justify-self: start; padding: 2px 8px; border-radius: 999px; font-size: var(--t-cap); font-weight: 600; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink2); }
+.sp-st[data-s="live"] { background: var(--acc); color: #fff; box-shadow: none; }
+.sp-st[data-s="merged"] { background: var(--acc-soft); color: var(--acc-ink); box-shadow: none; }
+.sp-st[data-s="building"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent); color: var(--acc-ink); }
+.sp-st[data-s="not-started"] { color: var(--ink3); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* Theirs beside ours: three slides a side, the count as a thin bar under each. */
+.sp-pr { margin: 22px 0 0; }
+.sp-pr + .sp-pr { margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--line); }
+.sp-pw { margin: 0 0 10px; font-size: var(--t-h3); font-weight: 650; letter-spacing: -.01em; }
+.sp-pg { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.sp-pt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.sp-ps .sp-b { margin-top: 10px; }
+.sp-ps .sp-b i { width: calc((100% - 64px) * var(--v, 0)); }
+
+/* A carousel as a strip: its slides in order, a plain slide as its colour. */
+.sp-strips { display: grid; gap: 14px; margin: 18px 0 0; }
+.sp-cells { display: grid; grid-template-columns: repeat(7, minmax(0, 72px)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.sp-cells li { position: relative; aspect-ratio: 4 / 5; border-radius: var(--r-xs); overflow: hidden; }
+.sp-cells .sp-sw { background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+.sp-cells .sp-ph { background: color-mix(in srgb, var(--ink3) 30%, var(--bg)); }
+.sp-cells .sp-ph > span { color: var(--ink); }
+.sp-cells li > span { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: var(--t-micro); color: var(--ink2); font-variant-numeric: tabular-nums; }
+
+/* A share against the creator's own range: the range a tinted band on 0-100%, each count a dot, labels
+   alternating above and below the line so close ones don't collide. */
+.sp-range { margin: 18px 0 0; }
+.sp-rr { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 14px; }
+.sp-rr .sp-pl { margin: 0; }
+.sp-rt { position: relative; height: 64px; margin: 0 28px 0 0; }
+.sp-rt::before { content: ""; position: absolute; left: 0; right: 0; top: 31px; height: 2px; background: var(--line); }
+.sp-rb { position: absolute; top: 24px; height: 16px; left: var(--a); width: calc(var(--b) - var(--a)); border-radius: 4px; background: var(--acc-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 30%, transparent); }
+.sp-rb em { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 4px; font-style: normal; font-size: var(--t-micro); color: var(--acc-ink); white-space: nowrap; }
+.sp-rm { position: absolute; left: var(--x); top: 0; bottom: 0; }
+.sp-rm i { position: absolute; top: 26px; left: -6px; width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, var(--ink3) 70%, transparent); box-shadow: 0 0 0 2px var(--bg); }
+.sp-rm.now i { background: var(--acc); }
+.sp-rm em { position: absolute; top: 2px; left: 0; transform: translateX(-50%); font-style: normal; font-size: var(--t-cap); color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sp-rm.now em { color: var(--ink); font-weight: 600; }
+.sp-rm.lo em { top: auto; bottom: -16px; }
+.sp-rx { display: flex; justify-content: space-between; margin: 18px 28px 0 126px; font-size: var(--t-micro); color: var(--ink3); }
+
+/* Screenshots and slides with a caption and, where it has one, their state. */
+.sp-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 18px 0 0; }
+.sp-shots figure { margin: 0; min-width: 0; }
+.sp-shots .sp-im { aspect-ratio: auto; height: auto; object-fit: contain; box-shadow: inset 0 0 0 1px var(--line); }
+.sp-shots figcaption { display: grid; gap: 2px; margin-top: 8px; font-size: var(--t-cap); line-height: 1.4; }
+.sp-shots figcaption span { color: var(--ink); }
+.sp-shots figcaption small { font-size: var(--t-cap); color: var(--ink3); }
+.sp-rich .sp-tw { margin-top: 16px; }
+
+@media (max-width: 640px) {
+  .sp-gl li { grid-template-columns: auto minmax(0, 1fr); row-gap: 4px; }
+  .sp-gl li > span:last-child:not(.sp-st) { grid-column: 1 / -1; }
+  .sp-pg { grid-template-columns: 1fr; gap: 16px; }
+  .sp-rr { grid-template-columns: 1fr; gap: 0; }
+  .sp-rx { margin-left: 0; }
+  .sp-cells { gap: 3px; }
+  .sp-cells .sp-sw > span { display: none; }
+  .sp-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
