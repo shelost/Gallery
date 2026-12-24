@@ -26,7 +26,7 @@
    No :has() rule here may end in a universal (`.cx-top > *`): with one, every element the editor adds to the page
    restyled the whole view, and the editor adds hundreds as it measures words (about 600 per slide turned), which
    froze each turn for ~0.7 s. The bar's children read --cx-top-pe instead. */
-:is(#cx, #sx).ed:has(.tb) .cx-top, :is(#cx, #sx).ed:has(.library-open) .cx-top .cx-btn { opacity: 0; --cx-top-pe: none; }
+:is(#cx, #sx).ed:has(.tb) .cx-top, :is(#cx, #sx).ed:has(.library-open) .cx-top :is(.cx-btn, .cx-chip) { opacity: 0; --cx-top-pe: none; }
 :is(#cx, #sx).ed .cx-top .cx-btn { transition: background-color var(--dur-1) ease, color var(--dur-1) ease, opacity var(--dur-1) ease, transform var(--dur-press) var(--ease-out); }
 .cx-who { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 .cx-who .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
@@ -44,6 +44,10 @@
 .cx-views { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--cx-wash-2); }
 .cx-views .cx-btn { height: 28px; padding: 0 12px; }
 .cx-views .cx-btn.on { background: #fff; color: var(--ink); box-shadow: 0 0 0 .5px var(--hair), 0 1px 2px rgba(16,17,19,.08); }
+/* Once audit-viewer.js has placed the chip (cxChip), it carries the white and slides between the two by transform. */
+.cx-views.has-chip { position: relative; isolation: isolate; }
+.cx-views .cx-chip { position: absolute; top: 2px; bottom: 2px; left: 2px; z-index: -1; border-radius: 999px; background: #fff; box-shadow: 0 0 0 .5px var(--hair), 0 1px 2px rgba(16,17,19,.08); pointer-events: none; transition: transform var(--dur-2) var(--ease-out), opacity var(--dur-1) ease; }
+.cx-views.has-chip .cx-btn.on { background: transparent; box-shadow: none; }
 @media (hover: hover) and (pointer: fine) { .cx-views .cx-btn:not(.on):hover { background: transparent; color: var(--ink); } }
 :is(#cx, #sx).ed .slide-grid { --sg-ring: var(--ink); color: var(--ink2); }
 /* Every slide on one screen, lifted off the paper as the open one is, not dropped in a dark shadow. */
@@ -155,4 +159,5 @@
   :is(#cx, #sx).ed .cz-track__slot { transition: opacity .2s ease; }
   .cx-btn:active, .cx-photo:active, :is(#cx, #sx).ed .slide-chat :is(.sc-send, .sc-suggestion):active { transform: none; scale: 1; }
   :is(#cx, #sx).ed .slide-chat .sc-composer { transition: none; }
+  .cx-views .cx-chip { transition: opacity var(--dur-1) ease; }
 }
