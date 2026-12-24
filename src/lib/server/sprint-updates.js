@@ -5,7 +5,8 @@
  * A day: { date: 'YYYY-MM-DD', groups: [{ title, items: [text], lede?, blocks? }] }. `title` and `items` are the
  * whole of the older page (titles cut at 40, items at 600), so a day stays readable there. The rest is optional:
  * `lede`, one short caption; `blocks`, the section's pictures and charts, each one of:
- *   goal   { rows: [{ name, state, note }] }                       state: live | merged | building | not-started
+ *   goal   { rows: [{ name, state, note, label? }] }  state: live | merged | building | not-started; label: the pill's
+ *          own words for that state ("In progress", "Next"), where the default wording doesn't fit
  *   pair   { who, left: { label, pics, n, of }, right: {…}, note }  two sides of slides, each with its count
  *   strips { rows: [{ label, cells: [{ src } | { color } | { photo: true }] }], note }
  *   range  { rows: [{ label, lo, hi, marks: [{ label, v, tone }] }], note }   a 0-100 scale; tone: was | now
@@ -13,6 +14,10 @@
  *   table  { head: [text], rows: [[text]] }
  * A picture names a file under audit/sprint-1/ (served by /audit/files, behind the password); a colour is a hex.
  * Anything else is dropped: a bad block never takes its section with it.
+ *
+ * Beside the days, the file may name the sprint itself, for the Sprint 1 homepage's goal and day tabs:
+ *   sprint { goal, days: [{ date, holiday? }] }   goal: this week's Super Specific Goal; days: the sprint's days in
+ *   order, a holiday carrying its name (a holiday's tab says so and nothing more).
  */
 const str = (x, max) => (typeof x === 'string' && x.trim() ? x.trim().slice(0, max) : null);
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
@@ -43,7 +48,7 @@ function sideOf(s) {
 
 const BLOCKS = {
 	goal: (b) => {
-		const rows = list(b.rows, 6).map((r) => ({ name: str(r?.name, 40), state: STATES.includes(r?.state) ? r.state : null, note: str(r?.note, 200) })).filter((r) => r.name);
+		const rows = list(b.rows, 6).map((r) => ({ name: str(r?.name, 40), state: STATES.includes(r?.state) ? r.state : null, label: str(r?.label, 24), note: str(r?.note, 200) })).filter((r) => r.name);
 		return rows.length ? { rows } : null;
 	},
 	pair: (b) => {
@@ -93,4 +98,17 @@ export function daysOf(doc) {
 		.map((d) => ({ date: d.date, groups: d.groups.map(groupOf).filter((g) => g.items.length) }))
 		.filter((d) => d.groups.length)
 		.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** The sprint as the homepage may read it: its goal and its days, oldest first, each date once. */
+export function sprintOf(doc) {
+	const s = doc?.sprint;
+	if (!s || typeof s !== 'object') return null;
+	const seen = new Set();
+	const days = list(s.days, 21)
+		.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d?.date) && !seen.has(d.date) && seen.add(d.date))
+		.map((d) => ({ date: d.date, holiday: str(d.holiday, 40) }))
+		.sort((a, b) => a.date.localeCompare(b.date));
+	const goal = str(s.goal, 120);
+	return goal || days.length ? { goal, days } : null;
 }
