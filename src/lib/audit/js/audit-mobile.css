@@ -107,7 +107,6 @@ button, .nv, .nav-mark, #views a, .cp-o, .mj-go, .ib, .sl { -webkit-user-select:
   #view[data-view="jobs"] .mj-m { gap: 8px; }
   #view[data-view="jobs"] .mj-p { font-size: 16px; -webkit-line-clamp: 3; }
   #view[data-view="jobs"] .mj-x { margin-left: -10px; }
-  .mj-x > :is(.mj-ver, .mj-baked) { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* a long version name gives way, rather than push the row past the screen (a phone then zooms the whole page out) */
   #view[data-view="jobs"] .mj-day { margin: 30px 0 12px; }
   #view[data-view="jobs"] .mj-day:first-of-type { margin-top: 20px; }
 }
@@ -193,4 +192,10 @@ button, .nv, .nav-mark, #views a, .cp-o, .mj-go, .ib, .sl { -webkit-user-select:
   .cp-pop, .cp.open .cp-pop { transform: none; }
   .cp-pop { opacity: 0; transition: opacity .2s ease, visibility 0s .2s; }
   .cp.open .cp-pop { opacity: 1; transition: opacity .2s ease, visibility 0s; }
+}
+
+/* A phone: a long version name gives way, rather than push the jobs row past the screen (the phone then zooms the whole
+   page out). */
+@media (max-width: 699px) {
+  .mj-x > :is(.mj-ver, .mj-baked) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }

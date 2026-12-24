@@ -279,8 +279,8 @@ async function slotRect(el, j) {
    leaves. The copy flies straight there, so it lands where the slide will be and nothing moves after. */
 function slideWillBe(el, ratio) {
   // A phone lays the slide out its own way (audit-phone.js).
-  const phone = typeof phoneSlideWillBe === "function" && phoneSlideWillBe(el, ratio);
-  if (phone) return phone;
+  const laid = typeof phoneSlideWillBe === "function" && phoneSlideWillBe(el, ratio);
+  if (laid) return laid;
   const W = el.clientWidth || innerWidth, H = el.clientHeight || innerHeight, hr = 1 / ratio;
   /* A phone (audit-mobile.css, 600px and under) draws the deck wider than the screen, centred, so the slide comes
      out at the screen's width less 16px a side; up to 860px the slide is centred in its room, top to bottom. */

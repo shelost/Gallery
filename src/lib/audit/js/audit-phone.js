@@ -20,7 +20,9 @@ const PH_ICON = {
   grid: `<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>`,
 };
 const phSvg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${PH_ICON[k]}</svg>`;
-const frames = (n = 1) => new Promise((ok) => { const f = () => (--n > 0 ? requestAnimationFrame(f) : ok()); requestAnimationFrame(f); });
+const phFrames = (n = 1) => new Promise((ok) => { const f = () => (--n > 0 ? requestAnimationFrame(f) : ok()); requestAnimationFrame(f); });
+/* The editor's open slide (not the still copy Undo lays over it, which sits outside the editor). */
+const phSlot = () => ph.el && $(".cx-ed .cz-track__slot.is-active", ph.el);
 const phTool = (k, label) => `<button type="button" class="ph-tool" data-ph="${k}" aria-label="${label}">${phSvg(k)}<span>${label}</span></button>`;
 
 /* The phone's own chrome, put into #cx each time it opens (audit-viewer.js redraws #cx for every carousel). */
@@ -43,7 +45,8 @@ function phSafe(el) {
 /* Where the slide goes, for the opening flight (audit-viewer.js slideWillBe asks before the editor exists). */
 function phoneSlideWillBe(el, ratio) {
   if (!PH_Q.matches) return null;
-  if (!$(".ph-safe", el)) phChrome(el);
+  phWatch(); // the view has just opened: be a phone view now, so the safe areas are read with its rules on
+  if (ph.el !== el) return null;
   const s = phoneLayout({ vw: el.clientWidth || innerWidth, vh: el.clientHeight || innerHeight, ...phSafe(el), hr: 1 / ratio }).slide;
   return { left: s.x, top: s.y, width: s.w, height: s.h };
 }
@@ -72,15 +75,17 @@ function phLay() {
    opens): laid out for the carousel's own format, then, if the slide isn't exactly where the layout put it, the
    deck moves by the difference. */
 async function phSettle(wait = 1000) {
-  const el = ph.el, t0 = performance.now();
-  while (ph.el === el && performance.now() - t0 < wait) {
-    const slot = cx.ed && $(".cz-track__slot.is-active", el);
+  const el = ph.el, t0 = performance.now(), gen = (ph.gen = (ph.gen || 0) + 1); // only the latest look acts
+  const live = () => ph.el === el && ph.gen === gen;
+  while (live() && performance.now() - t0 < wait) {
+    const slot = cx.ed && phSlot();
     if (slot?.getBoundingClientRect().width > 40) {
       phLay();
       // The deck answers a new size a frame or two later (it measures itself): look again until it holds still.
-      for (let k = 0; k < 4 && ph.el === el; k++) {
-        await frames(2);
-        const r = $(".cz-track__slot.is-active", el)?.getBoundingClientRect();
+      for (let k = 0; k < 4 && live(); k++) {
+        await phFrames(2);
+        if (!live()) return;
+        const r = phSlot()?.getBoundingClientRect();
         if (!r) return;
         const dx = Math.round(ph.target.x - r.left), dy = Math.round(ph.target.y - r.top);
         if (!dx && !dy) return;
@@ -105,8 +110,7 @@ function phEnter(el) {
   phGridSync();
   phSettle(12000);
   if (!ph.pushed) {
-    history.pushState({ ...(history.state || {}), cxPhone: true }, "");
-    ph.pushed = true;
+    phPush();
   }
   if (!RM) gsap.fromTo($$(".ph-top, .ph-tools", el), { opacity: 0 }, { opacity: 1, duration: MOTION.base, ease: MOTION.ease, delay: 0.08, clearProps: "opacity" });
 }
@@ -114,11 +118,13 @@ function phExit() {
   const el = ph.el;
   if (!el) return;
   ph.el = null;
-  el.classList.remove("ph");
+  el.classList.remove("ph", "ph-grid");
+  // Wider than a phone now (a phone turned on its side): its controls go, the editor's own come back.
+  for (const e of $$(".ph-safe, .ph-top, .ph-tools, .ph-still", el)) e.remove();
   // Closed with the X or a pull, not with Back: the entry Back would have used goes too.
   if (ph.pushed) {
     ph.pushed = false;
-    if (history.state?.cxPhone) history.back();
+    if (history.state?.cxPhone === ph.token) history.back();
   }
 }
 /* #cx is drawn anew for each carousel; it is a phone view while it is open, as the editor, under 700px. */
@@ -126,7 +132,7 @@ function phWatch() {
   const el = $("#cx");
   const want = el?.classList.contains("ed") && el.classList.contains("on") && !el.classList.contains("closing") && PH_Q.matches;
   if (want) phEnter(el);
-  else if (ph.el && (!el?.classList.contains("on") || !PH_Q.matches)) phExit();
+  else if (ph.el && (!el?.classList.contains("on") || !el.classList.contains("ed") || !PH_Q.matches)) phExit();
 }
 const phClassWatch = new MutationObserver(phWatch);
 new MutationObserver(() => {
@@ -175,7 +181,6 @@ function phTypingSync() {
   const b = ph.el && $('[data-ph="download"]', ph.el);
   if (!b) return;
   const typing = phTyping();
-  ph.el.classList.toggle("ph-typing", typing);
   $("span", b).textContent = typing ? "Done" : "Download";
 }
 const phGrid = () => !!$('#cx .cx-views [data-cxa="grid"].on');
@@ -220,14 +225,23 @@ function phListen(el) {
   new MutationObserver(() => requestAnimationFrame(phGridSync)).observe(el, { attributes: true, subtree: true, attributeFilter: ["aria-pressed"] });
 }
 
-/* ---------- Back steps out one layer at a time, and never loses an edit ---------- */
+/* ---------- Back steps out one layer at a time, and never loses an edit ----------
+   Opening pushes one history entry, marked with this open's own token: a mark left from before a reload (Safari
+   reloads tabs it set aside) is someone else's, and is cleared as the page loads. */
+function phPush() {
+  ph.token = `${Date.now()}-${Math.random()}`;
+  const { cxPhone, ...rest } = history.state || {};
+  history.pushState({ ...rest, cxPhone: ph.token }, "");
+  ph.pushed = true;
+}
+if (history.state?.cxPhone) {
+  const { cxPhone, ...rest } = history.state;
+  history.replaceState(rest, "");
+}
 addEventListener("popstate", () => {
-  if (!ph.el || !ph.pushed || history.state?.cxPhone) return;
+  if (!ph.el || !ph.pushed || history.state?.cxPhone === ph.token) return;
   ph.pushed = false;
-  const again = () => {
-    history.pushState({ ...(history.state || {}), cxPhone: true }, "");
-    ph.pushed = true;
-  };
+  const again = phPush;
   if ($(".library-open", ph.el)) {
     $('.photo-dock button[aria-label="Close photos"]', ph.el)?.click();
     return again();
@@ -276,8 +290,8 @@ function phHist() {
   $('[data-ph="redo"]', ph.el).disabled = !ph.redo.length;
 }
 function phStep(from, to) {
+  if (!from.length || !cx.ed || !cx.box || !cx.opts) return phHist();
   const d = from.pop();
-  if (!d || !cx.ed || !cx.box || !cx.opts) return phHist();
   to.push(cx.d);
   ph.last = 0;
   // The slide they're on stays the slide they're on.
@@ -287,7 +301,14 @@ function phStep(from, to) {
   try {
     cx.ed.unmount();
     cxEdit(cx.j, next, true);
-    cx.ed = cx.box.mountActionBox($(".cx-ed", ph.el), { ...cx.opts, draft: structuredClone(next), photos: libraryPhotos(cx.j.handle), view: phGrid() ? "grid" : "edit" });
+    cx.ed = cx.box.mountActionBox($(".cx-ed", ph.el), {
+      ...cx.opts,
+      draft: structuredClone(next),
+      // What has reached the editor since it opened (audit-viewer.js), as it stands now.
+      photos: cx.photos ? libraryPhotos(cx.j.handle) : [],
+      subjects: [...cx.subjects, ...librarySubjects(cx.j.handle)],
+      view: phGrid() ? "grid" : "edit",
+    });
   } finally {
     ph.restoring = false;
   }
@@ -296,7 +317,7 @@ function phStep(from, to) {
 }
 /* A still copy of the open slide over where it is, while the editor mounts again under it. */
 function phStill() {
-  const slot = $(".cz-track__slot.is-active", ph.el);
+  const slot = phSlot();
   if (!slot) return null;
   const r = slot.getBoundingClientRect(), copy = slot.cloneNode(true);
   copy.classList.add("ph-still");
@@ -308,7 +329,7 @@ function phStill() {
 async function phLift(still) {
   const t0 = performance.now();
   const drawn = () => {
-    const s = $(".cz-track__slot.is-active", ph.el), pics = s ? $$("img", s) : [], photo = s && $(".face__photo", s);
+    const s = phSlot(), pics = s ? $$("img", s) : [], photo = s && $(".face__photo", s);
     return pics.length > 1 && pics.every((p) => p.complete && p.naturalWidth) && (!photo || photo.classList.contains("is-in"));
   };
   while (ph.el && !drawn() && performance.now() - t0 < 1000) await new Promise((ok) => requestAnimationFrame(ok));
