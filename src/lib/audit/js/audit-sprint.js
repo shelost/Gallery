@@ -603,4 +603,6 @@ document.addEventListener("keydown", (e) => {
   if (!step || e.target.tagName === "INPUT") return;
   e.preventDefault();
   sxGo(step.dataset.k, e.key === "ArrowLeft" ? "-1" : "+1");
+  // On a dot, focus moves with the picture so the next arrow starts from it.
+  if (e.target.classList.contains("sx-dot")) step.querySelectorAll(".sx-dot")[sx.frame[step.dataset.k] || 0]?.focus();
 });

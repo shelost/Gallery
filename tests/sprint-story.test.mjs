@@ -5,7 +5,7 @@
    - a day or item without its headline would draw an empty card, and a bad day must not take the others with it. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { storyOf, trainingOf } from '../src/lib/server/sprint-updates.js';
+import { storyOf, trainingOf, publicDoc } from '../src/lib/server/sprint-updates.js';
 
 const item = (x) => ({ title: 'T', ...x });
 const day = (items, more = {}) => storyOf({ story: { '2026-12-23': { claim: 'C', items, ...more } } })['2026-12-23'];
@@ -39,4 +39,22 @@ test('a training row has a count for every stage in both measures', () => {
 	assert.deepEqual(t.rows.map((r) => r.name), ['A']);
 	assert.equal(trainingOf({ training: { claim: 'C', stages: ['a'], rows: [] } }), null);
 	assert.equal(trainingOf({}), null);
+});
+
+// Failure: a day told as a story still sent its old lists (unfinished items among them) to every signed-in reader.
+test('a day with a story sends only the story, keeping its date for the sidebar', () => {
+	const doc = {
+		days: [
+			{ date: '2026-12-22', groups: [{ title: 'Today', items: ['Done thing', 'A change that is not live yet'] }] },
+			{ date: '2026-12-21', groups: [{ title: 'Today', items: ['Older day'] }] }
+		],
+		cards: { '2026-12-22': [{ title: 'Card', line: 'Not live yet', state: 'done' }], '2026-12-21': [{ title: 'Kept', line: 'x', state: 'done' }] },
+		story: { '2026-12-22': { claim: 'A claim', items: [{ title: 'Done thing', state: 'done' }] } }
+	};
+	const out = publicDoc(doc);
+	assert.ok(!JSON.stringify(out).includes('not live yet'), 'the old lists are gone');
+	assert.deepEqual(out.days.map((d) => d.date), ['2026-12-22', '2026-12-21']);
+	assert.equal(out.days[1].groups[0].items[0], 'Older day');
+	assert.equal(out.cards['2026-12-21'].length, 1);
+	assert.equal(out.story['2026-12-22'].claim, 'A claim');
 });

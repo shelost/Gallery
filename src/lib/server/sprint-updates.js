@@ -247,3 +247,13 @@ export function trainingOf(doc) {
 	if (!rows.length) return null;
 	return { claim, line: str(t.line, 240), stages, rows, notes: list(t.notes, 4).map((x) => str(x, 300)).filter(Boolean) };
 }
+
+/** What the browser gets. A day told as a story sends only its story: its older lists and cards (which can hold
+ * work that wasn't finished) stay in the store, and the day keeps an empty entry so its sidebar row and tab stay. */
+export function publicDoc(doc) {
+	const story = storyOf(doc);
+	const cards = cardsOf(doc);
+	for (const date of Object.keys(story)) delete cards[date];
+	const days = daysOf(doc).map((d) => (story[d.date] ? { date: d.date, groups: [] } : d));
+	return { days, sprint: sprintOf(doc), cards, story, training: trainingOf(doc) };
+}
