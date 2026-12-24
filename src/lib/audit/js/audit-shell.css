@@ -31,6 +31,9 @@ html.nav-closed #shell { padding-left: 0; }
 /* Create's count: carousels being made or waiting. */
 .nb { display: none; min-width: 20px; padding: 2px 6px; border-radius: 999px; background: var(--acc); color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 .nb.on { display: inline-block; }
+/* Log out, at the foot of the sidebar: one quiet row, under the list however long it grows. */
+.nav-foot { flex: none; margin: 0; padding: 6px 10px 14px; }
+.nav-foot .nv { width: 100%; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
 
 /* The bar over the page: the sidebar's button when it is away, the page's name, and a creator's three pages. */
 #bar { position: sticky; top: 0; z-index: 30; height: 56px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 22px 0 18px; background: rgba(255,255,255,.8); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
