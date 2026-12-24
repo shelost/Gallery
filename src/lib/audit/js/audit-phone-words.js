@@ -20,7 +20,7 @@ const PH_WORDS_ICON = {
   right: `<path d="M4.5 6.5h15M10.5 10.5h9M4.5 14.5h15M10.5 18.5h9"/>`,
 };
 Object.assign(PH_ICON, PH_WORDS_ICON);
-const PH_WORDS_TOOLS = [["wback", "Back"], ["edit", "Edit"], ["font", "Font"], ["color", "Color"], ["box", "Box"], ["delete", "Delete"]];
+const PH_WORDS_TOOLS = [["wback", "Back"], ["ask", "Ask"], ["edit", "Edit"], ["font", "Font"], ["color", "Color"], ["box", "Box"], ["delete", "Delete"]];
 const phWordsChrome = () => `<nav class="ph-tools ph-wtools cz-keep-focus" aria-label="Words">${PH_WORDS_TOOLS.map(([k, l]) => phTool(k, l)).join("")}</nav>
   <div class="ph-row cz-keep-focus" role="toolbar" aria-label="Options"></div>
   <div class="ph-toast" role="status" aria-live="polite"></div>`;

@@ -13,7 +13,7 @@ const PH_PHOTO_ICON = {
 };
 Object.assign(PH_ICON, PH_PHOTO_ICON, { pback: PH_ICON.wback, psmaller: PH_ICON.smaller, plarger: PH_ICON.larger });
 const PH_BASE_W = 360; // the editor's slide width, in the units photoTransform is kept in
-const phPhotoChrome = () => `<nav class="ph-tools ph-ptools" aria-label="Photo">${phTool("pback", "Back")}${phTool("replace", "Replace")}${phTool("crop", "Crop").replace("<button ", '<button aria-pressed="true" ')}</nav>`;
+const phPhotoChrome = () => `<nav class="ph-tools ph-ptools" aria-label="Photo">${phTool("pback", "Back")}${phTool("ask", "Ask")}${phTool("replace", "Replace")}${phTool("crop", "Crop").replace("<button ", '<button aria-pressed="true" ')}</nav>`;
 
 const phPhotoSlide = () => cx.d?.slides?.[cx.d.selectedSlideIndex ?? 0];
 const phPhotoT = () => ({ x: 0, y: 0, scale: 1, rotation: 0, ...(phPhotoSlide()?.photoTransform || {}) });
