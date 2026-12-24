@@ -18,6 +18,13 @@
  * Beside the days, the file may name the sprint itself, for the Sprint 1 homepage's goal and day tabs:
  *   sprint { goal, days: [{ date, holiday? }] }   goal: this week's Super Specific Goal; days: the sprint's days in
  *   order, a holiday carrying its name (a holiday's tab says so and nothing more).
+ *
+ * And the day cards, the quick read on top of a day (finished work only), kept beside the days rather than in them,
+ * so adding them never changes a day's own entry and the older readers (which read only `days` and `sprint`) are
+ * untouched:
+ *   cards { 'YYYY-MM-DD': [{ title, line?, state?, goal?, pics?, people? }] }
+ *     state: live | done; goal { part, line }: which part of the week's goal the card moves (reliable | quality |
+ *     open) and one line on how; pics: up to three of the sprint's pictures; people: { name, pic? }, up to six.
  */
 const str = (x, max) => (typeof x === 'string' && x.trim() ? x.trim().slice(0, max) : null);
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
@@ -98,6 +105,38 @@ export function daysOf(doc) {
 		.map((d) => ({ date: d.date, groups: d.groups.map(groupOf).filter((g) => g.items.length) }))
 		.filter((d) => d.groups.length)
 		.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+const CARD_STATES = ['live', 'done'];
+const GOAL_PARTS = ['reliable', 'quality', 'open'];
+function personOf(p) {
+	const name = str(p?.name, 40);
+	if (!name) return null;
+	const pic = picOf(p.pic);
+	return pic ? { name, pic } : { name };
+}
+function cardOf(c) {
+	const title = str(c?.title, 60);
+	if (!title) return null;
+	const part = GOAL_PARTS.includes(c.goal?.part) ? c.goal.part : null, why = str(c.goal?.line, 140);
+	const out = { title, line: str(c.line, 140), state: CARD_STATES.includes(c.state) ? c.state : null, goal: part && why ? { part, line: why } : null };
+	const p = pics(c.pics, 3), people = list(c.people, 6).map(personOf).filter(Boolean);
+	if (p.length) out.pics = p;
+	if (people.length) out.people = people;
+	return out;
+}
+
+/** The day cards as the page may read them, by date: a malformed date, list or card is dropped alone. */
+export function cardsOf(doc) {
+	const c = doc?.cards;
+	const out = {};
+	if (!c || typeof c !== 'object' || Array.isArray(c)) return out;
+	for (const [date, xs] of Object.entries(c).slice(0, 31)) {
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Array.isArray(xs)) continue;
+		const cards = list(xs, 12).map(cardOf).filter(Boolean);
+		if (cards.length) out[date] = cards;
+	}
+	return out;
 }
 
 /** The sprint as the homepage may read it: its goal and its days, oldest first, each date once. */
