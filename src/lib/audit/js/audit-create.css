@@ -24,7 +24,7 @@
 .cl-name { font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -.01em; }
 
 /* The viewer's Overlay button reads as on or off: it is the page-wide setting. */
-.cx-btn.ov-t.on { background: var(--wash-3, rgba(22,22,26,.08)); color: var(--ink); }
+.cx-btn.ov-t.on { background: rgba(255,255,255,.16); color: #fff; }
 .cx-lay-btn.ov-t.on { background: #f2f2f5; color: #17171c; }
 @media (prefers-reduced-motion: reduce) { .cf-s { transition: none; } .sbx.jobs:not(.ov-on) .mj-s .ov { transition: none; } }
 
