@@ -89,7 +89,7 @@ const ok = { passed: true, problems: [] };
 const failedVoice = { passed: false, version: 17, checks: { voice: { passed: false, problems: ['A made-up first problem', 'A made-up second problem'] }, coherence: ok, layout: ok, look: ok, photos: ok } };
 /* A PNG's width and height, from its IHDR. */
 const pngSize = (b) => ({ png: b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47, w: new DataView(b.buffer, b.byteOffset).getUint32(16), h: new DataView(b.buffer, b.byteOffset).getUint32(20) });
-/* Sprint 1 (Dec 21): the old /carousel/remix lands on /carousel/sprint-1, whose summary draws before any carousel's
+/* This week's sprint (Sprint 2; called Sprint 1 until Dec 24): the old /carousel/remix lands on /carousel/sprint-2, whose summary draws before any carousel's
    record is in, and counts what's ready to send from the records once they are: the fixture's one passing remix. */
 await step('sprint', async () => {
 	await page.goto(`${base}/carousel/remix`);
@@ -102,11 +102,15 @@ await step('sprint', async () => {
 	await page.click('#view .sp-tab[data-sub="sprint"]');
 	await page.waitForSelector('#view .sp-heads', { timeout: 20000 });
 	if (await page.$('#view .rx-g')) fail('sprint', 'the carousels show on the summary tab');
-	if (!page.url().endsWith('/carousel/sprint-1')) fail('sprint', `the Remix page's address became ${page.url()}`);
-	if ((await page.textContent('#view h1'))?.trim() !== 'Sprint 1') fail('sprint', 'the page is not titled Sprint 1');
+	if (!page.url().endsWith('/carousel/sprint-2')) fail('sprint', `the Remix page's address became ${page.url()}`);
+	if ((await page.textContent('#view h1'))?.trim() !== 'Sprint 2') fail('sprint', 'the page is not titled Sprint 2');
 	await page.waitForFunction(() => /^We have 1 carousel to send$/.test(document.querySelector('#view [data-sp="send"] .sp-big')?.textContent || ''), null, { timeout: 20000 })
 		.catch(async () => fail('sprint', `the headline reads "${await page.textContent('#view [data-sp="send"] .sp-big').catch(() => '')}"`));
 	if (!(await page.$('#view .sp-ssg .sp-goal'))) fail('sprint', 'the Super Specific Goals are missing');
+	// An old link to /carousel/sprint-1 still lands on this week's page.
+	await page.goto(`${base}/carousel/sprint-1`);
+	await page.waitForSelector('#view h1', { timeout: 20000 });
+	if (!page.url().endsWith('/carousel/sprint-2')) fail('sprint', `/carousel/sprint-1 became ${page.url()}`);
 });
 
 await step('remix', async () => {

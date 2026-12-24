@@ -9,11 +9,11 @@ const CREATORS = ["jayhoovy", ...HANDLES, ...REELS];
 const VIEWS = [["analysis", "Analysis"], ["posts", "Posts"], ["library", "Resources"], ["sandbox", "Sandbox"]];
 const STUDIES = [["fonts", "Fonts"], ["detext", "Recycle"], ["devices", "Device test"]];
 /* The pages that aren't a creator: their tab inside the page, their address, their name. */
-const PAGES = [["studio", "studio", "Studio"], ["jobs", "create", "Create"], ["remix", "sprint-1", "Sprint 1"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["quality", "quality", "Quality"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
+const PAGES = [["studio", "studio", "Studio"], ["jobs", "create", "Create"], ["remix", "sprint-2", "Sprint 2"], ["engine", "engine", "Engine"], ["changelog", "changelog", "Changelog"], ["quality", "quality", "Quality"], ["fonts", "fonts", "Fonts"], ["detext", "recycle", "Recycle"], ["devices", "devices", "Device test"]];
 const BASE = "/carousel";
-/* Old names for a page's address, kept so their links still land: /carousel/recycling, /carousel/jobs and
-   /carousel/remix (Sprint 1 since Dec 21, with the send set under it). */
-const ALIAS = { recycling: "recycle", jobs: "create", detext: "recycle", remix: "sprint-1" };
+/* Old names for a page's address, kept so their links still land: /carousel/recycling, /carousel/jobs,
+   /carousel/remix and /carousel/sprint-1 (this week was called Sprint 1 until Dec 24; it is Sprint 2) open /carousel/sprint-2. */
+const ALIAS = { recycling: "recycle", jobs: "create", detext: "recycle", remix: "sprint-2", "sprint-1": "sprint-2" };
 const pathOf = (tab, view = "analysis") => {
   if (tab === "updates") return `${BASE}/updates${view && view !== "analysis" ? `/${encodeURIComponent(view)}` : ""}`;
   const p = PAGES.find(([t]) => t === tab);
@@ -204,7 +204,7 @@ function drawNav() {
   /* Studio isn't listed: Create is the page for making carousels. /carousel/studio still opens it. */
   /* Sprint 1's daily updates, one row a day, newest first, right under it. */
   const day = (d) => { const on = t === "updates" && state.view === d.date; return `<a href="${esc(spUpPath(d.date))}" class="nv${on ? " on" : ""}"${on ? ` aria-current="page"` : ""} data-tab="updates">${icon("updates")}<span class="nl">${esc(spUpLabel(d.date))}</span></a>`; };
-  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 1", "remix")}${(spUp.days || []).map(day).join("")}
+  const html = `${row("jobs", "Create", "create", `<span id="live" class="nb"></span>`)}${row("remix", "Sprint 2", "remix")}${(spUp.days || []).map(day).join("")}
     <p class="nh">Creators</p>${navCreators(CREATORS, pendingList()).map(([h, p]) => (p ? pending(h) : creator(h))).join("")}
     <p class="nh">Engine</p>${row("engine", "Engine", "engine")}${row("changelog", "Changelog", "changelog")}${row("quality", "Quality", "quality")}
     <p class="nh">Studies</p>${STUDIES.map(([id, l]) => row(id, l, id)).join("")}`;

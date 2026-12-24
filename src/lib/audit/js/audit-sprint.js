@@ -124,7 +124,7 @@ const spUpPath = (d) => `/carousel/updates/${encodeURIComponent(d)}`;
 /* /carousel/updates/<date>: the week's goal, then that day's sections. No date: the newest. A section with a
    caption or pictures (sprint-updates.js) leads with them and folds its text under "Details"; one without reads as
    the plain list it always was. */
-const spSprintLink = () => `<a class="sp-back" href="${esc(pathOf("remix"))}">Sprint 1</a>`;
+const spSprintLink = () => `<a class="sp-back" href="${esc(pathOf("remix"))}">Sprint 2</a>`;
 function updatesView(date) {
   if (spUp.days === undefined) return `<section class="wide sp"><p class="empty">Loading…</p></section>`;
   const d = spUp.days.find((x) => x.date === date) || (date ? null : spUp.days[0]);
@@ -165,7 +165,7 @@ function spTabs(on) {
     const cls = ` sp-wd${d.holiday ? " hol" : has.has(d.date) ? " has" : ""}`;
     return tab(d.date, `<span class="sp-wn">${esc(spDate(d.date, { weekday: "short" }))}${d.date === today ? " · Today" : ""}</span><b>${esc(spDate(d.date, { month: "short", day: "numeric" }))}</b><small>${note ? esc(note) : "&nbsp;"}</small>`, cls, `${spDate(d.date)}${d.date === today ? ", today" : ""}${note ? `: ${note}` : ""}`);
   }).join("");
-  return `<div class="sp-nav" role="tablist" aria-label="Sprint 1">${days ? `<div class="sp-week">${days}</div>` : ""}<div class="sp-views">${tab("sprint", "Summary")}${tab("send", "Carousels to send")}</div></div>`;
+  return `<div class="sp-nav" role="tablist" aria-label="Sprint 2">${days ? `<div class="sp-week">${days}</div>` : ""}<div class="sp-views">${tab("sprint", "Summary")}${tab("send", "Carousels to send")}</div></div>`;
 }
 /* A day's panel: its updates as on its own page, a holiday, or one quiet line. */
 function spDayPanel(date) {
