@@ -12,6 +12,11 @@
   /* The renderer, the editor and the zip library are the app's own files, kept under the app's names so a page that
      has loaded one already doesn't load it again. */
   const RENDER = () => (window.__auditRender ??= import("/audit/js/audit-render.js"));
+  /* Slides are drawn with the editor's own renderer, as on Create (DRAW in audit-sandbox.js), the older copy only if it can't load. */
+  const DRAW = () => (window.__auditDraw ??= import("/audit/js/audit-editor.js").then(
+    (m) => (typeof m.renderSlide === "function" ? m : RENDER()),
+    () => { window.__auditDraw = null; return RENDER(); },
+  ));
   const EDITOR = () => (window.__auditEditor ??= Promise.all([
     import("/audit/js/audit-editor.js"),
     new Promise((ok) => {
@@ -94,7 +99,7 @@
       while (queue.length) {
         await idle();
         const x = queue.shift();
-        try { x.ok(await (await RENDER()).renderSlide(x.width < 1080 ? small(x.d, x.i) : x.d, x.i, x.width)); } catch (e) { x.no(e); }
+        try { x.ok(await (await DRAW()).renderSlide(x.width < 1080 ? small(x.d, x.i) : x.d, x.i, x.width)); } catch (e) { x.no(e); }
       }
     } finally { pumping = false; }
   }
@@ -375,7 +380,7 @@
     try {
       const d = sx.it === it && sx.d ? sx.d : await draftOf(it);
       if (!d) throw new Error("no draft");
-      const lib = FFLATE(), files = {}, r = await RENDER();
+      const lib = FFLATE(), files = {}, r = await DRAW();
       for (let i = 0; i < d.slides.length; i++) {
         const b = await r.renderSlide(d, i, 1080);
         files[`slide-${String(i + 1).padStart(2, "0")}.png`] = new Uint8Array(await b.arrayBuffer());
@@ -464,6 +469,7 @@
     root.addEventListener("keydown", onEnter);
     document.addEventListener("visibilitychange", onVisible);
     RENDER().catch(() => {});
+    DRAW();
     load().then((d) => {
       if (st.root !== root) return;
       st.data = d;
