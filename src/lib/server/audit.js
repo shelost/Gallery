@@ -391,6 +391,25 @@ async function mirrorToCloud(name, value) {
 	}
 }
 
+/*
+ * readStore, but only a missing file reads as {}: a store that can't be reached, or answers anything else, throws.
+ * For a file whose absence must never be guessed (the creator sessions ended early, creator-pages.js).
+ */
+export async function readStoreStrict(name) {
+	if (env.BLOB_READ_WRITE_TOKEN) {
+		const got = await get(`audit/${name}`, { access: 'private', token: env.BLOB_READ_WRITE_TOKEN, useCache: false });
+		if (!got) return {};
+		if (got.statusCode !== 200) throw new Error(`store answered ${got.statusCode}`);
+		return JSON.parse(await new Response(got.stream).text());
+	}
+	try {
+		return JSON.parse(await readFile(join(process.cwd(), 'audit-data/files', name), 'utf8'));
+	} catch (e) {
+		if (e?.code === 'ENOENT') return {};
+		throw e;
+	}
+}
+
 /* A small JSON object kept beside the data (Blob in production, audit-data/ locally). */
 export async function readStore(name) {
 	if (env.BLOB_READ_WRITE_TOKEN) {

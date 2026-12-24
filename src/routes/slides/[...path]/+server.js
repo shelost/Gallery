@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { allowed } from '$lib/server/audit.js';
-import { CREATOR, HTML, login } from '$lib/server/audit-pages.js';
-import { creatorSession, creatorsOn } from '$lib/server/creator-pages.js';
+import { CREATOR, HTML, creatorLogin } from '$lib/server/audit-pages.js';
+import { creatorSession } from '$lib/server/creator-pages.js';
 import { CREATOR_HOME, signIn } from '$lib/server/sign-in.js';
 
 /*
@@ -16,17 +16,14 @@ const TEAM_HOME = '/carousel/create';
 
 export async function GET({ cookies, params }) {
 	const path = (params.path || '').replace(/\/+$/, '');
-	if (!creatorsOn()) {
-		if (allowed(cookies)) redirect(302, TEAM_HOME);
-		return new Response('Not found', { status: 404 });
-	}
+	/* With creator sign-in off (CAROUSEL_CREATORS) the form still shows; only the main password opens anything. */
 	if (await creatorSession(cookies)) {
 		if (!PAGES.has(path)) redirect(302, CREATOR_HOME);
 		return new Response(CREATOR, { headers: { ...HTML, 'x-frame-options': 'DENY' } });
 	}
 	if (allowed(cookies)) redirect(302, TEAM_HOME);
-	return new Response(login(''), { status: 401, headers: { ...HTML, 'x-frame-options': 'DENY' } });
+	return new Response(creatorLogin(''), { status: 401, headers: { ...HTML, 'x-frame-options': 'DENY' } });
 }
 
 /* The form posts here: a creator lands on /slides, the main password on the team's pages. */
-export const POST = (event) => (creatorsOn() ? signIn(event, TEAM_HOME) : new Response('Not found', { status: 404 }));
+export const POST = (event) => signIn(event, TEAM_HOME, creatorLogin);

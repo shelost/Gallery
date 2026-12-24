@@ -28,7 +28,9 @@ export async function GET({ params, cookies, url, request }) {
 	if (!open) return new Response('Not found', { status: 404 });
 	const type = TYPES[params.name.split('.').pop()];
 	if (EDITOR.test(params.name)) {
-		const got = await editorBundle(params.name, request.headers.get('if-none-match'));
+		/* The copy without notes carries the bundle's tag with -b on the end: asked again, it is the bundle's tag. */
+		const asked = request.headers.get('if-none-match');
+		const got = await editorBundle(params.name, main || !asked ? asked : asked.replace(/-b"$/, '"'));
 		if (!got) return new Response('Not found', { status: 404 });
 		const headers = { 'content-type': type, 'cache-control': 'private, no-cache', ...(got.etag ? { etag: main ? got.etag : got.etag.replace(/"?$/, '-b"') } : {}) };
 		if (main || got.status === 304) return new Response(got.status === 304 ? null : got.body, { status: got.status, headers });

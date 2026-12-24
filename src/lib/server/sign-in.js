@@ -14,13 +14,13 @@ export const CREATOR_HOME = '/slides';
 /* Every wrong password answers after the same time, so how long it takes says nothing about whose it named. */
 const WRONG_MS = 2500;
 const CLEAR = { httpOnly: true, secure: true, sameSite: 'lax' };
-const held = (wait) => new Response(login('Too many tries. Wait a few minutes, then try again.'), { status: 429, headers: { ...HTML, 'retry-after': String(Math.ceil(wait / 1000)) } });
+const held = (wait, form = login) => new Response(form('Too many tries. Wait a few minutes, then try again.'), { status: 429, headers: { ...HTML, 'retry-after': String(Math.ceil(wait / 1000)) } });
 
-export async function signIn({ request, cookies, getClientAddress }, landing) {
+export async function signIn({ request, cookies, getClientAddress }, landing, form = login) {
 	const started = Date.now();
 	const password = (await request.formData()).get('password');
 	const gate = await passwordGate(getClientAddress());
-	if (gate.wait > 0) return held(gate.wait);
+	if (gate.wait > 0) return held(gate.wait, form);
 	const token = tokenFor(password);
 	if (token) {
 		cookies.set(COOKIE, token, COOKIE_OPTIONS);
@@ -34,8 +34,7 @@ export async function signIn({ request, cookies, getClientAddress }, landing) {
 		cookies.delete(COOKIE, { ...CLEAR, path: '/audit' });
 		redirect(303, CREATOR_HOME);
 	}
-	if (creator?.wait) return held(creator.wait);
 	await noteWrong(gate.addr, password);
 	await new Promise((r) => setTimeout(r, Math.max(0, started + WRONG_MS - Date.now())));
-	return new Response(login('That password isn’t right.'), { status: 401, headers: HTML });
+	return new Response(form('That password isn’t right.'), { status: 401, headers: HTML });
 }

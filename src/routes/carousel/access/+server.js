@@ -59,7 +59,7 @@ export async function GET({ cookies, url }) {
 </style></head><body>
 <h1>Creator access</h1>
 <p><span class="state">${on ? 'Creator sign-in is on' : 'Creator sign-in is off on this site'}</span></p>
-<p>Each creator signs in at <a href="${esc(url.origin)}/carousel/create">${esc(url.origin)}/carousel/create</a> with their own password and sees only their own carousels and what's new. They may start new carousels from their page up to their limit (${DEFAULT_LIMIT} unless changed here; 0 stops them). Only those count: your own runs and the carousels made before don't, and one that fails gives its slot back. To sign out, use Log out at the foot of the site's sidebar.</p>
+<p>Each creator signs in at <a href="${esc(url.origin)}/slides">${esc(url.origin)}/slides</a> with their own password and sees only their own carousels and what's new. They may start new carousels from their page up to their limit (${DEFAULT_LIMIT} unless changed here; 0 stops them). Only those count: your own runs and the carousels made before don't, and one that fails gives its slot back. To sign out, use Log out at the foot of the site's sidebar.</p>
 ${saved ? `<p class="note">Saved. A creator's page picks up a new limit within a few seconds.</p>` : ''}
 ${list.length ? `<div class="scroll"><table>${rows}</table></div>` : '<p><em>No creator has a password yet.</em></p>'}
 <script>

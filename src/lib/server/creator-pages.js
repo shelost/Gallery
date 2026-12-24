@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { env } from '$env/dynamic/private';
-import { addCloudJob, allGenJobs, cloudReady, file, freshJson, hasCloudProfile, readCloudQueue, readStore, updateStore, visitorOf } from './audit.js';
+import { addCloudJob, allGenJobs, cloudReady, file, freshJson, hasCloudProfile, readCloudQueue, readStore, readStoreStrict, updateStore, visitorOf } from './audit.js';
 
 /*
  * Creator pages: each creator signs in with a password of their own and sees one small page, their own carousels
@@ -55,7 +55,7 @@ export const creatorsOn = () => env.CAROUSEL_CREATORS === 'on' && !!secret();
 let kept = null;
 async function loadKept() {
 	if (kept && Date.now() - kept.at < 15e3) return kept;
-	const [raw, ended] = await Promise.all([readStore(`${DIR}/access.json`).catch(() => ({})), readStore(ENDED).catch(() => null)]);
+	const [raw, ended] = await Promise.all([readStore(`${DIR}/access.json`).catch(() => ({})), readStoreStrict(ENDED).catch(() => null)]);
 	/* The Studio's house profile takes visitors' carousels, so it never has a creator page (they'd show on it). */
 	const house = env.CAROUSEL_HOUSE_HANDLE ?? '';
 	const value = Object.create(null);
@@ -111,16 +111,15 @@ function namedBy(password, all) {
  * While creator pages are on, every password typed at the form (the main one too) goes through this:
  *   - per address: 5 wrong passwords in 15 minutes, then no password is checked from it until the oldest of them is
  *     15 minutes old;
- *   - per creator and address (a wrong password that starts with their handle): 10 in an hour, then that address
- *     can't sign in as them for the rest of the hour;
- *   - per creator, from every address together: past 30 in an hour, each try at their password waits 3 seconds
- *     first. Slowed, never refused, so nobody can lock a creator out by typing their handle.
+ *   - per creator and address (a wrong password that starts with their handle): 10 in an hour, then that address's
+ *     passwords for them aren't checked for the rest of the hour (answered as wrong, so nothing shows it is held).
+ *     Only that address: nobody can lock a creator out by typing their handle.
  * Kept in the store so every instance counts the same. When the count can't be written (the store is down, or a
  * flood keeps the file busy), the try is counted in this instance's memory instead, so a flood slows itself but
  * never locks the team out. An IPv6 address counts by its /64, the block one connection is given. Each wrong
  * password also takes the same time to answer, whoever it names.
  */
-const LIMITS = { address: { n: 5, ms: 15 * 60e3 }, pair: { n: 10, ms: 60 * 60e3 }, creator: { n: 30, ms: 60 * 60e3 } };
+const LIMITS = { address: { n: 5, ms: 15 * 60e3 }, pair: { n: 10, ms: 60 * 60e3 } };
 const FAILS = `${DIR}/fails.json`;
 function waitFor(times, { n, ms }, now) {
 	const recent = (times ?? []).filter((t) => now - t < ms);
@@ -148,10 +147,8 @@ export async function passwordGate(address, now = Date.now()) {
 			f.address[addr] = [...recent, now].slice(-60);
 			for (const kind of Object.keys(LIMITS))
 				for (const [k, ts] of Object.entries(f[kind] ?? {})) if (!ts.some((t) => now - t < LIMITS[kind].ms)) delete f[kind][k];
-			/* Never more than MAX_KEYS addresses: the quietest go first. */
-			const keys = Object.keys(f.address);
-			if (keys.length > MAX_KEYS)
-				for (const k of keys.sort((a, b) => Math.max(...f.address[a]) - Math.max(...f.address[b])).slice(0, keys.length - MAX_KEYS)) delete f.address[k];
+			delete f.creator; // an older count, no longer kept
+			trim(f.address);
 			return 0;
 		});
 	} catch (e) {
@@ -161,6 +158,12 @@ export async function passwordGate(address, now = Date.now()) {
 	return { addr, wait, tried: now };
 }
 const MAX_KEYS = 2000;
+/* Never more than MAX_KEYS entries in a count: the quietest go first. */
+function trim(counts) {
+	const keys = Object.keys(counts ?? {});
+	if (keys.length <= MAX_KEYS) return;
+	for (const k of keys.sort((a, b) => Math.max(...counts[a]) - Math.max(...counts[b])).slice(0, keys.length - MAX_KEYS)) delete counts[k];
+}
 /* The address as the counts know it: IPv4 whole, IPv6 by its first four groups (its /64). */
 function addressKey(address) {
 	const a = String(address ?? '').replace(/^::ffff:(?=\d+\.)/i, '');
@@ -206,10 +209,10 @@ export async function noteWrong(addr, password, now = Date.now()) {
 	const who = typeof password === 'string' ? namedBy(password, await access()) : null;
 	if (who)
 		await updateStore(FAILS, (f) => {
-			for (const [kind, key] of [['pair', `${who}|${addr}`], ['creator', who]]) {
-				f[kind] ??= {};
-				f[kind][key] = [...(f[kind][key] ?? []).filter((t) => now - t < LIMITS[kind].ms), now].slice(-60);
-			}
+			const key = `${who}|${addr}`;
+			f.pair ??= {};
+			f.pair[key] = [...(f.pair[key] ?? []).filter((t) => now - t < LIMITS.pair.ms), now].slice(-60);
+			trim(f.pair);
 		}).catch(() => {});
 	await pause(400);
 }
@@ -263,10 +266,9 @@ export async function creatorSignIn({ password, cookies, addr, now = Date.now() 
 	const all = await access();
 	const who = namedBy(password, all);
 	if (who) {
+		/* Held for this creator from this address: not checked, and answered like any wrong password. */
 		const f = await readFails();
-		const wait = waitFor(f.pair?.[`${who}|${addr}`], LIMITS.pair, now);
-		if (wait > 0) return { wait };
-		if (waitFor(f.creator?.[who], LIMITS.creator, now) > 0) await pause(3000);
+		if (waitFor(f.pair?.[`${who}|${addr}`], LIMITS.pair, now) > 0) return null;
 	}
 	const ok = await matches(password, who ? all[who].hash : DUMMY).catch(() => false);
 	if (!ok || !who) return null;
