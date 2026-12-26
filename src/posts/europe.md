@@ -16,10 +16,10 @@ published: true
 ---
 
 <script>
-	import Statues from '$lib/europe/Statues.svelte'
+	import Statues from '$lib/essay/Statues.svelte'
 	import Comparison from '$lib/europe/Comparison.svelte'
-	import Panels from '$lib/europe/Panels.svelte'
-	import Prediction from '$lib/europe/Prediction.svelte'
+	import Panels from '$lib/essay/Panels.svelte'
+	import Prediction from '$lib/essay/Prediction.svelte'
 
 	const rebellions = [
 		{"src": "/blog/europe/panel-1.webp", "alt": "A painting of the Taiping Rebellion, beside a Taiping banner", "title": "☦️ Taiping Rebellion <i> (1850 - 1864) </i>", "href": "https://en.wikipedia.org/wiki/Taiping_Rebellion", "kind": "Utopian cult", "text": "<b>Hong Xiuquan <i>(洪秀全)</i></b>, proclaiming to be the brother of Jesus Christ, led his <b>God Worshipping Society <i>(拜上帝會)</i></b> into a violent revolution with the goal of establishing the <b>Taiping Heavenly Kingdom.</b>"},
@@ -46,7 +46,12 @@ published: true
 	];
 </script>
 
-<Statues />
+<Statues
+	left={{ src: '/blog/europe/terracotta.webp', alt: 'A terracotta warrior', width: 560, height: 672 }}
+	mark={{ src: '/blog/europe/qing-calligraphy.svg', alt: '清, the character for Qing', width: 200, height: 200 }}
+	right={{ src: '/blog/europe/voltaire.webp', alt: 'A bust of Voltaire', width: 780, height: 669 }}
+	caption="유럽의 몰락, 청나라의 선례"
+/>
 
 ## Introduction
 

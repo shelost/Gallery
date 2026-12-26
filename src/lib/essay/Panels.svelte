@@ -72,6 +72,17 @@
 		line-height: 1.5;
 	}
 
+	/* Longer panels carry paragraphs, and a break before what the companies do today. */
+	.text :global(p) {
+		margin: 0 0 0.5rem !important;
+	}
+
+	.text :global(.br) {
+		width: 2rem;
+		margin: 0.75rem 0;
+		border-top: 1px solid var(--rule);
+	}
+
 	.sub {
 		margin-top: 0.6rem;
 		color: var(--ink-3);

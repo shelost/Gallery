@@ -336,7 +336,7 @@ export const WORKS = [
 		href: '/xi',
 		media: { kind: 'image', src: '/blog/xi-thumb.jpg', alt: 'Xi Jinping and Otto von Bismarck' },
 		medium: 'Essay.',
-		credit: 'The original page.'
+		credit: 'Read in the drawer.'
 	},
 	{
 		id: 'europe',

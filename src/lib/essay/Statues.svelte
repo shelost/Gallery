@@ -1,14 +1,21 @@
-<!--
-	The original page's header: a terracotta warrior and a bust of Voltaire, either side of
-	the character 清 (Qing), over the essay's Korean title.
--->
+<script>
+	/**
+	 * An original page's header: two figures either side of a calligraphic mark, over the
+	 * essay's Korean title.
+	 * @typedef {{ src: string, alt: string, width: number, height: number }} Picture
+	 * @type {{ left: Picture, mark: Picture, right: Picture, caption: string }}
+	 */
+	let { left, mark, right, caption } = $props();
+</script>
+
 <figure class="statues notoc">
-	<div class="stage">
-		<img class="warrior" src="/blog/europe/terracotta.webp" alt="A terracotta warrior" width="560" height="672" />
-		<img class="qing" src="/blog/europe/qing-calligraphy.svg" alt="清, the character for Qing" width="200" height="200" />
-		<img class="voltaire" src="/blog/europe/voltaire.webp" alt="A bust of Voltaire" width="780" height="669" />
+	<!-- Each figure gets width in proportion to its shape, so both stand the same height. -->
+	<div class="stage" style:grid-template-columns="{left.width / left.height}fr auto {right.width / right.height}fr">
+		<img {...left} />
+		<img class="mark" {...mark} />
+		<img {...right} />
 	</div>
-	<figcaption lang="ko">유럽의 몰락, 청나라의 선례</figcaption>
+	<figcaption lang="ko">{caption}</figcaption>
 </figure>
 
 <style>
@@ -18,7 +25,6 @@
 
 	.stage {
 		display: grid;
-		grid-template-columns: 1fr auto 1.2fr;
 		align-items: end;
 		gap: 0.5rem;
 		max-width: 560px;
@@ -39,7 +45,7 @@
 	}
 
 	/* The character is white in the original; inked here so it reads on paper. */
-	.qing {
+	.mark {
 		width: clamp(3rem, 12vw, 5.5rem) !important;
 		align-self: center;
 		filter: brightness(0) opacity(0.82);

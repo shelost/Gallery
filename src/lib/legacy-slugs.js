@@ -8,10 +8,10 @@ const pages = import.meta.glob('/static/legacy/blog/*/index.html', { query: '?ra
 
 /**
  * Originals since rebuilt as posts in `src/posts/<slug>.md`: their address shows the post,
- * and the original page stays in `static/legacy`. (A draft of the same name, such as xi.md,
+ * and the original page stays in `static/legacy`. (A draft that shares a slug with an original
  * does not take the address; only a slug listed here does.)
  */
-export const REBUILT = new Set(['europe']);
+export const REBUILT = new Set(['europe', 'xi']);
 
 export const LEGACY_SLUGS = new Set(
 	Object.keys(pages)
