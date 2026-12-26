@@ -351,7 +351,7 @@ export const WORKS = [
 		href: '/europe',
 		media: { kind: 'image', src: '/blog/europe-thumb.jpg', alt: 'A terracotta warrior and a bust of Voltaire' },
 		medium: 'Essay.',
-		credit: 'The original page.'
+		credit: 'Read in the drawer.'
 	},
 	{
 		id: 'timeline',
