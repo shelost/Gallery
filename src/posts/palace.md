@@ -5,6 +5,7 @@ topic: tech
 title: The AI Palace Economy
 description: Article
 blurb: "The Intelligence Revolution and its Potential Implications as a Universal Liquidity Provider for the Digital Economy"
+line: "AI as the economy's new palace."
 card: null
 preview: null
 banner: faces

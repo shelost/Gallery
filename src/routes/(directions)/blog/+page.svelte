@@ -22,6 +22,9 @@
 	/** Essays kept as their original HTML pages rather than as posts. */
 	const ORIGINALS = worksIn('writing').filter((work) => work.date);
 
+	/** An original's short list line, kept when the essay moves over to a post that has none of its own. */
+	const ORIGINAL_LINES = Object.fromEntries(ORIGINALS.filter((work) => work.line).map((work) => [work.id, work.line]));
+
 	/** Blog posts and the original pages as index rows, newest first and grouped by year. */
 	const years = $derived.by(() => {
 		const posts = (data.posts ?? []).filter((/** @type {any} */ post) => post.meta?.type === 'blog');
@@ -32,7 +35,7 @@
 					id: post.slug,
 					title: post.meta?.title ?? post.slug,
 					// `line` is a short version for this list; the article page keeps the full blurb.
-					blurb: post.meta?.line ?? post.meta?.blurb ?? '',
+					blurb: post.meta?.line ?? ORIGINAL_LINES[post.slug] ?? post.meta?.blurb ?? '',
 					date: parse(post.meta?.date),
 					ai: Boolean(post.meta?.ai),
 					topic: topicOf(post.meta?.topic)?.id,

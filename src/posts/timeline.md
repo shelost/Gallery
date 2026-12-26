@@ -5,6 +5,7 @@ topic: history
 title: The Civilization Timeline
 description: Research Project
 blurb: "I spent 3+ weeks charting the history of human civilization, by region / country."
+line: "Civilization, charted by region."
 card: null
 preview: null
 rating: 4

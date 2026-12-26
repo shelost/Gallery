@@ -5,6 +5,7 @@ topic: world
 title: The Roman-Persian Wars
 description: Article
 blurb: "My predictions on the US-China conflict, based on the greatest rivalry of classical antiquity."
+line: "Rome, Persia, and the US-China rivalry."
 card: null
 preview: null
 rating: 4

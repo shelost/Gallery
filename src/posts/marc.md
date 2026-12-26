@@ -5,6 +5,7 @@ topic: tech
 title: The Markings Abstraction & Reasoning Corpus
 description: Article
 blurb: "A more high-resolution dataset for AI reasoning evals, based on ARC"
+line: "A sharper ARC for AI reasoning."
 card: null
 preview: null
 rating: 4
