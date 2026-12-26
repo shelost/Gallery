@@ -9,7 +9,10 @@
 
 	let { data } = $props();
 
-	const DAY = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+	const FULL = new Intl.DateTimeFormat('en', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+	/** A row's date as month.day in two digits each, like 12.27. @param {Date} date */
+	const short = (date) => `${String(date.getUTCMonth() + 1).padStart(2, '0')}.${String(date.getUTCDate()).padStart(2, '0')}`;
 
 	/** Post dates are written loosely ('2025-7-21'), so they're read by hand rather than by Date's parser. @param {string | undefined} date */
 	function parse(date) {
@@ -33,7 +36,8 @@
 			...posts
 				.map((/** @type {any} */ post) => ({
 					id: post.slug,
-					title: post.meta?.title ?? post.slug,
+					// `listTitle` is a shorter name for this list; the article page keeps its title.
+					title: post.meta?.listTitle ?? post.meta?.title ?? post.slug,
 					// `line` is a short version for this list; the article page keeps the full blurb.
 					blurb: post.meta?.line ?? ORIGINAL_LINES[post.slug] ?? post.meta?.blurb ?? '',
 					date: parse(post.meta?.date),
@@ -65,7 +69,9 @@
 				section: 'blog',
 				kind: 'Essay',
 				title,
-				year: date ? DAY.format(date) : '',
+				year: date ? short(date) : '',
+				datetime: date ? date.toISOString().slice(0, 10) : undefined,
+				dateText: date ? FULL.format(date) : undefined,
 				kicker: '',
 				blurb,
 				href: `/${id}`,
