@@ -4,6 +4,7 @@
 	import { worksIn } from '$lib/directions/content.js';
 	import { topicOf } from '$lib/directions/topics.js';
 	import { blogMark } from '$lib/directions/blogMarks.js';
+	import { addressOf } from '$lib/addresses.js';
 
 	/** @typedef {import('$lib/directions/content.js').Work} Work */
 
@@ -74,7 +75,7 @@
 				dateText: date ? FULL.format(date) : undefined,
 				kicker: '',
 				blurb,
-				href: `/${id}`,
+				href: `/${addressOf(id)}`,
 				media: null,
 				medium: '',
 				credit: '',
