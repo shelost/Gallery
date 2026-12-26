@@ -14,6 +14,7 @@ author: 'Heewon Ahn'
 categories:
   - essay
   - design
+key: true
 published: true
 ---
 

@@ -10,6 +10,7 @@
 	import TopicTag from './TopicTag.svelte';
 	import { topicOf } from './topics.js';
 	import { linkProps } from './links.js';
+	import { roman } from './roman.js';
 
 	/**
 	 * @type {{
@@ -59,7 +60,7 @@
 					onfocus={(event) => enter(work, event.currentTarget)}
 					onblur={leave}
 				>
-					<span class="title">{work.title}{#if work.ai}&nbsp;<AiSpark />{/if}{#if topicOf(work.topic)}&nbsp;<TopicTag topic={topicOf(work.topic)} />{/if}{#if work.tag}&nbsp;<Tag label={work.tag} />{/if}</span>
+					<span class={['title', work.key && 'major']}>{#if work.part}<span class="series-part">Part {roman(work.part)}</span>{/if}{work.title}{#if work.ai}&nbsp;<AiSpark />{/if}{#if topicOf(work.topic)}&nbsp;<TopicTag topic={topicOf(work.topic)} />{/if}{#if work.tag}&nbsp;<Tag label={work.tag} />{/if}</span>
 					<span class="note">{work.blurb}</span>
 					<span class="meta">{work.year || work.kicker}</span>
 				</a>
@@ -110,6 +111,20 @@
 
 	.title {
 		white-space: nowrap;
+	}
+
+	/* The more significant essays stand out in the list. */
+	.title.major {
+		font-weight: 600;
+	}
+
+	/* A series' part number, ahead of the title so the parts read in order. */
+	.series-part {
+		margin-right: 0.4rem;
+		color: var(--ink-3);
+		font-family: var(--serif);
+		font-weight: 400;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.note {

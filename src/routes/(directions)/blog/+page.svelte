@@ -33,7 +33,9 @@
 					blurb: post.meta?.blurb ?? '',
 					date: parse(post.meta?.date),
 					ai: Boolean(post.meta?.ai),
-					topic: topicOf(post.meta?.topic)?.id
+					topic: topicOf(post.meta?.topic)?.id,
+					key: Boolean(post.meta?.key),
+					part: Number(post.meta?.part) || undefined
 				})),
 			// An original that also exists as a post is listed once, as the post.
 			...ORIGINALS.filter((work) => !slugs.has(work.id)).map((work) => ({
@@ -42,13 +44,15 @@
 				blurb: work.blurb,
 				date: parse(work.date),
 				ai: Boolean(work.ai),
-				topic: work.topic
+				topic: work.topic,
+				key: Boolean(work.key),
+				part: work.part
 			}))
 		].sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
 
 		/** @type {{ id: string, numeral: string, label: string, works: Work[] }[]} */
 		const groups = [];
-		for (const { id, title, blurb, date, ai, topic } of entries) {
+		for (const { id, title, blurb, date, ai, topic, key, part } of entries) {
 			const year = date ? String(date.getUTCFullYear()) : 'Undated';
 			/** @type {Work} */
 			const work = {
@@ -64,7 +68,9 @@
 				medium: '',
 				credit: '',
 				ai,
-				topic
+				topic,
+				key,
+				part
 			};
 			let group = groups.find((entry) => entry.id === year);
 			if (!group) groups.push((group = { id: year, numeral: '', label: year, works: [] }));

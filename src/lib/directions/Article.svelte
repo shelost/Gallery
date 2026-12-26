@@ -1,6 +1,7 @@
 <script>
 	import { formatDate } from '$lib/utils';
 	import AiSpark from './AiSpark.svelte';
+	import { roman } from './roman.js';
 
 	/**
 	 * A post's header and markdown body, shared by its own page and the peek drawer.
@@ -54,6 +55,7 @@
 	{#if meta.banner && blog}
 		<img class="banner" src="/blog/{meta.banner}.png" alt="" />
 	{/if}
+	{#if meta.part}<p class="series-part">Part {roman(meta.part)}</p>{/if}
 	<h1>{meta.title}</h1>
 	{#if meta.subtitle}<p class="subtitle">{meta.subtitle}</p>{/if}
 	{#if blurb}<p class="blurb">{blurb}</p>{/if}
@@ -91,6 +93,16 @@
 		box-shadow:
 			0 0 0 1px var(--rule),
 			0 18px 32px -20px rgba(28, 27, 24, 0.35);
+	}
+
+	/* A series' part number, above the title. */
+	.series-part {
+		margin-bottom: 0.6rem;
+		color: var(--ink-3);
+		font-family: var(--serif);
+		font-size: 15px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
 	}
 
 	h1 {

@@ -15,6 +15,7 @@ wide: true
 categories:
   - essay
   - history
+key: true
 published: true
 ---
 

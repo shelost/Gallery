@@ -27,8 +27,11 @@ import { MONTHS } from './today.js';
  *   ai?: boolean,
  *   topic?: import('./topics.js').TopicId,
  *   demo?: string,
- *   date?: string
+ *   date?: string,
+ *   key?: boolean,
+ *   part?: number
  * }} Work
+ * `key` marks a more significant essay, set in bold on the blog. `part` is its number in a series (Part I, II...).
  * `date` is set on essays that live outside src/posts (the original HTML pages), so the blog can list them.
  * A stretch of life on the timeline, shaped like a work so the index lists it like any other group.
  * `until` is null while it's ongoing.
@@ -196,7 +199,7 @@ export const WORKS = [
 		topic: 'culture',
 		section: 'writing',
 		kind: 'Diagram',
-		title: 'Arc: the Shared Shape of Great Stories',
+		title: 'Arc',
 		year: '2026',
 		date: '2026-12-23',
 		ai: true,
@@ -241,7 +244,7 @@ export const WORKS = [
 		id: 'tribalism',
 		section: 'writing',
 		kind: 'Essay',
-		title: '(Mostly) Everything is Tribalism',
+		title: 'Tribalism',
 		year: '2026',
 		kicker: 'Essay',
 		blurb: 'All ideology devolves into religion. All religion devolves into nationalism.',
@@ -367,7 +370,7 @@ export const WORKS = [
 		id: 'mario',
 		section: 'writing',
 		kind: 'Essay',
-		title: 'The Super Mario Bros. Movie Review',
+		title: 'The Super Mario Bros. Movie',
 		year: '2023',
 		kicker: 'Essay',
 		blurb: "Nintendo's brand play, and what it means for the movie industry.",

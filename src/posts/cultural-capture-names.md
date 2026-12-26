@@ -16,6 +16,8 @@ categories:
   - essay
   - culture
   - samhan
+part: 2
+key: true
 published: true
 ---
 

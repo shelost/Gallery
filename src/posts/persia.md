@@ -2,7 +2,7 @@
 series: History
 type: blog
 topic: world
-title: The Roman-Persian Wars and the Future of Great Power Conflict
+title: The Roman-Persian Wars
 description: Article
 blurb: "My predictions on the US-China conflict, based on the greatest rivalry of classical antiquity."
 card: null
