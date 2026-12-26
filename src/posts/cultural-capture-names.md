@@ -6,6 +6,7 @@ title: Whoever Names the Children
 subtitle: Capturing the Global South, part two. Names.
 description: Two thousand years of Korean names, from Bulgunae to Kim Yohan, and the same layers in Gaul, Britain, Germany and Persia.
 blurb: "Silla's founder is remembered by a Chinese name. His own survives as a footnote."
+line: "Korea's names, wave by wave."
 card: null
 preview: null
 date: '2026-12-23'

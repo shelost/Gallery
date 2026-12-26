@@ -6,6 +6,7 @@ title: I Hate AI Chatbots
 subtitle: The Future of UI in the AI Era
 description: Why the next interface for AI should be something you can see
 blurb: "Most of what we understand, we understand visually. So why are we still typing at AI?"
+line: "Why are we still typing at AI?"
 card: null
 banner: null
 preview: null

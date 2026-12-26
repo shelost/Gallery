@@ -6,6 +6,7 @@ title: A Mythology for Samhan
 subtitle: The ages of King for All, from the first Gȧap to now
 description: The eras of the Bonpuri Cycle, and the gods who walk through each one
 blurb: "Tolkien wanted to give England a mythology. Korea has the gods already. It needs the book."
+line: "Korea has the gods. It needs the book."
 card: card-kingdom
 banner: null
 preview: null

@@ -6,6 +6,7 @@ title: Whoever Writes the Heroes
 subtitle: Capturing the Global South, part one. Culture.
 description: Nine times in history one civilization's stories became everyone's. The ninth is happening now, and it has no myth.
 blurb: "Half the world is named after Hebrew shepherds and plans its week around their day of rest. That's what capture looks like."
+line: "Whose stories the world tells."
 card: null
 preview: null
 date: '2026-12-21'

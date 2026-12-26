@@ -60,6 +60,7 @@
 					onfocus={(event) => enter(work, event.currentTarget)}
 					onblur={leave}
 				>
+					{#if work.mark}<span class="mark">{@html work.mark}</span>{/if}
 					<span class={['title', work.key && 'major']}>{#if work.part}<span class="series-part">Part {roman(work.part)}</span>{/if}{work.title}{#if work.ai}&nbsp;<AiSpark />{/if}{#if topicOf(work.topic)}&nbsp;<TopicTag topic={topicOf(work.topic)} />{/if}{#if work.tag}&nbsp;<Tag label={work.tag} />{/if}</span>
 					<span class="note">{work.blurb}</span>
 					<span class="meta">{work.year || work.kicker}</span>
@@ -102,6 +103,32 @@
 		padding: 0.42rem 0;
 		color: var(--ink);
 		transition: opacity 150ms var(--ease-out);
+	}
+
+	/* Rows with a mark (the blog's) get a column for it, ahead of the title. */
+	.row:has(.mark) {
+		grid-template-columns: auto auto minmax(0, 1fr) auto;
+	}
+
+	.mark {
+		display: block;
+		width: 1.6rem;
+		height: 1.6rem;
+		align-self: center;
+		color: var(--ink-2);
+	}
+
+	.mark :global(svg) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	/* Thin lines at any size, as on /arc. */
+	.mark :global(svg *) {
+		stroke-width: 1px;
+		vector-effect: non-scaling-stroke;
 	}
 
 	ul:hover .row:not(:hover, .on),
@@ -208,6 +235,16 @@
 	@media (max-width: 640px) {
 		.row {
 			grid-template-columns: minmax(0, 1fr) auto;
+		}
+
+		.row:has(.mark) {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			column-gap: 0.75rem;
+		}
+
+		.mark {
+			align-self: start;
+			margin-top: 0.15rem;
 		}
 
 		.note {

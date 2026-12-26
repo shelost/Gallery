@@ -29,9 +29,12 @@ import { MONTHS } from './today.js';
  *   demo?: string,
  *   date?: string,
  *   key?: boolean,
- *   part?: number
+ *   part?: number,
+ *   mark?: string,
+ *   line?: string
  * }} Work
  * `key` marks a more significant essay, set in bold on the blog. `part` is its number in a series (Part I, II...).
+ * `mark` is a small SVG drawn beside a blog row, and `line` a shorter blurb for that row.
  * `date` is set on essays that live outside src/posts (the original HTML pages), so the blog can list them.
  * A stretch of life on the timeline, shaped like a work so the index lists it like any other group.
  * `until` is null while it's ongoing.
@@ -200,6 +203,7 @@ export const WORKS = [
 		section: 'writing',
 		kind: 'Diagram',
 		title: 'Arc',
+		line: 'The shared shape of great stories.',
 		year: '2026',
 		date: '2026-12-23',
 		ai: true,

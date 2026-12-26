@@ -5,6 +5,7 @@ topic: writing
 title: The Kaliphate
 description: A speculative fiction. The K stands for Korean, and it's a joke.
 blurb: "A speculative fiction that redraws the Roman-Persian map with today's countries, with Mount Paektu standing in for Jerusalem. The K stands for Korean, and it's a joke."
+line: "The Roman-Persian map, redrawn."
 card: null
 preview: null
 date: '2026-11-17'

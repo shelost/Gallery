@@ -5,6 +5,7 @@ topic: world
 title: The End of Russia
 description: Russia has outlasted every invader. What it cannot outlast is itself. A prediction, with the evidence and the case against it.
 blurb: "Nobody has ever conquered Russia. Russia has fallen twice, both times from the inside."
+line: "Russia only ever falls from the inside."
 card: null
 preview: null
 date: '2026-12-23'

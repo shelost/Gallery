@@ -5,6 +5,7 @@ topic: design
 title: The Aesthetics Age
 description: Or, how vibes are everything now
 blurb: Or, how vibes are everything now
+line: "Vibes are everything now."
 card: null
 banner: null
 preview: null

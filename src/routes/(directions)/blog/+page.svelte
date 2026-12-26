@@ -3,6 +3,7 @@
 	import WorkGroup from '$lib/directions/WorkGroup.svelte';
 	import { worksIn } from '$lib/directions/content.js';
 	import { topicOf } from '$lib/directions/topics.js';
+	import { blogMark } from '$lib/directions/blogMarks.js';
 
 	/** @typedef {import('$lib/directions/content.js').Work} Work */
 
@@ -30,7 +31,8 @@
 				.map((/** @type {any} */ post) => ({
 					id: post.slug,
 					title: post.meta?.title ?? post.slug,
-					blurb: post.meta?.blurb ?? '',
+					// `line` is a short version for this list; the article page keeps the full blurb.
+					blurb: post.meta?.line ?? post.meta?.blurb ?? '',
 					date: parse(post.meta?.date),
 					ai: Boolean(post.meta?.ai),
 					topic: topicOf(post.meta?.topic)?.id,
@@ -41,7 +43,7 @@
 			...ORIGINALS.filter((work) => !slugs.has(work.id)).map((work) => ({
 				id: work.id,
 				title: work.title,
-				blurb: work.blurb,
+				blurb: work.line ?? work.blurb,
 				date: parse(work.date),
 				ai: Boolean(work.ai),
 				topic: work.topic,
@@ -70,7 +72,8 @@
 				ai,
 				topic,
 				key,
-				part
+				part,
+				mark: blogMark(id)
 			};
 			let group = groups.find((entry) => entry.id === year);
 			if (!group) groups.push((group = { id: year, numeral: '', label: year, works: [] }));

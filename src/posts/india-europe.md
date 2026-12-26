@@ -5,6 +5,7 @@ topic: history
 title: India and Europe Are the Same Thing
 description: Two crowded peninsulas of the steppe, side by side, at the same scale.
 blurb: "A continent of quarrelling languages, one old sacred tongue over all of them, a sky father, and an island off the coast. I mean India. I also mean Europe."
+line: "One family, two continents."
 card: null
 preview: null
 date: '2026-12-19'
