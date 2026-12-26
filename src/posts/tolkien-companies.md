@@ -1,7 +1,7 @@
 ---
 type: blog
 topic: tech
-title: Tolkien Inc.
+title: The Tolkien Mafia
 subtitle: The tech companies named after Tolkien, and what the names meant in the books.
 description: Palantir, Anduril, Erebor, Mithril and two dozen more. What each name was in Middle-earth, what the company does, and how well the name fits.
 blurb: "A palantír shows you true things, and lets the stronger mind choose which."
