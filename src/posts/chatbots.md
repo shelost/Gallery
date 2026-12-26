@@ -19,6 +19,11 @@ categories:
   - ai
 key: true
 published: true
+menu:
+  "The Sunday School Kid": "A Sunday school question"
+  "Our Co-Haters": "Karpathy and other critics"
+  "What Doesn't Count": "Voice, sidebars and other tries"
+  "For the Kids": "Interfaces for kids"
 ---
 
 <script>

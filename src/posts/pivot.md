@@ -16,6 +16,12 @@ categories:
   - writing
   - history
 published: true
+menu:
+  "Everyone Gets a Cao Cao": "Cao Cao on screen"
+  "Seven Parts Fact, Three Parts Fiction": "The Records and the Romance"
+  "Diving Bells and Dragons": "Magic in historical stories"
+  "My Version": "King for All"
+  "Anyway": "Closing"
 ---
 
 <script>

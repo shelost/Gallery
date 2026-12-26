@@ -16,6 +16,15 @@ categories:
   - essay
   - company
 published: true
+menu:
+  The seeing-stone: Palantir
+  The sword: Anduril
+  The mountain: Erebor
+  The metal: Mithril
+  The rings and the powers: Valar and Narya
+  The other side: Sauron, Isengard, Mordor
+  The rest: Other companies
+  Why these names: Why Tolkien
 ---
 
 <script>

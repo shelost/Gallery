@@ -18,6 +18,9 @@ categories:
   - history
 key: true
 published: true
+menu:
+  "One civilization anyway": "Latin, Sanskrit and a shared culture"
+  "The island off the coast": "Britain and Sri Lanka"
 ---
 
 <script>
