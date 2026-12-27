@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, normalize, extname } from 'node:path';
 import { env } from '$env/dynamic/private';
 import { dev } from '$app/environment';
-import { BlobPreconditionFailedError, get, head, list, put } from '@vercel/blob';
+import { BlobNotFoundError, BlobPreconditionFailedError, get, head, list, put } from '@vercel/blob';
 import { THUMB_WIDTHS, imageCache, thumbnail } from './thumbs.js';
 import { cloudBoard } from './cloud-board.js';
 import { isInProgress } from './creators.js';
@@ -115,6 +115,22 @@ async function editedCopy(clean, headers) {
 	const got = await get(`audit/${clean}`, { access: 'private', token, useCache: false }).catch(() => null);
 	if (got?.statusCode !== 200) return new Response('Not found', { status: 404 });
 	return new Response(got.stream, { headers: { ...headers, 'last-modified': new Date(got.blob.uploadedAt).toUTCString() } });
+}
+
+/**
+ * When the editor saved a copy of a run (ms), or null when it saved none. Throws when the store can't say, so a
+ * caller can tell "no copy" from "couldn't look" (editedCopy answers 404 for both).
+ */
+export async function editedCopyAt(handle, id) {
+	const token = env.BLOB_READ_WRITE_TOKEN;
+	if (!token) return null;
+	try {
+		const blob = await head(`audit/${handle}/gens/${id}/carousel.json`, { token });
+		return new Date(blob.uploadedAt).getTime();
+	} catch (e) {
+		if (e instanceof BlobNotFoundError) return null;
+		throw e;
+	}
 }
 
 /*
