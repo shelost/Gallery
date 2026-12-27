@@ -355,7 +355,7 @@ async function listRuns(handle) {
 }
 /* The quality record a run is judged by (`recordFor`): its edited copy's when the editor saved one, else its own.
    Kept five minutes per instance (a run can be edited or graded again, so not longer); none, half a minute. A store
-   that can't say whether there is a copy throws (`editedCopyAt`): that run is hidden this time and asked again. */
+   that can't say whether there is a copy throws (`editedCopyAt`): that run is hidden, and the list kept only briefly. */
 const recordsKept = new Map();
 async function recordOf(handle, id) {
 	const key = `${handle}/${id}`;

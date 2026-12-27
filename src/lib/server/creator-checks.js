@@ -33,17 +33,18 @@ export function recordFor({ copyAt, edited, run }) {
 }
 
 /**
- * The runs (in their order) whose record (`read(id)`) passes, read a few at a time. A read that throws doesn't pass.
- * Past `deadline` ms the runs still unread don't pass either, and `complete` is false, so a hung cloud can hide
- * carousels for a moment but never hold the page.
+ * The runs (in their order) whose record (`read(id)`) passes, read a few at a time. A read that throws doesn't pass,
+ * nor, past `deadline` ms, do the runs still unread; either way `complete` is false, so the answer is kept only
+ * briefly. A hung or failing cloud can hide carousels for a moment but never hold the page.
  */
 export async function keepPassing(runs, read, { atOnce = 12, deadline = 8000 } = {}) {
 	const ok = new Array(runs.length).fill(false);
 	let next = 0;
 	let late = false;
+	let failed = false;
 	const one = async () => {
 		for (let i; !late && (i = next++) < runs.length; ) {
-			const q = await (async () => read(runs[i].id))().catch(() => null);
+			const q = await (async () => read(runs[i].id))().catch(() => ((failed = true), null));
 			if (!late) ok[i] = passesToday(q);
 		}
 	};
@@ -51,5 +52,5 @@ export async function keepPassing(runs, read, { atOnce = 12, deadline = 8000 } =
 	const out = new Promise((done) => (timer = setTimeout(() => done((late = true)), deadline)));
 	await Promise.race([Promise.all(Array.from({ length: Math.min(atOnce, runs.length) }, one)), out]);
 	clearTimeout(timer);
-	return { kept: runs.filter((_, i) => ok[i]), complete: !late && next >= runs.length };
+	return { kept: runs.filter((_, i) => ok[i]), complete: !late && !failed && next >= runs.length };
 }

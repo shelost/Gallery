@@ -51,11 +51,13 @@ test('only passing carousels are kept, in order', async () => {
 });
 
 test('a record that cannot be read hides the carousel rather than showing it', async () => {
-	const { kept } = await keepPassing([{ id: 'r1' }, { id: 'r2' }], async (id) => {
+	const { kept, complete } = await keepPassing([{ id: 'r1' }, { id: 'r2' }], async (id) => {
 		if (id === 'r1') throw new Error('cloud down');
 		return rec();
 	});
 	assert.deepEqual(kept.map((r) => r.id), ['r2']);
+	/* Not a full answer: kept only briefly, so the run is asked again soon. */
+	assert.equal(complete, false);
 });
 
 test('a hung cloud read never holds the page: past the deadline, what is unread is hidden and the answer says so', async () => {
