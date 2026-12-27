@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, 
 import { promisify } from 'node:util';
 import { env } from '$env/dynamic/private';
 import { addCloudJob, allowed, allGenJobs, cloudReady, file, freshJson, hasCloudProfile, readCloudQueue, readStore, readStoreStrict, updateStore, visitorOf } from './audit.js';
+import { keepPassing, recordFor } from './creator-checks.js';
 
 /*
  * Creator pages: each creator signs in with a password of their own and sees one small page, their own carousels
@@ -12,10 +13,11 @@ import { addCloudJob, allowed, allGenJobs, cloudReady, file, freshJson, hasCloud
  *
  * Everything about who the creators are lives in the private store (audit-data/ locally), never in this repo:
  *
- *   _creator-pages/access.json     { "<handle>": { name, hash, limit } }: hash is scrypt$<salt>$<key>, the only
- *                                  form of a password the sign-in reads. limit: how many new (paid) carousels they
- *                                  may start from their page, DEFAULT_LIMIT unless set (0 stops them); Heewon
- *                                  changes it on /slides/internal/access.
+ *   _creator-pages/access.json     { "<handle>": { name, hash, limit, checks } }: hash is scrypt$<salt>$<key>, the
+ *                                  only form of a password the sign-in reads. limit: how many new (paid) carousels
+ *                                  they may start from their page, DEFAULT_LIMIT unless set (0 stops them); Heewon
+ *                                  changes it on /slides/internal/access. checks: "pass" shows them only the
+ *                                  carousels that pass today's quality checks (creator-checks.js); unset, all of them.
  *   _creator-pages/changelog.json  { entries: [{ at: "YYYY-MM-DD", text }] }: the plain list of what's new.
  *   _creator-pages/fails.json      recent wrong passwords, by address and by creator (the slow-down).
  *   _creator-pages/ended.json      sessions logged out before they ran out.
@@ -61,7 +63,7 @@ async function loadKept() {
 	const value = Object.create(null);
 	for (const [h, c] of Object.entries(raw ?? {})) {
 		if (!HANDLE.test(h) || h === house || typeof c?.hash !== 'string' || !c.hash.startsWith('scrypt$')) continue;
-		value[h] = { handle: h, name: typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 80) : h, hash: c.hash, limit: limitOf(c) };
+		value[h] = { handle: h, name: typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 80) : h, hash: c.hash, limit: limitOf(c), onlyPassing: c.checks === 'pass' };
 	}
 	/*
 	 * The sessions ended early: each by its id, and `@<handle>` for "every session of theirs begun before then". When
@@ -307,7 +309,11 @@ export const CREATOR_ASSETS = new Set(['audit-mine.js', 'audit-mine.css', 'audit
 
 /* Each creator's carousels, kept a minute per instance: every photo on their page asks. */
 const runsKept = new Map();
-/** The carousels made for `handle` so far, newest first: [{ id, at }]. Finished ones only; removed or do-not-ship ones never. */
+/**
+ * The carousels made for `handle` so far, newest first: [{ id, at }]. Finished ones only; removed or do-not-ship ones
+ * never; for a creator set to `checks: "pass"`, only the ones that pass today's checks. Nothing is deleted: a hidden
+ * carousel stays where it is for the team's pages, and its photos and draft stay closed to the creator (ownsRun).
+ */
 export async function creatorRuns(handle) {
 	const have = runsKept.get(handle);
 	if (have && Date.now() - have.at < 60e3) return have.runs;
@@ -325,8 +331,26 @@ export async function creatorRuns(handle) {
 		runs.push({ id: j.id, at: at ? new Date(at).toISOString() : null });
 	}
 	runs.sort((a, b) => (Date.parse(b.at ?? 0) || 0) - (Date.parse(a.at ?? 0) || 0));
-	runsKept.set(handle, { at: Date.now(), runs });
-	return runs;
+	const shown = (await access())[handle]?.onlyPassing ? await keepPassing(runs, (id) => recordOf(handle, id)) : runs;
+	runsKept.set(handle, { at: Date.now(), runs: shown });
+	return shown;
+}
+/* The quality record a run is judged by (`recordFor`): its edited copy's when the editor saved one, else its own. Kept
+   five minutes per instance (a run can be edited or graded again, so not longer); one that couldn't be read is asked
+   again next time. */
+const recordsKept = new Map();
+async function recordOf(handle, id) {
+	const key = `${handle}/${id}`;
+	const have = recordsKept.get(key);
+	if (have && Date.now() - have.at < 5 * 60e3) return have.q;
+	const dir = `${handle}/gens/${id}`;
+	const copy = await file(`${dir}/carousel.edited.json`);
+	await copy.body?.cancel().catch(() => {});
+	const copyAt = copy.ok ? Date.parse(copy.headers.get('last-modified') ?? '') || 0 : null;
+	const read = (name) => freshJson(`${dir}/${name}`).catch(() => null);
+	const q = recordFor(copyAt == null ? { copyAt, run: await read('quality.json') } : { copyAt, edited: await read('quality.edited.json') });
+	if (q) recordsKept.set(key, { at: Date.now(), q });
+	return q;
 }
 const ownsRun = async (handle, id) => RUN_ID.test(id) && (await creatorRuns(handle)).some((r) => r.id === id);
 
