@@ -34,6 +34,8 @@ test('an edited copy is judged by its own grade, never the run’s', () => {
 	assert.equal(recordFor({ copyAt, edited: rec({ passed: false }), run: rec() })?.passed, false);
 	/* Saved, but its grade never came back: no record, so hidden, though the run passed. */
 	assert.equal(recordFor({ copyAt, edited: null, run: rec() }), null);
+	/* A copy whose save time can't be read: no grade can be shown to be of it. */
+	assert.equal(recordFor({ copyAt: NaN, edited: rec(), run: rec() }), null);
 	/* Saved again minutes after its last grade: that grade was of other words. */
 	assert.equal(recordFor({ copyAt: Date.parse('2026-12-27T10:05:00.000Z'), edited: rec(), run: rec() }), null);
 	/* The copy's time is the store's clock, to the second; its grade's the cloud's. A grade made just after the save
@@ -43,14 +45,23 @@ test('an edited copy is judged by its own grade, never the run’s', () => {
 
 test('only passing carousels are kept, in order', async () => {
 	const many = Array.from({ length: 40 }, (_, i) => ({ id: `r${i}` }));
-	const kept = await keepPassing(many, async (id) => (Number(id.slice(1)) % 3 ? rec() : null));
+	const { kept, complete } = await keepPassing(many, async (id) => (Number(id.slice(1)) % 3 ? rec() : null));
 	assert.deepEqual(kept.map((r) => r.id), many.filter((_, i) => i % 3).map((r) => r.id));
+	assert.equal(complete, true);
 });
 
 test('a record that cannot be read hides the carousel rather than showing it', async () => {
-	const kept = await keepPassing([{ id: 'r1' }, { id: 'r2' }], async (id) => {
+	const { kept } = await keepPassing([{ id: 'r1' }, { id: 'r2' }], async (id) => {
 		if (id === 'r1') throw new Error('cloud down');
 		return rec();
 	});
 	assert.deepEqual(kept.map((r) => r.id), ['r2']);
+});
+
+test('a hung cloud read never holds the page: past the deadline, what is unread is hidden and the answer says so', async () => {
+	const started = Date.now();
+	const { kept, complete } = await keepPassing([{ id: 'r1' }, { id: 'r2' }], (id) => (id === 'r1' ? new Promise(() => {}) : Promise.resolve(rec())), { deadline: 50 });
+	assert.ok(Date.now() - started < 1000);
+	assert.deepEqual(kept.map((r) => r.id), ['r2']);
+	assert.equal(complete, false);
 });
