@@ -6,7 +6,7 @@ import { dev } from '$app/environment';
 import { BlobNotFoundError, BlobPreconditionFailedError, get, head, list, put } from '@vercel/blob';
 import { THUMB_WIDTHS, imageCache, thumbnail } from './thumbs.js';
 import { cloudBoard } from './cloud-board.js';
-import { isInProgress } from './creators.js';
+import { inProgressOf, isInProgress, splitCreators } from './creators.js';
 import { INDEX as FEED_INDEX, checkUpload, draftHash, dropUnless, pictureKey, readToken, withFeed, writeSig } from './feed-pictures.js';
 
 /*
@@ -447,10 +447,86 @@ export async function addCloudJob(handle, prompt, visitor, series = null, engine
 export const cloudReady = cloudOn;
 
 /*
- * Whether `handle` is a creator whose profile isn't built yet (_creators.json, see creators.js): nothing may start or
- * save a carousel for them. Read fresh each time; only the few calls that write a carousel ask.
+ * Whether `handle` is a creator whose profile isn't built yet (_creators.json, judged against their data: see
+ * creators.js): nothing may start or save a carousel for them. The list is read fresh each time; only the few calls
+ * that write a carousel ask, and only a listed creator's data is looked at.
  */
-export const inProgress = async (handle) => isInProgress(await readStore('_creators.json').catch(() => ({})), handle);
+export const inProgress = async (handle) => {
+	const doc = await readStore('_creators.json').catch(() => ({}));
+	if (!isInProgress(doc, handle)) return false;
+	return isInProgress(doc, handle, { [handle]: await creatorFacts(handle) });
+};
+
+/* The listed creators, split by where their data says they stand: { inProgress, ready } (creators.js splitCreators). */
+export async function listedCreators() {
+	const doc = await readStore('_creators.json').catch(() => ({}));
+	const listed = inProgressOf(doc);
+	/* The page waits for this before its first paint: a creator whose stores haven't answered in a few seconds is
+	   judged by the list this time (null facts), and asked again on the next load. */
+	const inTime = (p) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(null), 4000))]);
+	const facts = Object.fromEntries(await Promise.all(listed.map(async (c) => [c.handle, await inTime(creatorFacts(c.handle))])));
+	return splitCreators(doc, facts);
+}
+
+/*
+ * What the store holds on one creator, for creators.js `standing`: whether their analysis.json, profile.json and
+ * picture are kept (the cloud's storage, else Blob, as /audit/files reads them), the posts collected
+ * (examples/posts.json) and the name on their profile. Null when neither store answered, so a failed read never
+ * decides. Remembered for a few minutes per creator, so the page's loads don't each reach the stores.
+ */
+const factsKept = new Map();
+async function creatorFacts(handle) {
+	if (!/^[\w.]{1,40}$/.test(handle)) return null;
+	const kept = factsKept.get(handle);
+	if (kept && Date.now() - kept.at < 5 * 60e3) return kept.facts;
+	const [analysis, profile, avatar, posts] = await Promise.all([
+		storeHas(`${handle}/analysis.json`),
+		storeJson(`${handle}/profile.json`),
+		storeHas(`${handle}/examples/avatar.png`),
+		storeJson(`${handle}/examples/posts.json`)
+	]);
+	if (analysis === null && profile === undefined) return null;
+	const facts = {
+		analysis: analysis === true,
+		profile: !!profile && typeof profile === 'object',
+		avatar: avatar === true,
+		posts: posts && typeof posts === 'object' ? Object.keys(posts).length : null,
+		slides: null,
+		name: typeof profile?.name === 'string' ? profile.name : null
+	};
+	/* Kept only when both answers were definite, so a store that didn't answer is asked again next time. */
+	if (analysis !== null && profile !== undefined) factsKept.set(handle, { facts, at: Date.now() });
+	return facts;
+}
+
+/* Whether a file is kept: true, false, or null when no store could say. The cloud first, as freshJson reads. */
+async function storeHas(path) {
+	/* "Missing" only when every store that is on said so: a cloud that timed out or failed is no answer. */
+	let cloudSaid = cloudOn() ? null : false;
+	if (cloudOn()) {
+		const res = await cloud(`/files/${path.split('/').map(encodeURIComponent).join('/')}`).catch(() => null);
+		await res?.body?.cancel().catch(() => {});
+		if (res?.ok) return true;
+		if (res?.status === 404) cloudSaid = false;
+	}
+	const token = env.BLOB_READ_WRITE_TOKEN;
+	if (token) {
+		try {
+			await head(`audit/${path}`, { token });
+			return true;
+		} catch (e) {
+			return e instanceof BlobNotFoundError ? cloudSaid : null;
+		}
+	}
+	return readFile(join(process.cwd(), 'audit-data/files', path)).then(() => true, () => cloudSaid);
+}
+
+/* A small JSON file as freshJson reads it; undefined when no store could say (freshJson's null means missing or unread). */
+async function storeJson(path) {
+	const has = await storeHas(path);
+	if (has === null) return undefined;
+	return has ? freshJson(path) : null;
+}
 
 /*
  * Whether the cloud holds a profile for `handle` (its profile.json). The Studio asks before it queues anything for
