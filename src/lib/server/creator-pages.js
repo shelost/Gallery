@@ -3,11 +3,15 @@ import { promisify } from 'node:util';
 import { env } from '$env/dynamic/private';
 import { addCloudJob, allowed, allGenJobs, cloudReady, editedCopyAt, file, freshJson, hasCloudProfile, readCloudQueue, readStore, readStoreStrict, updateStore, visitorOf } from './audit.js';
 import { keepPassing, recordFor } from './creator-checks.js';
+import { LINK_HASH, LINK_RE, linkHash, sessionCredential } from './creator-links.js';
 import { idList, ownRunIds, pickShown } from './creator-show.js';
 
+export { LINK_RE };
+
 /*
- * Creator pages: each creator signs in with a password of their own and sees one small page, their own carousels
- * and a short list of what's new, and nothing else of the site. Off unless the environment turns it on:
+ * Creator pages: each creator opens a link of their own (or, until passwords are switched off, signs in with a password
+ * of their own) and sees one small page, their own carousels and a short list of what's new, and nothing else of the
+ * site. Off unless the environment turns it on:
  *
  *   CAROUSEL_CREATORS=on          creator passwords are recognised at the password form. Unset: only the main one.
  *   CAROUSEL_SESSION_SECRET       signs creator sessions (32+ characters). Without it creator sign-in stays off.
@@ -20,14 +24,20 @@ import { idList, ownRunIds, pickShown } from './creator-show.js';
  *                                  stops them); Heewon changes it on /slides/internal/access. checks: "pass" shows them
  *                                  only the carousels that pass today's quality checks (creator-checks.js); unset, all
  *                                  of them. show / hide: lists of run ids, the ones picked for their page and the ones
- *                                  never shown on it (creator-show.js); unset, all of them.
+ *                                  never shown on it (creator-show.js); unset, all of them. link: sha256$<hex> of their
+ *                                  link's last part (/slides/<name>-<random>), the only form of the link kept: opening
+ *                                  it signs them in. Made again, the old link and every session it began stop at once.
+ *                                  engine: "next" sends the carousels they start to the cloud's current engine
+ *                                  (x-ovid-engine: next) whatever its own list of creators says; unset, the cloud picks.
+ *   _creator-pages/settings.json   { passwords: "off" }: creator passwords stop opening anything, and the sessions they
+ *                                  began end; links only. Unset, passwords work as before. Unreadable: off.
  *   _creator-pages/changelog.json  { entries: [{ at: "YYYY-MM-DD", text }] }: the plain list of what's new.
  *   _creator-pages/fails.json      recent wrong passwords, by address and by creator (the slow-down).
  *   _creator-pages/ended.json      sessions logged out before they ran out.
  *   _creator-pages/runs/<handle>.json  the new carousels they started, and whether each still counts.
  *
- * scripts/creator-access.mjs makes a creator's password: its hash goes to access.json, the password itself only to a
- * file on the Mac that ran it.
+ * scripts/creator-access.mjs makes a creator's password or link: its hash goes to access.json, the password or link
+ * itself only to a file on the Mac that ran it.
  *
  * A creator session is not the main session: allowed() in audit.js stays false for it, so every page, call and file
  * of the site refuses it as before. What it may reach is listed here and nowhere else: its own page, its own
@@ -40,6 +50,7 @@ export const CREATOR_COOKIE = 'carousel_creator';
 const DIR = '_creator-pages';
 /* Sessions logged out before they ran out: { <session id>: <its expiry> }. */
 const ENDED = `${DIR}/ended.json`;
+const SETTINGS = `${DIR}/settings.json`;
 const SESSION_DAYS = 30;
 const COOKIE_OPTIONS = { path: '/', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * SESSION_DAYS };
 const HANDLE_RE = /^[\w.]{1,40}$/;
@@ -60,13 +71,29 @@ export const creatorsOn = () => env.CAROUSEL_CREATORS === 'on' && !!secret();
 let kept = null;
 async function loadKept() {
 	if (kept && Date.now() - kept.at < 15e3) return kept;
-	const [raw, ended] = await Promise.all([readStore(`${DIR}/access.json`).catch(() => ({})), readStoreStrict(ENDED).catch(() => null)]);
+	const [raw, ended, settings] = await Promise.all([
+		readStore(`${DIR}/access.json`).catch(() => ({})),
+		readStoreStrict(ENDED).catch(() => null),
+		readStoreStrict(SETTINGS).catch(() => ({ passwords: 'off' }))
+	]);
 	/* The Studio's house profile takes visitors' carousels, so it never has a creator page (they'd show on it). */
 	const house = env.CAROUSEL_HOUSE_HANDLE ?? '';
 	const value = Object.create(null);
 	for (const [h, c] of Object.entries(raw ?? {})) {
-		if (!HANDLE.test(h) || h === house || typeof c?.hash !== 'string' || !c.hash.startsWith('scrypt$')) continue;
-		value[h] = { handle: h, name: typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 80) : h, hash: c.hash, limit: limitOf(c), onlyPassing: c.checks === 'pass', show: idList(c.show), hide: idList(c.hide) };
+		const hash = typeof c?.hash === 'string' && c.hash.startsWith('scrypt$') ? c.hash : null;
+		const link = typeof c?.link === 'string' && LINK_HASH.test(c.link) ? c.link : null;
+		if (!HANDLE.test(h) || h === house || !(hash || link)) continue;
+		value[h] = {
+			handle: h,
+			name: typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 80) : h,
+			hash,
+			link,
+			limit: limitOf(c),
+			onlyPassing: c.checks === 'pass',
+			show: idList(c.show),
+			hide: idList(c.hide),
+			engine: c.engine === 'next' ? 'next' : null
+		};
 	}
 	/*
 	 * The sessions ended early: each by its id, and `@<handle>` for "every session of theirs begun before then". When
@@ -77,10 +104,12 @@ async function loadKept() {
 		if (k.startsWith('@')) after[k.slice(1)] = Number(v) || 0;
 		else ids.add(k);
 	}
-	kept = { at: ended ? Date.now() : 0, value, ended: ids, after, unknown: !ended };
+	kept = { at: ended ? Date.now() : 0, value, ended: ids, after, unknown: !ended, passwords: settings?.passwords !== 'off' };
 	return kept;
 }
 const access = async () => (await loadKept()).value;
+/** Whether creator passwords still open anything (settings.json); off, the signed-out page asks for their link. */
+export const creatorPasswordsOn = async () => creatorsOn() && (await loadKept()).passwords;
 /* A password's version: changes whenever it is made again, which ends every session signed in with the old one. */
 const versionOf = (hash) => createHash('sha256').update(hash).digest('hex').slice(0, 16);
 
@@ -227,8 +256,10 @@ export async function noteWrong(addr, password, now = Date.now()) {
 const b64 = (s) => Buffer.from(s).toString('base64url');
 const sign = (payload) => createHmac('sha256', secret()).update(`creator-session:${payload}`).digest('base64url');
 
-function sessionToken(c, now) {
-	const payload = b64(JSON.stringify({ h: c.handle, v: versionOf(c.hash), s: randomBytes(9).toString('base64url'), exp: now + SESSION_DAYS * 864e5 }));
+/* A session begun by a link (k: 'link') lasts while that link does; one begun by a password, while it does. */
+function sessionToken(c, now, kind = 'password') {
+	const v = versionOf(kind === 'link' ? c.link : c.hash);
+	const payload = b64(JSON.stringify({ h: c.handle, v, s: randomBytes(9).toString('base64url'), exp: now + SESSION_DAYS * 864e5, ...(kind === 'link' ? { k: 'link' } : {}) }));
 	return `${payload}.${sign(payload)}`;
 }
 
@@ -236,10 +267,12 @@ function sessionToken(c, now) {
 export async function creatorSession(cookies, now = Date.now()) {
 	const s = verified(cookies, now);
 	if (!s) return null;
-	const { value, ended, after, unknown } = await loadKept();
+	const { value, ended, after, unknown, passwords } = await loadKept();
 	const c = value[s.h];
-	if (unknown || !c || versionOf(c.hash) !== s.v || ended.has(s.s) || s.exp - SESSION_DAYS * 864e5 < (after[s.h] ?? 0)) return null;
-	return { handle: c.handle, name: c.name, limit: c.limit };
+	if (unknown || !c || ended.has(s.s) || s.exp - SESSION_DAYS * 864e5 < (after[s.h] ?? 0)) return null;
+	const by = sessionCredential(s, c, passwords);
+	if (!by || versionOf(by) !== s.v) return null;
+	return { handle: c.handle, name: c.name, limit: c.limit, engine: c.engine };
 }
 
 /* The cookie's contents when its signature and expiry hold: { h, v, s, exp }; null otherwise. */
@@ -268,6 +301,7 @@ function verified(cookies, now) {
  */
 export async function creatorSignIn({ password, cookies, addr, now = Date.now() }) {
 	if (!creatorsOn() || typeof password !== 'string' || !password || password.length > 200) return null;
+	if (!(await loadKept()).passwords) return null;
 	const all = await access();
 	const who = namedBy(password, all);
 	if (who) {
@@ -275,12 +309,29 @@ export async function creatorSignIn({ password, cookies, addr, now = Date.now() 
 		const f = await readFails();
 		if (waitFor(f.pair?.[`${who}|${addr}`], LIMITS.pair, now) > 0) return null;
 	}
-	const ok = await matches(password, who ? all[who].hash : DUMMY).catch(() => false);
+	const ok = await matches(password, (who && all[who].hash) || DUMMY).catch(() => false);
 	if (!ok || !who) return null;
 	/* A creator already signed in here (another one, or a stale session) is ended first. */
 	await endCreatorSession(cookies, now);
 	cookies.set(CREATOR_COOKIE, sessionToken(all[who], now), COOKIE_OPTIONS);
 	return { handle: who };
+}
+
+/**
+ * A creator's own link opened (/slides/<name>-<random>; `part` is that last part): { handle } after setting their
+ * session, or null when it is nobody's link. The link is long and random, so a guess can't find one.
+ */
+export async function creatorLinkSignIn({ part, cookies, now = Date.now() }) {
+	if (!creatorsOn() || typeof part !== 'string' || !LINK_RE.test(part)) return null;
+	const want = Buffer.from(linkHash(part));
+	const c = Object.values(await access()).find((x) => x.link && x.link.length === want.length && timingSafeEqual(Buffer.from(x.link), want));
+	if (!c) return null;
+	/* Already signed in by this same link: nothing to change. Anyone else (another creator, a password session) is ended. */
+	const s = verified(cookies, now);
+	if (s && s.h === c.handle && s.k === 'link' && (await creatorSession(cookies, now))) return { handle: c.handle };
+	await endCreatorSession(cookies, now);
+	cookies.set(CREATOR_COOKIE, sessionToken(c, now, 'link'), COOKIE_OPTIONS);
+	return { handle: c.handle };
 }
 
 /** Logs a creator out: their session is written down as ended, so a copy of its cookie stops working too. */
@@ -645,7 +696,7 @@ async function ask(session, text) {
 		return e instanceof UsedUp ? { status: 429, reason: 'used-up' } : { status: 503, reason: 'busy' };
 	}
 	if (!booked) return { status: 429, reason: 'used-up' };
-	const got = await addCloudJob(handle, prompt, visitorOf(`creator:${handle}`)).catch(() => ({ reason: 'offline' }));
+	const got = await addCloudJob(handle, prompt, visitorOf(`creator:${handle}`), null, session.engine).catch(() => ({ reason: 'offline' }));
 	/*
 	 * 'offline' is an answer that never came (a timeout, a dropped connection, the cloud's own error): it may have
 	 * started the carousel anyway, so the hold stays and settles against the board once HOLD_MS has passed. Any
