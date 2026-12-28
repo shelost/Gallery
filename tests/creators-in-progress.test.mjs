@@ -45,7 +45,7 @@ test('a count is a whole number of saved posts, or left out', () => {
 test('a picture is only the creator\'s own avatar, and only when asked for', () => {
 	assert.equal(one({ handle: 'a', avatar: true })[0].avatar, true);
 	for (const bad of [undefined, false, 'true', 'b/examples/avatar.png', 'https://example.com/a.jpg', 1]) assert.equal(one({ handle: 'a', avatar: bad })[0].avatar, false, String(bad));
-	assert.deepEqual(Object.keys(one({ handle: 'a', avatar: 'x', extra: 'y', src: 'z' })[0]).sort(), ['avatar', 'handle', 'name', 'posts']);
+	assert.deepEqual(Object.keys(one({ handle: 'a', avatar: 'x', extra: 'y', src: 'z' })[0]).sort(), ['avatar', 'handle', 'name', 'posts', 'slides']);
 });
 
 test('a missing or malformed file lists nobody; a bad entry goes alone', () => {
