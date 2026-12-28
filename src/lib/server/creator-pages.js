@@ -108,8 +108,8 @@ async function loadKept() {
 	return kept;
 }
 const access = async () => (await loadKept()).value;
-/** Whether creator passwords still open anything (settings.json); off, the signed-out page asks for their link. */
-export const creatorPasswordsOn = async () => creatorsOn() && (await loadKept()).passwords;
+/** Whether creators come in by their links only (passwords off in settings.json): the signed-out page then asks for it. */
+export const creatorLinksOnly = async () => creatorsOn() && !(await loadKept()).passwords;
 /* A password's version: changes whenever it is made again, which ends every session signed in with the old one. */
 const versionOf = (hash) => createHash('sha256').update(hash).digest('hex').slice(0, 16);
 

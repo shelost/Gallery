@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { allowed } from '$lib/server/audit.js';
 import { CREATOR, HTML, creatorLinkPage, creatorLogin } from '$lib/server/audit-pages.js';
-import { LINK_RE, PREVIEW_COOKIE, PREVIEW_COOKIE_OPTIONS, creatorLinkSignIn, creatorPasswordsOn, creatorSession, creatorView, hasPage } from '$lib/server/creator-pages.js';
+import { LINK_RE, PREVIEW_COOKIE, PREVIEW_COOKIE_OPTIONS, creatorLinkSignIn, creatorLinksOnly, creatorSession, creatorView, hasPage } from '$lib/server/creator-pages.js';
 import { CREATOR_HOME, signIn } from '$lib/server/sign-in.js';
 
 /*
@@ -20,7 +20,7 @@ const PAGES = new Set(['', 'whats-new']);
 const PAGE_HEADERS = { ...HTML, 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' };
 
 const signedOut = async () =>
-	new Response((await creatorPasswordsOn()) ? creatorLogin('') : creatorLinkPage(), { status: 401, headers: PAGE_HEADERS });
+	new Response((await creatorLinksOnly()) ? creatorLinkPage() : creatorLogin(''), { status: 401, headers: PAGE_HEADERS });
 
 export async function GET({ cookies, params, url }) {
 	const path = (params.path || '').replace(/\/+$/, '');
