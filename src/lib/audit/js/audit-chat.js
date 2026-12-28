@@ -101,7 +101,8 @@ function cxRewrite(request, draft) {
 /* Whether the model is on for this page: asked of the server once a visit. */
 let cxSmart = null;
 function cxSmartOn() {
-  cxSmart ??= fetch("/audit/editor-chat", { credentials: "same-origin" })
+  /* Never holds the editor up: no answer in 3 seconds is off. */
+  cxSmart ??= fetch("/audit/editor-chat", { credentials: "same-origin", signal: AbortSignal.timeout(3000) })
     .then((r) => (r.ok ? r.json() : { on: false }))
     .then((v) => v?.on === true)
     .catch(() => false);
