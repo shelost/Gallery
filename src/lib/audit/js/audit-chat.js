@@ -1,15 +1,18 @@
 /*
- * Stanley's chat beside an open carousel, the part this page answers. The editor reads style asks itself
- * (bigger, more padding, a white box) and hands everything else here as a wording ask (`rewrite`). With no
- * writer behind the page yet, this answers what it can in the page: hello, thanks and help get a reply, an
- * exact rewording ("change the top text to …", "make it say …", "replace 'a' with 'b'") is done, and anything
- * else gets one line on what the chat can do. Nothing here leaves the page.
+ * Stanley's chat beside an open carousel, the part this page answers. The editor reads exact asks itself and,
+ * with the model on (`cxSmartOn`), sends the rest to this page's server (`cxPlan`, /audit/editor-chat), which
+ * asks a model and hands back editor actions. With it off, the rest come here as a wording ask (`rewrite`),
+ * answered in the page: hello, thanks and help get a reply, an exact rewording ("change the top text to …",
+ * "make it say …", "replace 'a' with 'b'") is done, and anything else gets one line on what the chat can do.
  *
  * `cxRewrite(request, draft)`: `request` is the editor's (deck, slide, itemId, selection, ask, history);
  * `draft` the carousel as open, for where each caption sits. Answers `{ reply, edits }`.
  */
 const CX_CHAT = {
-  hello: "Hi! Tell me what to change: the words, how they look, or where they sit.",
+  hello: "Hi! Smarter edits are coming soon. For now, tell me what to change: the words, how they look, or where they sit.",
+  helloSmart: "Hi! Tell me what to change: the words, where they sit, the photo, or the slides.",
+  howAreYou: "Doing well, thanks! Smarter edits are coming soon. For now I can change the words and how they look.",
+  missed: "Sorry, I didn't catch that. Try “make the words bigger”, “a white box”, or “replace 'old words' with 'new words'”.",
   thanks: "Anytime. Tell me if you want anything else changed.",
   help: "I can make the words bigger or smaller, change their colour, box or font, and change what they say: select a caption and say “change it to 'new words'”, or “replace 'old words' with 'new words'”.",
   cant: "I can't do that one here yet. Try “make the words bigger”, “a white box”, or “replace 'old words' with 'new words'”.",
@@ -51,7 +54,9 @@ function cxRewrite(request, draft) {
   const text = raw.toLowerCase().replace(/[!?.]+$/, "").trim();
   const reply = (line, edits = []) => Promise.resolve({ reply: line, edits });
   if (!text) return reply(CX_CHAT.help);
-  if (/^(hi|hello|hey|hiya|yo|good (morning|afternoon|evening))\b/.test(text)) return reply(CX_CHAT.hello);
+  /* Typed fast, a greeting is "helo", "hii" or "heyy". */
+  if (/^(h+i+|h+e+l+o+|h+a+l+o+|h+e+y+a?|hiya|howdy|yo+|sup|what'?s up|good (morning|afternoon|evening)|morning)\b/.test(text)) return reply(CX_CHAT.hello);
+  if (/^(how (are|r) (you|u)|how'?s it going|how are things|are you there|you there)\b/.test(text)) return reply(CX_CHAT.howAreYou);
   if (/^(thanks|thank you|thx|ty|great|perfect|nice|love it|cool)\b/.test(text)) return reply(CX_CHAT.thanks);
   if (/^(help|what can you do|how does this work|what do you do)\b/.test(text)) return reply(CX_CHAT.help);
   if (/\b(video|reel|animate|animation|gif)\b/.test(text)) return reply(CX_CHAT.video);
@@ -88,5 +93,31 @@ function cxRewrite(request, draft) {
   }
   /* A style ask the editor has already done (or said it can't): nothing to add. */
   if (CX_STYLE.test(text)) return reply(CX_CHAT.after);
+  /* One word that isn't one: a slip of the keys ("thiet3t"), not an ask. */
+  if (/^\S+$/.test(text) && (/\d/.test(text) || !/[aeiouy]/.test(text) || text.length < 4)) return reply(CX_CHAT.missed);
   return reply(CX_CHAT.cant);
+}
+
+/* Whether the model is on for this page: asked of the server once a visit. */
+let cxSmart = null;
+function cxSmartOn() {
+  cxSmart ??= fetch("/audit/editor-chat", { credentials: "same-origin" })
+    .then((r) => (r.ok ? r.json() : { on: false }))
+    .then((v) => v?.on === true)
+    .catch(() => false);
+  return cxSmart;
+}
+
+/* One plan from the model, through this page's server: the editor's request goes as it is (the carousel, the
+   recent turns, the creator's fonts and photo ids). Throws when it can't be had, and the chat says so. */
+async function cxPlan(j, request, signal) {
+  const res = await fetch("/audit/editor-chat", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ handle: j?.handle ?? null, request }),
+    signal,
+  });
+  if (!res.ok) throw new Error(`chat ${res.status}`);
+  return res.json();
 }
