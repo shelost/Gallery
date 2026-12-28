@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { env } from '$env/dynamic/private';
 import { addCloudJob, allowed, allGenJobs, cloudReady, editedCopyAt, file, freshJson, hasCloudProfile, readCloudQueue, readStore, readStoreStrict, updateStore, visitorOf } from './audit.js';
 import { keepPassing, recordFor } from './creator-checks.js';
+import { idList, ownRunIds, pickShown } from './creator-show.js';
 
 /*
  * Creator pages: each creator signs in with a password of their own and sees one small page, their own carousels
@@ -13,11 +14,13 @@ import { keepPassing, recordFor } from './creator-checks.js';
  *
  * Everything about who the creators are lives in the private store (audit-data/ locally), never in this repo:
  *
- *   _creator-pages/access.json     { "<handle>": { name, hash, limit, checks } }: hash is scrypt$<salt>$<key>, the
- *                                  only form of a password the sign-in reads. limit: how many new (paid) carousels
- *                                  they may start from their page, DEFAULT_LIMIT unless set (0 stops them); Heewon
- *                                  changes it on /slides/internal/access. checks: "pass" shows them only the
- *                                  carousels that pass today's quality checks (creator-checks.js); unset, all of them.
+ *   _creator-pages/access.json     { "<handle>": { name, hash, limit, checks, show, hide } }: hash is
+ *                                  scrypt$<salt>$<key>, the only form of a password the sign-in reads. limit: how many
+ *                                  new (paid) carousels they may start from their page, DEFAULT_LIMIT unless set (0
+ *                                  stops them); Heewon changes it on /slides/internal/access. checks: "pass" shows them
+ *                                  only the carousels that pass today's quality checks (creator-checks.js); unset, all
+ *                                  of them. show / hide: lists of run ids, the ones picked for their page and the ones
+ *                                  never shown on it (creator-show.js); unset, all of them.
  *   _creator-pages/changelog.json  { entries: [{ at: "YYYY-MM-DD", text }] }: the plain list of what's new.
  *   _creator-pages/fails.json      recent wrong passwords, by address and by creator (the slow-down).
  *   _creator-pages/ended.json      sessions logged out before they ran out.
@@ -63,7 +66,7 @@ async function loadKept() {
 	const value = Object.create(null);
 	for (const [h, c] of Object.entries(raw ?? {})) {
 		if (!HANDLE.test(h) || h === house || typeof c?.hash !== 'string' || !c.hash.startsWith('scrypt$')) continue;
-		value[h] = { handle: h, name: typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 80) : h, hash: c.hash, limit: limitOf(c), onlyPassing: c.checks === 'pass' };
+		value[h] = { handle: h, name: typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 80) : h, hash: c.hash, limit: limitOf(c), onlyPassing: c.checks === 'pass', show: idList(c.show), hide: idList(c.hide) };
 	}
 	/*
 	 * The sessions ended early: each by its id, and `@<handle>` for "every session of theirs begun before then". When
@@ -311,7 +314,8 @@ export const CREATOR_ASSETS = new Set(['audit-mine.js', 'audit-mine.css', 'audit
 const runsKept = new Map();
 /**
  * The carousels made for `handle` so far, newest first: [{ id, at }]. Finished ones only; removed or do-not-ship ones
- * never; for a creator set to `checks: "pass"`, only the ones that pass today's checks. Nothing is deleted: a hidden
+ * never; for a creator with a `show` or `hide` list, only the ones it picks (creator-show.js), in its order; for one set
+ * to `checks: "pass"`, only the ones that pass today's checks. Nothing is deleted: a hidden
  * carousel stays where it is for the team's pages, and its draft (with the photo links it hands out) stays closed
  * to the creator (ownsRun).
  */
@@ -339,7 +343,7 @@ async function listRuns(handle) {
 	const [jobs, purge] = await Promise.all([allGenJobs(), freshJson('_purge/do-not-ship.json').catch(() => null)]);
 	const never = new Set(Array.isArray(purge?.gens) ? purge.gens : []);
 	const seen = new Set();
-	const runs = [];
+	let runs = [];
 	for (const j of jobs) {
 		if (j?.handle !== handle || !j.carousel || !RUN_ID.test(String(j.id ?? '')) || j.doNotShip || never.has(`${handle}/${j.id}`)) continue;
 		if (j.status && j.status !== 'done') continue;
@@ -349,9 +353,16 @@ async function listRuns(handle) {
 		runs.push({ id: j.id, at: at ? new Date(at).toISOString() : null });
 	}
 	runs.sort((a, b) => (Date.parse(b.at ?? 0) || 0) - (Date.parse(a.at ?? 0) || 0));
-	if (!(await access())[handle]?.onlyPassing) return { runs, complete: true };
-	const { kept, complete } = await keepPassing(runs, (id) => recordOf(handle, id));
-	return { runs: kept, complete };
+	const c = (await access())[handle];
+	let complete = true;
+	if (c?.show || c?.hide) {
+		/* The runs they started from their own page show beside the picked ones. Unreadable now: left out, briefly. */
+		const own = c.show ? await readStoreStrict(runsFile(handle)).then(ownRunIds, () => ((complete = false), new Set())) : new Set();
+		runs = pickShown(runs, { show: c.show, hide: c.hide, own });
+	}
+	if (!c?.onlyPassing) return { runs, complete };
+	const checked = await keepPassing(runs, (id) => recordOf(handle, id));
+	return { runs: checked.kept, complete: complete && checked.complete };
 }
 /* The quality record a run is judged by (`recordFor`): its edited copy's when the editor saved one, else its own.
    Kept five minutes per instance (a run can be edited or graded again, so not longer); none, half a minute. A store
