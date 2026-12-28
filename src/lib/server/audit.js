@@ -460,7 +460,10 @@ export const inProgress = async (handle) => {
 export async function listedCreators() {
 	const doc = await readStore('_creators.json').catch(() => ({}));
 	const listed = inProgressOf(doc);
-	const facts = Object.fromEntries(await Promise.all(listed.map(async (c) => [c.handle, await creatorFacts(c.handle)])));
+	/* The page waits for this before its first paint: a creator whose stores haven't answered in a few seconds is
+	   judged by the list this time (null facts), and asked again on the next load. */
+	const inTime = (p) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(null), 4000))]);
+	const facts = Object.fromEntries(await Promise.all(listed.map(async (c) => [c.handle, await inTime(creatorFacts(c.handle))])));
 	return splitCreators(doc, facts);
 }
 
@@ -490,18 +493,20 @@ async function creatorFacts(handle) {
 		slides: null,
 		name: typeof profile?.name === 'string' ? profile.name : null
 	};
-	factsKept.set(handle, { facts, at: Date.now() });
+	/* Kept only when both answers were definite, so a store that didn't answer is asked again next time. */
+	if (analysis !== null && profile !== undefined) factsKept.set(handle, { facts, at: Date.now() });
 	return facts;
 }
 
 /* Whether a file is kept: true, false, or null when no store could say. The cloud first, as freshJson reads. */
 async function storeHas(path) {
-	let known = false;
+	/* "Missing" only when every store that is on said so: a cloud that timed out or failed is no answer. */
+	let cloudSaid = cloudOn() ? null : false;
 	if (cloudOn()) {
 		const res = await cloud(`/files/${path.split('/').map(encodeURIComponent).join('/')}`).catch(() => null);
 		await res?.body?.cancel().catch(() => {});
 		if (res?.ok) return true;
-		known = res?.status === 404;
+		if (res?.status === 404) cloudSaid = false;
 	}
 	const token = env.BLOB_READ_WRITE_TOKEN;
 	if (token) {
@@ -509,10 +514,10 @@ async function storeHas(path) {
 			await head(`audit/${path}`, { token });
 			return true;
 		} catch (e) {
-			return e instanceof BlobNotFoundError ? false : known ? false : null;
+			return e instanceof BlobNotFoundError ? cloudSaid : null;
 		}
 	}
-	return readFile(join(process.cwd(), 'audit-data/files', path)).then(() => true, () => known);
+	return readFile(join(process.cwd(), 'audit-data/files', path)).then(() => true, () => cloudSaid);
 }
 
 /* A small JSON file as freshJson reads it; undefined when no store could say (freshJson's null means missing or unread). */

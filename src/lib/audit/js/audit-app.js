@@ -73,7 +73,7 @@ function setPending(d) {
   }
   for (const c of d?.inProgress || []) {
     state.inProgress[c.handle] = c;
-    if (c.name) state.names[c.handle] = c.name;
+    if (c.name) state.names[c.handle] = (state.listedNames ??= {})[c.handle] = c.name;
     state.avatars[c.handle] = c.avatar === true;
     const i = CREATORS.indexOf(c.handle);
     if (i >= 0) CREATORS.splice(i, 1);
@@ -184,6 +184,7 @@ function namesFor(hs) {
 }
 const ownName = (h) => state.links[h]?.find((a) => a?.handle === h)?.name;
 function keepName(h) {
+  if (isPending(h)) return false;
   const store = state.stan?.[h]?.found ? state.stan[h].name : null;
   const name = [ownName(h), store, state.listedNames?.[h]].find((n) => typeof n === "string" && n.trim())?.trim();
   if ((state.names[h] || null) === (name || null)) return false;
