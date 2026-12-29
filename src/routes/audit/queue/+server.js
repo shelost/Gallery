@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { addCloudJob, addToQueue, allowed, cloudReady, inProgress, readCloudQueue, readQueue, readRunner, visitorOf } from '$lib/server/audit.js';
+import { addCarouselJob, addToQueue, allowed, cloudReady, engineOf, inProgress, readCloudQueue, readQueue, readRunner, visitorOf } from '$lib/server/audit.js';
 
 const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' };
 const DAY = 864e5;
@@ -29,9 +29,11 @@ export async function GET({ cookies }) {
 
 /*
  * Ask for a carousel: { handle, prompt, engine?, series? }. It goes to the cloud when that is set up, unless
- * `engine: 'mac'` asks for the Mac sandbox (its batches keep going through the Blob queue). A cloud
- * refusal comes back as 429 { reason }: 'daily-cap', 'visitor-busy', 'visitor-hourly', 'queue-full'; a creator
- * whose profile isn't built yet as 409 { reason: 'in-progress' }.
+ * `engine: 'mac'` asks for the Mac sandbox (its batches keep going through the Blob queue), or Stanley's engine
+ * writes it: `engine: 'stanley'`, or no engine given and _stanley/settings.json names Stanley (audit.js engineOf;
+ * off, and Ovid, unless Stanley is configured). A refusal comes back as 429 { reason }: the cloud's 'daily-cap',
+ * 'visitor-busy', 'visitor-hourly', 'queue-full', or Stanley's own reason; a creator whose profile isn't built yet
+ * as 409 { reason: 'in-progress' }.
  */
 export async function POST({ request, cookies, getClientAddress }) {
 	if (!allowed(cookies)) return new Response('Not found', { status: 404 });
@@ -41,10 +43,12 @@ export async function POST({ request, cookies, getClientAddress }) {
 	if (await inProgress(handle)) return json({ reason: 'in-progress' }, { status: 409, headers: NO_STORE });
 	const text = typeof prompt === 'string' ? prompt.trim().slice(0, 600) : '';
 	if (!text) return new Response('Empty prompt', { status: 400 });
-	if (engine === 'mac' || !cloudReady()) return json(await addToQueue(handle, text), { headers: NO_STORE });
+	const asked = typeof engine === 'string' ? engine : null;
+	const stanley = asked !== 'mac' && (await engineOf(handle, asked)) === 'stanley';
+	if (!stanley && (asked === 'mac' || !cloudReady())) return json(await addToQueue(handle, text), { headers: NO_STORE });
 	/* The series picked beside the prompt (an id from their series.json); none lets the engine pick. */
 	const picked = typeof series === 'string' && /^[a-z0-9-]{1,40}$/.test(series) ? series : null;
-	const got = await addCloudJob(handle, text, visitorOf(getClientAddress()), picked);
+	const got = await addCarouselJob(handle, text, visitorOf(getClientAddress()), { series: picked, engine: stanley ? 'stanley' : null });
 	if (got.item) return json(got.item, { headers: NO_STORE });
 	return json({ reason: got.reason }, { status: 429, headers: NO_STORE });
 }
