@@ -32,14 +32,29 @@ const out = join(repo, devOnly ? "audit-data/_editor-dev" : "audit-data/_editor"
 mkdirSync(out, { recursive: true });
 const token = devOnly ? undefined : process.env.BLOB_READ_WRITE_TOKEN;
 
+/*
+ * audit-editor-draw.js: the renderer alone, for pages that only draw slides (DRAW in audit-sandbox.js and
+ * audit-studio.js), about a third of the bundle's size. Its entry is made here from mount.tsx's own re-exports of the
+ * renderer (renderSlide, textBoxes, ...), with their paths made absolute, so it is always built from the same
+ * commit as the editor and draws exactly what the editor draws. Nothing is written in the sahasra checkout.
+ */
+const mountSrc = readFileSync(entry, "utf8");
+const drawExports = [...mountSrc.matchAll(/^export \{([^}]*)\} from '([^']*\/exportSlides)';$/gm)].map(
+	([, names, from]) => `export {${names}} from ${JSON.stringify(resolve(dirname(entry), from))};`,
+);
+const drawDir = mkdtempSync(join(tmpdir(), "audit-editor-draw-"));
+const drawEntry = join(drawDir, "audit-editor-draw.ts");
+if (drawExports.length) writeFileSync(drawEntry, `${drawExports.join("\n")}\n`);
+else console.warn("mount.tsx re-exports no renderer: audit-editor-draw.js is not built, and pages draw with the full bundle.");
+
 const result = await Bun.build({
-	entrypoints: [entry],
+	entrypoints: drawExports.length ? [entry, drawEntry] : [entry],
 	target: "browser",
 	format: "esm",
 	minify: true,
 	splitting: false,
 	define: { "process.env.NODE_ENV": '"production"' },
-	naming: { entry: "audit-editor.[ext]", asset: "[name]-[hash].[ext]" },
+	naming: { entry: "[name].[ext]", asset: "[name]-[hash].[ext]" },
 	outdir: mkdtempSync(join(tmpdir(), "audit-editor-")),
 });
 if (!result.success) {
@@ -54,9 +69,9 @@ const rev = (() => {
 	}
 })();
 for (const file of result.outputs) {
-	const name = file.path.split("/").pop();
-	if (!/^audit-editor\.(js|css)$/.test(name)) {
-		console.error(`Unexpected output ${name}: the bundle must be one .js and one .css`);
+	const name = file.path.split("/").pop().replace(/^mount\./, "audit-editor.");
+	if (!/^audit-editor(-draw)?\.(js|css)$/.test(name) || name === "audit-editor-draw.css") {
+		console.error(`Unexpected output ${name}: the bundle must be one .js and one .css, and the renderer one .js`);
 		process.exit(1);
 	}
 	const body = readFileSync(file.path, "utf8");
@@ -66,3 +81,4 @@ for (const file of result.outputs) {
 	console.log(`${name}: ${(body.length / 1024).toFixed(0)} KB${token ? ", in the private store" : ", local only (no BLOB_READ_WRITE_TOKEN)"}`);
 }
 rmSync(dirname(result.outputs[0].path), { recursive: true, force: true });
+rmSync(drawDir, { recursive: true, force: true });

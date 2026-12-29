@@ -8,6 +8,8 @@
      that never opened it saves boxes a few px off;
    - the loader keeping the older copy for good after one failed load of the bundle, or using a bundle that has no
      renderSlide;
+   - the loader taking the whole editor bundle (three times the bytes) when the renderer alone, audit-editor-draw.js,
+     is there, or giving up on the editor's renderer when only the renderer alone is missing;
    - a reveal or selection frame placed on the older copy's boxes over a slide the editor's renderer drew.
    The pixels themselves are checked by scripts/audit-editor/textbox-check.mjs against a server with the bundle. */
 import test from "node:test";
@@ -20,9 +22,9 @@ const FILES = ["audit-sandbox.js", "audit-studio.js", "audit-viewer.js", "audit-
 /* The loader's own source, run with a stand-in for import(). */
 function loader(file) {
   const src = read(file);
-  const m = /const DRAW = \(\) => \(window\.__auditDraw \?\?= import\("\/audit\/js\/audit-editor\.js"\)\.then\([\s\S]*?\n\s*\)\);/.exec(src);
-  assert.ok(m, `${file} defines DRAW, loading the editor's bundle`);
-  return (importer, RENDER, window = {}) => new Function("window", "__import", "RENDER", `${m[0].replace("import(", "__import(")}\nreturn DRAW;`)(window, importer, RENDER);
+  const m = /const drawWith = [^\n]*\n\s*const DRAW = \(\) => \(window\.__auditDraw \?\?= import\("\/audit\/js\/audit-editor-draw\.js"\)[\s\S]*?RENDER\(\)\)\)\);/.exec(src);
+  assert.ok(m, `${file} defines DRAW, loading the editor's renderer`);
+  return (importer, RENDER, window = {}) => new Function("window", "__import", "RENDER", `${m[0].replaceAll("import(", "__import(")}\nreturn DRAW;`)(window, importer, RENDER);
 }
 
 const OLD = { renderSlide: () => "old", textBoxes: () => [] };
@@ -48,6 +50,19 @@ for (const file of ["audit-sandbox.js", "audit-studio.js"]) {
   test(`${file}: a bundle without renderSlide draws with the older copy`, async () => {
     const DRAW = loader(file)(async () => ({ mountActionBox() {} }), RENDER);
     assert.equal(await DRAW(), OLD);
+  });
+
+  test(`${file}: the renderer alone is taken when it is there, and the whole bundle is never asked for`, async () => {
+    const draw = { renderSlide: () => "draw" }, asked = [];
+    const DRAW = loader(file)(async (path) => { asked.push(path); return path.endsWith("-draw.js") ? draw : { renderSlide: () => "editor" }; }, RENDER);
+    assert.equal(await DRAW(), draw);
+    assert.deepEqual(asked, ["/audit/js/audit-editor-draw.js"]);
+  });
+
+  test(`${file}: without the renderer alone, the whole bundle draws`, async () => {
+    const editor = { renderSlide: () => "editor" };
+    const DRAW = loader(file)(async (path) => { if (path.endsWith("-draw.js")) throw new Error("404"); return editor; }, RENDER);
+    assert.equal(await DRAW(), editor);
   });
 }
 

@@ -6,13 +6,15 @@
 const RENDER = () => (window.__auditRender ??= import("/audit/js/audit-render.js"));
 /* What every slide picture is drawn with: the editor's own renderer (renderSlide in its bundle, the box, padding and
    line joins the editor draws and types with), loaded the first time a slide is drawn. The list's slides, the one a
-   slide grows out of when it opens, and Download all draw with it, so none of them is a few px off the editor. Only
-   if the bundle can't load does the older copy (audit-render.js) draw, so a slide still shows; it stays the source of
-   the words' first placement (settle) and the Analysis lines (textLines). The JS alone: drawing needs no styles. */
-const DRAW = () => (window.__auditDraw ??= import("/audit/js/audit-editor.js").then(
-  (m) => (typeof m.renderSlide === "function" ? m : RENDER()),
-  () => { window.__auditDraw = null; return RENDER(); },
-));
+   slide grows out of when it opens, and Download all draw with it, so none of them is a few px off the editor. It
+   comes from audit-editor-draw.js, the renderer alone, built from the same commit as the editor (a third of its
+   size); else from the whole editor bundle; only if neither loads does the older copy (audit-render.js) draw, so a
+   slide still shows. That copy stays the source of the words' first placement (settle) and the Analysis lines
+   (textLines). The JS alone: drawing needs no styles. */
+const drawWith = (m) => (typeof m?.renderSlide === "function" ? m : null);
+const DRAW = () => (window.__auditDraw ??= import("/audit/js/audit-editor-draw.js").then(drawWith, () => null)
+  .then((m) => m || import("/audit/js/audit-editor.js").then(drawWith, () => null))
+  .then((m) => m || (window.__auditDraw = null, RENDER())));
 const drafts = {}; // "<handle>/<id>" -> the draft, once fetched
 const shots = new Map(); // a slide's draft + width -> Promise<object URL>
 const PH = 7; // grey slides a carousel starts with, the usual length
