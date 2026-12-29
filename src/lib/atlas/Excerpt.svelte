@@ -15,10 +15,11 @@
 	 *   places?: string[],
 	 *   routes?: string[],
 	 *   title?: string,
-	 *   caption?: string
+	 *   caption?: string,
+	 *   stamp?: string
 	 * }}
 	 */
-	let { atlas, year, from, places = [], routes = [], title, caption } = $props();
+	let { atlas, year, from, places = [], routes = [], title, caption, stamp } = $props();
 
 	/** Map units around the framed places; the crop is never narrower than MIN_W. */
 	const PAD = 70;
@@ -111,7 +112,7 @@
 
 <figure class="excerpt" {@attach inView(enter, { threshold: 0.4 })}>
 	<Atlas {atlas} year={current} {crop} {places} {routes} {live} label={summary}>
-		<span class="year" aria-live="polite" data-atlas-reserve>{formatYear(current)}</span>
+		<span class="year" aria-live="polite" data-atlas-reserve>{stamp ?? formatYear(current)}</span>
 		{#if from !== undefined}
 			<button
 				type="button"
