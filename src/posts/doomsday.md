@@ -2,8 +2,8 @@
 type: blog
 topic: culture
 title: Doomsday
-subtitle: My thoughts on Avengers: Doomsday, and on how used to superhero movies we've all gotten.
-description: A review of Avengers: Doomsday, my first since the Mario movie, and what the film says about where superhero movies are now.
+subtitle: "My thoughts on Avengers: Doomsday, and on how used to superhero movies we've all gotten."
+description: "A review of Avengers: Doomsday, my first since the Mario movie, and what the film says about where superhero movies are now."
 blurb: "A badly written film that I was very entertained by."
 line: "Avengers: Doomsday, and the comic book movie."
 card: null
