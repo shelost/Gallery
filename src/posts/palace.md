@@ -16,6 +16,10 @@ theme: dark
 categories:
   - figma
 published: true
+menu:
+  "The Palace": "Palace economies"
+  "The Orb": "A central AI, the Orb"
+  "Sam's World": "World and World ID"
 ---
 
 <script>
