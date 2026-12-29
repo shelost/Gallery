@@ -92,6 +92,9 @@ const MARKS = {
 	// The Super Mario Bros. Movie: a ticket stub.
 	mario: `<path d="M8 20h48v8a4 4 0 0 0 0 8v8H8v-8a4 4 0 0 0 0-8z" fill="none" stroke="${c}" stroke-linejoin="round"/><path d="M40 20v24" stroke="${c}" stroke-dasharray="2 2" opacity=".55"/><path d="M14 28h18M14 36h12" stroke="${c}" opacity=".55"/><circle cx="48" cy="32" r="2.4" fill="${c}"/>`,
 
+	// Doomsday: worlds of a multiverse, crowding into one another.
+	doomsday: `<g fill="none" stroke="${c}"><circle cx="26" cy="28" r="14"/><circle cx="40" cy="28" r="14" opacity=".65"/><circle cx="33" cy="40" r="14" opacity=".4"/></g><circle cx="33" cy="32" r="2.6" fill="${c}"/>`,
+
 	// The Markings ARC: a puzzle grid, some cells marked.
 	marc: `<g fill="none" stroke="${c}" opacity=".45">${[0, 1, 2, 3]
 		.flatMap((r) => [0, 1, 2, 3].map((q) => `<rect x="${10 + q * 11}" y="${10 + r * 11}" width="11" height="11"/>`))
