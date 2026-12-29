@@ -5,6 +5,7 @@ topic: history
 title: The Civilization Timeline
 description: Research Project
 blurb: "I spent 3+ weeks charting the history of human civilization, by region / country."
+line: "Civilization, charted by region."
 card: null
 preview: null
 rating: 4
@@ -23,7 +24,7 @@ published: true
 
 This is something I've been working on for a while.
 
-Each column is a region and each bar a realm, as wide as the square root of its weight in the world that year: its share of the world's people and economy, with a little for its land. Point at a bar to light it on the floating map (drag it anywhere, or fold it away); click to keep it, or click anywhere to set the year. [The globe](/world) opens at the same year, and its own link comes back here.
+Each column is a region and each bar a realm, as wide as the square root of its weight in the world that year: its share of the world's people and economy, with a little for its land. Point at a bar to light it on the map beside the chart (on a small screen it floats: drag it anywhere, or fold it away); click to keep it, or click anywhere to set the year. [The globe](/world) opens at the same year, and its own link comes back here.
 
 <Timeline />
 

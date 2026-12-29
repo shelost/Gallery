@@ -10,6 +10,7 @@
 	import TopicTag from './TopicTag.svelte';
 	import { topicOf } from './topics.js';
 	import { linkProps } from './links.js';
+	import { roman } from './roman.js';
 
 	/**
 	 * @type {{
@@ -59,9 +60,14 @@
 					onfocus={(event) => enter(work, event.currentTarget)}
 					onblur={leave}
 				>
-					<span class="title">{work.title}{#if work.ai}&nbsp;<AiSpark />{/if}{#if topicOf(work.topic)}&nbsp;<TopicTag topic={topicOf(work.topic)} />{/if}{#if work.tag}&nbsp;<Tag label={work.tag} />{/if}</span>
+					{#if work.mark}<span class="mark">{@html work.mark}</span>{/if}
+					<span class={['title', work.key && 'major']}>{#if work.part}<span class="series-part">Part {roman(work.part)}</span>{/if}{work.title}{#if work.ai}&nbsp;<AiSpark />{/if}{#if topicOf(work.topic)}&nbsp;<TopicTag topic={topicOf(work.topic)} />{/if}{#if work.tag}&nbsp;<Tag label={work.tag} />{/if}</span>
 					<span class="note">{work.blurb}</span>
-					<span class="meta">{work.year || work.kicker}</span>
+					{#if work.datetime}
+						<time class="meta" datetime={work.datetime}><span aria-hidden="true">{work.year}</span><span class="visually-hidden">{work.dateText}</span></time>
+					{:else}
+						<span class="meta">{work.year || work.kicker}</span>
+					{/if}
 				</a>
 			</li>
 		{/each}
@@ -103,6 +109,32 @@
 		transition: opacity 150ms var(--ease-out);
 	}
 
+	/* Rows with a mark (the blog's) get a column for it, ahead of the title. */
+	.row:has(.mark) {
+		grid-template-columns: auto auto minmax(0, 1fr) auto;
+	}
+
+	.mark {
+		display: block;
+		width: 1.6rem;
+		height: 1.6rem;
+		align-self: center;
+		color: var(--ink-2);
+	}
+
+	.mark :global(svg) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	/* Thin lines at any size, as on /arc. */
+	.mark :global(svg *) {
+		stroke-width: 1px;
+		vector-effect: non-scaling-stroke;
+	}
+
 	ul:hover .row:not(:hover, .on),
 	ul:has(.on) .row:not(.on) {
 		opacity: 0.45;
@@ -110,6 +142,20 @@
 
 	.title {
 		white-space: nowrap;
+	}
+
+	/* The more significant essays stand out in the list. */
+	.title.major {
+		font-weight: 600;
+	}
+
+	/* A series' part number, ahead of the title so the parts read in order. */
+	.series-part {
+		margin-right: 0.4rem;
+		color: var(--ink-3);
+		font-family: var(--serif);
+		font-weight: 400;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.note {
@@ -122,6 +168,15 @@
 	.meta {
 		color: var(--ink-3);
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 		white-space: nowrap;
 	}
 
@@ -193,6 +248,16 @@
 	@media (max-width: 640px) {
 		.row {
 			grid-template-columns: minmax(0, 1fr) auto;
+		}
+
+		.row:has(.mark) {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			column-gap: 0.75rem;
+		}
+
+		.mark {
+			align-self: start;
+			margin-top: 0.15rem;
 		}
 
 		.note {

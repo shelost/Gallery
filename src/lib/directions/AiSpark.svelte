@@ -13,7 +13,7 @@
 		display: inline-block;
 		width: 0.8em;
 		height: 0.8em;
-		fill: var(--accent);
+		fill: var(--ink-3);
 		vertical-align: 0.05em;
 		flex: none;
 	}

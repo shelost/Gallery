@@ -1,6 +1,14 @@
-// Creator pages' passwords (src/lib/server/creator-pages.js). Only each password's hash goes to the private store;
-// the password itself is written to one file on this Mac (--out, default ~/Documents/slides-creator-passwords.txt,
-// readable by its owner only) and printed nowhere.
+// Creator pages' links and passwords (src/lib/server/creator-pages.js). Only each one's hash goes to the private store;
+// the link or password itself is written to one file on this Mac (readable by its owner only) and printed nowhere.
+//
+//   bun --env-file=.env.development.local scripts/creator-access.mjs link <handle> --slug <name> [--out <file>]
+//       Gives <handle> a new link, https://ahnheewon.com/slides/<name>-<24 random characters> (--slug: their first name,
+//       a-z and 0-9). The old link, and every session it began, stop at once. Its line in --out (default
+//       ~/Documents/creator-slides-links.txt) is replaced.
+//   bun --env-file=… scripts/creator-access.mjs engine <handle> next|cloud   (next: the carousels they start go to the
+//       cloud's current engine, x-ovid-engine: next; cloud: the cloud's own list decides, as before.)
+//   bun --env-file=… scripts/creator-access.mjs passwords on|off   (off: creator passwords stop opening anything and the
+//       sessions they began end, so each creator comes in by their link. The main password is never touched.)
 //
 //   bun --env-file=.env.development.local scripts/creator-access.mjs set <handle> --name "<their name>" [--out <file>]
 //       Gives <handle> a new password (their handle, then 14 random characters), which also ends every session
@@ -18,6 +26,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import { LINK_RE, linkHash } from '../src/lib/server/creator-links.js';
 
 const token = process.env.BLOB_READ_WRITE_TOKEN;
 if (!token) {
@@ -71,13 +80,16 @@ function keepLine(file, handle, line) {
 	chmodSync(file, 0o600);
 }
 
+const ORIGIN = 'https://ahnheewon.com';
+const SLUG = /^[a-z0-9]{1,24}$/;
+
 const [cmd, handle, ...rest] = process.argv.slice(2);
 const flag = (name) => {
 	const i = rest.indexOf(`--${name}`);
 	return i >= 0 ? rest[i + 1] : undefined;
 };
-if (cmd !== 'list' && !HANDLE.test(handle ?? '')) {
-	console.error('Usage: creator-access.mjs set|limit|remove <handle> … | list');
+if (cmd !== 'list' && cmd !== 'passwords' && !HANDLE.test(handle ?? '')) {
+	console.error('Usage: creator-access.mjs set|link|engine|limit|remove <handle> … | passwords on|off | list');
 	process.exit(2);
 }
 
@@ -91,6 +103,35 @@ if (cmd === 'set') {
 	const out = flag('out') ?? join(homedir(), 'Documents', 'slides-creator-passwords.txt');
 	keepLine(out, handle, `${handle}\t${saved[handle].name ?? ''}\t${password}`);
 	console.log(`${handle}: new password written to ${out}.`);
+} else if (cmd === 'link') {
+	const slug = flag('slug');
+	if (!SLUG.test(slug ?? '')) throw new Error('link takes --slug <their first name, a-z and 0-9>');
+	const part = `${slug}-${randomBytes(18).toString('base64url')}`;
+	if (!LINK_RE.test(part)) throw new Error('made a link the site would not read');
+	const saved = await update('access.json', (all) => {
+		if (!all[handle]) throw new Error(`${handle} has no page`);
+		all[handle].link = linkHash(part);
+	});
+	const out = flag('out') ?? join(homedir(), 'Documents', 'creator-slides-links.txt');
+	keepLine(out, handle, `${handle}\t${saved[handle].name ?? ''}\t${ORIGIN}/slides/${part}`);
+	console.log(`${handle}: new link written to ${out}.`);
+} else if (cmd === 'engine') {
+	const engine = rest[0];
+	if (engine !== 'next' && engine !== 'cloud') throw new Error('engine takes next or cloud');
+	await update('access.json', (all) => {
+		if (!all[handle]) throw new Error(`${handle} has no page`);
+		if (engine === 'next') all[handle].engine = 'next';
+		else delete all[handle].engine;
+	});
+	console.log(`${handle}: ${engine === 'next' ? "carousels they start go to the cloud's current engine" : "the cloud's own list picks the engine"}.`);
+} else if (cmd === 'passwords') {
+	const to = handle;
+	if (to !== 'on' && to !== 'off') throw new Error('passwords takes on or off');
+	await update('settings.json', (s) => {
+		if (to === 'off') s.passwords = 'off';
+		else delete s.passwords;
+	});
+	console.log(`Creator passwords ${to}.`);
 } else if (cmd === 'limit') {
 	const n = Number(rest[0]);
 	if (!Number.isInteger(n) || n < 0 || n > 1000) throw new Error('limit takes a whole number from 0 to 1000');
@@ -105,7 +146,8 @@ if (cmd === 'set') {
 } else if (cmd === 'list') {
 	const got = await get(`${DIR}/access.json`, { access: 'private', token, useCache: false }).catch(() => null);
 	const all = got?.statusCode === 200 ? JSON.parse(await new Response(got.stream).text()) : {};
-	for (const [h, c] of Object.entries(all)) console.log(`${h}\t${c.name ?? ''}\tlimit ${Number.isInteger(c.limit) ? c.limit : '50 (default)'}`);
+	for (const [h, c] of Object.entries(all))
+		console.log(`${h}\t${c.name ?? ''}\tlimit ${Number.isInteger(c.limit) ? c.limit : '50 (default)'}\t${c.link ? 'link' : 'no link'}\t${c.hash ? 'password' : 'no password'}${c.engine ? `\tengine ${c.engine}` : ''}`);
 } else {
 	console.error(`Unknown command ${cmd}`);
 	process.exit(2);

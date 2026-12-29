@@ -2,9 +2,10 @@
 series: Essay
 type: blog
 topic: world
-title: '(Mostly) Everything is Tribalism'
+title: Tribalism
 description: All ideology devolves into religion. All religion devolves into nationalism.
 blurb: All ideology devolves into religion. All religion devolves into nationalism.
+line: "Ideology to religion to nationalism."
 card: null
 banner: null
 preview: null
@@ -15,6 +16,7 @@ categories:
   - essay
   - politics
   - history
+key: true
 published: true
 ---
 

@@ -32,6 +32,19 @@ export const login = (error) => `<!doctype html>
  * The creators' sign-in at /slides: the same form under the public Slides by Stan Labs logo (static/brand), never the
  * team's. It posts to the page it was shown on.
  */
+/* Signed out at /slides once creator passwords are off: each creator opens their own link instead. */
+export const creatorLinkPage = () => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>Slides</title>
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #fff; color: #1a1c1f; font: 14px/1.5 Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif; letter-spacing: -.006em; }
+  main { display: grid; gap: 8px; width: min(300px, calc(100vw - 48px)); }
+  .mark { display: block; width: 138px; height: auto; margin: 0 0 14px -6px; }
+  h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  p { margin: 0; color: #52525b; }
+</style></head>
+<body><main><img class="mark" src="/brand/slides.web.svg" alt="Slides" width="138" height="90"><h1>Open your personal link</h1><p>Your page opens from the link you were sent. Tap it again to come back here.</p></main></body></html>`;
+
 export const creatorLogin = (error) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><title>Slides</title>
 <style>

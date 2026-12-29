@@ -5,6 +5,7 @@ topic: tech
 title: The AI Palace Economy
 description: Article
 blurb: "The Intelligence Revolution and its Potential Implications as a Universal Liquidity Provider for the Digital Economy"
+line: "AI as the economy's new palace."
 card: null
 preview: null
 banner: faces
@@ -15,6 +16,10 @@ theme: dark
 categories:
   - figma
 published: true
+menu:
+  "The Palace": "Palace economies"
+  "The Orb": "A central AI, the Orb"
+  "Sam's World": "World and World ID"
 ---
 
 <script>

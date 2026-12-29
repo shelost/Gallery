@@ -2,9 +2,10 @@
 series: History
 type: blog
 topic: world
-title: The Roman-Persian Wars and the Future of Great Power Conflict
+title: The Roman-Persian Wars
 description: Article
 blurb: "My predictions on the US-China conflict, based on the greatest rivalry of classical antiquity."
+line: "Rome, Persia, and the US-China rivalry."
 card: null
 preview: null
 rating: 4
@@ -59,6 +60,8 @@ However, this did not mean the end of Rome — in fact, most of what we know as 
 ## Persia
 
 Iran, historically known as *Persia* to Western audiences, had long been one of the oldest continuous civilizations in human history.
+
+And it's worth remembering just how groundbreaking the first Persian empire was. The Achaemenid Empire was the world's first mega-empire. At its height around 500 BC it covered about 5.5 million square kilometres, roughly twice the size of any state before it (nearly four times Assyria, if you don't count the loosely held Median realm), and it had literally no peer on earth *(China at the time was split among a dozen squabbling Zhou states)*. You can see it on [the globe at 435 BC](/world?year=-435), where it dwarfs everything else on the map.
 
 - **330 BC:** Alexander the Great conquers and ends the Persian **Achaemenid Empire**.
 - **247 BC:** Arsaces I rebels against Greek rule and establishes the **Parthian Empire**.

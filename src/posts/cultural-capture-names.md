@@ -6,6 +6,7 @@ title: Whoever Names the Children
 subtitle: Capturing the Global South, part two. Names.
 description: Two thousand years of Korean names, from Bulgunae to Kim Yohan, and the same layers in Gaul, Britain, Germany and Persia.
 blurb: "Silla's founder is remembered by a Chinese name. His own survives as a footnote."
+line: "Korea's names, wave by wave."
 card: null
 preview: null
 date: '2026-12-23'
@@ -16,6 +17,8 @@ categories:
   - essay
   - culture
   - samhan
+part: 2
+key: true
 published: true
 ---
 
@@ -26,7 +29,7 @@ published: true
   import Spheres from '$lib/culture/Spheres.svelte'
 </script>
 
-In [part one](/cultural-capture) I said the surest sign of capture is a name. Count the Johns, Marias, Yusufs and Ibrahims in any classroom from Lagos to Jakarta and you are counting the reach of a Hebrew book.
+In [part one](/culture) I said the surest sign of capture is a name. Count the Johns, Marias, Yusufs and Ibrahims in any classroom from Lagos to Jakarta and you are counting the reach of a Hebrew book.
 
 A name is the first story anyone tells about you, and you don't get a say in it. Your parents pick it from the stories they live inside. So if you want to know whose stories a people lives inside, and when they changed, look at what they called their children.
 

@@ -5,6 +5,7 @@ topic: writing
 title: 'Pivoting My Story Idea :('
 description: On sharing a premise with a 29.4 billion won KBS drama
 blurb: On sharing a premise with a 29.4 billion won KBS drama
+line: "When a KBS drama had my premise."
 card: null
 banner: null
 preview: null
@@ -15,6 +16,12 @@ categories:
   - writing
   - history
 published: true
+menu:
+  "Everyone Gets a Cao Cao": "Cao Cao on screen"
+  "Seven Parts Fact, Three Parts Fiction": "The Records and the Romance"
+  "Diving Bells and Dragons": "Magic in historical stories"
+  "My Version": "King for All"
+  "Anyway": "Closing"
 ---
 
 <script>

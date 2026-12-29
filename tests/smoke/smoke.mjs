@@ -403,7 +403,7 @@ await step('in-progress', async () => {
 	const pg = await page.$eval('#view', (v) => ({ h1: v.querySelector('h1')?.textContent, tag: v.querySelector('.pend-tag')?.textContent, p: v.querySelector('.pend-p')?.textContent, imgs: v.querySelectorAll('img').length, form: !!v.querySelector('form'), views: !document.querySelector('#views')?.hidden }));
 	if (pg.h1 !== PENDING.name) fail('in-progress', `the page is titled ${pg.h1}`);
 	if (pg.tag !== 'Profile in progress') fail('in-progress', `the page is marked ${pg.tag}`);
-	if (!pg.p?.includes(`${PENDING.posts} of their posts are saved so far`)) fail('in-progress', `the page reads "${pg.p}"`);
+	if (!pg.p?.includes(`${PENDING.posts} of their posts are collected so far`)) fail('in-progress', `the page reads "${pg.p}"`);
 	if (pg.imgs) fail('in-progress', `${pg.imgs} pictures on their page`);
 	if (pg.form) fail('in-progress', 'their page has a prompt');
 	if (pg.views) fail('in-progress', "their page shows a creator's tabs");

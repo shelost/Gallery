@@ -6,6 +6,7 @@ title: The World
 subtitle: All of recorded history, on a globe
 description: Who held what in every year from 3400 BC to 2024, on a globe and a flat map you can scrub through. And one fictional future, Koryo.
 blurb: "Every state and empire, year by year from 3400 BC to 2024, on a globe you can turn, with a timeline to scrub. Koryo is one more setting."
+line: "All of history, on a globe."
 card: null
 preview: null
 date: '2026-12-20'

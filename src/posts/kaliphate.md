@@ -6,6 +6,7 @@ title: Koryo
 subtitle: An atlas
 description: A speculative fiction on a globe. Korea and America race for the top of the world.
 blurb: "A speculative fiction on a globe you can turn: Koryo at its height, from Busan to the Bering Strait, racing America for the Arctic."
+line: "An atlas of Koryo at its height."
 card: null
 preview: null
 date: '2026-12-19'

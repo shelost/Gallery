@@ -5,6 +5,7 @@ topic: design
 title: The Aesthetics Age
 description: Or, how vibes are everything now
 blurb: Or, how vibes are everything now
+line: "Vibes are everything now."
 card: null
 banner: null
 preview: null
@@ -16,6 +17,18 @@ categories:
   - design
   - politics
 published: true
+menu:
+  "The Feed": "White House posts"
+  "The Frame": "Trump's mugshot"
+  "The Marble": "The White House ballroom"
+  "The Beard": "Hegseth's grooming rules"
+  "Have We Been Here Before?": "Renaissance and Fascism"
+  "The Bankers": "The Medici"
+  "Rome, Again": "Mussolini's Rome"
+  "So Which One Is It?": "Renaissance or the 1930s?"
+  "Arms and the Man": "Julius Caesar"
+  "The Coin": "Andreessen Horowitz"
+  "You Have It or You Don't": "Taste as a talent"
 ---
 
 <script>

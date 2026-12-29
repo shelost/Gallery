@@ -2,9 +2,10 @@
 series: History
 type: blog
 topic: culture
-title: Super Mario Bros. Movie Review
+title: The Super Mario Bros. Movie
 description: Article
 blurb: "My thoughts on the movie, Nintendo's brand play, and what this means for the movie industry."
+line: "Nintendo's brand play."
 card: null
 preview: null
 rating: 4

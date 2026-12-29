@@ -5,6 +5,7 @@ topic: writing
 title: The Kaliphate
 description: A speculative fiction. The K stands for Korean, and it's a joke.
 blurb: "A speculative fiction that redraws the Roman-Persian map with today's countries, with Mount Paektu standing in for Jerusalem. The K stands for Korean, and it's a joke."
+line: "The Roman-Persian map, redrawn."
 card: null
 preview: null
 date: '2026-11-17'
@@ -22,6 +23,7 @@ published: true
 <script>
   import Stage from '$lib/caliphate/Stage.svelte'
   import Parallels from '$lib/caliphate/Parallels.svelte'
+  import LazyGlobe from '$lib/kaliphate/LazyGlobe.svelte'
 </script>
 
 This is fiction. I'm not predicting it, hoping for it, or planning it. It's an old story replayed with today's countries in the roles. The real history is in [the Roman-Persian essay](/persia).
@@ -75,6 +77,10 @@ Then things go wrong, the same way they did for the real Caliphate. New members 
 Who would settle Siberia with a birth rate this low? Robots. Korea already has about a thousand industrial robots for every ten thousand factory workers.
 
 The rest is in the last few boxes. There's a "North Korean incident" that mirrors Khosrow getting rid of the Lakhmid kings. There's a final American–Chinese war that mirrors the war of 602–628: China makes huge gains early, America fights back the way Heraclius did, and the border ends up about where it started. After the Kaliphate, America is still around, like Byzantium was, but past its peak.
+
+<LazyGlobe />
+
+Koryo at its height, on a globe you can turn. Drag it to turn it, click a territory to read its entry, and click the globe before you scroll or pinch to zoom. The whole atlas, with its timeline, is on [Koryo](/kaliphate).
 
 
 ## Disclaimer

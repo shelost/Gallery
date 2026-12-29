@@ -3,8 +3,10 @@ series: Essay
 type: blog
 topic: world
 title: The End of Russia
-description: Russia has outlasted every invader. What it cannot outlast is itself. A prediction, with the evidence and the case against it.
-blurb: "Nobody has ever conquered Russia. Russia has fallen twice, both times from the inside."
+description: A prediction about the Russian state over the next generation, with the evidence and the case against it.
+blurb: "In 1917 and again in 1991, the Russian state came apart from within. A prediction about what comes next, and the case against it."
+listTitle: Russia
+line: "A prediction about the Russian state."
 card: null
 preview: null
 date: '2026-12-23'
@@ -30,11 +32,11 @@ I think Russia as a political entity is doomed. Not this year, and probably not 
 
 That is a prediction, not a fact, and the second half of this essay is the strongest case I can make against it. But first, why I believe it.
 
-## Nobody has ever beaten Russia from outside
+## Hard to invade, hard to hold together
 
-Russia is the most stubborn state in modern history. The Mongols ruled it for two centuries and it outlasted them. The Poles held Moscow in 1610 and were thrown out in 1612. Napoleon took Moscow in 1812 and lost his army in the retreat. Hitler got to the edge of the city and lost the war. No one has ever conquered Russia and kept it.
+Russia is the most stubborn state in modern history. The Mongols ruled it for two centuries and it outlasted them. The Poles held Moscow in 1610 and were thrown out in 1612. Napoleon took Moscow in 1812 and lost his army in the retreat. Hitler got to the edge of the city and lost the war. Each time, the invader left and the state stayed.
 
-But Russia has fallen twice, in 1917 and in 1991, and both times it fell from the inside. In 1917 the army walked home and the tsar's own ministers gave up on him. In 1991 no one invaded at all; the Soviet Union simply stopped being believed in, and fifteen countries walked out. Russia's history says it can survive anything except itself. So the question to ask about Russia is never who could beat it. It is whether the state still has the people, the money and the belief to hold itself together. Right now, on each count, the answer is getting worse.
+But Russia has fallen twice, in 1917 and in 1991, and both times it fell from the inside. In 1917 the army walked home and the tsar's own ministers gave up on him. In 1991 no one invaded at all; the Soviet Union simply stopped being believed in, and fifteen countries walked out. Russia's history says it can survive anything except itself. So the more useful question about Russia is not who could beat it. It is whether the state still has the people, the money and the belief to hold itself together. Right now, on each count, the answer is getting worse.
 
 <RussiaMap kind="reach" />
 

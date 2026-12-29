@@ -1,3 +1,4 @@
+import { addressOf } from '$lib/addresses.js'
 import * as config from '$lib/config'
 import type { Post } from '$lib/types'
 
@@ -22,8 +23,8 @@ export async function GET({ fetch }) {
 						<item>
 							<title>${post.title}</title>
 							<description>${post.description}</description>
-							<link>${config.url}/${post.slug}</link>
-							<guid isPermaLink="true">${config.url}/${post.slug}</guid>
+							<link>${config.url}/${addressOf(post.slug)}</link>
+							<guid isPermaLink="true">${config.url}/${addressOf(post.slug)}</guid>
 							<pubDate>${new Date(post.date).toUTCString()}</pubDate>
 						</item>
 					`
