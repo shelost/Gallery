@@ -301,9 +301,10 @@
 			controls.maxDistance = 8;
 			controls.zoomSpeed = 0.7;
 			controls.enableZoom = false;
-			// The controls set `touch-action: none`. Set inside an article, let a vertical swipe
-			// scroll the page instead; sideways still turns the globe, and two fingers zoom.
-			if (embed) renderer.domElement.style.touchAction = 'pan-y';
+			// The controls set `touch-action: none`. The globe always sits in an article, and on a
+			// phone it fills most of the screen, so let a vertical swipe scroll the page instead;
+			// sideways still turns the globe, and two fingers zoom.
+			renderer.domElement.style.touchAction = 'pan-y';
 			const unroot = $effect.root(() => {
 				$effect(() => {
 					const zoomable = engaged || full || touch;

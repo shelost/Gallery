@@ -1174,7 +1174,11 @@
 		min-width: 0;
 		min-height: 0;
 		overflow: auto;
-		overscroll-behavior: contain;
+		/* Sideways stays inside, so a swipe at the edge doesn't go Back. Up and down hand on to the
+		   page at the chart's top and bottom: on a phone the chart fills most of the screen, and
+		   containing it there left no way to scroll past. */
+		overscroll-behavior-x: contain;
+		overscroll-behavior-y: auto;
 	}
 
 	.sheet {
