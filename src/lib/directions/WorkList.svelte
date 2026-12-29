@@ -63,7 +63,11 @@
 					{#if work.mark}<span class="mark">{@html work.mark}</span>{/if}
 					<span class={['title', work.key && 'major']}>{#if work.part}<span class="series-part">Part {roman(work.part)}</span>{/if}{work.title}{#if work.ai}&nbsp;<AiSpark />{/if}{#if topicOf(work.topic)}&nbsp;<TopicTag topic={topicOf(work.topic)} />{/if}{#if work.tag}&nbsp;<Tag label={work.tag} />{/if}</span>
 					<span class="note">{work.blurb}</span>
-					<span class="meta">{work.year || work.kicker}</span>
+					{#if work.datetime}
+						<time class="meta" datetime={work.datetime}><span aria-hidden="true">{work.year}</span><span class="visually-hidden">{work.dateText}</span></time>
+					{:else}
+						<span class="meta">{work.year || work.kicker}</span>
+					{/if}
 				</a>
 			</li>
 		{/each}
@@ -164,6 +168,15 @@
 	.meta {
 		color: var(--ink-3);
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 		white-space: nowrap;
 	}
 
