@@ -12,6 +12,7 @@
 	import { linkProps } from '$lib/directions/links.js';
 	import BrushCursor from './BrushCursor.svelte';
 	import { between, fitQuad, rectCorners } from './quad.js';
+	import { lockScroll } from '$lib/scrollLock.js';
 
 	/** @typedef {import('./quad.js').Point} Point */
 	/** @typedef {[Point, Point, Point, Point]} Quad */
@@ -166,12 +167,7 @@
 
 	$effect(() => {
 		if (!shown) return;
-		const html = document.documentElement;
-		const previous = html.style.overflow;
-		html.style.overflow = 'hidden';
-		return () => {
-			html.style.overflow = previous;
-		};
+		return lockScroll();
 	});
 
 	$effect(() => () => {

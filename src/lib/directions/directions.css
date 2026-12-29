@@ -60,6 +60,12 @@
 	letter-spacing: -0.015em;
 	-webkit-font-smoothing: antialiased;
 	text-rendering: optimizeLegibility;
+	/* Nothing in a post may widen the page. A chart label, table or map marker that pokes past
+	   the right edge (often only while the page is still loading) makes a phone lay the page out
+	   wider and then snap back, and a swipe made during that snap is lost: the page won't scroll on
+	   first landing. `body { overflow-x: hidden }` doesn't stop that on phones; clipping here does.
+	   `clip`, unlike `hidden`, makes no scroll box, so sticky headers and menus still stick. */
+	overflow-x: clip;
 }
 
 /* Dark theme: the page, its ink and its surfaces. Hardware (the te- tokens) and the room keep

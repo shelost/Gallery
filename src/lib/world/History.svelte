@@ -525,7 +525,9 @@
 		width: 100%;
 		height: 100%;
 		cursor: grab;
-		touch-action: none;
+		/* On a phone the globe fills most of the screen: a vertical swipe scrolls the page,
+		   sideways turns the globe, and two fingers zoom. */
+		touch-action: pan-y;
 	}
 
 	.loading {
