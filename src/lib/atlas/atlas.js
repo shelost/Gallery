@@ -8,7 +8,7 @@ import { albers } from './projection.js';
  * as one realm. Everything is in projected map units.
  *
  * @typedef {[number, number]} Point
- * @typedef {[number, string | null, '?'?]} Hold from this year, held by this polity (or no one); '?' marks a client or contested hold, drawn fainter
+ * @typedef {[number, string | null, ('?' | '!')?]} Hold from this year, held by this polity (or no one); '?' marks a client or contested hold, drawn fainter; '!' a hold another state claims, drawn striped
  * @typedef {{ id: string, name: string, lon: number, lat: number, r?: number, h: Hold[] }} SiteDef
  * @typedef {{ label: string, color: string, eras?: [number, string][] }} Polity eras rename a polity from a year on (Parthian, then Sasanian) without recolouring it
  * @typedef {{ year: number, text: string }} AtlasEvent
@@ -17,7 +17,8 @@ import { albers } from './projection.js';
  * @typedef {'march' | 'retreat'} RouteKind
  * @typedef {{ id: string, side: string, label: string, points: (string | [number, number])[], kind?: RouteKind, battle?: string, bend?: number, order?: number }} RouteDef
  * @typedef {{ text: string, lon: number, lat: number, angle?: number, kind: 'sea' | 'river' | 'range' | 'region' }} GeoLabelDef
- * @typedef {{ polity: string | null, disputed: boolean }} Holding
+ * @typedef {{ polity: string | null, disputed: boolean, claimed: boolean }} Holding
+ * @typedef {{ id: string, polity: string, label: string, from: number, to?: number, dashes: [number, number][][], at: [number, number] }} ClaimDef a line drawn across the sea, such as a maritime claim, in its claimant's colour while it stands
  * @typedef {{ key: string, polity: string, label: string, spots: Point[], size: number, minor: boolean }} Realm spots are where its name may sit, most central first
  */
 
@@ -93,7 +94,8 @@ function circle([cx, cy], r) {
  *   places: PlaceDef[],
  *   routes: RouteDef[],
  *   labels: GeoLabelDef[],
- *   highlights: string[]
+ *   highlights: string[],
+ *   claims?: ClaimDef[]
  * }} spec
  */
 export function createAtlas(spec) {
@@ -142,7 +144,7 @@ export function createAtlas(spec) {
 		if (!hit) {
 			hit = sites.map(({ h }) => {
 				const row = h.findLast(([from]) => from <= key);
-				return { polity: row?.[1] ?? null, disputed: row?.[2] === '?' };
+				return { polity: row?.[1] ?? null, disputed: row?.[2] === '?', claimed: row?.[2] === '!' };
 			});
 			cache.set(key, hit);
 		}
@@ -275,6 +277,21 @@ export function createAtlas(spec) {
 		return { ...l, x, y };
 	});
 
+	const claims = (spec.claims ?? []).map((c) => {
+		const [x, y] = project(...c.at);
+		return {
+			...c,
+			x,
+			y,
+			d: c.dashes.map((dash) => `M${dash.map((p) => project(...p).map((n) => n.toFixed(1)).join(',')).join('L')}`).join('')
+		};
+	});
+
+	/** The sea claims standing in `year`. @param {number} year */
+	function claimsAt(year) {
+		return claims.filter((c) => c.from <= year && (c.to ?? Infinity) >= year);
+	}
+
 	return {
 		view,
 		range,
@@ -286,6 +303,7 @@ export function createAtlas(spec) {
 		places,
 		routes,
 		labels,
+		claimsAt,
 		geo: { land: spec.geo.LAND, lakes: spec.geo.LAKES, rivers: spec.geo.RIVERS, graticule: graticule(5) },
 		holdingsAt,
 		realmsAt,
@@ -298,3 +316,58 @@ export function createAtlas(spec) {
 }
 
 /** @typedef {ReturnType<typeof createAtlas>} Atlas */
+
+/**
+ * One map that sets two years of an atlas against each other: every site is washed by what
+ * became of it between `then` and `now` for the polity `home`. Ground held both times, ground
+ * lost, ground retaken for a while in between (held at some year in `between`), and ground gained.
+ * A '!' hold keeps its stripes; one held by another state reads as the home polity's claim.
+ * @param {Parameters<typeof createAtlas>[0]} spec
+ * @param {{ home: string, then: number, now: number, between?: number[], names: { kept: string, lost: string, retaken?: string, gained?: string, claimed?: string }, colors?: Partial<Record<'kept' | 'lost' | 'retaken' | 'gained' | 'claimed', string>> }} compare
+ */
+export function compareAtlas(spec, { home, then, now, between = [], names, colors = {} }) {
+	/** @param {SiteDef} site @param {number} year */
+	const at = (site, year) => site.h.findLast(([from]) => from <= year);
+	const home_ = polities_(spec.polities[home].color);
+	const color = { ...home_, ...colors };
+	/** @type {Record<string, Polity>} */
+	const polities = {};
+	for (const key of /** @type {const} */ (['kept', 'lost', 'retaken', 'gained', 'claimed'])) {
+		const label = names[key];
+		if (label) polities[key] = { label, color: color[key] };
+	}
+	const sites = spec.sites.map((site) => {
+		const before = at(site, then);
+		const after = at(site, now);
+		const had = before?.[1] === home;
+		const has = after?.[1] === home;
+		const claim = after?.[2] === '!';
+		const back = between.some((year) => at(site, year)?.[1] === home);
+		/** @type {Hold} */
+		let hold = [-999, null];
+		if (had && has) hold = [-999, 'kept', claim ? '!' : after[2]];
+		else if (had && claim && names.claimed) hold = [-999, 'claimed', '!'];
+		else if (had && back && names.retaken) hold = [-999, 'retaken'];
+		else if (had) hold = [-999, 'lost'];
+		else if (has && names.gained) hold = [-999, 'gained', after[2]];
+		else if (claim && !has && names.claimed) hold = [-999, 'claimed', '!'];
+		return { ...site, h: [hold] };
+	});
+	return createAtlas({
+		...spec,
+		range: { from: now, to: now },
+		polities,
+		sites,
+		events: [],
+		peaks: [],
+		routes: [],
+		claims: (spec.claims ?? [])
+			.filter((c) => c.from <= now && (c.to ?? Infinity) >= now)
+			.map((c) => ({ ...c, polity: 'kept', from: -Infinity, to: Infinity }))
+	});
+}
+
+/** The comparison's default colours, from the home polity's own. @param {string} c */
+function polities_(c) {
+	return { kept: c, lost: '#8b8478', retaken: '#9b6f9e', gained: '#5f8a6e', claimed: c };
+}

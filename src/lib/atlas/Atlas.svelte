@@ -43,6 +43,7 @@
 	let frame = $derived(crop ?? atlas.view);
 	let holdings = $derived(atlas.holdingsAt(year));
 	let realms = $derived(atlas.realmsAt(year, holdings, crop));
+	let claims = $derived(atlas.claimsAt(year));
 
 	/** Only cells near the frame are painted, so a zoomed excerpt blurs a small area. */
 	let cells = $derived.by(() => {
@@ -244,6 +245,9 @@
 			<filter id="{uid}-soft" x="-5%" y="-5%" width="110%" height="110%">
 				<feGaussianBlur stdDeviation={SOFT} />
 			</filter>
+			<pattern id="{uid}-stripes" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+				<rect width="2" height="5" fill="#1c1b18" />
+			</pattern>
 		</defs>
 		<rect class="sea" x={frame.x} y={frame.y} width={frame.w} height={frame.h} />
 		<path class="graticule" d={atlas.geo.graticule} />
@@ -259,10 +263,18 @@
 					/>
 				{/each}
 			</g>
+			<g class="claimed" fill="url(#{uid}-stripes)">
+				{#each cells as { site, i } (site.id)}
+					{#if holdings[i].claimed}<path d={site.d} />{/if}
+				{/each}
+			</g>
 		</g>
 		<path class="lakes" d={atlas.geo.lakes} />
 		<path class="rivers" d={atlas.geo.rivers} />
 		<path class="coast" d={atlas.geo.land} />
+		{#each claims as claim (claim.id)}
+			<path class="claim" d={claim.d} style:--c={color(claim.polity)} />
+		{/each}
 	</svg>
 
 	<div class="names" aria-hidden="true">
@@ -273,6 +285,11 @@
 				style:top="{top(geo.y)}%"
 				style:rotate="{geo.angle ?? 0}deg"
 				{@attach measure(GEO_LABEL + geo.text)}>{geo.text}</span
+			>
+		{/each}
+		{#each claims as claim (claim.id)}
+			<span class="geo claim-name" style:left="{left(claim.x)}%" style:top="{top(claim.y)}%" style:--c={color(claim.polity)}
+				>{claim.label}</span
 			>
 		{/each}
 		{#each realms as realm (realm.key)}
@@ -398,6 +415,30 @@
 	.cells .disputed {
 		fill-opacity: 0.45;
 		stroke-opacity: 0.45;
+	}
+
+	.claimed {
+		fill-opacity: 0.38;
+	}
+
+	.claimed path {
+		stroke: none;
+	}
+
+	.claim {
+		fill: none;
+		stroke: color-mix(in srgb, var(--c) 80%, var(--ink));
+		stroke-width: 2.2px;
+		stroke-linecap: round;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.geo.claim-name {
+		font-style: normal;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		color: color-mix(in srgb, var(--c) 75%, var(--ink));
+		text-shadow: 0 0 4px var(--sea), 0 0 2px var(--sea);
 	}
 
 	.cells .empty {

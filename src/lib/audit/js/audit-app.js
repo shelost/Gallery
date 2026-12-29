@@ -58,17 +58,22 @@ function addCreators(progress, manifest) {
   for (const h of more) if (typeof h === "string" && /^[\w.]{1,40}$/.test(h) && !CREATORS.includes(h) && !isPending(h)) CREATORS.push(h);
 }
 
-/* Creators whose profile isn't built yet (the private store's _creators.json, through /audit/creators): listed under
-   the creators, marked "Profile in progress", each with a page that says so. They are kept out of CREATORS, so
-   nothing of theirs is fetched, drawn or offered in a creator picker, and the server refuses to start a carousel for
-   them. A picture only when the store says one is saved; otherwise their initials. */
+/* Creators whose profile isn't built yet (the private store's _creators.json, judged by the server against their data,
+   through /audit/creators): listed under the creators, marked "Profile in progress", each with a page that says so.
+   They are kept out of CREATORS, so nothing of theirs is fetched, drawn or offered in a creator picker, and the server
+   refuses to start a carousel for them. A picture only when the store has one; otherwise their initials. Listed
+   creators whose data says they're built (`ready`) join the creators like anyone else, named as the server says. */
 const isPending = (h) => Object.hasOwn(state.inProgress, h);
 const pendingList = () => Object.keys(state.inProgress);
 function setPending(d) {
   state.inProgress = {};
+  for (const c of d?.ready || []) {
+    if (c.name) state.names[c.handle] = (state.listedNames ??= {})[c.handle] = c.name;
+    if (!CREATORS.includes(c.handle)) CREATORS.push(c.handle);
+  }
   for (const c of d?.inProgress || []) {
     state.inProgress[c.handle] = c;
-    if (c.name) state.names[c.handle] = c.name;
+    if (c.name) state.names[c.handle] = (state.listedNames ??= {})[c.handle] = c.name;
     state.avatars[c.handle] = c.avatar === true;
     const i = CREATORS.indexOf(c.handle);
     if (i >= 0) CREATORS.splice(i, 1);
@@ -79,8 +84,9 @@ function setPending(d) {
 const navCreators = (creators, pending) => [...creators.slice(0, 1).map((h) => [h, false]), ...pending.map((h) => [h, true]), ...creators.slice(1).map((h) => [h, false])];
 const PENDING_NOTE = "Profile in progress";
 function pendingView(h) {
-  const n = state.inProgress[h]?.posts;
-  const saved = Number.isInteger(n) && n > 0 ? ` ${n} of their posts ${n === 1 ? "is" : "are"} saved so far.` : "";
+  const { posts: n, slides: k } = state.inProgress[h] || {};
+  const slides = Number.isInteger(k) && k > 0 ? `, ${k.toLocaleString("en-US")} slides in all` : "";
+  const saved = !Number.isInteger(n) ? "" : n > 0 ? ` ${n.toLocaleString("en-US")} of their posts ${n === 1 ? "is" : "are"} collected so far${slides}.` : " None of their posts are collected yet.";
   return `<section class="pend">
     <div class="pend-av">${avatarImg(h, 72)}</div>
     <h1>${esc(nameOf(h))}</h1>
@@ -130,7 +136,7 @@ async function load() {
     getJson("browsers/data.json").then((d) => (state.devices = d)),
     getJson("parth_jairam.exe/data.json").then((d) => (state.reels = d)),
     ...CREATORS.flatMap((h) => [
-      getJson(`${h}/library/library.json`).then((l) => (state.libs[h] = l)),
+      getJson(`${h}/library/library.json`).then(async (l) => (state.libs[h] = l || engineLibrary(h, await getJson(`${h}/library.json`)))),
       getJson(`${h}/series.json`).then((s) => Array.isArray(s) && (state.series[h] = s)),
       h === "jayhoovy" ? null : getJson(`${h}/analysis.json`).then((a) => a?.posts && (state.deep[h] = a)),
       // The close reading of each creator, the layout measured on theirs and Assembly's slides, the photo study and the faces.
@@ -147,6 +153,16 @@ async function load() {
   await Promise.all(naming.values());
   state.loaded = true;
   draw(true, true);
+}
+
+/* A creator's photo library as the page draws it: library/library.json, which the Mac pipeline writes. For a creator
+   whose library only the engine built (<h>/library.json: [{ src, kind, description, texts, nearFace }]), that one,
+   so their page counts and shows the photos instead of saying there are none. Null when neither has any. */
+function engineLibrary(h, list) {
+  if (!Array.isArray(list) || !list.some((p) => typeof p?.src === "string")) return null;
+  const ok = list.filter((p) => typeof p?.src === "string" && p.src.startsWith(`${h}/`));
+  const named = (p) => ({ ...p, name: typeof p.description === "string" ? p.description : "" });
+  return { handle: h, source: "engine", converted: ok.filter((p) => p.kind === "converted").map(named), originals: ok.filter((p) => p.kind !== "converted").map((p) => ({ ...named(p), words: Array.isArray(p.texts) && p.texts.length > 0 })) };
 }
 
 /* A creator's name is the one on their own entry in accounts.json; failing that, the name on a Stan Store
@@ -168,8 +184,9 @@ function namesFor(hs) {
 }
 const ownName = (h) => state.links[h]?.find((a) => a?.handle === h)?.name;
 function keepName(h) {
+  if (isPending(h)) return false;
   const store = state.stan?.[h]?.found ? state.stan[h].name : null;
-  const name = [ownName(h), store].find((n) => typeof n === "string" && n.trim())?.trim();
+  const name = [ownName(h), store, state.listedNames?.[h]].find((n) => typeof n === "string" && n.trim())?.trim();
   if ((state.names[h] || null) === (name || null)) return false;
   if (name) state.names[h] = name;
   else delete state.names[h];

@@ -1,4 +1,5 @@
 <script>
+	import { addressOf } from '$lib/addresses.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -29,7 +30,7 @@
 	}
 
 	function openFullPage() {
-		if (post?.slug) goto(resolve(/** @type {any} */ (`/${post.slug}`)));
+		if (post?.slug) goto(resolve(/** @type {any} */ (`/${addressOf(post.slug)}`)));
 	}
 
 	/** @param {HTMLElement} node */

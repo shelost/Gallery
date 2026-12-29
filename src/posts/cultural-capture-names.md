@@ -29,7 +29,7 @@ published: true
   import Spheres from '$lib/culture/Spheres.svelte'
 </script>
 
-In [part one](/cultural-capture) I said the surest sign of capture is a name. Count the Johns, Marias, Yusufs and Ibrahims in any classroom from Lagos to Jakarta and you are counting the reach of a Hebrew book.
+In [part one](/culture) I said the surest sign of capture is a name. Count the Johns, Marias, Yusufs and Ibrahims in any classroom from Lagos to Jakarta and you are counting the reach of a Hebrew book.
 
 A name is the first story anyone tells about you, and you don't get a say in it. Your parents pick it from the stories they live inside. So if you want to know whose stories a people lives inside, and when they changed, look at what they called their children.
 

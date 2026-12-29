@@ -5,6 +5,12 @@
 	import { paint, pick, prepare, shapes } from './paint.js';
 	import { GROUPS, tally } from './spheres.js';
 
+	/**
+	 * `embed`: the globe set inside another article. No title, timeline, key or stats, the box
+	 * sized by its parent, and on touch screens an up-and-down swipe always scrolls the page.
+	 */
+	let { embed = false } = $props();
+
 	let index = $state(STAGES.length - 2);
 	/** @type {string | null} */
 	let selected = $state(null);
@@ -151,8 +157,8 @@
 		document.addEventListener('fullscreenchange', onFull);
 		const measure = () => (vw = document.documentElement.clientWidth);
 		measure();
-		showKey = window.innerWidth > 1100;
-		showStats = window.innerWidth > 1100;
+		showKey = !embed && window.innerWidth > 1100;
+		showStats = !embed && window.innerWidth > 1100;
 		window.addEventListener('resize', measure);
 
 		(async () => {
@@ -295,6 +301,9 @@
 			controls.maxDistance = 8;
 			controls.zoomSpeed = 0.7;
 			controls.enableZoom = false;
+			// The controls set `touch-action: none`. Set inside an article, let a vertical swipe
+			// scroll the page instead; sideways still turns the globe, and two fingers zoom.
+			if (embed) renderer.domElement.style.touchAction = 'pan-y';
 			const unroot = $effect.root(() => {
 				$effect(() => {
 					const zoomable = engaged || full || touch;
@@ -602,7 +611,7 @@
 	});
 </script>
 
-<figure class="globe" class:full bind:this={figure} style:--vw={vw ? `${vw}px` : '100vw'}>
+<figure class="globe" class:full class:embed bind:this={figure} style:--vw={vw ? `${vw}px` : '100vw'}>
 	<div class="mount" bind:this={mount}></div>
 	<div class="overlay" bind:this={overlay}></div>
 	{#if loading}<p class="loading">Drawing the world…</p>{/if}
@@ -610,6 +619,7 @@
 		<div class="hover" style:transform="translate({hover.x + 14}px, {hover.y + 14}px)">{hover.text}</div>
 	{/if}
 
+	{#if !embed}
 	<header class="title panel">
 		<span class="year">{stage.year}</span>
 		<strong>{stage.name}</strong>
@@ -617,6 +627,7 @@
 		<p class="twin">{stage.twin}</p>
 		<p class="capital">{#if stage.capital}Koryo capital: {stage.capital}{" · "}{/if}American capital: {AMERICAN_CAPITAL}</p>
 	</header>
+	{/if}
 
 	<aside class="card panel" aria-live="polite">
 		{#if info}
@@ -721,6 +732,7 @@
 		</section>
 	{/if}
 
+	{#if !embed}
 	<div class="bar panel" role="group" aria-label="Along the story">
 		<button type="button" class="play" onclick={() => (playing ? stop() : play())}>
 			{playing ? 'Pause' : 'Play'}
@@ -756,6 +768,7 @@
 			<button type="button" onclick={toggleFull}>{full ? 'Exit' : 'Full screen'}</button>
 		</div>
 	</div>
+	{/if}
 </figure>
 
 <style>
@@ -1573,6 +1586,47 @@
 
 		.bar ol button {
 			padding: 0.3rem 0.45rem;
+		}
+	}
+
+	/* Set inside another article: the parent sizes the box. */
+	.globe.globe.embed {
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		border-radius: 10px;
+	}
+
+	.embed .zoom {
+		bottom: 1rem;
+	}
+
+	.embed .card {
+		top: auto;
+		bottom: 1rem;
+		max-height: calc(100% - 2rem);
+		overscroll-behavior: auto;
+	}
+
+	/* The caption under the globe gives the hint; the card opens only for an entry. */
+	.embed .card:not(:has(h3)) {
+		display: none;
+	}
+
+	@media (max-width: 640px) {
+		.globe.globe.embed {
+			height: 100%;
+		}
+
+		.embed .zoom {
+			display: flex;
+		}
+
+		.embed .card {
+			right: 4.2rem;
+			left: 0.75rem;
+			bottom: 0.75rem;
+			max-height: 55%;
 		}
 	}
 </style>

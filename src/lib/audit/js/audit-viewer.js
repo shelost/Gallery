@@ -148,7 +148,7 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
     cxChip(false);
     const landed = viewerIn(el, cx.from, j);
     /* Without the action box's bundle (it lives in the private store, put there by scripts/audit-editor/build.mjs), a draft opens in the picture view. */
-    const [d, box, fonts, layout] = await Promise.all([opts.deck || draftOf(j), opts.readOnly ? null : EDITOR().catch(() => null), creatorFonts(j.handle), typeof layoutOf === "function" ? layoutOf(j) : null]);
+    const [d, box, fonts, layout, smart] = await Promise.all([opts.deck || draftOf(j), opts.readOnly ? null : EDITOR().catch(() => null), creatorFonts(j.handle), typeof layoutOf === "function" ? layoutOf(j) : null, cxSmartOn()]);
     if (cx.j !== j) return;
     cx.d = d && structuredClone(d);
     if (cx.d?.slides) cx.i = Math.min(cx.i, cx.d.slides.length - 1);
@@ -175,12 +175,13 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
         fonts,
         // Where the face is on each photo (the run's layout.json, else the cloud carousel's own), so new words keep off it.
         subjects: [...(cx.subjects = layout?.subjects?.length ? layout.subjects : cx.d.cloud?.subjects || []), ...librarySubjects(j.handle)],
-        /* Stanley beside the slide. Style asks (bigger, more padding, a white box) are read and done by the
-           editor; the rest come to `cxRewrite` (audit-chat.js), which answers hello, help and exact rewordings in
-           the page and says what works for anything else. Nothing is sent anywhere. Only this page (behind the
-           site password) gives the editor a chat: the Studio and creators' own pages mount it without one. The
-           thread is kept on this device, one per carousel. */
-        chat: { rewrite: (request) => cxRewrite(request, cx.d) },
+        /* Stanley beside the slide. The editor reads exact asks itself (move it left 20px, bigger, a white box,
+           delete slide 3). With the model on (audit-chat.js cxSmartOn), the rest go to `plan`: this page's server
+           asks the model and the editor applies its actions as one change with its own Undo. With it off, they
+           come to `cxRewrite`, which answers hello, help and exact rewordings in the page. Only this page (behind
+           the site password) gives the editor a chat: the Studio and creators' own pages mount it without one.
+           The thread is kept on this device, one per carousel. */
+        chat: { rewrite: (request) => cxRewrite(request, cx.d), hello: smart ? CX_CHAT.helloSmart : CX_CHAT.hello, ...(smart ? { plan: (request, signal) => cxPlan(j, request, signal) } : {}) },
       });
       viewerReveal(el, j);
       photosLater(el, j);
