@@ -65,7 +65,7 @@ export async function file(path, opts = {}) {
 	const type = TYPES[extname(clean).toLowerCase()] ?? 'application/octet-stream';
 	const image = isImage(type);
 	const headers = { ...ROBOTS, 'cache-control': image ? imageCache(clean) : FRESH, 'content-type': type };
-	if (clean === '_gens/state.json' && cloudOn()) return withCloudGens(headers);
+	if (clean === '_gens/state.json' && (cloudOn() || stanleyConfigured(env))) return withCloudGens(headers);
 	if (clean === 'remix/page.json') return remixRules(headers);
 	/* A cloud run's carousel as the engine made it, and the copy the editor saved over it, apart (`editedCopy`). */
 	const run = RUN_COPY.exec(clean);
@@ -275,7 +275,7 @@ async function remixRules(headers) {
  * at most once a minute per instance, however many pages load (cloud-board.js).
  */
 async function withCloudGens(headers) {
-	const [mac, fromCloud, index, r, fromStanley] = await Promise.all([readStore('_gens/state.json').catch(() => ({})), board.gens(), readStore(FEED_INDEX).catch(() => ({})), editorVersion(), stanleyGens()]);
+	const [mac, fromCloud, index, r, fromStanley] = await Promise.all([readStore('_gens/state.json').catch(() => ({})), cloudOn() ? board.gens() : { jobs: [] }, readStore(FEED_INDEX).catch(() => ({})), editorVersion(), stanleyGens()]);
 	const jobs = withFeed([...(mac.jobs ?? []), ...fromCloud.jobs, ...fromStanley], index, r);
 	return new Response(JSON.stringify({ ...mac, jobs, cloud: fromCloud.cloud, feed: feedAccess(jobs, r) }), { headers });
 }
