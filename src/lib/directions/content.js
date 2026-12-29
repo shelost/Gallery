@@ -344,7 +344,7 @@ export const WORKS = [
 		href: '/xi',
 		media: { kind: 'image', src: '/blog/xi-thumb.jpg', alt: 'Xi Jinping and Otto von Bismarck' },
 		medium: 'Essay.',
-		credit: 'The original page.'
+		credit: 'Read in the drawer.'
 	},
 	{
 		id: 'europe',
@@ -360,7 +360,7 @@ export const WORKS = [
 		href: '/europe',
 		media: { kind: 'image', src: '/blog/europe-thumb.jpg', alt: 'A terracotta warrior and a bust of Voltaire' },
 		medium: 'Essay.',
-		credit: 'The original page.'
+		credit: 'Read in the drawer.'
 	},
 	{
 		id: 'timeline',

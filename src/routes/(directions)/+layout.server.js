@@ -1,16 +1,19 @@
 import { worksIn } from '$lib/directions/content.js';
 import { LEGACY } from '$lib/legacy.js';
+import { LEGACY_SLUGS } from '$lib/legacy-slugs.js';
 
 const sources = import.meta.glob('/src/posts/*.md', { query: '?raw', import: 'default', eager: true });
 
 /**
  * An essay's readable text: an original page without its markup (it wins its URL over any
- * post draft of the same name), or a post without its frontmatter and scripts.
+ * post draft of the same name, unless it has been rebuilt as a post), or a post without its
+ * frontmatter and scripts.
  * @param {string} href
  */
 function prose(href) {
-	const page = LEGACY[href.slice(1)];
-	if (page) {
+	const slug = href.slice(1);
+	if (LEGACY_SLUGS.has(slug)) {
+		const page = LEGACY[slug];
 		const body = page.match(/<body[\s\S]*<\/body>/)?.[0] ?? page;
 		return body.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ');
 	}
