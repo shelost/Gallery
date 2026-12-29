@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { env } from '$env/dynamic/private';
-import { addCloudJob, allowed, allGenJobs, cloudReady, editedCopyAt, file, freshJson, hasCloudProfile, readCloudQueue, readStore, readStoreStrict, updateStore, visitorOf } from './audit.js';
+import { addCarouselJob, allowed, allGenJobs, cloudReady, editedCopyAt, engineOf, file, freshJson, hasCloudProfile, readCloudQueue, readStore, readStoreStrict, updateStore, visitorOf } from './audit.js';
 import { keepPassing, recordFor } from './creator-checks.js';
 import { LINK_HASH, LINK_RE, linkHash, sessionCredential } from './creator-links.js';
 import { idList, ownRunIds, pickShown } from './creator-show.js';
@@ -28,7 +28,9 @@ export { LINK_RE };
  *                                  link's last part (/slides/<name>-<random>), the only form of the link kept: opening
  *                                  it signs them in. Made again, the old link and every session it began stop at once.
  *                                  engine: "next" sends the carousels they start to the cloud's current engine
- *                                  (x-ovid-engine: next) whatever its own list of creators says; unset, the cloud picks.
+ *                                  (x-ovid-engine: next) whatever its own list of creators says; "stanley" to
+ *                                  Stanley's engine once it is configured (audit.js engineOf; Ovid until then);
+ *                                  unset, _stanley/settings.json decides, and without it the cloud picks.
  *   _creator-pages/settings.json   { passwords: "off" }: creator passwords stop opening anything, and the sessions they
  *                                  began end; links only. Unset, passwords work as before. Unreadable: off.
  *   _creator-pages/changelog.json  { entries: [{ at: "YYYY-MM-DD", text }] }: the plain list of what's new.
@@ -92,7 +94,7 @@ async function loadKept() {
 			onlyPassing: c.checks === 'pass',
 			show: idList(c.show),
 			hide: idList(c.hide),
-			engine: c.engine === 'next' ? 'next' : null
+			engine: c.engine === 'next' || c.engine === 'stanley' ? c.engine : null
 		};
 	}
 	/*
@@ -614,13 +616,13 @@ async function settleRuns(handle, now = Date.now()) {
 
 /** Their page's state: who they are, how many new carousels they have left, what's being made, their carousels. */
 export async function creatorState(session) {
-	const [runs, made, changelog] = await Promise.all([settleRuns(session.handle), creatorRuns(session.handle), creatorChangelog()]);
+	const [runs, made, changelog, engine] = await Promise.all([settleRuns(session.handle), creatorRuns(session.handle), creatorChangelog(), engineOf(session.handle, session.engine).catch(() => 'ovid')]);
 	const used = runs.filter(counts).length;
 	const shown = new Set(made.map((r) => r.id));
 	const now = Date.now();
 	return {
 		creator: { name: session.name, handle: session.handle },
-		canCreate: session.limit > 0 && cloudReady(),
+		canCreate: session.limit > 0 && (engine === 'stanley' || cloudReady()),
 		limit: session.limit,
 		left: Math.max(0, session.limit - used),
 		pending: runs
@@ -677,11 +679,13 @@ export const creatorAsk = (session, text) => (session?.handle ? inTurn(session.h
 async function ask(session, text) {
 	if (!session) return { status: 403, reason: 'off' };
 	if (!(session.limit > 0)) return { status: 403, reason: 'off' };
-	if (!cloudReady()) return { status: 503, reason: 'offline' };
+	/* Stanley's engine writes it when it is configured and set for them (audit.js engineOf); else the Ovid cloud. */
+	const stanley = (await engineOf(session.handle, session.engine).catch(() => 'ovid')) === 'stanley';
+	if (!stanley && !cloudReady()) return { status: 503, reason: 'offline' };
 	const prompt = typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim() : '';
 	if (prompt.length < PROMPT_MIN || prompt.length > PROMPT_MAX) return { status: 400, reason: 'prompt' };
 	const handle = session.handle;
-	if (!(await hasCloudProfile(handle))) return { status: 503, reason: 'not-ready' };
+	if (!stanley && !(await hasCloudProfile(handle))) return { status: 503, reason: 'not-ready' };
 	await settleRuns(handle);
 	const hold = `held-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
 	let booked;
@@ -696,7 +700,7 @@ async function ask(session, text) {
 		return e instanceof UsedUp ? { status: 429, reason: 'used-up' } : { status: 503, reason: 'busy' };
 	}
 	if (!booked) return { status: 429, reason: 'used-up' };
-	const got = await addCloudJob(handle, prompt, visitorOf(`creator:${handle}`), null, session.engine).catch(() => ({ reason: 'offline' }));
+	const got = await addCarouselJob(handle, prompt, visitorOf(`creator:${handle}`), { engine: stanley ? 'stanley' : session.engine === 'next' ? 'next' : null }).catch(() => ({ reason: 'offline' }));
 	/*
 	 * 'offline' is an answer that never came (a timeout, a dropped connection, the cloud's own error): it may have
 	 * started the carousel anyway, so the hold stays and settles against the board once HOLD_MS has passed. Any
@@ -709,7 +713,8 @@ async function ask(session, text) {
 	}, 8).catch(() => null);
 	if (got.item) return { id: got.item.id, left };
 	if (['queue-full', 'visitor-busy', 'visitor-hourly', 'daily-cap'].includes(got.reason)) return { status: 429, reason: 'busy' };
-	if (['in-progress', 'no-profile'].includes(got.reason)) return { status: 503, reason: 'not-ready' };
+	/* Stanley's own refusals for an account it can't write for yet (not enrolled, no photos there, no access). */
+	if (['in-progress', 'no-profile', 'not-enrolled', 'no-tenant', 'no_photos', 'billing', 'plan_allowance'].includes(got.reason)) return { status: 503, reason: 'not-ready' };
 	return { status: 503, reason: 'offline' };
 }
 

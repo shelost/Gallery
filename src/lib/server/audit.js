@@ -8,6 +8,7 @@ import { THUMB_WIDTHS, imageCache, thumbnail } from './thumbs.js';
 import { cloudBoard } from './cloud-board.js';
 import { inProgressOf, isInProgress, splitCreators } from './creators.js';
 import { INDEX as FEED_INDEX, checkUpload, draftHash, dropUnless, pictureKey, readToken, withFeed, writeSig } from './feed-pictures.js';
+import { SETTINGS as STANLEY_SETTINGS, engineFor, stanleyConfigured, stanleyEngine } from './stanley-engine.js';
 
 /*
  * The /slides/internal site (once /audit) is private: one shared password (AUDIT_PASSWORD, set in Vercel), kept as a
@@ -64,7 +65,7 @@ export async function file(path, opts = {}) {
 	const type = TYPES[extname(clean).toLowerCase()] ?? 'application/octet-stream';
 	const image = isImage(type);
 	const headers = { ...ROBOTS, 'cache-control': image ? imageCache(clean) : FRESH, 'content-type': type };
-	if (clean === '_gens/state.json' && cloudOn()) return withCloudGens(headers);
+	if (clean === '_gens/state.json' && (cloudOn() || stanleyConfigured(env))) return withCloudGens(headers);
 	if (clean === 'remix/page.json') return remixRules(headers);
 	/* A cloud run's carousel as the engine made it, and the copy the editor saved over it, apart (`editedCopy`). */
 	const run = RUN_COPY.exec(clean);
@@ -274,8 +275,8 @@ async function remixRules(headers) {
  * at most once a minute per instance, however many pages load (cloud-board.js).
  */
 async function withCloudGens(headers) {
-	const [mac, fromCloud, index, r] = await Promise.all([readStore('_gens/state.json').catch(() => ({})), board.gens(), readStore(FEED_INDEX).catch(() => ({})), editorVersion()]);
-	const jobs = withFeed([...(mac.jobs ?? []), ...fromCloud.jobs], index, r);
+	const [mac, fromCloud, index, r, fromStanley] = await Promise.all([readStore('_gens/state.json').catch(() => ({})), cloudOn() ? board.gens() : { jobs: [] }, readStore(FEED_INDEX).catch(() => ({})), editorVersion(), stanleyGens()]);
+	const jobs = withFeed([...(mac.jobs ?? []), ...fromCloud.jobs, ...fromStanley], index, r);
 	return new Response(JSON.stringify({ ...mac, jobs, cloud: fromCloud.cloud, feed: feedAccess(jobs, r) }), { headers });
 }
 
@@ -356,8 +357,8 @@ export async function saveFeedPictures(up) {
 
 /* Every finished carousel the page lists, the Mac's and the cloud's, with the page's own edits (removed, …) laid over. */
 export async function allGenJobs() {
-	const [mac, fromCloud, edits] = await Promise.all([readStore('_gens/state.json').catch(() => ({})), cloudOn() ? board.gens() : { jobs: [] }, readJobEdits().catch(() => ({}))]);
-	return [...(mac.jobs ?? []), ...(fromCloud.jobs ?? [])].map((j) => {
+	const [mac, fromCloud, edits, fromStanley] = await Promise.all([readStore('_gens/state.json').catch(() => ({})), cloudOn() ? board.gens() : { jobs: [] }, readJobEdits().catch(() => ({})), stanleyGens()]);
+	return [...(mac.jobs ?? []), ...(fromCloud.jobs ?? []), ...fromStanley].map((j) => {
 		const e = edits[`${j?.handle}/${j?.id}`];
 		return e?.status ? { ...j, status: e.status } : j;
 	});
@@ -387,8 +388,10 @@ export async function profileGrids(handle) {
  * instance for a few seconds (cloud-board.js), so the page's polls and the spend line don't each read the board.
  */
 export async function readCloudQueue() {
-	if (!cloudOn()) return null;
-	return board.jobs();
+	const [fromCloud, fromStanley] = await Promise.all([cloudOn() ? board.jobs() : null, stanleyConfigured(env) ? stanley.queueItems().catch(() => []) : []]);
+	/* Stanley's requests ride along with the cloud's (never written into its shared answer). */
+	if (!fromStanley.length) return fromCloud;
+	return { ...(fromCloud ?? {}), items: [...fromStanley, ...(fromCloud?.items ?? [])] };
 }
 
 /*
@@ -445,6 +448,31 @@ export async function addCloudJob(handle, prompt, visitor, series = null, engine
 	return { reason: body.reason ?? (res.status === 404 ? 'no-profile' : 'offline') };
 }
 export const cloudReady = cloudOn;
+
+/*
+ * Stanley's engine (stanley-engine.js), the other way to write a carousel. Off unless STANLEY_ENGINE_URL and
+ * STANLEY_ENGINE_KEY are set, and then only where _stanley/settings.json names it: unset, every carousel is Ovid's
+ * as before. Its finished carousels are listed with the others only while it is configured.
+ */
+const stanley = stanleyEngine({ env, read: readStore, update: updateStore, putFile });
+const stanleyGens = () => (stanleyConfigured(env) ? stanley.gens().catch(() => []) : Promise.resolve([]));
+
+/** Which engine writes a carousel for `handle`: 'stanley' or 'ovid'. `asked` is an engine picked by hand. */
+export async function engineOf(handle, asked = null) {
+	if (!stanleyConfigured(env)) return 'ovid';
+	const settings = await readStore(STANLEY_SETTINGS).catch(() => ({}));
+	return engineFor(settings, handle, asked, env);
+}
+
+/**
+ * Ask for a carousel from whichever engine writes it for `handle` (engineOf): { item } or { reason }, as addCloudJob.
+ * `engine` is one picked by hand ('stanley', 'next', 'ovid'); 'next' still goes to the cloud's current engine.
+ */
+export async function addCarouselJob(handle, prompt, visitor, { series = null, engine = null } = {}) {
+	if ((await engineOf(handle, engine)) !== 'stanley') return addCloudJob(handle, prompt, visitor, series, engine === 'next' ? 'next' : null);
+	if (await inProgress(handle)) return { reason: 'in-progress' };
+	return stanley.start(handle, prompt);
+}
 
 /*
  * Whether `handle` is a creator whose profile isn't built yet (_creators.json, judged against their data: see
@@ -767,6 +795,17 @@ export async function savePhoto(handle, id, bytes, type) {
 	await mkdir(dirname(at), { recursive: true });
 	await writeFile(at, bytes);
 	return path;
+}
+
+/* A file of any kind in the private store (Blob in production, audit-data/ locally), written whole. */
+async function putFile(path, bytes, type) {
+	if (env.BLOB_READ_WRITE_TOKEN) {
+		await put(`audit/${path}`, bytes, { access: 'private', token: env.BLOB_READ_WRITE_TOKEN, addRandomSuffix: false, allowOverwrite: true, contentType: type });
+		return;
+	}
+	const at = join(process.cwd(), 'audit-data/files', path);
+	await mkdir(dirname(at), { recursive: true });
+	await writeFile(at, bytes);
 }
 
 /**
