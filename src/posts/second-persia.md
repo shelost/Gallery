@@ -16,7 +16,7 @@ categories:
   - essay
   - history
   - politics
-published: false
+published: true
 ---
 
 <script>
@@ -94,7 +94,7 @@ The gold does the same thing in China, only faster. It peaks around 1820, loses 
 
 **On the record.** It's hard to overstate how new the Achaemenid Empire was. Before Cyrus, the largest states the world had seen were the Median kingdom, at about 2.8 million square kilometres, the Neo-Assyrian empire at about 1.4 million, and Egypt's New Kingdom at about 1 million (Rein Taagepera's estimates). Around 500 BC, Darius ruled about 5.5 million: roughly twice the Median kingdom, if Media even counts as one state (historians doubt it), and nearly four times Assyria. Nothing else on earth was close. China was split among the warring Zhou states, and Carthage, the Greek cities and the kingdoms of the Ganges were a fraction of its size. You can see it on [my globe at 435 BC](/world?year=-435), where it dwarfs everything else on the map. It was the first world empire, and for about two centuries it had no peer.
 
-**My reading.** That's what the Sasanians were measuring themselves against. They weren't remembering one empire among several. They were remembering the time Persia was the only empire. The Qing were never quite that alone, since Russia was about as large and Britain later larger, but inside the Chinese world they had the same standing: the centre, with tributaries around it.
+**My reading.** That's what the Sasanians were measuring themselves against. They weren't remembering one empire among several. They were remembering the time Persia was the only empire. The Qing were never quite that alone, since Britain later grew larger, but inside the Chinese world they had the same standing: the centre, with tributaries around it.
 
 **On the record.** The Qing empire at its height, around 1790, covered about 14.7 million square kilometres (again Taagepera's estimate). Russia took the north bank of the Amur at Aigun in 1858, the coast east of the Ussuri in 1860, and the lands around Lake Balkhash in 1864. Japan took Taiwan in 1895. Outer Mongolia declared independence in 1911, and the Republic of China recognised it in 1946 after a plebiscite. The People's Republic took Tibet in 1950–51 and got Hong Kong and Macau back in 1997 and 1999.
 
