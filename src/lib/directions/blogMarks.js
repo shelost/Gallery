@@ -47,7 +47,7 @@ const MARKS = {
 	// Koryo: an atlas of one state at its height, a coast and a reach to the far north.
 	kaliphate: `<g fill="none" stroke="${c}"><path d="M14 54c4-8 2-14 8-20s4-14 12-18 16-6 22-2" stroke-linejoin="round"/><path d="M8 20h48M8 32h48M8 44h48" opacity=".25"/><path d="M20 8v48M32 8v48M44 8v48" opacity=".25"/></g><circle cx="56" cy="14" r="2.4" fill="${c}"/><circle cx="16" cy="50" r="1.6" fill="${c}" opacity=".7"/>`,
 
-	// A Mythology for Samhan: an egg, cracking, for the egg-born kings.
+	// A Mythology for Korea: an egg, cracking, for the egg-born kings.
 	mythology: `<path d="M32 8C20 8 14 26 14 36a18 18 0 0 0 36 0C50 26 44 8 32 8Z" fill="none" stroke="${c}"/><path d="M18 34l6-4 5 5 5-6 5 5 5-4 5 3" fill="none" stroke="${c}" stroke-linejoin="round" opacity=".7"/><path d="M32 4v-1M24 6l-1-1M40 6l1-1" stroke="${c}" stroke-linecap="round" opacity=".5"/><circle cx="32" cy="44" r="2.4" fill="${c}"/>`,
 
 	// The Kaliphate: an old border, redrawn over today's map.
@@ -91,6 +91,9 @@ const MARKS = {
 
 	// The Super Mario Bros. Movie: a ticket stub.
 	mario: `<path d="M8 20h48v8a4 4 0 0 0 0 8v8H8v-8a4 4 0 0 0 0-8z" fill="none" stroke="${c}" stroke-linejoin="round"/><path d="M40 20v24" stroke="${c}" stroke-dasharray="2 2" opacity=".55"/><path d="M14 28h18M14 36h12" stroke="${c}" opacity=".55"/><circle cx="48" cy="32" r="2.4" fill="${c}"/>`,
+
+	// Doomsday: worlds of a multiverse, crowding into one another.
+	doomsday: `<g fill="none" stroke="${c}"><circle cx="26" cy="28" r="14"/><circle cx="40" cy="28" r="14" opacity=".65"/><circle cx="33" cy="40" r="14" opacity=".4"/></g><circle cx="33" cy="32" r="2.6" fill="${c}"/>`,
 
 	// The Markings ARC: a puzzle grid, some cells marked.
 	marc: `<g fill="none" stroke="${c}" opacity=".45">${[0, 1, 2, 3]
