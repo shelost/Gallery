@@ -140,9 +140,9 @@ function picBlur(c) {
   return `--ph:linear-gradient(to right,${a},${b}) top/100% 50% no-repeat,linear-gradient(to right,${d},${e}) bottom/100% 50% no-repeat`;
 }
 /* A carousel kept only as its draft, with no pictures yet: grey slides hold its row's shape until it is drawn. */
-const phSlides = (n) => Array.from({ length: n }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"><span class="n">${i + 1}</span></figure>`).join("");
+const phSlides = (n) => Array.from({ length: n }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"></figure>`).join("");
 const picsOk = (j) => !!j.feed?.n && Array.from({ length: j.feed.n }, (_, i) => picUrl(j, i)).every(Boolean);
-const picSlides = (j) => Array.from({ length: j.feed.n }, (_, i) => `<figure class="sl lv pic" data-i="${i}" style="${picBlur(j.feed.c?.[i])}"><img alt="" decoding="async" data-pic="${esc(picUrl(j, i))}"><span class="n">${i + 1}</span></figure>`).join("");
+const picSlides = (j) => Array.from({ length: j.feed.n }, (_, i) => `<figure class="sl lv pic" data-i="${i}" style="${picBlur(j.feed.c?.[i])}"><img alt="" decoding="async" data-pic="${esc(picUrl(j, i))}">${slideCount(i, j.feed.n)}</figure>`).join("");
 /* The pictures load three screens ahead of the scroll. */
 const picNear = new IntersectionObserver((es) => {
   for (const e of es) {
@@ -220,10 +220,12 @@ function fillRail(rail, draft, writing) {
   const want = writing ? Math.max(PH, n + 1) : n;
   const figs = $$("figure", rail);
   for (let i = figs.length; i < want; i++) {
-    rail.insertAdjacentHTML("beforeend", `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"><span class="n">${i + 1}</span></figure>`);
+    rail.insertAdjacentHTML("beforeend", `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"></figure>`);
     if (figs.length) slideAdded(rail.lastElementChild);
   }
   $$("figure", rail).slice(want).forEach((f) => f.remove());
+  // Numbered once it's whole: while it's being written, how many slides it will have isn't known yet.
+  countSlides(rail, writing ? 0 : n);
   const row = !writing && rail.closest(".mj-row[data-job]");
   const urls = [];
   for (let i = 0; i < n; i++) {
@@ -255,7 +257,7 @@ const SB_ICON = {
 const iconBtn = (act, icon, label) => `<button type="button" class="ib" data-act="${act}" aria-label="${label}" title="${label}">${SB_ICON[icon]}</button>`;
 function genRow(j, fresh, who) {
   const g = state.grades?.[gradeKey(j)];
-  const shots = picsOk(j) ? picSlides(j) : !j.slides.length && j.carousel ? phSlides(6) : j.slides.map((f, i) => `<figure class="sl lv" data-i="${i}"><img loading="lazy" decoding="async" src="${esc(src(`${j.handle}/gens/${j.id}/${f}`))}" alt=""><span class="n">${i + 1}</span></figure>`).join("");
+  const shots = picsOk(j) ? picSlides(j) : !j.slides.length && j.carousel ? phSlides(6) : j.slides.map((f, i) => `<figure class="sl lv" data-i="${i}"><img loading="lazy" decoding="async" src="${esc(src(`${j.handle}/gens/${j.id}/${f}`))}" alt="">${slideCount(i, j.slides.length)}</figure>`).join("");
   return `<article class="mj-row ${fresh ? "fresh" : ""}" data-job="${esc(j.id)}" data-h="${esc(j.handle)}" data-flip-id="${rowFid(j.handle, j.id)}">
     <div class="mj-s rail" data-act="open">${shots}</div>
     <aside class="mj-m">${who ? whoTag(j.handle) : ""}<p class="mj-p">${esc(cap1(j.prompt))}</p>${reelLink(j)}
@@ -456,7 +458,7 @@ function drawLive(q) {
    appears where it was placed, in the editor's selection frame for a moment. Every layer is the editor's
    own renderer; when a beat ends the slide is one picture again. A newer draft that comes mid-beat stacks
    on top and plays from there, so nothing waits and nothing jumps. */
-const phSlide = (i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""><span class="n">${i + 1}</span></figure>`;
+const phSlide = (i) => `<figure class="sl lv ph" data-i="${i}"><img alt=""></figure>`;
 const angleHtml = (q) => `<p class="mj-angle">${esc(q.plan.claim)}</p>`;
 /* A strong ease-out, as cubic-bezier(.23, 1, .32, 1) reads: every beat starts at once and settles. */
 const asmEase = (t) => 1 - Math.pow(1 - t, 3.2);

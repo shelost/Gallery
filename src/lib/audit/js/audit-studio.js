@@ -226,10 +226,24 @@
         if (img.getAttribute("src") === u) return;
         img.onload = () => { fig.classList.remove("ph"); fig.classList.add("st-in"); };
         img.src = u;
-        img.alt = `Slide ${i + 1}`;
-        if (!PENDING.has(it.status)) { fig.tabIndex = 0; fig.setAttribute("aria-label", `Open slide ${i + 1}`); }
+        img.alt = PENDING.has(it.status) ? `Slide ${i + 1}` : `Slide ${i + 1} of ${n}`;
+        if (!PENDING.has(it.status)) { fig.tabIndex = 0; fig.setAttribute("aria-label", `Open slide ${i + 1} of ${n}`); }
       }, () => fig.classList.add("bad"));
     }
+    /* Numbered once it's finished: while it's being written, how many slides it will have isn't known yet. */
+    counts(rail, PENDING.has(it.status) ? 0 : n);
+  }
+  /* Instagram's counter, "2/5" in each slide's top corner (audit-viewer.css .slide-n), on the first `n` slides of a
+     row: over the slide, never in its picture, so Download is without it. A one-slide carousel has none. */
+  function counts(rail, n) {
+    $$("figure", rail).forEach((fig, i) => {
+      const want = n > 1 && i < n ? `${i + 1}/${n}` : "";
+      let tag = $(".slide-n", fig);
+      if (!want) return tag && (tag.hidden = true);
+      if (!tag) { fig.insertAdjacentHTML("beforeend", `<span class="slide-n" aria-hidden="true"></span>`); tag = $(".slide-n", fig); }
+      tag.hidden = false;
+      if (tag.textContent !== want) tag.textContent = want;
+    });
   }
 
   /* ---------- Polling: only while something is being written ---------- */
@@ -322,7 +336,7 @@
       });
     } else {
       /* Without the editor's bundle, the slides as pictures, turned with the arrows. */
-      host.innerHTML = `<div class="sx-pics"><img alt=""></div>`;
+      host.innerHTML = `<div class="sx-pics"><div class="sx-pic"><img alt=""><span class="slide-n lg" aria-hidden="true" hidden></span></div></div>`;
       picture(at);
     }
     if (!RM) host.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.23,1,.32,1)" });
@@ -331,7 +345,12 @@
     const img = $("#sx .sx-pics img");
     if (!img || !sx.d) return;
     sx.i = (i + sx.d.slides.length) % sx.d.slides.length;
-    shot(sx.d, sx.i, 1080).then((u) => { img.src = u; img.alt = `Slide ${sx.i + 1} of ${sx.d.slides.length}`; });
+    const n = sx.d.slides.length, at = sx.i, tag = $("#sx .sx-pics .slide-n");
+    shot(sx.d, at, 1080).then((u) => {
+      img.src = u;
+      img.alt = `Slide ${at + 1} of ${n}`;
+      if (tag) { tag.textContent = `${at + 1}/${n}`; tag.hidden = n < 2; }
+    });
   }
   function edited(it, next, user) {
     if (sx.it !== it) return;
