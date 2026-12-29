@@ -49,9 +49,15 @@
 			...root.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')
 		].filter((element) => !element.closest('.notoc'));
 		for (const element of elements) element.id ||= uniqueId(element.textContent ?? '');
+		/* A post can give a heading a plainer name for the contents (`menu:` in its frontmatter,
+		 * heading text to label), keeping the heading and its #link as they are. */
+		const plain = (text: string) => text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').trim();
+		const menu = new Map(
+			Object.entries((data.meta?.menu ?? {}) as Record<string, string>).map(([heading, label]) => [plain(heading), label])
+		);
 		const found = elements.map((element) => ({
 			id: element.id,
-			text: element.textContent ?? '',
+			text: menu.get(plain(element.textContent ?? '')) ?? element.textContent ?? '',
 			level: Number(element.tagName.slice(1))
 		}));
 		headings = found;

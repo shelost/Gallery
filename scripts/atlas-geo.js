@@ -5,7 +5,8 @@
  *
  * reads `src/lib/atlas/persia/frame.js` and writes `src/lib/atlas/persia/geo.js`, from
  * Natural Earth 1:50m (public domain). Modern reservoirs and canals are left out, and the Aral
- * Sea is its historic shoreline, since these maps are of the ancient world.
+ * Sea is its historic shoreline, since these maps are of the ancient world. A frame may export
+ * `RIVERS`, more river names to draw besides the shared ones.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,7 +41,8 @@ const RIVERS = new Set([
 const name = process.argv[2];
 if (!name) throw new Error('Usage: node scripts/atlas-geo.js <atlas>');
 const dir = new URL(`../src/lib/atlas/${name}/`, import.meta.url);
-const { FRAME } = await import(new URL('frame.js', dir).href);
+const { FRAME, RIVERS: OWN_RIVERS = [] } = await import(new URL('frame.js', dir).href);
+for (const river of OWN_RIVERS) RIVERS.add(river);
 const { project, view } = albers(FRAME);
 const box = { x0: view.x - MARGIN, y0: view.y - MARGIN, x1: view.x + view.w + MARGIN, y1: view.y + view.h + MARGIN };
 const [[west, south], [east, north]] = FRAME.bounds;
@@ -158,6 +160,7 @@ function encode(shapes, closed) {
 					first = false;
 				}
 			}
+			if (first) return '';
 			return closed ? `${d}z` : d;
 		})
 		.join('');

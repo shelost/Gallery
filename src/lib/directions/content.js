@@ -31,9 +31,12 @@ import { MONTHS } from './today.js';
  *   key?: boolean,
  *   part?: number,
  *   mark?: string,
- *   line?: string
+ *   line?: string,
+ *   datetime?: string,
+ *   dateText?: string
  * }} Work
  * `key` marks a more significant essay, set in bold on the blog. `part` is its number in a series (Part I, II...).
+ * `datetime` and `dateText` give a blog row's date in full, for <time> and screen readers.
  * `mark` is a small SVG drawn beside a blog row, and `line` a shorter blurb for that row.
  * `date` is set on essays that live outside src/posts (the original HTML pages), so the blog can list them.
  * A stretch of life on the timeline, shaped like a work so the index lists it like any other group.
@@ -341,7 +344,7 @@ export const WORKS = [
 		href: '/xi',
 		media: { kind: 'image', src: '/blog/xi-thumb.jpg', alt: 'Xi Jinping and Otto von Bismarck' },
 		medium: 'Essay.',
-		credit: 'The original page.'
+		credit: 'Read in the drawer.'
 	},
 	{
 		id: 'europe',
@@ -357,7 +360,7 @@ export const WORKS = [
 		href: '/europe',
 		media: { kind: 'image', src: '/blog/europe-thumb.jpg', alt: 'A terracotta warrior and a bust of Voltaire' },
 		medium: 'Essay.',
-		credit: 'The original page.'
+		credit: 'Read in the drawer.'
 	},
 	{
 		id: 'timeline',

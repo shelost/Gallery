@@ -57,7 +57,7 @@ const NAVY = '#1c2a6a';
  *   k?: 'bar' | 'line' | 'fan', s?: number,
  *   lane?: number, part?: string, glyph?: string, label?: string | false, note?: string
  * }} Bar
- * @typedef {{ id: string, name: string, native?: string, sub: string, flags: string, box: [number, number, number, number], color: string, bars: Bar[] }} Column
+ * @typedef {{ id: string, name: string, short?: string, native?: string, sub: string, flags: string, box: [number, number, number, number], color: string, bars: Bar[] }} Column
  */
 
 /**
@@ -204,7 +204,7 @@ export const GROUPS = [
 		]
 	},
 	{
-		name: 'Pacific',
+		name: 'Korea & Japan',
 		cols: [
 			{
 				id: 'korea', name: 'Korea', native: '한', sub: 'N. & S. Korea', flags: '🇰🇵🇰🇷', box: [124, 33, 131, 43], color: KOR,
@@ -452,7 +452,7 @@ export const GROUPS = [
 				]
 			},
 			{
-				id: 'southafrica', name: 'Southern & Central Africa', sub: 'DR Congo, Zimbabwe, South Africa', flags: '🇨🇩🇿🇼🇿🇦', box: [11, -35, 41, 5.5], color: '#c86a2a', new: true,
+				id: 'southafrica', name: 'Southern & Central Africa', short: 'S. & C. Africa', sub: 'DR Congo, Zimbabwe, South Africa', flags: '🇨🇩🇿🇼🇿🇦', box: [11, -35, 41, 5.5], color: '#c86a2a', new: true,
 				bars: [
 					b('Bantu expansion', -1000, 500, '#c86a2a'),
 					b('Swahili city-states, Kilwa', 960, 1513, '#2a8aa0', null, { lane: 12 }),
@@ -652,7 +652,7 @@ export const GROUPS = [
 				]
 			},
 			{
-				id: 'transoxiana', name: 'Transoxiana & Bactria', sub: 'Uzbekistan, Turkmenistan, Afghanistan', flags: '🇺🇿🇹🇲🇦🇫', box: [52, 29.5, 80, 46], color: '#2a9a8a', new: true,
+				id: 'transoxiana', name: 'Transoxiana & Bactria', short: 'Transoxiana', sub: 'Uzbekistan, Turkmenistan, Afghanistan', flags: '🇺🇿🇹🇲🇦🇫', box: [52, 29.5, 80, 46], color: '#2a9a8a', new: true,
 				bars: [
 					b('Oxus civilization', -2400, -1700, '#2a9a8a', 50),
 					p('Achaemenid satrapies', -545, -330, ACH, 'Achaemenid Empire'),
@@ -699,7 +699,7 @@ export const GROUPS = [
 				]
 			},
 			{
-				id: 'deccan', name: 'Deccan & the South', sub: 'South India, Sri Lanka', flags: '🇮🇳🇱🇰', box: [72, 5.5, 88, 21], color: '#c05a3a', new: true,
+				id: 'deccan', name: 'Deccan & the South', short: 'Deccan & South', sub: 'South India, Sri Lanka', flags: '🇮🇳🇱🇰', box: [72, 5.5, 88, 21], color: '#c05a3a', new: true,
 				bars: [
 					b('Megalithic cultures', -1200, -300, '#c05a3a'),
 					b('Satavahana dynasty', -230, 220, '#c05a3a', 'Satavahana Dynasty', { lane: -6 }),
