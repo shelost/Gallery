@@ -6,7 +6,7 @@
 	The side-by-side comparison from the original page (2024), copied as written:
 	Xi Jinping on the left, Otto von Bismarck on the right, one row per stage.
 -->
-<Versus left="Xi Jinping" right="Otto Von Bismarck">
+<Versus left="Xi Jinping" right="Otto von Bismarck">
 	<div class='table'>
 	    <div class='row header'>
 	        <div class='cell'>
@@ -16,7 +16,7 @@
 	        </div>
 	        <div class='cell'>
 	            <img class='banner' src='/blog/xi/country-2.webp' loading='lazy' alt="Bismarck beside a map of the German Empire" />
-	            <h2> Otto Von Bismarck </h2>
+	            <h2> Otto von Bismarck </h2>
 	            <h4> 1862 - 1890 </h4>
 	        </div>
 	    </div>
@@ -86,7 +86,7 @@
 	                <p>
 	                    The great questions of the day will not be settled by speeches and majority decisions—that was the mistake of 1848 and 1849—but by iron and blood.
 	                </p>
-	                <h4> Otto Von Bismarck, <i>1862</i> </h4>
+	                <h4> Otto von Bismarck, <i>1862</i> </h4>
 	            </div>
 	            <p>
 	                Bismarck espoused a <b>strong & assertive</b> foreign policy, seeking to claim Germany's rightful place on the international stage.
@@ -114,7 +114,7 @@
 	                <h4> Deng Xiaoping, <i>Paramount Leader</i></h4>
 	            </div>
 	            <p>
-	                The late 19<sup>th</sup> & early 20<sup>th</sup> centuries saw a <b>40-year period</b> in which China
+	                The late 20<sup>th</sup> & early 21<sup>st</sup> centuries saw a <b>40-year period</b> in which China
 	                 rapidly caught up to its Western rivals in industrialization,
 	                despite having had a late start.
 	            </p>
@@ -133,7 +133,7 @@
 	                <h4> Friedrich List, <i>Economist</i></h4>
 	            </div>
 	            <p>
-	                The 18<sup>th</sup> century saw a <b>40-year period</b> in which Germany rapidly caught up to its European rivals in industrialization,
+	                The 19<sup>th</sup> century saw a <b>40-year period</b> in which Germany rapidly caught up to its European rivals in industrialization,
 	                despite having had a late start.
 	            </p>
 	            <p>
@@ -167,7 +167,7 @@
 	        <div class='cell'>
 	            <h3 class='cell_title'> <span style='background: none; font-style: italic; margin: 0;'>Völkisch</span> Movement </h3>
 	            <p>
-	                As Germany grew more powerful, nationalist thinkers began to mythologize the German<i><b>Volk</b></i> ("folk" or "people")
+	                As Germany grew more powerful, nationalist thinkers began to mythologize the German <i><b>Volk</b></i> ("folk" or "people")
 	                as a uniquely exceptional entity.
 	            </p>
 	            <p>
@@ -223,7 +223,7 @@
 	                    When called upon to take the leadership in Germany, we must see that nothing remains in the way of our task to accomplish the unity of the nation by all means necessary.
 	                </p>
 	                <h4>
-	                    Otto Von Bismarck, <i>1866</i>
+	                    Otto von Bismarck, <i>1866</i>
 	                </h4>
 	            </div>
 	            <p>
@@ -262,7 +262,7 @@
 	                <a target='_blank' rel='noopener' href='https://en.wikipedia.org/wiki/Evergrande_Group'>🇨🇳 Evergrande Group</a> began a Chinese economic downturn.
 	            </p>
 	            <p>
-	                Many banks and financial instutitions went bankrupt, while Xi is likely going to have to spend the rest of his term
+	                Many banks and financial institutions went bankrupt, while Xi is likely going to have to spend the rest of his term
 	                dealing with the aftershock of the crash.
 	            </p>
 	            <p>
@@ -280,7 +280,7 @@
 	                <a target='_blank' rel='noopener' href='https://en.wikipedia.org/wiki/Wiener_B%C3%B6rse'>🇦🇹 Vienna Stock Exchange</a> began a European economic downturn.
 	            </p>
 	            <p>
-	                Many banks and financial instutitions went bankrupt, while Bismarck was forced to spend the rest of his term
+	                Many banks and financial institutions went bankrupt, while Bismarck was forced to spend the rest of his term
 	                dealing with the aftershock of the crash.
 	            </p>
 	            <p>
@@ -349,7 +349,7 @@
 	                a formal "empire" in the European style.
 	            </p>
 	            <p>
-	                The <a target='_blank' rel='noopener' href=''>🌍 Belt and Road Initiative <i>(2013 - )</i></a> is the main example of this, and we'll undoubtedly see more
+	                The <a target='_blank' rel='noopener' href='https://en.wikipedia.org/wiki/Belt_and_Road_Initiative'>🌍 Belt and Road Initiative <i>(2013 - )</i></a> is the main example of this, and we'll undoubtedly see more
 	                as Chinese companies seek global markets.
 	            </p>
 	            <img src='/blog/xi/tbd-1.webp' loading='lazy' class='light' alt="A blank card reading TBD" />
@@ -357,20 +357,20 @@
 	        <div class='cell'>
 	            <h3 class='cell_title'> German Imperialism <i>(1884 - 1920)</i></h3>
 	            <p>
-	                Seeking new markets and global influence, Bismarck officially began the the
+	                Seeking new markets and global influence, Bismarck officially began the
 	                <a target='_blank' rel='noopener' href='https://en.wikipedia.org/wiki/German_colonial_empire'>👑 German Colonial Empire</a>
 	                along with the other European powers.
 	            </p>
 	            <div class='timeline'>
 	                <p>
-	                    <span>1884</span>: The <a target='_blank' rel='noopener' href='https://en.wikipedia.org/wiki/Just_Stop_Oil'>🌍 Berlin Conference</a> saw European powers carve up Africa into colonies,
+	                    <span>1884</span>: The <a target='_blank' rel='noopener' href='https://en.wikipedia.org/wiki/Berlin_Conference'>🌍 Berlin Conference</a> saw European powers carve up Africa into colonies,
 	                    of which Germany was the third-largest empire.
 	                </p>
 	                <p>
 	                    <span>1885</span>: The <a target='_blank' rel='noopener' href='https://en.wikipedia.org/wiki/German_East_Africa_Company'>🇩🇪 German East Africa Company</a> managed German-controlled Tanzania.
 	                </p>
 	                <p>
-	                    <span>1894</span>: The <a target='_blank' rel='noopener' href='https://en.wikipedia.org/wiki/East_Asia_Squadron'>🏯 East Asia Squadron</a> was formed to manage German-controleld
+	                    <span>1894</span>: The <a target='_blank' rel='noopener' href='https://en.wikipedia.org/wiki/East_Asia_Squadron'>🏯 East Asia Squadron</a> was formed to manage German-controlled
 	                    Qingdao and Jiaozhou.
 	                </p>
 
