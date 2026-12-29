@@ -54,7 +54,7 @@ For the second half of the 20th century, that story seemed true. The Cold War wa
 
 When the Soviet Union collapsed, Francis Fukuyama asked whether we had reached "The End of History": the war of ideas was over, and liberal democracy had won. Samuel Huntington answered with *The Clash of Civilizations*: the next fights would run along the much older lines of culture and religion. For thirty years, the smart money was on Fukuyama. I think Huntington is having the better decade.
 
-![East and West Germans at the Brandenburg Gate in December 1989](/blog/tribalism/berlin-wall-1989.jpg "East and West Germans meet at a new opening in the Berlin Wall beside the Brandenburg Gate, December 1989. The end of history, or so it seemed")
+![A crane lifts out a section of the Berlin Wall by the Brandenburg Gate, December 1989](/blog/tribalism/berlin-wall-1989.jpg "A crane lifts out a section of the Berlin Wall by the Brandenburg Gate, December 1989. The end of history, or so it seemed")
 
 But even during the Cold War, whenever ideology and tribe pointed in different directions, the tribe won.
 
@@ -140,7 +140,7 @@ Meanwhile, in France, the captain of the national team got into ethnic politics.
 
 The party's president, Jordan Bardella, called Mbappé a "model of assimilation" in 2022. It turns out you're a model of assimilation right up until you have opinions.
 
-![Kylian Mbappé playing for France against Senegal at the 2026 World Cup](/blog/tribalism/mbappe-2026.jpg "Mbappé playing for France against Senegal at the 2026 World Cup, East Rutherford, New Jersey")
+![Kylian Mbappé playing for France against Senegal at the 2026 World Cup](/blog/tribalism/mbappe-2026.jpg "Mbappé playing for France against Senegal at the 2026 World Cup, 16 June 2026")
 
 France is the country that invented the idea that anyone can become a citizen by signing up to a set of universal values. Its football team has become a running referendum on whether that's true.
 
@@ -197,7 +197,7 @@ The early Islamic caliphate was built on the most powerful universal idea of its
 
 In 747, a revolution broke out in Khorasan, in Persia's far northeast, with heavy Persian support, and by 750 it had overthrown the Umayyads. The new Abbasid caliphs built their capital at Baghdad, a short ride from the old Sassanian capital at Ctesiphon, and ran their court like Persian kings. Persian writers argued that non-Arabs were the equals of the Arabs, or better. By 945, a Persian dynasty controlled Baghdad and the caliph was a figurehead. By 1010, Ferdowsi had finished the *Shahnameh*: some fifty thousand couplets on the kings of Persia, in Persian.
 
-![The ruins of the palace at Ctesiphon, 1932](/blog/tribalism/ctesiphon.jpg "The arch of the Sassanian palace at Ctesiphon, photographed in 1932. The Abbasids built Baghdad a short ride away")
+![The ruins of Ctesiphon, 1932](/blog/tribalism/ctesiphon.jpg "The ruins of Ctesiphon, the old Sassanian capital, photographed in 1932. The Abbasids built Baghdad a short ride away")
 
 The universal faith survived. The universal state didn't.
 
