@@ -59,6 +59,22 @@ const fullOf = (img) => img?.dataset.full || img?.getAttribute("src") || "";
 const DL_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const dlName = (p) => String(p).replace(/^\/?audit\/files\//, "").replace(/\//g, "-").replace(/\.png$/, ".jpg");
 const dl = (p) => `<a class="dl" href="${esc(src(p))}" download="${esc(dlName(p))}" aria-label="Download" title="Download">${DL_ICON}</a>`;
+/* Instagram's slide counter, "2/5" in a slide's top corner (audit-viewer.css .slide-n): over the slide on the page,
+   never drawn into its picture, so Download and saved PNGs are without it. A one-slide carousel has none. `cls`
+   "lg": the size for one big slide. */
+const slideCount = (i, n, cls = "") => (n > 1 ? `<span class="slide-n${cls ? ` ${cls}` : ""}" aria-hidden="true">${i + 1}/${n}</span>` : "");
+/* The counters of a row of slides whose length can change as it fills: the first `n` slides numbered, the rest
+   (grey ones still to come) and every one of a row of one without. */
+function countSlides(rail, n) {
+  $$("figure", rail).forEach((fig, i) => {
+    const want = n > 1 && i < n ? `${i + 1}/${n}` : "";
+    let tag = $(".slide-n", fig);
+    if (!want) return tag && (tag.hidden = true);
+    if (!tag) { fig.insertAdjacentHTML("beforeend", slideCount(0, 2)); tag = $(".slide-n", fig); }
+    tag.hidden = false;
+    if (tag.textContent !== want) tag.textContent = want;
+  });
+}
 const slide = (p, n, extra = "", cls = "") => `<figure class="sl ${cls}"><img loading="lazy" src="${esc(src(p))}" alt="" data-z>${extra}${n ? `<span class="n">${n}</span>` : ""}${dl(p)}</figure>`;
 /* A carousel: kicker line, the hook as a big title, then its slides (rail, or a grid via Flip). */
 function carousel({ kicker = "", title = "", prompt = "", slides = "", after = "", id = "", small = false, actions = "" }) {

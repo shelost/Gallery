@@ -196,7 +196,7 @@ async function openCx(j, at = 0, opts = cxOptsFor(j)) {
     }
     gsap.killTweensOf($$("#cx *"));
   }
-  el = cxShell(`<div class="cx-main"><div class="cx-stage"><img alt=""></div><div class="cx-strip"></div></div><aside class="cx-side"></aside><button type="button" class="cx-x" aria-label="Close">×</button>`);
+  el = cxShell(`<div class="cx-main"><div class="cx-stage"><img alt="">${slideCount(0, 2, "lg")}</div><div class="cx-strip"></div></div><aside class="cx-side"></aside><button type="button" class="cx-x" aria-label="Close">×</button>`);
   el.classList.remove("ed");
   cx.side = $(".cx-side", el);
   cxDraw();
@@ -436,6 +436,8 @@ const cxCount = () => cx.j.slides.length;
 function cxDraw() {
   const { j, i } = cx;
   $("#cx .cx-stage img").src = src(`${j.handle}/gens/${j.id}/${j.slides[i]}`);
+  const count = $("#cx .cx-stage .slide-n");
+  if (count) { count.textContent = `${i + 1}/${cxCount()}`; count.hidden = cxCount() < 2; }
   const strip = $("#cx .cx-strip");
   if ($$("figure", strip).length !== cxCount() || strip.dataset.job !== j.id) {
     strip.dataset.job = j.id;

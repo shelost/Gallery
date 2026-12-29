@@ -71,6 +71,17 @@ await step('posts', async () => {
 	// A tile opens the post in the viewer, its first slide large.
 	await page.click('#tp-g .tp-t[data-tp="0"]');
 	await allLoaded('#tp.on .ig-media .ig-slide:first-child img', 1);
+	// Instagram's counter in the slide's top-right corner, over it and never taking a click; it follows the slide.
+	const counter = () => page.$eval('#tp.on .ig-media', (m) => {
+		const c = m.querySelector('.slide-n'), r = c?.getBoundingClientRect(), b = m.getBoundingClientRect();
+		return c && { text: c.textContent, corner: r.right <= b.right && b.right - r.right < 24 && r.top - b.top < 24, clicks: getComputedStyle(c).pointerEvents !== 'none' };
+	});
+	const slides = POSTS.FixtureAAA1.slides.length;
+	let c = await counter();
+	if (c?.text !== `1/${slides}` || !c.corner || c.clicks) fail('posts', `the slide counter reads ${JSON.stringify(c)}`);
+	await page.keyboard.press('ArrowRight');
+	await page.waitForFunction((t) => document.querySelector('#tp.on .ig-media .slide-n')?.textContent === t, `2/${slides}`, { timeout: 5000 })
+		.catch(async () => fail('posts', `after one step the counter reads ${(await counter())?.text}`));
 	await page.keyboard.press('Escape');
 });
 
@@ -128,6 +139,12 @@ await step('remix', async () => {
 		const figs = [...document.querySelectorAll('#view .rx .rx-car figure')];
 		return figs.length > 0 && figs.every((f) => f.querySelector('img')?.src.startsWith('blob:') && f.querySelector('img').naturalWidth > 0);
 	}, card, { timeout: 30000, polling: 250 });
+	// Each slide carries Instagram's counter, "k/n", in its own top-right corner.
+	const counts = await page.$$eval(`${card} .rx-car figure`, (fs) => fs.map((f) => {
+		const c = f.querySelector('.slide-n'), r = c?.getBoundingClientRect(), b = f.getBoundingClientRect();
+		return c && r.right <= b.right && b.right - r.right < 24 && r.top - b.top < 24 && getComputedStyle(c).pointerEvents === 'none' ? c.textContent : null;
+	}));
+	if (counts.join(' ') !== counts.map((_, i) => `${i + 1}/${counts.length}`).join(' ')) fail('remix', `the slide counters read ${JSON.stringify(counts)}`);
 	for (const s of ['.rx-h .rx-sug', '.rx-h .rx-pick', '.rx-h .rx-zip', '.rx-h .rx-dl', '.rx-said .rx-tx', '.rx-script .rx-sc']) if (!(await page.$(`${card} ${s}`))) fail('remix', `missing ${s}`);
 	// The send set (Heewon, Dec 21): three remix slots and two original slots. One remix passed, so it fills the
 	// first; the slots nothing passing can fill say so, and nothing that failed stands in a slot.

@@ -493,6 +493,11 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
 .sl .dl:hover { background: rgba(0,0,0,.7); }
 .sl .dl:active { transform: scale(.92); }
 @media (hover: none) { .sl .dl { opacity: 1; transform: none; } }
+/* A slide's counter (.slide-n, audit-viewer.css) has the same corner: a pointer over the slide brings Download in
+   its place; on a touch screen, where Download always shows, Download moves to the foot. */
+.sl .slide-n { transition: opacity .15s ease; }
+@media (hover: hover) { .sl:hover > .slide-n:has(~ .dl) { opacity: 0; } }
+@media (hover: none) { .sl > .slide-n ~ .dl { top: auto; bottom: 7px; } }
 #lb .lb-d { position: absolute; top: 18px; right: 64px; z-index: 2; background: #fff; }
 
 /* Rows as in Midjourney: the slides across, the prompt and its facts beside them. */
@@ -548,7 +553,7 @@ table.t td small { color: var(--ink3); display: block; font-size: 10.5px; }
   .mj-row { grid-template-columns: 1fr; gap: 12px; } .banner { margin: -26px -16px 0 !important; height: 150px; }
   .mj-bar { top: 64px; }
 }
-@media (prefers-reduced-motion: reduce) { .mj-row.pend .sl.ph { animation: none; } .sl .dl { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .mj-row.pend .sl.ph { animation: none; } .sl .dl, .sl .slide-n { transition: none; } }
 
 /* Sandbox carousels drawn from their drafts: a slide greys and sweeps until it is drawn, then fades in. */
 .mj-row .sl.lv { cursor: zoom-in; }

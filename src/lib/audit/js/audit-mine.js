@@ -35,6 +35,18 @@
   };
   const PAGE = 12; // carousels shown at first, and with each "Show more"
   const SLIDES = 6;
+  /* Instagram's counter, "2/5" in each slide's top corner (audit-viewer.css .slide-n), on the first `n` slides of a
+     row: over the slide, never in its picture, so Download is without it. A one-slide carousel has none. */
+  function counts(rail, n) {
+    $$("figure", rail).forEach((fig, i) => {
+      const want = n > 1 && i < n ? `${i + 1}/${n}` : "";
+      let tag = $(".slide-n", fig);
+      if (!want) return tag && (tag.hidden = true);
+      if (!tag) { fig.insertAdjacentHTML("beforeend", `<span class="slide-n" aria-hidden="true"></span>`); tag = $(".slide-n", fig); }
+      tag.hidden = false;
+      if (tag.textContent !== want) tag.textContent = want;
+    });
+  }
 
   const st = { data: null, shown: PAGE, drafts: new Map(), shots: new Map(), note: "", busy: false };
   const view = () => (location.pathname.replace(/\/+$/, "").endsWith("/whats-new") ? "whats-new" : "create");
@@ -176,12 +188,16 @@
     const figs = $$("figure", rail);
     for (let i = figs.length; i < d.slides.length; i++) rail.insertAdjacentHTML("beforeend", `<figure class="st-sl ph" role="listitem" data-i="${i}"><img alt=""></figure>`);
     $$("figure", rail).slice(d.slides.length).forEach((f) => f.remove());
-    $$("figure", rail).forEach((fig, i) => shot(d, i, 540, fig).then((u) => {
-      const img = $("img", fig);
-      img.onload = () => { fig.classList.remove("ph"); fig.classList.add("st-in"); fig.tabIndex = 0; fig.setAttribute("aria-label", `Open slide ${i + 1}`); };
-      img.src = u;
-      img.alt = `Slide ${i + 1}`;
-    }, () => fig.classList.add("bad")));
+    const n = d.slides.length;
+    counts(rail, n);
+    $$("figure", rail).forEach((fig, i) => {
+      shot(d, i, 540, fig).then((u) => {
+        const img = $("img", fig);
+        img.onload = () => { fig.classList.remove("ph"); fig.classList.add("st-in"); fig.tabIndex = 0; fig.setAttribute("aria-label", `Open slide ${i + 1} of ${n}`); };
+        img.src = u;
+        img.alt = `Slide ${i + 1} of ${n}`;
+      }, () => fig.classList.add("bad"));
+    });
   }
 
   /* ---------- New carousels, up to their limit (counted on the server) ---------- */
@@ -264,7 +280,7 @@
         onClose: close,
       });
     } else {
-      host.innerHTML = `<div class="sx-pics"><img alt=""></div>`;
+      host.innerHTML = `<div class="sx-pics"><div class="sx-pic"><img alt=""><span class="slide-n lg" aria-hidden="true" hidden></span></div></div>`;
       picture(at);
     }
     if (!RM) host.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.23,1,.32,1)" });
@@ -273,7 +289,12 @@
     const img = $("#sx .sx-pics img");
     if (!img || !sx.d) return;
     sx.i = (i + sx.d.slides.length) % sx.d.slides.length;
-    shot(sx.d, sx.i, 1080).then((u) => { img.src = u; img.alt = `Slide ${sx.i + 1} of ${sx.d.slides.length}`; });
+    const n = sx.d.slides.length, at = sx.i, tag = $("#sx .sx-pics .slide-n");
+    shot(sx.d, at, 1080).then((u) => {
+      img.src = u;
+      img.alt = `Slide ${at + 1} of ${n}`;
+      if (tag) { tag.textContent = `${at + 1}/${n}`; tag.hidden = n < 2; }
+    });
   }
   function close() {
     const el = $("#sx");

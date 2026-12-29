@@ -11,8 +11,8 @@
 #cx.ed.ph { overflow: hidden; }
 #cx.ph .ph-safe { position: absolute; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
 
-/* The computer's chrome steps aside: its top bar, the editor's bar over the slide, the arrows and the count. */
-#cx.ph :is(.cx-top, .cx-photo, .canvas-bar, .cz-nav, .cz-count, .strip__remove) { display: none !important; }
+/* The computer's chrome steps aside: its top bar, the editor's bar over the slide and the arrows (the count stays, as on Instagram). */
+#cx.ph :is(.cx-top, .cx-photo, .canvas-bar, .cz-nav, .strip__remove) { display: none !important; }
 /* The editor's bar stays mounted (its buttons are what Text and Photo press) but out of sight. */
 #cx.ph .deck .rail { position: fixed !important; left: -9999px !important; top: 0 !important; opacity: 0; pointer-events: none; }
 #cx.ph .create.is-carousel .chat { display: none; }
