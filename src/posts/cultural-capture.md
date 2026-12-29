@@ -193,7 +193,7 @@ A Korean child can go to church on Sunday, visit a Buddhist temple on the Buddha
 
 What sits at the bottom is the strange part. Korea's own gods, Dangun the founder, Princess Bari who went to the land of the dead, the gods of the mudang's songs, are the deepest layer and the least known. Plenty of Koreans can name more Greek gods than Korean ones.
 
-That's what Samhan is for. Korea has the material: some of the oldest living gods in the world, egg-born kings, river dragons and seven centuries of three kingdoms at war. What it has never had is the book. I've written about that in [A Mythology for Samhan](/mythology), and the project itself is [King for All](/kingdom).
+That's what Samhan is for. Korea has the material: some of the oldest living gods in the world, egg-born kings, river dragons and seven centuries of three kingdoms at war. What it has never had is the book. I've written about that in [A Mythology for Korea](/mythology), and the project itself is [King for All](/kingdom).
 
 The next parts of this series will look at the other ways in. But culture comes first, because everything else gets sold to the person culture made.
 

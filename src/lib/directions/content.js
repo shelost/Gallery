@@ -219,7 +219,7 @@ export const WORKS = [
 		topic: 'writing',
 		section: 'writing',
 		kind: 'Essay',
-		title: 'A Mythology for Samhan',
+		title: 'A Mythology for Korea',
 		year: '2026',
 		date: '2026-12-19',
 		kicker: 'Essay',
