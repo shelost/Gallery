@@ -13,16 +13,20 @@
  *
  * The route this calls (on Stanley's side, not in this repo):
  *   POST <url>/v1/internal/carousel-build   { instagram_handle, prompt, request_id } → 202 { job_id }, or 4xx { reason }
- *   GET  <url>/v1/internal/carousel-build/<job_id>
- *        → { status: "queued" | "running" } | { status: "done", slides: [{ image_url, text }] } | { status: "failed", reason }
+ *   GET  <url>/v1/internal/carousel-build/<job_id>?instagram_handle=<handle>
+ *        → { status: "running" } | { status: "failed", reason }
+ *        | { status: "done", aspect_ratio, slides: [{ image_url, texts: [..], layout }] }
  * Stanley writes the carousel in the creator's own Stanley account (their posts, voice and photos there), so a
  * creator without one is refused by that route, and the refusal is passed on.
  *
  * Its carousels are kept where the others' are: the job in _stanley/jobs.json, its slide pictures and a draft
- * (<handle>/gens/<id>/slide-N.png and carousel.json, each slide the picture with no text layers: Stanley's words are
- * drawn into it) in the private store, so the Create page, the creator pages and the editor list and open them as
- * they do any run. A finished job is listed only once every picture is copied.
+ * (<handle>/gens/<id>/slide-N.png, photo-N.jpg and carousel.json) in the private store, so the Create page, the
+ * creator pages and the editor list and open them as they do any run. In the draft, a slide that is one photo with
+ * words on it opens as that photo with the words as editable text (stanley-layout.js); any other slide is its
+ * finished picture. A finished job is listed only once every picture is copied.
  */
+
+import { editablePlan } from './stanley-layout.js';
 
 export const SETTINGS = '_stanley/settings.json';
 export const JOBS = '_stanley/jobs.json';
@@ -74,6 +78,10 @@ export function engineFor(settings, handle, asked, env) {
 	return chosen === 'stanley' && stanleyConfigured(env) ? 'stanley' : 'ovid';
 }
 
+/* A slide's words as one line of text: the route's `texts`, or an older `text`. */
+const wordsOf = (s) =>
+	Array.isArray(s?.texts) ? s.texts.filter((t) => typeof t === 'string').join('\n') : typeof s?.text === 'string' ? s.text : '';
+
 /* A PNG's or JPEG's size, from its first bytes; null when it can't be read. */
 function sizeOf(bytes) {
 	const b = Buffer.from(bytes);
@@ -95,27 +103,35 @@ function aspectOf(size) {
 	return [['1:1', 1], ['4:5', 0.8], ['9:16', 9 / 16]].reduce((a, b) => (Math.abs(b[1] - r) < Math.abs(a[1] - r) ? b : a))[0];
 }
 
-/** The draft the editor and the creator pages draw: each slide its picture, with no text layers. */
-export function draftOf(handle, id, names, size, now) {
+const ASPECTS = ['16:9', '4:3', '1:1', '4:5', '3:4', '9:16'];
+
+/**
+ * The draft the editor and the creator pages draw. Each slide is { name } (its finished picture, no text layers) or
+ * { name, photo, textItems, photoTransform? } (the photo, copied in, under editable words). `aspect` is Stanley's,
+ * or else read from the first picture's size.
+ */
+export function draftOf(handle, id, slides, size, now, aspect = null) {
+	const file = (name) => `/audit/files/${handle}/gens/${id}/${name}`;
 	return {
 		draftKey: 'stanley-carousel',
 		step: 'ready',
 		template: 'default',
-		slides: names.map((name, i) => ({
+		slides: slides.map((s, i) => ({
 			slideIndex: i,
-			photoUri: `/audit/files/${handle}/gens/${id}/${name}`,
+			photoUri: file(s.photo ?? s.name),
 			sourceS3Key: null,
 			originalPhotoUri: null,
 			mediaDisclosure: null,
 			mediaTransform: null,
-			textItems: [],
-			selectedTextItemId: null,
+			...(s.photo && s.photoTransform ? { photoTransform: s.photoTransform } : {}),
+			textItems: s.photo ? s.textItems : [],
+			selectedTextItemId: s.photo ? (s.textItems[0]?.id ?? null) : null,
 			photoIsPlaceholder: false,
 			photoIsBackdrop: false,
 			fromStanley: true
 		})),
 		selectedSlideIndex: 0,
-		aspectRatio: aspectOf(size),
+		aspectRatio: ASPECTS.includes(aspect) ? aspect : aspectOf(size),
 		updatedAt: now
 	};
 }
@@ -168,7 +184,7 @@ export function stanleyEngine({ env, fetch: send = fetch, read, update, putFile,
 	}
 
 	/* One picture, copied in: { name, bytes, type } or null. The key goes with it only to Stanley's own address. */
-	async function copyPicture(url, n) {
+	async function copyPicture(url, n, stem = 'slide') {
 		let u;
 		try {
 			u = new URL(url);
@@ -182,28 +198,35 @@ export function stanleyEngine({ env, fetch: send = fetch, read, update, putFile,
 		if (!res?.ok || !PICTURE_TYPES[type]) return null;
 		const bytes = Buffer.from(await res.arrayBuffer().catch(() => new ArrayBuffer(0)));
 		if (!bytes.length || bytes.length > MAX_PICTURE_BYTES) return null;
-		return { name: `slide-${n}.${PICTURE_TYPES[type]}`, bytes, type };
+		return { name: `${stem}-${n}.${PICTURE_TYPES[type]}`, bytes, type };
 	}
 
-	async function finishJob(job, slides) {
-		const list = Array.isArray(slides) ? slides.slice(0, MAX_SLIDES) : [];
+	async function finishJob(job, body) {
+		const list = Array.isArray(body?.slides) ? body.slides.slice(0, MAX_SLIDES) : [];
 		if (!list.length) return changeJob(job.id, { status: 'failed', error: 'no-slides', endedAt: now() });
-		const pictures = [];
+		const aspect = ASPECTS.includes(body.aspect_ratio) ? body.aspect_ratio : null;
+		const files = [];
+		const slides = [];
 		for (const [i, s] of list.entries()) {
 			const p = await copyPicture(s?.image_url, i + 1);
 			if (!p) return changeJob(job.id, { status: 'running' });
-			pictures.push(p);
+			files.push(p);
+			// The photo under editable words, when the slide is one; a photo that won't copy leaves the picture.
+			const plan = editablePlan(s?.layout, aspect ?? '4:5');
+			const photo = plan && (await copyPicture(plan.photoUrl, i + 1, 'photo'));
+			if (photo) files.push(photo);
+			slides.push(photo ? { name: p.name, photo: photo.name, textItems: plan.textItems, photoTransform: plan.photoTransform } : { name: p.name });
 		}
 		const dir = `${job.handle}/gens/${job.id}`;
-		for (const p of pictures) await putFile(`${dir}/${p.name}`, p.bytes, p.type);
-		const names = pictures.map((p) => p.name);
-		const draft = draftOf(job.handle, job.id, names, sizeOf(pictures[0].bytes), now());
+		for (const f of files) await putFile(`${dir}/${f.name}`, f.bytes, f.type);
+		const draft = draftOf(job.handle, job.id, slides, sizeOf(files[0].bytes), now(), aspect);
 		await putFile(`${dir}/carousel.json`, Buffer.from(JSON.stringify(draft, null, 1)), 'application/json');
 		const endedAt = now();
 		return changeJob(job.id, {
 			status: 'done',
-			slides: names,
-			texts: list.map((s) => (typeof s?.text === 'string' ? s.text : '')),
+			slides: slides.map((s) => s.name),
+			texts: list.map(wordsOf),
+			editable: slides.filter((s) => s.photo).length,
 			endedAt,
 			seconds: Math.round((endedAt - job.createdAt) / 1000)
 		});
@@ -211,12 +234,12 @@ export function stanleyEngine({ env, fetch: send = fetch, read, update, putFile,
 
 	async function syncOne(job) {
 		if (now() - job.createdAt > GIVE_UP_MS) return changeJob(job.id, { status: 'failed', error: 'timeout', endedAt: now() });
-		const res = await call(`/v1/internal/carousel-build/${encodeURIComponent(job.stanleyId)}`).catch(() => null);
+		const res = await call(`/v1/internal/carousel-build/${encodeURIComponent(job.stanleyId)}?instagram_handle=${encodeURIComponent(job.handle)}`).catch(() => null);
 		if (!res) return;
 		const body = await res.json().catch(() => null);
 		if (res.status === 404) return changeJob(job.id, { status: 'failed', error: 'lost', endedAt: now() });
 		if (!res.ok || !body) return;
-		if (body.status === 'done') return finishJob(job, body.slides);
+		if (body.status === 'done') return finishJob(job, body);
 		if (body.status === 'failed') return changeJob(job.id, { status: 'failed', error: typeof body.reason === 'string' ? body.reason.slice(0, 60) : 'failed', endedAt: now() });
 		if (body.status === 'running' && job.status !== 'running') return changeJob(job.id, { status: 'running' });
 	}

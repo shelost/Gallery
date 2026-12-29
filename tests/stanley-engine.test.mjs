@@ -12,6 +12,12 @@
 //   8. Two carousels started at once both stay on the list (a write must not drop the other's job).
 //   9. A finished job is listed like the other engines' runs: a valid run id, its pictures, and a draft the editor and
 //      the creator pages can open.
+// Added with the layout (Stanley's route now returns each slide's layers):
+//  10. Asking after a job names the creator: Stanley's route refuses a status read without it, which would leave the
+//      job waiting until it is given up on.
+//  11. A slide that is a photo with words opens with its words as editable text over its photo, copied in, and the
+//      key never goes to the photo's host.
+//  12. A photo that won't copy leaves that slide its finished picture: never a job stuck, nor a slide with no photo.
 // Everything below is made-up data.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -241,4 +247,63 @@ test('a finished job is listed like the other engines, with a draft the editor c
 	assert.equal(draft.slides[0].photoUri, `/audit/files/made.up/gens/${item.id}/slide-1.png`);
 	assert.deepEqual(draft.slides[0].textItems, [], 'the words are in the picture');
 	assert.deepEqual(await engine.queueItems(), [], 'a finished job leaves the queue');
+});
+
+/* 10 */
+test('asking after a job names the creator', async () => {
+	const { engine, calls, clock } = fakeStanley();
+	await engine.start('made.up', 'a carousel about vans');
+	clock.pass(SYNC_MS);
+	await engine.sync();
+	const ask = calls.find((c) => c.method === 'GET' && c.url.includes('/v1/internal/carousel-build/'));
+	assert.equal(new URL(ask.url).searchParams.get('instagram_handle'), 'made.up');
+});
+
+const LAYOUT = {
+	slideIndex: 0,
+	photoUri: null,
+	elements: [
+		{ kind: 'photo', id: 'p', z: 0, transform: { x: 0, y: 0, scale: 1, rotation: 0 }, photoId: 'x', uri: 'https://photos.example.test/signed/p.jpg?sig=1', width: 1080, height: 1350, frame: null },
+		{ kind: 'text', id: 't1', z: 1, text: 'The hook', size: 36, maxWidth: 300, transform: { x: 0, y: -120, scale: 1, rotation: 0 },
+		  textStyle: { fontFamily: 'InterBold', backdropStyle: 'rectangle', color: '#000000', outlineColor: '#ffffff', textAlign: 'center', italic: false, textCase: 'none' } }
+	]
+};
+
+/* 11 */
+test('a photo with words opens with editable words over its photo, and the key stays home', async () => {
+	const { engine, remote, files, calls, clock } = fakeStanley();
+	const { item } = await engine.start('made.up', 'a carousel about vans');
+	remote.pictures.set('https://stanley.example.test/media/a.png', PNG);
+	remote.pictures.set(LAYOUT.elements[0].uri, PNG);
+	remote.jobs.get('sj1').answer = { status: 'done', aspect_ratio: '4:5', slides: [{ image_url: 'https://stanley.example.test/media/a.png', texts: ['The hook'], layout: LAYOUT }] };
+	clock.pass(SYNC_MS);
+	await engine.sync();
+	const draft = JSON.parse(files.get(`made.up/gens/${item.id}/carousel.json`).bytes.toString('utf8'));
+	const [slide] = draft.slides;
+	assert.equal(slide.photoUri, `/audit/files/made.up/gens/${item.id}/photo-1.png`);
+	assert.ok(files.has(`made.up/gens/${item.id}/photo-1.png`), 'the photo is copied in');
+	assert.equal(slide.textItems.length, 1);
+	assert.equal(slide.textItems[0].text, 'The hook');
+	assert.equal(slide.selectedTextItemId, 't1');
+	const [gen] = await engine.gens();
+	assert.deepEqual(gen.slides, ['slide-1.png'], 'the run still shows the finished picture');
+	assert.deepEqual(gen.texts, ['The hook']);
+	const photoAsk = calls.find((c) => c.url.startsWith('https://photos.example.test/'));
+	assert.equal(photoAsk.key, null);
+});
+
+/* 12 */
+test("a photo that won't copy leaves the slide its picture", async () => {
+	const { engine, remote, files, clock } = fakeStanley();
+	const { item } = await engine.start('made.up', 'a carousel about vans');
+	remote.pictures.set('https://stanley.example.test/media/a.png', PNG);
+	remote.pictures.set(LAYOUT.elements[0].uri, 'fail');
+	remote.jobs.get('sj1').answer = { status: 'done', aspect_ratio: '4:5', slides: [{ image_url: 'https://stanley.example.test/media/a.png', texts: ['The hook'], layout: LAYOUT }] };
+	clock.pass(SYNC_MS);
+	await engine.sync();
+	const [gen] = await engine.gens();
+	assert.equal(gen?.status, 'done');
+	const draft = JSON.parse(files.get(`made.up/gens/${item.id}/carousel.json`).bytes.toString('utf8'));
+	assert.equal(draft.slides[0].photoUri, `/audit/files/made.up/gens/${item.id}/slide-1.png`);
+	assert.deepEqual(draft.slides[0].textItems, []);
 });
