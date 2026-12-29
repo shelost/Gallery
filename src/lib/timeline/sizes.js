@@ -167,15 +167,20 @@ export function profile(rows, pw, bar) {
 		if (kind === 'line') return 1.6;
 		return s == null ? MIN : Math.max(MIN, KW * Math.sqrt(s));
 	});
-	// Smooth over about thirty years, so a bar swells and narrows the way the image draws it.
+	// Smooth with a bell curve about thirty years wide (σ = 10 years), so a bar swells and
+	// narrows without the kinks of 5-year steps. Only samples inside the realm's own dates count,
+	// so its first and last years keep their own width: no bar tapers in or out of existence.
+	const SIGMA = 2; // in samples of STEP years
+	const R = 6;
+	const kernel = Array.from({ length: 2 * R + 1 }, (_, k) => Math.exp(-((k - R) ** 2) / (2 * SIGMA * SIGMA)));
 	const width = raw.map((_, i) => {
 		let s = 0;
 		let n = 0;
-		for (let d = -3; d <= 3; d++) {
+		for (let d = -R; d <= R; d++) {
 			const v = raw[i + d];
 			if (v == null) continue;
-			s += v;
-			n++;
+			s += v * kernel[d + R];
+			n += kernel[d + R];
 		}
 		return s / n;
 	});
