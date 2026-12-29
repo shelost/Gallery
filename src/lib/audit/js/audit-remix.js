@@ -445,7 +445,7 @@ function rxCard(j, o = {}) {
   const kind = rxKind(j), code = j.remix ? rxCode(j.remix.url) : "", inSlot = Number.isInteger(o.slot);
   const d = rxShown(j), cover = d?.slides ? rxLines(d.slides[0])[0] : "";
   const n = d?.slides?.length || PH;
-  const slides = Array.from({ length: n }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async"><span class="n">${i + 1}</span></figure>`).join("");
+  const slides = Array.from({ length: n }, (_, i) => `<figure class="sl lv ph" data-i="${i}"><img alt="" decoding="async">${d?.slides ? slideCount(i, n) : ""}</figure>`).join("");
   const title = rxKey(j) in drafts ? esc(cover || cap1(j.remix ? rx.src[rxKey(j)]?.caption?.split("\n")[0] || "" : j.prompt?.split("\n")[0] || "") || "Carousel") : "";
   const made = madeAt(j) ? new Date(madeAt(j)).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
   /* What it is, in a word anyone can read at a glance (a remix is never taken for one of their own posts), then its

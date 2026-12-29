@@ -3,6 +3,7 @@
 	import { fade } from 'svelte/transition';
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import { spring } from '$lib/directions/motion.js';
+	import { lockScroll } from '$lib/scrollLock.js';
 
 	/**
 	 * A modal that grows out of the thing that was clicked and shrinks back into it, so opening
@@ -42,14 +43,7 @@
 	const fadeIn = $derived({ duration: prefersReducedMotion.current ? 0 : 280, easing: cubicOut });
 	const fadeOut = $derived({ duration: prefersReducedMotion.current ? 0 : 240, easing: cubicIn });
 
-	$effect(() => {
-		const html = document.documentElement;
-		const previous = html.style.overflow;
-		html.style.overflow = 'hidden';
-		return () => {
-			html.style.overflow = previous;
-		};
-	});
+	$effect(() => lockScroll());
 </script>
 
 <svelte:window onkeydown={(event) => event.key === 'Escape' && dismiss()} />

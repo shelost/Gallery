@@ -155,6 +155,31 @@
 /* Closing: everything around the slide (arrows, bar, chat, side slides, filmstrip) steps aside before it flies home. */
 :is(#cx, #sx).ed.closing :is(.cz-nav, .tb, .rail, .chat, .cz-anchor--bottom, .cz-track__slot:not(.is-active), .cz-size, .photo-dock, .cz-count, .canvas-foot) { opacity: 0 !important; transition: opacity .1s ease !important; }
 
+/* ---------- The slide counter, as Instagram draws it: "2/5" in the slide's top-right corner ----------
+   One look for every carousel on the site (the creators' feed, the Studio, the team's rows, the Posts tab, the open
+   carousel). It sits over the slide on the page and is never drawn into the picture, so Download and every saved
+   PNG come without it (Instagram adds its own). It never takes a click or a drag, and a one-slide carousel has
+   none. A dark, see-through pill with white figures reads on a light photo and on a dark one. Shared here because
+   every page with carousels loads this sheet (the app, a creator's page and the Studio). */
+.slide-n {
+  position: absolute; top: 7px; right: 7px; z-index: 4;
+  padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.58); color: #fff;
+  font: 600 11px/15px Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap;
+  pointer-events: none; user-select: none; -webkit-user-select: none;
+}
+/* Over one big slide (the open carousel, the Posts tab's post) it is Instagram's size: 12px figures, 12px in. */
+.slide-n.lg { top: 12px; right: 12px; padding: 4px 9px; font-size: 12px; line-height: 15px; }
+/* A slide still on its way shows its number with its picture, not over the grey. */
+:is(.sl, .st-sl):is(.ph, .bad) > .slide-n { visibility: hidden; }
+/* The open carousel: the editor draws the same counter over the slide it's on (its .cz-count, gone while words
+   are being edited, so it never covers the words under the cursor) but hides it in this rail view. Shown again,
+   in the look above. */
+:is(#cx, #sx).ed .deck .cz-count {
+  display: block; top: 12px; right: 12px; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.58); color: #fff;
+  font: 600 12px/15px Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .01em; pointer-events: none;
+}
+:is(#cx, #sx).ed.cx-hold .cz-count { opacity: 0; }
+
 @media (prefers-reduced-motion: reduce) {
   :is(#cx, #sx).ed .cz-track__slot { transition: opacity .2s ease; }
   .cx-btn:active, .cx-photo:active, :is(#cx, #sx).ed .slide-chat :is(.sc-send, .sc-suggestion):active { transform: none; scale: 1; }

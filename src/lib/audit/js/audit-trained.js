@@ -239,6 +239,7 @@ function igPost(id, p) {
     <div class="ig-media">
       <div class="ig-track" tabindex="-1">${p.slides.map((f, j) => `<div class="ig-slide"><img src="${esc(src(EXF(f, h)))}" alt="${esc(`Slide ${j + 1} of ${n}`)}" ${j > 1 ? 'loading="lazy"' : ""} decoding="async" draggable="false"></div>`).join("")}</div>
       ${n > 1 ? `<button type="button" class="ig-arr ig-arr-l tp-p" aria-label="Previous slide" hidden>${TP_ICON.prev}</button><button type="button" class="ig-arr ig-arr-r tp-n" aria-label="Next slide">${TP_ICON.next}</button>` : ""}
+      ${slideCount(0, n, "lg")}
       ${dots}
     </div>
     <aside class="ig-side">
@@ -372,6 +373,8 @@ function igSync() {
   const n = t.children.length;
   tp.i = Math.max(0, Math.min(n - 1, Math.round(t.scrollLeft / (t.clientWidth || 1))));
   $$("#tp .ig-dots").forEach((d) => [...d.children].forEach((x, j) => x.classList.toggle("on", j === tp.i)));
+  const count = $("#tp .ig-media .slide-n");
+  if (count) count.textContent = `${tp.i + 1}/${n}`;
   const l = $("#tp .ig-arr-l"), r = $("#tp .ig-arr-r");
   if (l) l.hidden = tp.i === 0;
   if (r) r.hidden = tp.i === n - 1;

@@ -308,7 +308,7 @@ function postsSection(h, A, measured) {
 function postRow(h, A, id, p, measured) {
   const tall = /reel|clip|video/i.test(p.kind || "") ? "tall" : "";
   return `<article class="mj-row real" data-group>
-    <div class="mj-s rail">${p.slides.map((f, i) => slide(EXF(f, h), i + 1, measured ? overlay(f) : "", tall)).join("")}</div>
+    <div class="mj-s rail">${p.slides.map((f, i) => slide(EXF(f, h), tall ? i + 1 : "", (measured ? overlay(f) : "") + (tall ? "" : slideCount(i, p.slides.length)), tall)).join("")}</div>
     <aside class="mj-m"><p class="mj-p">${esc(hookOf(A, p))}</p>
       <div class="chips">${acctOf(h, p) !== h ? `<span class="chip">@${esc(acctOf(h, p))}</span>` : ""}<span class="chip">${esc(dateOf(p.date))}</span><span class="chip">${plural(p.slides.length, tall ? "frame" : "slide")}</span><span class="chip src">Posted</span></div>
       <div class="mj-a"><a class="btn" href="https://www.instagram.com/p/${esc(id)}/" target="_blank" rel="noreferrer">Instagram ↗</a>${p.caption ? modalBtn("Caption", "Caption", `<p style="white-space:pre-line">${esc(p.caption)}</p>`) : ""}</div></aside>

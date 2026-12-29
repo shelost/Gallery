@@ -5,7 +5,7 @@ const genJobs = (h) => (state.gens?.jobs || []).filter((j) => j.handle === h && 
 const genCars = (h) => genJobs(h).map((j) => carousel({
   kicker: `<span class="who stanley"><img src="${esc(src(AVATAR.stanley))}" alt="">Assembly</span><span>${j.slides.length} slides · ${j.seconds}s</span>`,
   title: (j.texts || []).find(Boolean) || cap1(j.prompt), prompt: j.prompt,
-  slides: j.slides.map((f, k) => slide(`${j.handle}/gens/${j.id}/${f}`, k + 1)).join(""),
+  slides: j.slides.map((f, k) => slide(`${j.handle}/gens/${j.id}/${f}`, "", slideCount(k, j.slides.length))).join(""),
 })).join("");
 
 /* An account the study read (manifest.json, overlaid on what was collected). */
@@ -19,7 +19,7 @@ function account(a) {
     kicker: `<span>${esc(p.date || "")}${p.kind ? ` · ${esc(p.kind)}` : ""}</span>`,
     actions: p.url ? `<a class="btn" href="${esc(p.url)}" target="_blank" rel="noreferrer">Instagram ↗</a>` : "",
     title: cap1(p.topic || p.id), small: true,
-    slides: (p.images || []).map((x, i) => slide(typeof x === "string" ? x : x.src, i + 1, "", tall(p))).join(""),
+    slides: (p.images || []).map((x, i, all) => slide(typeof x === "string" ? x : x.src, tall(p) ? i + 1 : "", tall(p) ? "" : slideCount(i, all.length), tall(p))).join(""),
   })).join("");
   const gens = genCars(a.handle);
   const drafts = (a.generated || []).map((g) => carousel({

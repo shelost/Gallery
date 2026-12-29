@@ -7,6 +7,7 @@
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import Article from '$lib/directions/Article.svelte';
 	import { spring } from '$lib/directions/motion.js';
+	import { lockScroll } from '$lib/scrollLock.js';
 	import '$lib/directions/directions.css';
 
 	/** @type {{ post: { slug?: string, content?: any, meta?: Record<string, any> } | null, onClose: () => void }} */
@@ -38,14 +39,7 @@
 		node.focus({ preventScroll: true });
 	}
 
-	$effect(() => {
-		const html = document.documentElement;
-		const previous = html.style.overflow;
-		html.style.overflow = 'hidden';
-		return () => {
-			html.style.overflow = previous;
-		};
-	});
+	$effect(() => lockScroll());
 </script>
 
 <svelte:window onkeydown={(event) => event.key === 'Escape' && onClose()} />
